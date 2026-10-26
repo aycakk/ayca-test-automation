@@ -1,0 +1,13 @@
+# Answers the iOS notification permission dialog the app shows on first launch.
+# The dialog comes after the splash (language and OTA checks), which can take
+# well over 10 s on a busy Mac, so wait up to 30 s; the wait ends as soon as it
+# appears, and nothing happens if it never does.
+appId: com.medifinder.dev
+---
+- extendedWaitUntil:
+    visible: "İzin Ver"
+    timeout: 30000
+    optional: true
+- tapOn:
+    text: "İzin Ver"
+    optional: true

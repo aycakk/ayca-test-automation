@@ -1,0 +1,24 @@
+appId: com.medifinder.dev
+name: Misafir arama yapıp bir uzman profilini açabiliyor
+# Not prod-safe: searches and profile views are recorded by the backend
+# (popular searches, profile view counts).
+tags:
+  - smoke
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- tapOn: "Doktor, klinik ya da tedavi ara"
+- inputText: "diş"
+# Live suggestions show the total hit count
+- assertVisible: ".*[0-9]+ sonuç.*"
+- pressKey: Enter
+- assertVisible: "Uzmanlar"
+- assertVisible: "[0-9]+ sonuç"
+- takeScreenshot: arama-sonuclari
+# First result card (every card ends with "<city>, Türkiye")
+- tapOn:
+    text: ".*, Türkiye"
+    index: 0
+- assertVisible: "Ücretsiz konsültasyon talep et"
+- assertVisible: "İletişim"
+- assertVisible: "Genel Bakış"
+- takeScreenshot: uzman-profili

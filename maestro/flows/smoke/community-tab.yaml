@@ -1,0 +1,12 @@
+appId: com.medifinder.dev
+name: Topluluk akışı misafire açılıyor
+# Not prod-safe yet: whether feed views are counted by the backend is unknown.
+tags:
+  - smoke
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- tapOn: "Topluluk"
+- assertVisible: "Akış"
+- assertVisible: "Reels"
+- assertVisible: "Popüler gönderiler.*"
+- takeScreenshot: topluluk

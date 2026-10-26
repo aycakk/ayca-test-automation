@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Writes a short Turkish summary (summary.md) of one test run, from Maestro's
+# console output (maestro.log) and the build info in the run directory.
+#
+# Usage: scripts/summarize-run.sh <run-dir> <env> <tag>
+set -euo pipefail
+
+RUN_DIR="$1"
+ENV_NAME="$2"
+TAG="$3"
+LOG="$RUN_DIR/maestro.log"
+info() { sed -n "s/^$1=//p" "$RUN_DIR/build-info.txt"; }
+
+case "$ENV_NAME" in
+  test) ENV_LABEL="test (apiv3.medifinder.com)" ;;
+  prod) ENV_LABEL="canlı (api.medifinder.com)" ;;
+  *) ENV_LABEL="$ENV_NAME" ;;
+esac
+
+PASSED="$(grep -c '^\[Passed\]' "$LOG" || true)"
+FAILED="$(grep -c '^\[Failed\]' "$LOG" || true)"
+TOTAL=$((PASSED + FAILED))
+DURATION="$(sed -nE 's/^.*Flows? Passed in (.*)$/\1/p' "$LOG" | tail -1)"
+if [[ "$TOTAL" -eq 0 ]]; then
+  RESULT="Hiçbir test çalışmadı; ayrıntı maestro.log dosyasında"
+elif [[ "$FAILED" -eq 0 ]]; then
+  RESULT="$PASSED/$TOTAL geçti${DURATION:+, $DURATION}"
+else
+  RESULT="$FAILED/$TOTAL KALDI ($PASSED geçti)"
+fi
+
+# Maestro's English failure reasons, in Turkish.
+translate() {
+  sed -E \
+    -e 's/^Assertion is false: (.*) is visible$/Ekranda beklenen öğe yok: \1/' \
+    -e 's/^Assertion is false: (.*) is not visible$/Ekranda olmaması gereken öğe var: \1/' \
+    -e 's/^Element not found: Text matching regex: (.*)$/Dokunulacak öğe bulunamadı: "\1"/' \
+    -e 's/^Element not found: (.*)$/Öğe bulunamadı: \1/'
+}
+
+{
+  echo "# Test özeti: $(basename "$RUN_DIR")"
+  echo
+  echo "| | |"
+  echo "|---|---|"
+  echo "| Sonuç | **$RESULT** |"
+  echo "| Ortam | $ENV_LABEL |"
+  echo "| Test grubu | $TAG |"
+  echo "| Paket | commit \`$(info commit)\` ($(info commit_date)), $(info xcode) |"
+  echo "| Rapor | \`report.html\`; ekran görüntüleri \`artifacts/\` klasöründe |"
+  if [[ "$FAILED" -gt 0 ]]; then
+    echo
+    echo "## Kalan testler"
+    echo
+    echo "| Test | Süre | Neden |"
+    echo "|---|---|---|"
+    sed -nE 's/^\[Failed\] (.*) \(([0-9hms ]+)\) \((.*)\)$/\1|\2|\3/p' "$LOG" |
+      while IFS='|' read -r name took reason; do
+        echo "| $name | $took | $(printf '%s\n' "$reason" | translate) |"
+      done
+  fi
+  if [[ "$PASSED" -gt 0 ]]; then
+    echo
+    echo "## Geçen testler"
+    echo
+    sed -nE 's/^\[Passed\] (.*) \(([0-9hms ]+)\)$/- \1 (\2)/p' "$LOG"
+  fi
+} >"$RUN_DIR/summary.md"

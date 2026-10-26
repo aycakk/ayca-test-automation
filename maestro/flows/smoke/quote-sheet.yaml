@@ -1,0 +1,13 @@
+appId: com.medifinder.dev
+name: Ücretsiz teklif al formu açılıyor (gönderilmeden)
+tags:
+  - smoke
+  - prod-safe
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- tapOn: "Ücretsiz teklif al.*"
+# The form's content is hidden from accessibility, like every @gorhom bottom
+# sheet in the app; only the sheet can be checked until that is fixed.
+# The screenshot shows the content.
+- assertVisible: "Bottom Sheet"
+- takeScreenshot: teklif-formu

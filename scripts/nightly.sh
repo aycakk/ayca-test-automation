@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Nightly run. launchd starts it at 03:00 through the "MF Gece Testleri" app
+# (see scripts/install-nightly.sh): macOS lets an app, not a bare launchd job,
+# read this project on the Desktop.
+#
+# Fetches the app repo's GitHub branches (works once this Mac's GitHub account
+# has read access), rebuilds the test and prod apps when the branch moved, runs
+# the smoke and regression suites on test and the prod-safe flows on prod,
+# writes reports/nightly/<date>_<time>.md (and latest.md) and shows a macOS
+# notification. Always exits 0: results live in the summary, not the exit code.
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+APP_REPO="${APP_REPO:-$HOME/Desktop/Projects/mf-mobile}"
+BRANCH="${NIGHTLY_BRANCH:-dev}"
+# launchd starts jobs with a minimal PATH and no locale.
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
+
+# The installer's first start only confirms that macOS granted Desktop access.
+if [[ -f "$ROOT/build/.nightly-permission-check" ]]; then
+  rm -f "$ROOT/build/.nightly-permission-check"
+  echo "Desktop access ok: $(date '+%Y-%m-%d %H:%M')" >"$ROOT/build/logs/nightly-permission-check.log"
+  exit 0
+fi
+
+STAMP="$(date '+%Y-%m-%d_%H%M')"
+OUT_DIR="$ROOT/reports/nightly"
+SUMMARY="$OUT_DIR/$STAMP.md"
+LOG="$ROOT/build/logs/nightly-$STAMP.log"
+mkdir -p "$OUT_DIR" "$(dirname "$LOG")"
+exec >>"$LOG" 2>&1
+echo "== nightly $STAMP"
+
+# One run at a time; keep the Mac awake until this script ends. A lock older
+# than 4 hours belongs to a run that was killed.
+LOCK="$ROOT/build/.nightly.lock"
+find "$LOCK" -maxdepth 0 -mmin +240 -exec rmdir {} \; 2>/dev/null
+if ! mkdir "$LOCK" 2>/dev/null; then
+  echo "Another nightly run is in progress."
+  exit 0
+fi
+trap 'rmdir "$LOCK"' EXIT
+caffeinate -i -w $$ &
+
+if GIT_TERMINAL_PROMPT=0 git -C "$APP_REPO" fetch --quiet origin; then
+  FETCH_NOTE="GitHub'dan güncellendi"
+else
+  FETCH_NOTE="GitHub'dan güncellenemedi (bu Mac'in repo erişimi yok); en son çekilen kod test edildi"
+fi
+COMMIT="$(git -C "$APP_REPO" rev-parse --verify "origin/$BRANCH^{commit}")"
+COMMIT_LINE="$(git -C "$APP_REPO" log -1 --date=format:'%Y-%m-%d %H:%M' --format="\`%h\` (%ad)" "$COMMIT")"
+
+# Rebuild an environment only when the branch moved since its last build.
+BUILD_NOTES=""
+TEST_OK=1
+PROD_OK=1
+for env in test prod; do
+  built="$(sed -n 's/^requested=//p' "$ROOT/build/ios-sim/$env/build-info.txt" 2>/dev/null)"
+  if [[ "$built" == "$COMMIT" ]]; then
+    continue
+  fi
+  if "$ROOT/scripts/build-ios-sim.sh" "$env" "$COMMIT"; then
+    BUILD_NOTES="$BUILD_NOTES $env paketi yeniden derlendi."
+  else
+    BUILD_NOTES="$BUILD_NOTES $env paketi DERLENEMEDİ, testleri atlandı."
+    if [[ "$env" == test ]]; then TEST_OK=0; else PROD_OK=0; fi
+  fi
+done
+[[ -n "$BUILD_NOTES" ]] || BUILD_NOTES=" Kod değişmemişti, mevcut paketler kullanıldı."
+
+# Runs one suite and prints the path of its summary.md.
+run_suite() {
+  local output
+  output="$("$ROOT/scripts/run-ios-tests.sh" "$1" "$2")"
+  printf '%s\n' "$output"
+  RUN_SUMMARY="$(printf '%s\n' "$output" | sed -n 's/^Report: //p' | tail -1)/summary.md"
+}
+
+HEADLINE=""
+SECTIONS=""
+add_suite() { # <env> <tag> <label>
+  run_suite "$1" "$2"
+  local result
+  result="$(sed -nE 's/^\| Sonuç \| \*\*(.*)\*\* \|$/\1/p' "$RUN_SUMMARY" 2>/dev/null)"
+  HEADLINE="$HEADLINE $3: ${result:-sonuç yok} ·"
+  SECTIONS="$SECTIONS$(sed -E 's/^(#+) /#\1 /' "$RUN_SUMMARY" 2>/dev/null)"$'\n\n'
+}
+
+if [[ "$TEST_OK" -eq 1 ]]; then
+  add_suite test smoke "Smoke"
+  add_suite test regression "Regresyon"
+fi
+if [[ "$PROD_OK" -eq 1 ]]; then
+  add_suite prod prod-safe "Canlı"
+fi
+
+{
+  echo "# Gece testleri: $STAMP"
+  echo
+  echo "| | |"
+  echo "|---|---|"
+  echo "| Kod | \`$BRANCH\` dalı, commit $COMMIT_LINE. $FETCH_NOTE |"
+  echo "| Derleme |$BUILD_NOTES |"
+  echo "| Özet |${HEADLINE% ·} |"
+  echo
+  printf '%s' "$SECTIONS"
+} >"$SUMMARY"
+cp "$SUMMARY" "$OUT_DIR/latest.md"
+
+osascript -e "display notification \"${HEADLINE% ·}\" with title \"MediFinder gece testleri\"" || true
+echo "== done: $SUMMARY"
+exit 0

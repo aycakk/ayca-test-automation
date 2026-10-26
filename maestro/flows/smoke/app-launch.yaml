@@ -1,0 +1,12 @@
+appId: com.medifinder.dev
+name: Uygulama açılıyor ve karşılama ekranı görünüyor
+tags:
+  - smoke
+  - prod-safe
+---
+- launchApp:
+    clearState: true
+- runFlow: ../../subflows/allow-notifications.yaml
+- assertVisible: "Giriş / Kayıt"
+- assertVisible: "Misafir olarak devam et.*"
+- takeScreenshot: karsilama-ekrani

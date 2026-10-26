@@ -1,0 +1,14 @@
+appId: com.medifinder.dev
+name: Acil durum penceresi açılıyor
+# Never tap the 112 row: it starts a real emergency call on a device.
+tags:
+  - smoke
+  - prod-safe
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- tapOn: "Acil durum"
+# The sheet's content (112, nearest hospital and pharmacy) is hidden from
+# accessibility, like every @gorhom bottom sheet in the app; only the sheet can
+# be checked until that is fixed. The screenshot shows the content.
+- assertVisible: "Bottom Sheet"
+- takeScreenshot: acil-durum

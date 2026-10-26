@@ -1,0 +1,7 @@
+# Simulator apps, Xcode derived data and build logs
+build/
+
+# Maestro run outputs: reports, screenshots, recordings
+reports/
+
+.DS_Store

@@ -1,0 +1,17 @@
+appId: com.medifinder.dev
+name: Karşılama ekranından giriş ve kayıt ekranı açılıyor
+tags:
+  - smoke
+  - prod-safe
+---
+- launchApp:
+    clearState: true
+- runFlow: ../../subflows/allow-notifications.yaml
+- tapOn: "Giriş / Kayıt"
+- assertVisible: "Medifinder.a Hoş Geldiniz"
+- assertVisible: "Kayıt Ol"
+- assertVisible: "E-posta veya kullanıcı adı"
+- assertVisible: "Şifre"
+- assertVisible: "Apple ile giriş yap"
+- assertVisible: "Google ile devam et"
+- takeScreenshot: giris-ekrani

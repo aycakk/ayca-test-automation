@@ -1,0 +1,3 @@
+# Maestro workspace settings: which flow files belong to the suite.
+flows:
+  - "flows/**"
