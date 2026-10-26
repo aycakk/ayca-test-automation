@@ -1,0 +1,22 @@
+# Language tour step, run once per language by scripts/language-tour.sh. Kept
+# outside flows/ so the normal suites never run it without its variables.
+# LANG_CODE, LOCALE and the expected texts (regexes) come from the app's own
+# translation files.
+appId: com.medifinder.dev
+name: Karşılama ve ana sayfa seçilen dilde açılıyor
+---
+- launchApp:
+    clearState: true
+    arguments:
+      AppleLanguages: "(${LANG_CODE})"
+      AppleLocale: "${LOCALE}"
+- extendedWaitUntil:
+    visible: "${SIGNIN_TEXT}"
+    timeout: 30000
+- assertVisible: "${GUEST_TEXT}.*"
+- takeScreenshot: karsilama-${LANG_CODE}
+- tapOn: "${GUEST_TEXT}.*"
+- extendedWaitUntil:
+    visible: "${HOME_TAB_TEXT}"
+    timeout: 20000
+- takeScreenshot: ana-sayfa-${LANG_CODE}

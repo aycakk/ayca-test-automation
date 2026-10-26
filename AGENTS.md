@@ -6,12 +6,14 @@ Black-box end-to-end (E2E) tests for the MediFinder mobile app, written in [Maes
 
 - App under test: `lokaldehub/mf-mobile`, cloned at `~/Desktop/Projects/mf-mobile` (override with `APP_REPO`). Expo SDK 57, React Native 0.86, Yarn 4 (via Corepack), CocoaPods. This repo never touches that working copy: builds run in a private clone at `build/app-src`.
 - `scripts/build-ios-sim.sh [test|prod] [commit]`: builds the app for the iOS Simulator into `build/ios-sim/<env>/`, with `build-info.txt` recording commit, Xcode and time.
-- `scripts/run-ios-tests.sh [test|prod] [tag]`: installs that build on the test simulator and runs the tagged flows; results go to `reports/<date>_<time>-<env>-<tag>/` (`report.html`, `artifacts/`, `build-info.txt`).
-- `scripts/maestro.sh`: the Maestro CLI with this project's environment (JDK, analytics off), e.g. `scripts/maestro.sh studio`.
-- `scripts/release-diff.sh <old> <new>`: raw facts about what changed in mf-mobile between two commits (commits, areas, routes, API paths, Turkish UI texts, dependencies, native files, env and Info.plist key names).
+- `scripts/run-ios-tests.sh [test|prod] [tag]`: installs that build on the test simulator and runs the tagged flows; results go to `reports/<date>_<time>-<env>-<tag>/` (`report.html`, `summary.md` in Turkish, `maestro.log`, `artifacts/`, `build-info.txt`).
+- `scripts/language-tour.sh [test|prod]`: opens the app in each of its 16 languages and checks the welcome screen and home tab texts against the app's translation files; screenshots for a human look.
+- `scripts/nightly.sh`: the nightly run (smoke, regression, language tour on test; prod-safe on prod), summary in `reports/nightly/` and a macOS notification. `scripts/install-nightly.sh [remove]` installs or removes it.
+- `scripts/release-diff.sh <old> <new>`: raw facts about what changed in mf-mobile between two commits.
 - `.claude/skills/release-report/`: the `/release-report` skill that turns that diff into a Turkish release impact report in `docs/releases/`, from `docs/templates/change-report.md`.
-- `maestro/`: the Maestro workspace. `flows/<suite>/` holds the tests, `subflows/` reusable steps (`enter-as-guest.yaml`, `allow-notifications.yaml`), `config.yaml` the workspace settings.
-- `docs/how-to-run.md`: how testers build and run the suite (Turkish).
+- `scripts/maestro.sh`: the Maestro CLI with this project's environment, e.g. `scripts/maestro.sh studio`. `scripts/summarize-run.sh` writes a run's `summary.md`. `scripts/lib/lock.sh` makes runs take turns.
+- `maestro/`: the Maestro workspace. `flows/smoke/` and `flows/regression/` hold the tests, `subflows/` reusable steps, `language/` the language tour step (outside `flows/` on purpose), `config.yaml` the workspace settings.
+- `docs/how-to-run.md`: how testers build and run everything (Turkish).
 - `docs/app-map.md`: screens, roles, API endpoints, permissions and risks, derived from the app's code (Turkish).
 - `docs/release-checklist.md` and `docs/templates/test-report.md`: what is checked before each App Store submission and how the result is written down (Turkish).
 - `docs/testid-request.md`: the accessibility fix and testIDs requested from the dev team (Turkish).
@@ -24,6 +26,9 @@ Black-box end-to-end (E2E) tests for the MediFinder mobile app, written in [Maes
 - Maestro 2.12 (Homebrew) needs `JAVA_HOME` pointing at openjdk@17; `scripts/maestro.sh` sets it.
 - Node 25 has no bundled Corepack and a global pnpm blocks a global Corepack install, so Yarn runs through `npx corepack@0.36.0`.
 - CocoaPods needs a UTF-8 locale (`LANG=en_US.UTF-8`).
+- Scripts run under macOS's bash 3.2: no `head` in pipelines under `pipefail` (SIGPIPE), guard empty arrays under `set -u`.
+- Builds and simulator runs take turns through lock directories in `build/` (`.build.lock`, `.simulator.lock`), so a manual run and the nightly run never collide.
+- The nightly run is started at 03:00 by launchd through `~/Applications/MF Gece Testleri.app`: macOS blocks a bare launchd job from reading `~/Desktop`, and the app was granted Desktop access once.
 
 ## Environments
 
@@ -32,18 +37,16 @@ Black-box end-to-end (E2E) tests for the MediFinder mobile app, written in [Maes
 | test | `.env` | apiv3.medifinder.com | TestFlight builds (`tf` target of `scripts/eas-local-build.mjs`) |
 | prod | `.env.prod` | api.medifinder.com | App Store builds (`release` target) |
 
-Tests run against test by default. Against prod only flows tagged `prod-safe` run: no messages, requests, posts or payments.
+Tests run against test by default. Against prod only flows tagged `prod-safe` run.
 
 ## Conventions
 
-- Test-facing documents (app map, test cases, test reports) and Maestro flow `name:` fields are in Turkish. Code, file names, comments and project docs such as this file are in English.
-- Tags: `smoke` (quick check that a build is worth testing), `prod-safe` (allowed against prod). A flow is `prod-safe` only if it causes nothing the backend records: no messages, requests, posts or payments, and also no searches (they feed "popular searches") and no profile opens (they count as profile views).
+- Test-facing documents (app map, test cases, test reports, run summaries) and Maestro flow `name:` fields are in Turkish. Code, file names, comments and project docs such as this file are in English.
+- Tags: `smoke` (quick check that a build is worth testing), `regression` (deeper guest checks of risky areas, test backend only), `prod-safe` (allowed against prod). A flow is `prod-safe` only if it causes nothing the backend records: no messages, requests, posts or payments, and also no searches (they feed "popular searches") and no profile opens (they count as profile views).
+- Each run reinstalls the app and sets the simulator location to Istanbul. Flows start through `subflows/enter-as-guest.yaml` or `subflows/allow-notifications.yaml`.
+- Simulator builds disable expo-updates (OTA) and switch off Mixpanel, AppsFlyer, Firebase Analytics, Crashlytics, Facebook app events and OneSignal push (a QA env file plus Info.plist flags), so a run exercises exactly the built commit and never counts as a real user.
+- The app has no `testID`s yet, so flows select elements by their Turkish text; the test simulator "MF QA iPhone 17" (iOS 26.3) stays in Turkish, and other languages come in through launch arguments.
 - Bottom sheets (`@gorhom/bottom-sheet`) hide their content from accessibility until the app sets `accessible={false}`, so flows can only assert `"Bottom Sheet"` there and take a screenshot.
-- Each run reinstalls the app, sets the simulator location to Istanbul, and answers the first-launch notification prompt with `subflows/allow-notifications.yaml`.
-- The app has no `testID`s yet, so flows select elements by their Turkish text; the test simulator "MF QA iPhone 17" (iOS 26.3) stays in Turkish.
-- Simulator builds disable expo-updates (OTA), so a run always exercises the commit that was built.
-- Simulator builds also switch off Mixpanel, AppsFlyer, Firebase Analytics, Crashlytics and Facebook app events (a QA env file plus Info.plist flags), so test runs do not count as real users. OneSignal stays on.
-- Maestro's usage analytics are off.
 - Values from the app repo's `.env` files never go into this repo, reports or chat.
 - Releases are compared by commit hash: the app repo has no release tags and its `prod` branch is stale.
 

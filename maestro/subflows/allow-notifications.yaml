@@ -1,13 +1,14 @@
-# Answers the iOS notification permission dialog the app shows on first launch.
-# The dialog comes after the splash (language and OTA checks), which can take
-# well over 10 s on a busy Mac, so wait up to 30 s; the wait ends as soon as it
-# appears, and nothing happens if it never does.
+# Waits for the first screen after launch and answers the iOS notification
+# permission dialog if it is there. Test builds switch push (OneSignal) off,
+# so the dialog normally never comes; builds with push on show it after the
+# splash, which can take well over 10 s on a busy Mac.
 appId: com.medifinder.dev
 ---
 - extendedWaitUntil:
-    visible: "İzin Ver"
+    visible: "Giriş / Kayıt|İzin Ver"
     timeout: 30000
-    optional: true
-- tapOn:
-    text: "İzin Ver"
-    optional: true
+- runFlow:
+    when:
+      visible: "İzin Ver"
+    commands:
+      - tapOn: "İzin Ver"

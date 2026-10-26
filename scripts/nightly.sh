@@ -5,7 +5,8 @@
 #
 # Fetches the app repo's GitHub branches (works once this Mac's GitHub account
 # has read access), rebuilds the test and prod apps when the branch moved, runs
-# the smoke and regression suites on test and the prod-safe flows on prod,
+# the smoke and regression suites and the language tour on test, then the
+# prod-safe flows on prod,
 # writes reports/nightly/<date>_<time>.md (and latest.md) and shows a macOS
 # notification. Always exits 0: results live in the summary, not the exit code.
 set -uo pipefail
@@ -35,7 +36,7 @@ echo "== nightly $STAMP"
 # One run at a time; keep the Mac awake until this script ends. A lock older
 # than 4 hours belongs to a run that was killed.
 LOCK="$ROOT/build/.nightly.lock"
-find "$LOCK" -maxdepth 0 -mmin +240 -exec rmdir {} \; 2>/dev/null
+find "$LOCK" -maxdepth 0 -mmin +240 -exec rmdir {} \; 2>/dev/null || true
 if ! mkdir "$LOCK" 2>/dev/null; then
   echo "Another nightly run is in progress."
   exit 0
@@ -69,30 +70,28 @@ for env in test prod; do
 done
 [[ -n "$BUILD_NOTES" ]] || BUILD_NOTES=" Kod değişmemişti, mevcut paketler kullanıldı."
 
-# Runs one suite and prints the path of its summary.md.
-run_suite() {
-  local output
-  output="$("$ROOT/scripts/run-ios-tests.sh" "$1" "$2")"
-  printf '%s\n' "$output"
-  RUN_SUMMARY="$(printf '%s\n' "$output" | sed -n 's/^Report: //p' | tail -1)/summary.md"
-}
-
+# Runs one step (a script that ends with "Report: <dir>") and adds its
+# summary.md to the nightly summary under <label>.
 HEADLINE=""
 SECTIONS=""
-add_suite() { # <env> <tag> <label>
-  run_suite "$1" "$2"
-  local result
-  result="$(sed -nE 's/^\| Sonuç \| \*\*(.*)\*\* \|$/\1/p' "$RUN_SUMMARY" 2>/dev/null)"
-  HEADLINE="$HEADLINE $3: ${result:-sonuç yok} ·"
-  SECTIONS="$SECTIONS$(sed -E 's/^(#+) /#\1 /' "$RUN_SUMMARY" 2>/dev/null)"$'\n\n'
+add_step() { # <label> <command...>
+  local label="$1" output summary result
+  shift
+  output="$("$@")"
+  printf '%s\n' "$output"
+  summary="$(printf '%s\n' "$output" | sed -n 's/^Report: //p' | tail -1)/summary.md"
+  result="$(sed -nE 's/^\| Sonuç \| \*\*(.*)\*\* \|$/\1/p' "$summary" 2>/dev/null)"
+  HEADLINE="$HEADLINE $label: ${result:-sonuç yok} ·"
+  SECTIONS="$SECTIONS$(sed -E 's/^(#+) /#\1 /' "$summary" 2>/dev/null)"$'\n\n'
 }
 
 if [[ "$TEST_OK" -eq 1 ]]; then
-  add_suite test smoke "Smoke"
-  add_suite test regression "Regresyon"
+  add_step "Smoke" "$ROOT/scripts/run-ios-tests.sh" test smoke
+  add_step "Regresyon" "$ROOT/scripts/run-ios-tests.sh" test regression
+  add_step "Dil turu" "$ROOT/scripts/language-tour.sh" test
 fi
 if [[ "$PROD_OK" -eq 1 ]]; then
-  add_suite prod prod-safe "Canlı"
+  add_step "Canlı" "$ROOT/scripts/run-ios-tests.sh" prod
 fi
 
 {

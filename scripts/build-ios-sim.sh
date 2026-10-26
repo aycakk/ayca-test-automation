@@ -26,6 +26,11 @@ DERIVED_DATA="$ROOT/build/derived-data/$ENV_NAME"
 OUT_DIR="$ROOT/build/ios-sim/$ENV_NAME"
 LOG="$ROOT/build/logs/build-ios-$ENV_NAME.log"
 mkdir -p "$(dirname "$LOG")"
+
+# Builds share the private clone: one at a time.
+source "$ROOT/scripts/lib/lock.sh"
+acquire_lock "$ROOT/build/.build.lock" 3600
+
 : >"$LOG"
 trap 'echo "Build failed; see $LOG" >&2' ERR
 

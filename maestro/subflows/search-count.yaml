@@ -1,0 +1,12 @@
+# Types QUERY into the home search bar and stores the live result count
+# ("4940 sonuç") in output.count. Start on the home screen.
+appId: com.medifinder.dev
+---
+- tapOn: "Doktor, klinik ya da tedavi ara"
+- inputText: ${QUERY}
+- extendedWaitUntil:
+    visible: ".*[0-9]+ sonuç.*"
+    timeout: 15000
+- waitForAnimationToEnd
+- copyTextFrom: ".*[0-9]+ sonuç.*"
+- evalScript: ${output.count = parseInt(maestro.copiedText.match(/([0-9.,]+) sonuç/)[1].replace(/[.,]/g, ''), 10)}

@@ -24,6 +24,10 @@ BUILD_DIR="$ROOT/build/ios-sim/$ENV_NAME"
 APP="$BUILD_DIR/MediFinder.app"
 [[ -d "$APP" ]] || { echo "No build at $APP; run scripts/build-ios-sim.sh $ENV_NAME first." >&2; exit 1; }
 
+# Runs share the test simulator: one at a time.
+source "$ROOT/scripts/lib/lock.sh"
+acquire_lock "$ROOT/build/.simulator.lock" 3600
+
 UDID="$(xcrun simctl list devices | grep -F "$SIM_NAME (" | grep -oE '[0-9A-F-]{36}' | sed -n 1p)"
 [[ -n "$UDID" ]] || { echo "Simulator \"$SIM_NAME\" not found." >&2; exit 1; }
 xcrun simctl boot "$UDID" 2>/dev/null || true

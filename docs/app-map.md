@@ -848,7 +848,7 @@ Yok olanlar: kişiler, takvim, Face ID, "her zaman" konum, Bluetooth izinleri is
 | Hesap dili boşsa | Uygulamanın dili bir kez PATCH `/user/me/preferences/` ile sunucuya yazılır |
 | Dil değiştirme | Ayarlar > Uygulama ayarları > Uygulama dili: önce yerel dil değişir, sonra PATCH `/user/me/preferences/`. PATCH başarısız olsa da yerel dil değişmiş kalır (doğrulanmalı) |
 | İstek dili | Her istekte `Accept-Language` + `lan` parametresi; dil değişince sunucudan gelen içerik yeniden çekilir |
-| Sağdan sola (RTL) | **Kodda RTL desteği yok** (`I18nManager`, `forceRTL` hiç kullanılmıyor). Uygulama içinden Arapça seçilince metin Arapça olur, düzen soldan sağa kalır. Cihaz dili Arapça ise iOS düzeni kendiliğinden çevirebilir (React Native varsayılanı, doğrulanmalı) |
+| Sağdan sola (RTL) | **Kodda RTL desteği yok** (`I18nManager`, `forceRTL` hiç kullanılmıyor). Uygulama içinden Arapça seçilince metin Arapça olur, düzen soldan sağa kalır. Cihaz dili Arapça olunca iOS düzeni kendiliğinden sağdan sola çeviriyor (2026-10-27'de dil turunda simülatörde doğrulandı). Uygulama içinden dil değiştirme durumu doğrulanmalı |
 | iOS izin metinleri | `ios/InfoPlist.xcstrings` 16 dilde; ATT metni hariç |
 | Denetim | `scripts/i18n-check.mjs` ve `.github/workflows/i18n-check.yml` |
 
@@ -1040,7 +1040,7 @@ Aynı dönemde silinen ya da taşınan eski klasörler büyük yeniden yazımlar
 | 15 | **Yapılandırma, analitik ve dağıtım** | TestFlight ve App Store aynı analitik, push ve Firebase projelerini kullanıyor; TF paketleri OTA'yı `production` kanalından alıyor; Session Replay release'te açık; Facebook SDK otomatik olayları; `ForceUpdateGate`; yedek API adresleri tutarsız. `.env`, `.env.prod` ve Android release keystore repoda izleniyor |
 
 **Ek gözlemler (listede değil ama bilinmeli)**
-- Arapça seçilince düzen soldan sağa kalıyor (RTL kodu yok); ATT metni çevrilmemiş.
+- Cihaz dili Arapçayken düzen doğru şekilde sağdan sola dönüyor (dil turunda doğrulandı). Uygulama içinden Arapça seçilince soldan sağa kalabilir, çünkü kodda RTL ayarı yok (doğrulanmalı). ATT metni çevrilmemiş.
 - `HealthAppointments` hiç veri getirmiyor (BE ucu yok); ilaçlardaki "alındı" işareti yalnız cihazda.
 - Ekipten üye çıkarma 10 sn sonra gidiyor; ekrandan çıkılsa da iptal edilmiyor (doğrulanmalı).
 - `MyReviews` `/user/me/reviews/` ucunu kullanıyor; kodda bu ucun "kaldırıldığını" söyleyen eski bir yorum var (doğrulanmalı).

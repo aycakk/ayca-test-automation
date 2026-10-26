@@ -1,0 +1,21 @@
+appId: com.medifinder.dev
+name: Arama sonuçlarında Uzmanlar, Kuruluşlar ve Gönderiler sekmeleri dolu geliyor
+tags:
+  - regression
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- tapOn: "Doktor, klinik ya da tedavi ara"
+- inputText: "diş"
+- pressKey: Enter
+- assertVisible: "[0-9]+ sonuç"
+- tapOn: "Kuruluşlar"
+- extendedWaitUntil:
+    visible: "[0-9]+ sonuç"
+    timeout: 15000
+- takeScreenshot: kuruluslar
+- tapOn: "Gönderiler"
+# Every post shows its comment count ("1 yorum")
+- extendedWaitUntil:
+    visible: ".*[0-9]+ yorum.*"
+    timeout: 15000
+- takeScreenshot: gonderiler

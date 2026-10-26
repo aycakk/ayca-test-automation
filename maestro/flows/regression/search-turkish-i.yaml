@@ -1,0 +1,27 @@
+appId: com.medifinder.dev
+name: İstanbul, istanbul ve ISTANBUL aramaları aynı sayıda sonuç veriyor
+# Turkish has two I's (İ/i and I/ı); careless upper/lower-case handling makes
+# searches miss results. The three spellings must give the same count.
+tags:
+  - regression
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- runFlow:
+    file: ../../subflows/search-count.yaml
+    env:
+      QUERY: "İstanbul"
+- evalScript: ${output.dotted = output.count}
+- launchApp
+- runFlow:
+    file: ../../subflows/search-count.yaml
+    env:
+      QUERY: "istanbul"
+- evalScript: ${output.lower = output.count}
+- launchApp
+- runFlow:
+    file: ../../subflows/search-count.yaml
+    env:
+      QUERY: "ISTANBUL"
+- evalScript: ${output.upper = output.count}
+- assertTrue: ${output.dotted > 0 && output.dotted == output.lower && output.lower == output.upper}
+- takeScreenshot: istanbul-buyuk-harf

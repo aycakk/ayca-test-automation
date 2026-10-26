@@ -1,0 +1,15 @@
+appId: com.medifinder.dev
+name: Sonuç olmayan aramada boş durum mesajı görünüyor
+tags:
+  - regression
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- tapOn: "Doktor, klinik ya da tedavi ara"
+- inputText: "zzqxqzz"
+- pressKey: Enter
+- extendedWaitUntil:
+    notVisible: "Sonuçlar yükleniyor.*"
+    timeout: 20000
+- assertVisible: "0 sonuç"
+- assertVisible: "Sonuç bulunamadı\\."
+- takeScreenshot: bos-arama

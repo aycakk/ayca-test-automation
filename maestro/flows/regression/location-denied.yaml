@@ -1,0 +1,18 @@
+appId: com.medifinder.dev
+name: Konum izni verilmeyince ana sayfa izin istiyor ve yine de liste gösteriyor
+tags:
+  - regression
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: never
+- runFlow: ../../subflows/allow-notifications.yaml
+- tapOn: "Misafir olarak devam et.*"
+- scrollUntilVisible:
+    element: "Yakınımdakiler"
+    direction: DOWN
+# The hint and its button share one accessibility element, so match by "contains".
+- assertVisible: ".*konum izni ver.*"
+- assertVisible: ".*Konumu aç.*"
+- takeScreenshot: konum-izni-yok

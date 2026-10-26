@@ -1,0 +1,25 @@
+appId: com.medifinder.dev
+name: Uzman profilinin sekmeleri açılıyor, misafir takip edemiyor
+tags:
+  - regression
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- tapOn: "Doktor, klinik ya da tedavi ara"
+- inputText: "diş"
+- pressKey: Enter
+- tapOn:
+    text: ".*, Türkiye"
+    index: 0
+- assertVisible: "Genel Bakış"
+- tapOn: "Hakkında"
+- takeScreenshot: profil-hakkinda
+- tapOn: "Medya"
+- assertVisible: "Medya Özeti"
+- assertVisible: "fotoğraf"
+- assertVisible: "video"
+- tapOn: "Akış"
+- takeScreenshot: profil-akis
+# A guest who taps "Takip et" gets the sign-in sheet instead
+- tapOn: "Takip et"
+- assertVisible: "Bottom Sheet"
+- takeScreenshot: misafir-takip-et

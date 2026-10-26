@@ -39,5 +39,14 @@ The content of every `@gorhom/bottom-sheet` is hidden from accessibility (librar
 ## 2026-10-27: Release impact reports through a skill
 `scripts/release-diff.sh` gathers the raw facts between two commits and the `/release-report` skill turns them into a Turkish report from a fixed template. The script is plain and repeatable; the reading of the diff and the test plan are Claude's part. Reports never name who wrote a change: they are about risk, not people.
 
+## 2026-10-27: Push off in test builds too
+`.env` and `.env.prod` share one OneSignal app, so every fresh test install registered a subscription in the production push audience; a nightly run would add more every day. The app skips OneSignal when `ONESIGNAL_APP_ID` is empty, so the QA env file blanks it; the first-launch push prompt then disappears from test builds. Push stays a manual check on a real device with the TestFlight build.
+
+## 2026-10-27: Nightly run at 03:00 through a launcher app
+The user chose 03:00. macOS denies a bare launchd job access to `~/Desktop` (tested: "Operation not permitted"), and granting Full Disk Access to bash would be far broader than needed. A small AppleScript app (`~/Applications/MF Gece Testleri.app`) runs `scripts/nightly.sh`; the user allowed its Desktop access once, and launchd opens it daily. If the Mac is asleep at 03:00, the run starts when it wakes. Builds and simulator runs take turns through lock directories, so manual runs and the nightly run never collide.
+
+## 2026-10-27: Regression suite and language tour
+Regression flows cover the risky guest paths found in the app map: search tabs and empty state, Turkish dotted and dotless I, profile tabs and guest guards, explore categories, denied location. The language tour opens the app in all 16 languages through iOS launch arguments (`-AppleLanguages`), which is faster than switching the simulator's language and keeps the test simulator Turkish; expected texts come from the built commit's own translation files.
+
 ## 2026-10-27: Clean, predictable test runs
 Each run reinstalls the app, sets the simulator location to Istanbul (the default Cupertino location leaves the "near me" lists empty), and allows the notification prompt the app shows on first launch. Flows carry tags; production runs use an allowlist (`prod-safe`) rather than a blocklist, so a new flow that writes data cannot reach production by mistake.
