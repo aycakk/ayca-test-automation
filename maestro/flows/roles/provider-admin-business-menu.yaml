@@ -1,0 +1,57 @@
+appId: com.medifinder.dev
+name: Kurum yöneticisi klinik kimliğinde İşletmem ve Ekip'i görüyor
+# TC-ROL-004, step 1 in part. Needs the provider-admin test account
+# (scripts/accounts.sh set provider-admin): an account that manages an
+# approved clinic. Today that is the practitioner account, which manages
+# "QA Test Kliniği" (applied for and approved on 2026-10-27). Reads only:
+# nothing is invited or changed. A sign-in always starts at the main identity,
+# so the flow picks the clinic first.
+tags:
+  - signed-in
+  - as-provider-admin
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PROVIDER_ADMIN_EMAIL}
+      PASSWORD: ${MAESTRO_PROVIDER_ADMIN_PASSWORD}
+- tapOn: "Sen"
+- tapOn: ".*, Ana, .*"
+- tapOn: "QA Test Kliniği, .*"
+# The approved clinic's panel: plan, credits and leads, no review banner.
+- extendedWaitUntil:
+    visible: ".*, Aktif plan"
+    timeout: 15000
+- assertVisible: "QA Test Kliniği, .*"
+- assertVisible: ".*, Lead"
+- assertNotVisible: "Profiliniz onay sürecinde"
+- tapOn: "İşletmem"
+- extendedWaitUntil:
+    visible: "Genel özellikler"
+    timeout: 15000
+- assertVisible: "Lead havuzu"
+- assertVisible: "Konsültasyonlar"
+- assertVisible: "Açık sorular"
+- assertVisible: "Mesajlar"
+- assertVisible: "Medya"
+- assertVisible: "Değerlendirmeler"
+- assertVisible: "Ekip"
+- assertVisible: "Kaydedilenler"
+# Personal posts and incoming invitations are the practitioner's, not the clinic's.
+- assertNotVisible: "Gönderilerim"
+- assertNotVisible: "Gelen davetler"
+- scrollUntilVisible:
+    element: "Öne Çık, Yakında"
+    direction: DOWN
+- assertVisible: "Abonelikler"
+- assertVisible: "Faturalama"
+- takeScreenshot: kurum-isletmem
+# The team: seats and the admin's buttons (the member list itself is data).
+- tapOn: "Ekip"
+- extendedWaitUntil:
+    visible: "Üye davet et"
+    timeout: 15000
+- assertVisible: ".*koltuk.*"
+- assertVisible: "Üyeleri yönet"
+- assertVisible: "Üyeler"
+- takeScreenshot: kurum-ekip

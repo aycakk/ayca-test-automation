@@ -2,7 +2,7 @@
 
 Geliştirici ekibine iletilecek hatalar, `docs/templates/bug-report.md` biçiminde. Her dosya tek hata ve olduğu gibi iletilebilir. Kayıtlar `9992edf8` (1.6.5, build 19) üzerinde, 2026-10-27'de yazıldı.
 
-Toplam 24 kayıt: 7 yüksek, 6 orta, 11 düşük önemli. Engelleyici yok. BUG-018–023, test hesabıyla yapılan profesyonel sayfa başvurularından (TC-ROL-009, TC-ROL-010), BUG-024 onaylı hekim kimliğinden (TC-ROL-003) çıktı.
+Toplam 25 kayıt: 7 yüksek, 7 orta, 11 düşük önemli. Engelleyici yok. BUG-018–023, test hesabıyla yapılan profesyonel sayfa başvurularından (TC-ROL-009, TC-ROL-010), BUG-024 onaylı hekim kimliğinden (TC-ROL-003), BUG-025 onay sonrasından (TC-ROL-015) çıktı.
 
 | No | Başlık | Önem | Kaynak | Durum |
 |---|---|---|---|---|
@@ -30,6 +30,7 @@ Toplam 24 kayıt: 7 yüksek, 6 orta, 11 düşük önemli. Engelleyici yok. BUG-0
 | [BUG-022](BUG-022-practitioner-services-copy-mentions-categories.md) | Hekim başvurusunun hizmet ekranı, hekimde olmayan kategori alanlarını anlatıyor | Düşük | Simülatör | Açık |
 | [BUG-023](BUG-023-keyboard-hides-page-search-results.md) | "Sayfanı bulalım"da klavye açıkken alt düğmeler sonuçları ve "Şimdi ekleyin." bağlantısını örtüyor | Düşük | Simülatör | Açık |
 | [BUG-024](BUG-024-atlas-articles-credit-toast.md) | İşletmem'de "Atlas Makaleleri"ne dokununca "Kredi satın alma çok yakında" yazıyor | Düşük | Simülatör ve kod | Açık |
+| [BUG-025](BUG-025-verification-card-stays-after-approval.md) | Onaydan sonra ana sayfada "İncelemede – Profilin doğrulanıyor" kartı kalıyor | Orta | Simülatör ve kod | Doğrulanmalı (sunucu) |
 
 **Kaynak:** Simülatör (cihazda görüldü), Kod ya da Çeviri dosyası (kaynak kodda doğrulandı, cihazda denenemedi), Sunucu, Yapılandırma, Repo.
 

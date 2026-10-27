@@ -153,7 +153,7 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - **Öncelik:** P1 · **Rol:** Kurum yöneticisi · **İlgili risk:** #4, #5
 - **Ön koşul ve test verisi:** Kurum yöneticisi test hesabı; aktif kimlik kurum.
 - **Teknik:** Karar tablosu: rol × işlem, "Kurum yöneticisi" sütunu.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** 1. adımın satır listesi ve Ekip ekranı otomatik: `maestro/flows/roles/provider-admin-business-menu.yaml`. Satırların tek tek açılması ve 2–4 elle.
 
 **Adımlar**
 1. Kurum kimliğiyle Sen → "İşletmem"; her satırı aç ve geri dön.
@@ -166,6 +166,8 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - 2: İkisi de kurumun gelen kutusunu gösterir; kişisel sohbetler görünmez.
 - 3: "Hesap bilgileri", "İşletme bilgileri", "İşletme detayları", "Uygulama ayarları", "Çıkış yap"; kayıt "Güncellendi" / "Değişiklikleriniz kaydedildi."
 - 4: Stripe faturalama portalı web görünümünde açılır (test ortamı).
+
+**Gözlenen (2026-10-27 16:53, `9992edf8`, hekim hesabının onaylanan kliniği):** 1'in ilk kısmı beklendiği gibi. İşletmem satırları: Lead havuzu, Konsültasyonlar, Açık sorular, Mesajlar, Medya, Değerlendirmeler, Ekip, Kaydedilenler; "Gelen davetler" ve "Gönderilerim" yok. Satırlar tek tek açılmadı; 2–4 koşulmadı.
 
 ### TC-ROL-005 · Kurum üyesi: yönetim işlemleri kapalı
 
@@ -422,7 +424,10 @@ Her satırı ilgili adımda uygula.
 **Gözlenen (2026-10-27, `9992edf8`, hekim başvurusu onaylandı):**
 - Bildirim geldi: "Doğrulanmış rozetiniz aktif. Profilinizi tamamlayarak öne çıkın."
 - Uygulama yeniden açılınca ana kimlik hekim oldu: avatarda yeşil onay rozeti, "Free, Aktif plan" ve "İşletmem" var. Hekim ayrı bir kimlik olarak kalmadı.
-- Kurum başvurusu aynı saatte hâlâ "Beklemede"; 3. adım onu bekliyor.
+- Kurum başvurusu 16:41'e kadar "Beklemede" kaldı.
+- Kurum başvurusu 16:41–16:51 arasında onaylandı ve 3. adım geçti. İsim menüsünde "İncelemede" rozeti kalktı, kurum kimliği seçildi ve İşletmem açıldı ("Ekip" satırıyla).
+- Kurum onayının bildirimi: "Doğrulanmış rozetiniz aktif. Ekibinizi ekleyin, profili tamamlayın."
+- Onaydan sonra da ana sayfadaki "İncelemede – Profilin doğrulanıyor" kartı kalıyor (BUG-025).
 
 ### TC-ROL-016 · Ekibe hekim daveti ve kabul
 

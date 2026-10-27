@@ -6,6 +6,7 @@
 # Usage: scripts/accounts.sh set <role>      asks for the e-mail and the password (typed, not shown)
 #        scripts/accounts.sh list            shows which roles have an account
 #        scripts/accounts.sh move <from> <to>  moves an account to another role
+#        scripts/accounts.sh copy <from> <to>  saves the same account for a second role too
 #        scripts/accounts.sh remove <role>
 # Roles: patient, practitioner, provider-admin, provider-member
 set -euo pipefail
@@ -35,11 +36,12 @@ case "${1:-}" in
       fi
     done
     ;;
-  move)
-    # For an account whose role changed, e.g. a patient whose practitioner page
-    # was approved. The password never appears in a command line: it goes
-    # through a pipe, which security reads once setsid has taken away its
-    # terminal (with a terminal it would ask for the password instead).
+  move|copy)
+    # move: for an account whose role changed, e.g. a patient whose practitioner
+    # page was approved. copy: for an account that holds two roles, e.g. a
+    # practitioner who also manages a clinic. The password never appears in a
+    # command line: it goes through a pipe, which security reads once setsid
+    # has taken away its terminal (with a terminal it would ask for it instead).
     from="${2:?role missing}"
     to="${3:?role missing}"
     valid_role "$from"
@@ -53,9 +55,13 @@ case "${1:-}" in
         security add-generic-password -U -s "$SERVICE" -a "$to-password" -l "MediFinder test hesabı ($to, şifre)" -w >/dev/null 2>&1
     [[ "$(security find-generic-password -s "$SERVICE" -a "$to-password" -w 2>/dev/null)" == "$password" ]] ||
       { echo "Could not copy the password to $to; $from is kept." >&2; exit 1; }
-    security delete-generic-password -s "$SERVICE" -a "$from-email" >/dev/null 2>&1 || true
-    security delete-generic-password -s "$SERVICE" -a "$from-password" >/dev/null 2>&1 || true
-    echo "Taşındı: $from → $to"
+    if [[ "$1" == copy ]]; then
+      echo "Kopyalandı: $from → $to (iki rolde aynı hesap)"
+    else
+      security delete-generic-password -s "$SERVICE" -a "$from-email" >/dev/null 2>&1 || true
+      security delete-generic-password -s "$SERVICE" -a "$from-password" >/dev/null 2>&1 || true
+      echo "Taşındı: $from → $to"
+    fi
     ;;
   remove)
     role="${2:?role missing}"
@@ -75,7 +81,7 @@ case "${1:-}" in
     done
     ;;
   *)
-    sed -n '2,10p' "$0" >&2
+    sed -n '2,11p' "$0" >&2
     exit 1
     ;;
 esac

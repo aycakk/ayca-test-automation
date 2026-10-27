@@ -157,6 +157,7 @@ Yeni test yazarken önce alanını seç (klasör), sonra etiketlerini ekle. Bir 
 | `deeplink-team-invite-invalid.yaml` | Geçersiz ekip daveti bağlantısı "Bu davet linki geçerli değil." uyarısı gösteriyor | Regresyon | Hayır |
 | `practitioner-business-menu.yaml` | Hekimin Sen sekmesi plan ve kredi gösteriyor; İşletmem satırları, ayarlar ve Planım'daki "Liste sıralamaları" doğru (TC-ROL-003; hekim hesabı) | Girişli | Hayır |
 | `practitioner-cannot-reapply.yaml` | Onaylı hekim yeniden "Bağımsız hekim" seçemiyor: kart "Zaten bağımsız hekim profiliniz var." diyor; hiçbir şey gönderilmez (hekim hesabı) | Girişli | Hayır |
+| `provider-admin-business-menu.yaml` | Kurum yöneticisi klinik kimliğine geçiyor: onay yazısı yok; İşletmem'de "Ekip" var, "Gönderilerim" ve "Gelen davetler" yok; Ekip ekranında koltuk bilgisi, "Üye davet et" ve "Üyeleri yönet" var. Davet gönderilmez (TC-ROL-004; kurum yöneticisi hesabı) | Girişli | Hayır |
 | `practitioner-atlas-articles-message.yaml` | İşletmem'de "Atlas Makaleleri" kredi mesajı göstermemeli (bugün "Kredi satın alma çok yakında" diyor, BUG-024; hekim hesabı) | Bilinen hata | Hayır |
 
 Derin bağlantı testleri bağlantıyı simülatörde açar ve iOS'un "“MediFinder” ile Açılsın mı?" sorusuna "Aç" der (`maestro/subflows/open-deeplink.yaml`). Bildirimden ya da e-postadan gelen bağlantıların gerçek cihazda denenmesi elle senaryolarda kalır.
@@ -183,7 +184,7 @@ scripts/accounts.sh set patient
 
 E-posta ve şifre sorulur; şifre yazılırken görünmez. Hesap repoya, rapora ya da sohbete girmez. Roller: `patient` (hasta), `practitioner` (onaylı hekim), `provider-admin` (kurum yöneticisi), `provider-member` (kurum üyesi). Kayıtlı hesapları görmek için `scripts/accounts.sh list`.
 
-Bir hesabın rolü değişirse (ör. hasta hesabının hekim başvurusu onaylandı) şifreyi yeniden yazmadan taşı: `scripts/accounts.sh move patient practitioner`. Hekim onayı hesabın kendisini hekim yapar, hasta görünümü kalmaz; hasta testleri için ayrı bir hesap gerekir.
+Bir hesabın rolü değişirse (ör. hasta hesabının hekim başvurusu onaylandı) şifreyi yeniden yazmadan taşı: `scripts/accounts.sh move patient practitioner`. Aynı hesap iki rolde de kullanılacaksa (ör. kliniği de yöneten hekim) kopyala: `scripts/accounts.sh copy practitioner provider-admin`. Hekim onayı hesabın kendisini hekim yapar, hasta görünümü kalmaz; hasta testleri için ayrı bir hesap gerekir.
 
 Hesap kaydedildikten sonra `scripts/run-ios-tests.sh test signed-in` giriş gerektiren testleri çalıştırır: yalnızca hesabı kayıtlı rollerinkini. Gece turu da onları kendiliğinden ekler.
 
