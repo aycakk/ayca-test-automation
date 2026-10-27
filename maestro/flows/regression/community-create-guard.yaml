@@ -1,0 +1,17 @@
+appId: com.medifinder.dev
+name: Misafir toplulukta gönderi eklemek isteyince giriş penceresi açılıyor
+tags:
+  - regression
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- tapOn: "Topluluk"
+- extendedWaitUntil:
+    visible: ".*[0-9]+ yorum"
+    timeout: 15000
+# The "+" button has no accessibility label or testID (docs/testid-request.md),
+# so it is tapped by its place in the header.
+- tapOn:
+    point: "93%,10%"
+# Sheet content is hidden from accessibility (see guest-auth-guard.yaml).
+- assertVisible: "Bottom Sheet"
+- takeScreenshot: misafir-gonderi-ekle

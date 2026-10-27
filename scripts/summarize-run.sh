@@ -2,7 +2,7 @@
 # Writes a short Turkish summary (summary.md) of one test run, from Maestro's
 # console output (maestro.log) and the build info in the run directory.
 #
-# Usage: scripts/summarize-run.sh <run-dir> <env> <tag>
+# Usage: scripts/summarize-run.sh <run-dir> <env> <tag or flow file name>
 set -euo pipefail
 
 RUN_DIR="$1"
@@ -21,8 +21,20 @@ PASSED="$(grep -c '^\[Passed\]' "$LOG" || true)"
 FAILED="$(grep -c '^\[Failed\]' "$LOG" || true)"
 TOTAL=$((PASSED + FAILED))
 DURATION="$(sed -nE 's/^.*Flows? Passed in (.*)$/\1/p' "$LOG" | tail -1)"
+FAILED_TITLE="Kalan testler"
+PASSED_TITLE="Geçen testler"
 if [[ "$TOTAL" -eq 0 ]]; then
   RESULT="Hiçbir test çalışmadı; ayrıntı maestro.log dosyasında"
+elif [[ "$TAG" == "known-bug" ]]; then
+  # Known-bug flows check the correct behaviour: a failure means the bug is
+  # still there, a pass that it looks fixed and the flow belongs in regression/.
+  FAILED_TITLE="Hâlâ var olan hatalar"
+  PASSED_TITLE="Düzelmiş görünen hatalar (testi regression/ klasörüne taşıyın)"
+  if [[ "$PASSED" -eq 0 ]]; then
+    RESULT="$FAILED/$TOTAL hata hâlâ var"
+  else
+    RESULT="$PASSED/$TOTAL hata düzelmiş görünüyor ($FAILED hâlâ var)"
+  fi
 elif [[ "$FAILED" -eq 0 ]]; then
   RESULT="$PASSED/$TOTAL geçti${DURATION:+, $DURATION}"
 else
@@ -45,12 +57,12 @@ translate() {
   echo "|---|---|"
   echo "| Sonuç | **$RESULT** |"
   echo "| Ortam | $ENV_LABEL |"
-  echo "| Test grubu | $TAG |"
+  if [[ "$TAG" == *.yaml ]]; then echo "| Test | \`$TAG\` |"; else echo "| Test grubu | $TAG |"; fi
   echo "| Paket | commit \`$(info commit)\` ($(info commit_date)), $(info xcode) |"
   echo "| Rapor | \`report.html\`; ekran görüntüleri \`artifacts/\` klasöründe |"
   if [[ "$FAILED" -gt 0 ]]; then
     echo
-    echo "## Kalan testler"
+    echo "## $FAILED_TITLE"
     echo
     echo "| Test | Süre | Neden |"
     echo "|---|---|---|"
@@ -61,7 +73,7 @@ translate() {
   fi
   if [[ "$PASSED" -gt 0 ]]; then
     echo
-    echo "## Geçen testler"
+    echo "## $PASSED_TITLE"
     echo
     sed -nE 's/^\[Passed\] (.*) \(([0-9hms ]+)\)$/- \1 (\2)/p' "$LOG"
   fi

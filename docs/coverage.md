@@ -1,0 +1,251 @@
+# Test kapsamı (iOS)
+
+| | |
+|---|---|
+| Uygulama | `mf-mobile` `9992edf8` (1.6.5, build 19) |
+| Ekran listesi | `docs/app-map.md` bölüm 2 (94 ekran) ve bölüm 2.13 (rota olmayan 14 global pencere ve katman) |
+| Otomatik testler | `maestro/flows/` içeriği, 2026-10-27 11:31: 29 akış (smoke 9, regression 18, known-bugs 1, signed-in 1) ve dil turu (`maestro/language/welcome.yaml`) |
+| Elle senaryolar | `docs/test-cases/` (151 senaryo: P0 31, P1 84, P2 36) |
+| Platform | Yalnız iOS. Android henüz kurulmadı; Android'de hiçbir ekran test edilmiyor |
+
+**Durumlar**
+- **Otomatik:** En az bir Maestro akışı ekranı açıp içeriğini doğruluyor. Ekranın kalan işlevleri elle senaryolarda olabilir. Yalnız "pencere açıldı" kontrolü otomatik sayılmaz.
+- **Elle:** Ekranın ana işlevi yalnız elle senaryolarla test ediliyor.
+- **Ölü rota:** Navigator'a kayıtlı ama uygulamanın hiçbir yerinden açılmıyor (eski biçimli push ile açılma ihtimali TC-BILDIRIM-010'da).
+- **Boşluk:** Ne otomatik ne elle senaryo var.
+
+Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, erişilebilirlik düzeltmesi, gerçek cihaz ya da yok (bugün otomatikleşebilir).
+
+## Özet
+
+| | Ekran (94) | Global pencere ve katman (14) |
+|---|---|---|
+| Otomatik test edilen | 14 | 0 (4'ünün yalnız açıldığı kontrol ediliyor) |
+| Yalnız elle test edilen | 55 | 10 |
+| Ölü rota | 10 | 1 |
+| Boşluk | 15 | 3 |
+
+- Otomatik 14 ekranın hepsi misafir ya da oturumsuz görünümle test ediliyor; girişli görünümleri (ör. Ana Sayfa'da "Senin için", Keşfet'te "Son ziyaretler") otomatik test edilmiyor. Bu ekranların 11'inde ek elle senaryo var.
+- Elle test edilen 55 ekranın 51'i test hesabı istiyor; kalan 4'ü (`UserProfileScreen`, `GeneralConsultation`, `InAppBrowser`, `LegalDocument`) misafirken de açılabiliyor. Hasta senaryolarının çoğu kayıt akışıyla açılan tek kullanımlık hesapla bugün de koşulabilir (kodun geldiği test posta kutusu gerekir). Hekim, kurum yöneticisi ve kurum üyesi senaryoları panelden onaylı hesap istediği için ekip hesap verene kadar koşulamaz.
+- Otomasyonun önündeki üç engel: test hesabı (elle test edilen 51 ekran), erişilebilirlik düzeltmesi (alttan açılan bütün pencereler: giriş, teklif, acil durum, hesap menüsü, lead ve konsültasyon ayrıntıları), gerçek cihaz (push, universal link, kamera, mikrofon, Apple ile giriş, uçak modu).
+
+## Kritik akışlar
+
+| # | Akış | Durum | Otomatik test | Elle senaryo | Engel |
+|---|---|---|---|---|---|
+| 1 | Açılış ve misafir girişi | Otomatik | `smoke/app-launch`, `smoke/guest-home`, dil turu | — | — |
+| 2 | Arama ve profil görüntüleme | Otomatik | `smoke/search-to-profile`, `smoke/explore-tab`, `regression/search-*`, `regression/explore-category`, `regression/profile-tabs-and-guard`, `regression/location-denied` | TC-ACIL-005 | — |
+| 3 | Topluluk okuma (misafir) | Otomatik | `smoke/community-tab`, `regression/community-feed-filters`, `regression/community-post-detail`, `regression/deeplink-post`, `regression/deeplink-post-mixed-media` | — | — |
+| 4 | Misafir korumaları | Kısmen otomatik | `smoke/guest-auth-guard`, `regression/profile-tabs-and-guard`, `regression/community-create-guard`, `regression/community-post-detail`, `known-bugs/deeplink-my-request-guest` | TC-ROL-001 | erişilebilirlik düzeltmesi (pencere içindeki seçenekler) |
+| 5 | E-posta ve şifreyle giriş | Kısmen otomatik | `smoke/sign-in-screen`, `regression/signin-empty-form`, `regression/signin-wrong-password`; başarılı giriş `signed-in/patient-sign-in` yazıldı, koşmadı | TC-GIRIS-001, 002 | test hesabı |
+| 6 | Yeni hesap: kayıt ve kod doğrulama | Elle | `regression/register-tab` (form gönderilmiyor) | TC-GIRIS-003–009 | test hesabı (posta kutusu), erişilebilirlik düzeltmesi |
+| 7 | Şifre sıfırlama ve giriş bağlantısı | Kısmen otomatik | `regression/forgot-password-screen`, `regression/deeplink-reset-password`, `regression/deeplink-login-link-invalid` | TC-GIRIS-010–012, TC-BILDIRIM-007 | test hesabı (posta kutusu); e-postadaki bağlantı için gerçek cihaz |
+| 8 | Çıkış ve oturumun korunması | Elle | — | TC-GIRIS-013, 018 | test hesabı |
+| 9 | "Ücretsiz teklif al" (misafir ve girişli) | Kısmen otomatik (yalnız açılış) | `smoke/quote-sheet` | TC-TEKLIF-001, 003–013 | erişilebilirlik düzeltmesi |
+| 10 | Teklif → hesap → giriş bağlantısı → Talebim | Elle | — | TC-TEKLIF-002, TC-BILDIRIM-007 | test hesabı, gerçek cihaz |
+| 11 | Talebim: teklifler ve klinik seçimi | Elle | `known-bugs/deeplink-my-request-guest` (yalnız misafir; bugün kalıyor) | TC-TEKLIF-014–016 | test hesabı (teklifli talep) |
+| 12 | Doğrudan konsültasyon ve kliniğin yanıtı | Elle | — | TC-TEKLIF-017–020, TC-LEAD-009–011 | test hesabı |
+| 13 | Mesajlaşma (metin, medya, ses) | Elle | — | TC-MESAJ-001–017 | test hesabı |
+| 14 | Lead satın alma | Elle | — | TC-LEAD-001–008 | test hesabı, erişilebilirlik düzeltmesi |
+| 15 | Kredi ve abonelik ödemesi | Elle | — | TC-ODEME-001–015 | test hesabı |
+| 16 | Liste satışı | Elle | — | TC-LISTE-001–012 | test hesabı |
+| 17 | Rol yetkileri ve kimlik değiştirme | Elle | — | TC-ROL-002–008 | test hesabı |
+| 18 | Profesyonel başvuru ve ekip | Kısmen otomatik | `regression/deeplink-team-invite-invalid` | TC-ROL-009–019 | test hesabı |
+| 19 | Acil durum | Kısmen otomatik (yalnız açılış) | `smoke/emergency-sheet` | TC-ACIL-001–007 | erişilebilirlik düzeltmesi |
+| 20 | Push ve universal link | Elle | Şema bağlantıları: `regression/deeplink-*` | TC-BILDIRIM-001–014 | gerçek cihaz |
+| 21 | Profil ve ayarlar | Elle | — | TC-PROFIL-001–013, 016 | test hesabı |
+| 22 | Hesap silme | Elle | — | TC-PROFIL-014, 015 | test hesabı |
+| 23 | Topluluk yazma: gönderi, yorum, tepki, kaydetme, ⋯ menüsü | Boşluk | Yalnız misafir korumaları | — | test hesabı |
+| 24 | Değerlendirmeler ve ilaçlar | Boşluk | — | — | test hesabı |
+| 25 | Android | Boşluk | — | — | Android kurulmadı |
+
+## En önemli boşluklar
+
+1. **Test hesabı yok.** Girişli kritik akışların hiçbiri (ödeme, liste satışı, lead, mesaj, Talebim, roller) otomatik değil; hekim, kurum ve kurum üyesi senaryoları elle de koşulamıyor. apiv3'te dört rol hesabı ve test verisi (`docs/test-cases/README.md`) gerekiyor.
+2. **Alttan açılan pencereler erişilebilirliğe kapalı.** Teklif formu, acil durum penceresi, giriş penceresi, lead ve konsültasyon ayrıntıları otomasyona giremiyor; aynı sorun VoiceOver kullanıcılarının bu pencereleri kullanmasını engelliyor (`docs/testid-request.md` §1).
+3. **Android hiç test edilmiyor.**
+4. **Topluluk yazma tarafı:** gönderi oluşturma ve kırpma, Kaydedilenler, Gönderilerim, Açık sorular ekranları ile gönderi oluşturma ve ⋯ menüsü pencereleri için ne otomatik ne elle senaryo var (otomatik topluluk testleri yalnız misafir görünümünü kapsıyor).
+5. **Değerlendirme ve ilaç ekranları:** değerlendirme yazma, Değerlendirmelerim, işletme yorumları ve yanıtları, İlaçlarım ve ilaç ekleme hiç test edilmiyor.
+
+Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`SearchFocus`; aynı bileşen ana sayfadan otomatik test ediliyor), kullanıcı profilinin şema bağlantısıyla açılması (`medifinder://users/<kullanıcı>`), tanınmayan medifinder.com bağlantısının uygulama içi tarayıcıda açılması, misafirin korumasız konsültasyon girişleri (TC-TEKLIF-019, açılış kısmı).
+
+## Ekranlar
+
+### Açılış, giriş ve kayıt (app-map §2.1)
+
+| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+|---|---|---|---|---|---|---|
+| 1 | `Welcome` | Oturumsuz (temiz kurulum) | `smoke/app-launch`, `smoke/sign-in-screen`, dil turu | TC-GIRIS-003 | Otomatik | — |
+| 2 | `SignIn` | Oturumsuz; misafirde giriş penceresi içinde | `smoke/sign-in-screen`, `regression/signin-empty-form`, `regression/signin-wrong-password`, `regression/register-tab`, `regression/forgot-password-screen`; `signed-in/patient-sign-in` (koşmadı) | TC-GIRIS-001–007 | Otomatik | Başarılı giriş ve kayıt: test hesabı |
+| 3 | `SignUp` | — | — | — | Ölü rota | Telefonla giriş kapalı |
+| 4 | `PhoneEntry` | — | — | — | Ölü rota | Telefonla giriş kapalı |
+| 5 | `Otp` | — | — | — | Ölü rota | Pratikte açılmıyor |
+| 6 | `ForgotPassword` | Oturumsuz ve oturumlu | `regression/forgot-password-screen` | TC-GIRIS-010 | Otomatik | Bağlantı gönderme: test hesabı (posta kutusu) |
+| 7 | `ResetPassword` | Herkes (bağlantıyla) | `regression/deeplink-reset-password` (uydurma kod, form gönderilmiyor) | TC-GIRIS-011, TC-BILDIRIM-007 | Otomatik | Şifrenin gerçekten değişmesi: test hesabı; e-postadaki bağlantı: gerçek cihaz |
+| 8 | `LoginLink` | Herkes (bağlantıyla) | `regression/deeplink-login-link-invalid` | TC-GIRIS-012, 019, TC-TEKLIF-002 | Otomatik | Geçerli bağlantı: test hesabı (posta kutusu) |
+| 9 | `Register` | Oturumsuz (kod doğrulandıktan sonra) | — | TC-GIRIS-003, 005, 007, 015–017 | Elle | test hesabı (posta kutusu), erişilebilirlik düzeltmesi (kod penceresi) |
+| 10 | `CompleteProfile` | Profili eksik oturumlu kullanıcı | — | TC-GIRIS-008 | Elle | test hesabı (eksik profilli) |
+| 11 | `PostAuthWelcome` | Yeni hesap, başvuru sahibi | — | TC-GIRIS-003, 009, TC-ROL-009 | Elle | test hesabı |
+
+### Profesyonel sayfa, başvuru ve sahiplenme (§2.2)
+
+| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+|---|---|---|---|---|---|---|
+| 12 | `SetupProvider` | Oturumlu | — | TC-ROL-009, 010, 012 | Elle | test hesabı |
+| 13 | `whatAreYouDoing` | Oturumlu | — | TC-ROL-009, 010 | Elle | test hesabı |
+| 14 | `Expertise` | Oturumlu (hekim başvurusu) | — | TC-ROL-010 | Elle | test hesabı |
+| 15 | `ProfileManualAdd` | Oturumlu (kurum başvurusu) | — | TC-ROL-009, 011, 014 | Elle | test hesabı |
+| 16 | `WhatIsYourService` | Oturumlu | — | TC-ROL-009, 011 | Elle | test hesabı |
+| 17 | `UploadFile` | Oturumlu | — | TC-ROL-009–011 | Elle | test hesabı (kurumsal posta kutusu), erişilebilirlik düzeltmesi (kod penceresi) |
+| 18 | `ClaimVerification` | Oturumlu | — | TC-ROL-012 | Elle | test hesabı (sahipsiz kayıt) |
+| 19 | `ClaimSuccess` | — | — | — | Ölü rota | Açan yer yok |
+| 20 | `ApplicationBlocked` | Başvuru sahibi | — | TC-ROL-012, 013 | Elle | test hesabı (taslak başvuru) |
+| 21 | `MyApplications` | Oturumlu | — | TC-ROL-007, 009, 010, 015 | Elle | test hesabı |
+| 22 | `ApplicationPreview` | Bekleyen başvurusu olan | — | TC-ROL-007 | Elle | test hesabı |
+
+### Ana sayfa ve arama (§2.3)
+
+| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+|---|---|---|---|---|---|---|
+| 23 | `ExploreHome` | Herkes | `smoke/guest-home`, `regression/location-denied`, dil turu | TC-ROL-001, TC-TEKLIF-001 | Otomatik | Girişli görünüm ("Senin için", kimlik çipi, zil): test hesabı |
+| 24 | `SearchExplore` | Herkes | `smoke/explore-tab`, `regression/explore-category` | — | Otomatik | "Son ziyaretler" (üye): test hesabı |
+| 25 | `SearchFocus` (Keşfet) | Herkes | — | — | Boşluk | Engel yok; aynı bileşen `GlobalSearchFocus` üzerinden otomatik test ediliyor |
+| 26 | `SearchResults` (Keşfet) | Herkes | `regression/explore-category` | — | Otomatik | Filtreler ve "En yakın" izni test edilmiyor |
+| 27 | `GlobalSearchFocus` | Herkes | `smoke/search-to-profile`, `regression/search-turkish-i`, `regression/search-empty-state`, `regression/search-result-tabs`, `regression/profile-tabs-and-guard` | — | Otomatik | Üyenin sunucudaki arama geçmişi: test hesabı |
+| 28 | `GlobalSearchResults` | Herkes | Aynı akışlar | TC-ACIL-005 | Otomatik | ATT istemi ve acil durumdan gelen "en yakın" arama elle |
+| 29 | `FindProviders` | Kayıt sonrası üye | — | — | Boşluk | test hesabı; eski ekran, kartlara dokunmak bir şey yapmıyor |
+
+### Profil ve değerlendirme (§2.4)
+
+| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+|---|---|---|---|---|---|---|
+| 30 | `UserProfileScreen` | Herkes | — | TC-ROL-001, TC-PROFIL-011 | Elle | Kısmi (misafir korumaları, engelleme). Şema bağlantısıyla açılış için engel yok |
+| 31 | `ProfileDetailScreen` | Herkes | `smoke/search-to-profile`, `regression/profile-tabs-and-guard` | TC-ROL-001, TC-TEKLIF-017, TC-MESAJ-001 | Otomatik | Girişli aksiyonlar (kaydet, takip, değerlendirme): test hesabı |
+| 32 | `WriteReview` | Oturumlu | — | — | Boşluk | test hesabı (misafir koruması TC-ROL-001'de) |
+| 33 | `ProviderPagerModal` | — | — | — | Ölü rota | İçerik kaldırılmış |
+
+### Topluluk (§2.5)
+
+| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+|---|---|---|---|---|---|---|
+| 34 | `CommunityMain` | Herkes okur | `smoke/community-tab`, `regression/community-feed-filters`, `regression/community-create-guard`, `regression/community-post-detail` | TC-ROL-001 | Otomatik | Tepki, kaydetme, Reels etkileşimi: test hesabı; kart içindeki düğmeler erişilebilirliğe kapalı (`docs/testid-request.md` §2) |
+| 35 | `CommunityPostDetailV3` | Herkes okur | `regression/community-post-detail`, `regression/deeplink-post`, `regression/deeplink-post-mixed-media` | TC-ROL-001 | Otomatik | Yorum yazma ve hekim yanıtları: test hesabı |
+| 36 | `Compose` | Oturumlu | — | — | Boşluk | test hesabı; sistem fotoğraf seçicisi |
+| 37 | `ComposeCrop` | Oturumlu | — | — | Boşluk | test hesabı |
+| 38 | `CommunityQuestions` | Hekim, kurum | — | TC-ROL-008 (yalnız üye modundaki 403 riski) | Boşluk | test hesabı |
+| 39 | `Bookmarks` | Oturumlu | — | — | Boşluk | test hesabı |
+| 40 | `MyPosts` | Oturumlu | — | — | Boşluk | test hesabı |
+| 41 | `CreatePost` | — | — | — | Ölü rota | Eski topluluk |
+| 42 | `SelectTopic` | — | — | — | Ölü rota | Eski topluluk |
+
+### Mesajlar ve bildirimler (§2.6)
+
+| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+|---|---|---|---|---|---|---|
+| 43 | `Inbox` | Oturumlu (misafirde giriş penceresi) | — | TC-MESAJ-001, 008, 012, TC-BILDIRIM-006 | Elle | test hesabı |
+| 44 | `MessageDetail` | Oturumlu | — | TC-MESAJ-001–011, 014, 016, 017, TC-BILDIRIM-002 | Elle | test hesabı; ses ve kamera: gerçek cihaz |
+| 45 | `NewChat` | Oturumlu | — | TC-MESAJ-012 | Elle | test hesabı |
+| 46 | `PDFPreview` | Sohbet kullanıcıları | — | TC-MESAJ-003, 013 | Elle | test hesabı |
+
+### Konsültasyon ve talep (§2.7)
+
+| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+|---|---|---|---|---|---|---|
+| 47 | `GeneralConsultation` | Herkes (ekranda koruma yok) | — | TC-TEKLIF-017–019 | Elle | Misafir açılışı için engel yok; gönderim test hesabı ister ve yalnız test ortamında |
+| 48 | `MyRequest` | Hasta | `known-bugs/deeplink-my-request-guest` (misafir; bugün kalıyor) | TC-TEKLIF-002, 014–016 | Elle | test hesabı (teklifli talep) |
+| 49 | `Consultations` | — | — | TC-BILDIRIM-010 (eski push) | Ölü rota | Yalnız eski push'un `screen` alanı açabilir |
+| 50 | `ConsultationContact` | — | — | — | Ölü rota | Eski akış |
+| 51 | `ConsultationSuccess` | — | — | — | Ölü rota | Eski akış |
+
+### Sen, Sağlığım ve ayarlar (§2.8)
+
+| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+|---|---|---|---|---|---|---|
+| 52 | `You` | Oturumlu | `signed-in/patient-sign-in` (yazıldı, koşmadı) | TC-PROFIL-001, TC-ROL-002–006 | Elle | test hesabı |
+| 53 | `MyHealth` | Hasta, hekim | — | TC-PROFIL-001, TC-TEKLIF-020 | Elle | test hesabı; statik menü |
+| 54 | `HealthMedications` | Hasta, hekim | — | TC-BILDIRIM-004 (yalnız bildirimle açılış) | Boşluk | test hesabı; "alındı" işareti yalnız cihazda |
+| 55 | `MedicationAdd` | Hasta, hekim | — | — | Boşluk | test hesabı |
+| 56 | `HealthAppointments` | Hasta, hekim | — | — | Boşluk | Ekran her zaman boş (sunucuda randevu ucu yok) |
+| 57 | `HealthConsultations` | Hasta, hekim | — | TC-TEKLIF-007, 020, TC-LEAD-009 | Elle | test hesabı, erişilebilirlik düzeltmesi (ayrıntı penceresi) |
+| 58 | `MyReviews` | Hasta, hekim | — | — | Boşluk | test hesabı |
+| 59 | `YouSettings` | Oturumlu | — | TC-PROFIL-002, TC-GIRIS-013 | Elle | test hesabı |
+| 60 | `YouSettingsDetail` | Oturumlu | — | TC-PROFIL-002–004, 011, 016 | Elle | test hesabı |
+| 61 | `YouSettingsEditor` | Oturumlu | — | TC-PROFIL-004–015 | Elle | test hesabı; telefon kodu ve Apple: gerçek cihaz |
+| 62 | `YouReviewSettingsEditor` | Bekleyen kurum başvurusu sahibi | — | TC-ROL-015 | Elle | test hesabı |
+| 63 | `SupportTicketDetail` | Oturumlu | — | TC-PROFIL-013 | Elle | test hesabı |
+
+### İşletmem (§2.9)
+
+| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+|---|---|---|---|---|---|---|
+| 64 | `MyBusiness` | Hekim, kurum yöneticisi ve üyesi | — | TC-ROL-003–005, TC-LEAD-012 | Elle | test hesabı |
+| 65 | `BusinessLeadPool` | Hekim, kurum yöneticisi | — | TC-LEAD-001–008 | Elle | test hesabı, erişilebilirlik düzeltmesi |
+| 66 | `BusinessConsultations` | Hekim, kurum yöneticisi | — | TC-LEAD-009–012 | Elle | test hesabı, erişilebilirlik düzeltmesi |
+| 67 | `BusinessMessages` | Hekim, kurum yöneticisi | — | TC-MESAJ-015 | Elle | test hesabı |
+| 68 | `BusinessReviews` | Hekim, kurum | — | TC-ROL-008 (yalnız 403 riski) | Boşluk | test hesabı |
+| 69 | `BusinessReviewDetail` | Hekim, kurum | — | TC-ROL-008 (yalnız 403 riski) | Boşluk | test hesabı |
+| 70 | `BusinessMedia` | Hekim, kurum | — | TC-ODEME-013, TC-ROL-005 | Elle | test hesabı; silme penceresi test edilmiyor |
+| 71 | `BusinessTeam` | Kurum | — | TC-ROL-016–019 | Elle | test hesabı |
+| 72 | `BusinessTeamInvite` | Kurum yöneticisi | — | TC-ROL-016 | Elle | test hesabı |
+| 73 | `BusinessTeamInvitations` | Hekim, kullanıcı, kurum yöneticisi | — | TC-ROL-016 | Elle | test hesabı |
+| 74 | `TeamInviteJoin` | Herkes (bağlantıyla) | `regression/deeplink-team-invite-invalid` | TC-ROL-017 | Otomatik | Geçerli davetle katılma: test hesabı |
+| 75 | `AtlasMyArticles` | Hekim, kurum | — | TC-BILDIRIM-005 (yalnız bildirimle açılış) | Boşluk | test hesabı |
+
+### Plan, kredi ve ödeme (§2.10)
+
+| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+|---|---|---|---|---|---|---|
+| 76 | `ManagePlan` | Hekim, kurum yöneticisi | — | TC-ODEME-001–015, TC-LISTE-003 | Elle | test hesabı |
+| 77 | `WalletTransactions` | Hekim, kurum yöneticisi | — | TC-ODEME-014 | Elle | test hesabı |
+| 78 | `CreditUsage` | Hekim, kurum yöneticisi | — | TC-ODEME-014 | Elle | test hesabı |
+| 79 | `SubscriptionModal` | Hekim, kurum yöneticisi | — | TC-ODEME-004–008, 015 | Elle | test hesabı |
+| 80 | `BuyCreditModal` | Hekim, kurum yöneticisi | — | TC-ODEME-001–003, 012, TC-LEAD-004 | Elle | test hesabı |
+| 81 | `CheckoutWebView` | Ödeme yapan | — | TC-ODEME-001–006, 008, TC-LISTE-001, 003 | Elle | test hesabı; Stripe sayfasının Maestro ile doldurulabilmesi doğrulanmalı |
+| 82 | `PaymentSuccess` | Uygulama içinden ödeyen | — | TC-ODEME-001, 005, 010, TC-LISTE-001 | Elle | test hesabı |
+
+### Liste satışı (§2.11)
+
+| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+|---|---|---|---|---|---|---|
+| 83 | `ListSalesCatalog` | Hekim, kurum yöneticisi | — | TC-LISTE-001, 005, 009, 011 | Elle | test hesabı |
+| 84 | `ListSaleDetail` | Hekim, kurum yöneticisi | — | TC-LISTE-001, 004, 010 | Elle | test hesabı |
+| 85 | `ListSaleForm` | Hekim, kurum yöneticisi | — | TC-LISTE-001, 002 | Elle | test hesabı |
+| 86 | `ListSaleSubscriptions` | Hekim, kurum yöneticisi | — | TC-LISTE-001, 012 | Elle | test hesabı |
+| 87 | `ListSaleSubscriptionDetail` | Hekim, kurum yöneticisi | — | TC-LISTE-006–008, 012 | Elle | test hesabı |
+| 88 | `ListSaleNextPeriodAnswers` | Hekim, kurum yöneticisi | — | TC-LISTE-007 | Elle | test hesabı |
+| 89 | `ListSaleUpgrade` | Hekim, kurum yöneticisi | — | TC-LISTE-008 | Elle | test hesabı |
+| 90 | `ListSaleRequests` | Hekim, kurum yöneticisi | — | TC-LISTE-009 | Elle | test hesabı |
+| 91 | `ListSaleRequestDetail` | Hekim, kurum yöneticisi | — | TC-LISTE-009, 010 | Elle | test hesabı |
+| 92 | `ListSaleRequestCreate` | Hekim, kurum yöneticisi | — | TC-LISTE-009 | Elle | test hesabı |
+
+### Ortak web görünümleri (§2.12)
+
+| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+|---|---|---|---|---|---|---|
+| 93 | `InAppBrowser` | Herkes | — | TC-BILDIRIM-007, TC-MESAJ-013, TC-LISTE-006 | Elle | Tanınmayan medifinder.com bağlantısıyla açılış için engel yok |
+| 94 | `LegalDocument` | Herkes | — | TC-TEKLIF-011, TC-GIRIS-005 | Elle | erişilebilirlik düzeltmesi (teklif formundan açılıyor); kayıt ekranından: test hesabı |
+
+### Rota olmayan global pencereler ve katmanlar (§2.13)
+
+| # | Ad | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+|---|---|---|---|---|---|---|
+| G1 | `AuthSheet` (giriş penceresi) | Misafir | Yalnız açılış: `smoke/guest-auth-guard`, `regression/profile-tabs-and-guard`, `regression/community-create-guard`, `regression/community-post-detail` | TC-ROL-001, TC-GIRIS-014, 015 | Elle | erişilebilirlik düzeltmesi |
+| G2 | `IdentitySwitchModal` | Çok kimlikli oturumlu kullanıcı | — | TC-ROL-006, 007 | Elle | test hesabı |
+| G3 | `AccountMenuSheetHost` (hesap menüsü) | Oturumlu | — | TC-ROL-006, 007, TC-GIRIS-013 | Elle | test hesabı, erişilebilirlik düzeltmesi |
+| G4 | `QuoteSheetHost` + `QuoteGuideSheetHost` | Herkes | Yalnız açılış: `smoke/quote-sheet` | TC-TEKLIF-001–013 | Elle | erişilebilirlik düzeltmesi |
+| G5 | Acil durum penceresi | Herkes | Yalnız açılış: `smoke/emergency-sheet` | TC-ACIL-001–007 | Elle | erişilebilirlik düzeltmesi |
+| G6 | `CreatePostSheetHost` | Oturumlu | — (misafir "+" giriş penceresini açar: `regression/community-create-guard`) | — | Boşluk | test hesabı, erişilebilirlik düzeltmesi |
+| G7 | `CommunityPostOptionsSheetHost` (gönderi ⋯) | Oturumlu | — | TC-ROL-001 (misafirde açılmadığı) | Boşluk | test hesabı; Düzenle, Sil, Engelle, Şikayet et test edilmiyor |
+| G8 | `CommentBottomSheetHost` | — | — | — | Ölü rota | Açan yer yok |
+| G9 | `BusinessSheetHost` (10 pencere) | Profesyonel kimlikler | — | TC-LEAD-001–011, TC-ROL-016–019 | Elle | test hesabı, erişilebilirlik düzeltmesi; medya silme penceresi test edilmiyor |
+| G10 | `NotificationPermissionSheetHost` | Oturumlu | — | TC-BILDIRIM-011 | Elle | test hesabı (pencerede testID var) |
+| G11 | Gerçek zamanlı bildirim şeridi | Oturumlu | — | TC-MESAJ-014 | Elle | test hesabı (iki hesap) |
+| G12 | `ForceUpdateGate` | Herkes | — | TC-BILDIRIM-013 | Elle | Engel yok; sunucu ayarı için geliştirici desteği |
+| G13 | `NoConnectionOverlay` | Herkes | — | TC-BILDIRIM-014 | Elle | gerçek cihaz |
+| G14 | `ErrorBoundary` | Herkes | — | — | Boşluk | Hatayı tetiklemek için geliştirici desteği gerekir |
+
+## Güncelleme
+
+- Yeni bir Maestro akışı eklenince ilgili satırın "Otomatik test" sütununa yazılır; durum yukarıdaki kurallara göre değişir ve özet sayıları yeniden hesaplanır.
+- `known-bugs/` akışları durumu değiştirmez; düzelip `regression/` klasörüne taşındığında sayılır.
+- Uygulamaya yeni ekran gelince önce `docs/app-map.md` güncellenir, sonra bu tabloya satır eklenir.

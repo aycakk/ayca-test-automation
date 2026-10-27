@@ -5,7 +5,7 @@
 #
 # Fetches the app repo's GitHub branches (works once this Mac's GitHub account
 # has read access), rebuilds the test and prod apps when the branch moved, runs
-# the smoke and regression suites and the language tour on test, the
+# the smoke, regression and known-bug suites and the language tour on test, the
 # prod-safe flows on prod and the API readiness check on both backends,
 # writes reports/nightly/<date>_<time>.md (and latest.md) and shows a macOS
 # notification. Always exits 0: results live in the summary, not the exit code.
@@ -88,6 +88,8 @@ add_step() { # <label> <command...>
 if [[ "$TEST_OK" -eq 1 ]]; then
   add_step "Smoke" "$ROOT/scripts/run-ios-tests.sh" test smoke
   add_step "Regresyon" "$ROOT/scripts/run-ios-tests.sh" test regression
+  # Known bugs: these flows fail until the bug is fixed (see summarize-run.sh).
+  add_step "Bilinen hatalar" "$ROOT/scripts/run-ios-tests.sh" test known-bug
   # Signed-in flows only once a test account is in the Keychain (scripts/accounts.sh).
   if security find-generic-password -s ayca-test-automation -a patient-password >/dev/null 2>&1; then
     add_step "Girişli" "$ROOT/scripts/run-ios-tests.sh" test signed-in

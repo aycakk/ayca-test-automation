@@ -1,0 +1,36 @@
+appId: com.medifinder.dev
+name: Topluluk filtreleri yalnızca kendi türündeki gönderileri gösteriyor
+# A feed card is one accessibility element whose label starts with the author,
+# time, specialty and type badge ("Soru", "Deneyim", "Gönderi"). Posts with
+# media show the media instead of the badge (Post.tsx, mediaFirst), so the
+# positive checks rely on the test server having text-only posts of each type.
+tags:
+  - regression
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- tapOn: "Topluluk"
+- extendedWaitUntil:
+    visible: ".*[0-9]+ yorum"
+    timeout: 15000
+# A guest asks for "Sana özel"; the backend falls back to popular posts (MF-4766).
+- assertVisible: "Popüler gönderiler"
+- tapOn: "Soru-Cevap"
+- extendedWaitUntil:
+    visible: ".*, Soru, .*"
+    timeout: 15000
+- assertNotVisible: ".*, (Deneyim|Gönderi), .*"
+- takeScreenshot: filtre-soru-cevap
+- tapOn: "Deneyimler"
+- extendedWaitUntil:
+    visible: ".*, Deneyim, .*"
+    timeout: 15000
+- assertNotVisible: ".*, (Soru|Gönderi), .*"
+- takeScreenshot: filtre-deneyimler
+- tapOn: "Öncesi & Sonrası"
+# Before/after posts always have photos, so no badge; the photo labels
+# "Öncesi"/"Sonrası" are part of the card's label.
+- extendedWaitUntil:
+    visible: ".*, (Öncesi|Sonrası), .*"
+    timeout: 15000
+- assertNotVisible: ".*, (Soru|Deneyim|Gönderi), .*"
+- takeScreenshot: filtre-oncesi-sonrasi

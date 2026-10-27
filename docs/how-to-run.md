@@ -1,6 +1,22 @@
 # Testleri çalıştırma (iOS)
 
-Bu belge, MediFinder testlerinin bu Mac'te nasıl derlenip çalıştırıldığını anlatır. Komutlar proje klasöründe (`ayca-test-automation`) çalıştırılır.
+Bu belge, MediFinder testlerinin bu Mac'te nasıl derlenip çalıştırıldığını anlatır. En kolay yol test paneli; aşağıdaki komutlar da aynı işi Terminal'den yapar ve proje klasöründe (`ayca-test-automation`) çalıştırılır.
+
+## Test paneli
+
+Uygulamalar klasöründeki **MF Test Paneli**'ni aç (Spotlight'ta "MF Test Paneli" yazmak yeterli). Panel tarayıcıda `http://localhost:4747` adresinde açılır. Terminal'den açmak için: `scripts/dashboard.sh`.
+
+- **Kutucuklar**: her test grubu bir kutucuk. Son sonucu (ör. ✓ 18/18) ve ne zaman koştuğunu gösterir. ▶ grubu başlatır; kutucuğa tıklamak son sonucu açar. "Canlı okuma" canlı sunucuda yalnızca veri yazmayan testleri çalıştırır, "Hepsi" gece turunun aynısıdır.
+- **Çalışırken**: üstte bir kart açılır. Kartta aşama, geçen ve kalan test sayıları ile "Durdur" düğmesi vardır; konsol satırları katlanmış durur. Sekme başlığı da ilerlemeyi gösterir.
+- **Geçmiş**: Terminal'den ve gece turundan başlatılanlar dahil bütün çalıştırmalar.
+- **Testler**: `maestro/flows/` altındaki her test; yanında son sonucu. Mavi ▶ testi test ortamında, turuncu düğme canlıda çalıştırır (turuncu düğme yalnızca veri yazmayan testlerde görünür). Bu klasöre eklenen yeni test burada kendiliğinden görünür.
+- **Gece turu** ve **Paketler**: son gece özetleri, test ve canlı paketlerinin commit'i. Yeni paket geldiğinde commit hash'ini yazıp "Derle"ye bas.
+- **Sonuç penceresi**: önce kalan testler, hata anının ekran görüntüsüyle; sonra geçenler. Bütün ekran görüntüleri ve tüm özet katlanmış durur. "Adım adım rapor" Maestro'nun ayrıntılı raporunu, "Klasörü aç" dosyaları (hata kaydına eklemek için) açar.
+- Aynı anda tek çalıştırma olur. Simülatör başka bir işteyse (ör. gece turu) panel sorar; onaylarsan yeni çalıştırma sıraya girer.
+- MF Test Paneli açık kaldıkça panel çalışır; Dock'taki simgesine tıklamak sayfayı yeniden açar. Uygulamayı kapatınca panel de kapanır; o sırada bir test çalışıyorsa önce sorar.
+- İlk açılışta macOS, uygulamanın Masaüstü klasörüne erişmesine izin isteyebilir; "İzin Ver" demek yeterli. Yeniden kurmak ya da kaldırmak için: `scripts/install-dashboard.sh` ya da `scripts/install-dashboard.sh remove`.
+
+Otomasyonun henüz ulaşamadığı akışlar için yazılı elle senaryolar `docs/test-cases/` klasöründe (nasıl okunacağı `README.md`'de); hangi ekranın nasıl test edildiği `docs/coverage.md` tablosunda.
 
 ## Kurulu olanlar
 
@@ -29,9 +45,10 @@ Paketlerde mağazasız güncelleme (OTA) kapalıdır. Böylece test edilen kod h
 scripts/run-ios-tests.sh test smoke
 ```
 
-- İlk kelime ortamdır (`test` ya da `prod`), ikincisi test grubudur (etiket). `all` yazılırsa bütün testler çalışır.
+- İlk kelime ortamdır (`test` ya da `prod`), ikincisi test grubudur (etiket). `all` yazılırsa bilinen hata testleri dışındaki bütün testler çalışır.
+- İkinci kelime bir test dosyası da olabilir; o zaman yalnızca o test çalışır: `scripts/run-ios-tests.sh test maestro/flows/regression/deeplink-post.yaml`. Canlıda tek test ancak `prod-safe` etiketliyse çalışır.
 - `prod` ile her zaman yalnızca `prod-safe` etiketli, veri yazmayan testler çalışır. Canlıda mesaj, talep, gönderi ya da ödeme oluşturan test çalışmaz.
-- Her çalıştırmada uygulama silinip yeniden kurulur. Testler temiz bir başlangıçla, önceki çalıştırmadan kalan oturum ya da izin olmadan başlar.
+- Her çalıştırmada simülatör yeniden başlatılır, uygulama silinip yeniden kurulur. Testler temiz bir başlangıçla, önceki çalıştırmadan kalan oturum, izin ya da sistem penceresi olmadan başlar.
 - Simülatörün konumu İstanbul'a ayarlanır, böylece "Yakınımdakiler" listeleri dolu gelir.
 
 ## 3. Sonuçlara bak
@@ -49,6 +66,8 @@ Her çalıştırma `reports/<tarih>_<saat>-<ortam>-<etiket>/` klasörünü oluş
 | `smoke` | Paketin test edilmeye değer olup olmadığını gösteren hızlı temel kontrol |
 | `regression` | Riskli alanlara daha derin bakan testler; yalnızca test ortamında çalışır |
 | `prod-safe` | Canlı ortamda da çalışabilir. Sunucunun kaydettiği hiçbir şeyi tetiklemez: mesaj, talep, gönderi ve ödemenin yanında arama da yapmaz (popüler aramaları etkiler), profil de açmaz (profil görüntülenme sayısını artırır) |
+| `known-bug` | Bilinen hatalar. Test doğru davranışı bekler, bu yüzden hata düzelene kadar kalır. Geçerse hata düzelmiş görünüyordur: test `regression/` klasörüne taşınır |
+| `signed-in` | Test hesabı gerektirir; Anahtar Zinciri'nde hesap yoksa çalışmaz |
 
 ## Şu anki testler
 
@@ -78,6 +97,22 @@ Regresyon testleri (`maestro/flows/regression/`, komut: `scripts/run-ios-tests.s
 | `signin-wrong-password.yaml` | Hatalı şifreyle giriş yapılamıyor, hata mesajı çıkıyor (`example.com` adresiyle, yalnızca test ortamında) |
 | `forgot-password-screen.yaml` | "Şifreni mi unuttun?" ekranı açılıyor ve yazılan e-postayı taşıyor; bağlantı istenmez (canlıda da çalışır) |
 | `register-tab.yaml` | Kayıt Ol sekmesi e-postayla hesap oluşturma formunu gösteriyor; form gönderilmez (canlıda da çalışır) |
+| `deeplink-reset-password.yaml` | Şifre sıfırlama bağlantısı "Şifre Sıfırla" ekranını açıyor (uydurma kodla; form gönderilmez) |
+| `deeplink-login-link-invalid.yaml` | Geçersiz giriş bağlantısı "Giriş yapılamadı" uyarısı ve giriş ekranına dönüş düğmesi gösteriyor |
+| `deeplink-team-invite-invalid.yaml` | Geçersiz ekip daveti bağlantısı "Bu davet linki geçerli değil." uyarısı gösteriyor |
+| `deeplink-post.yaml` | Paylaşılan gönderi bağlantısı gönderiyi açıyor. Gönderiyi test sunucusundan o an seçer (tek fotoğraflı, sade başlıklı) |
+| `deeplink-post-mixed-media.yaml` | Fotoğraf ve video karışık bir gönderi de bağlantıyla açılıyor (bir kez "Bu gönderi artık mevcut değil" hatası görüldü, sonra tekrarlanmadı) |
+| `community-feed-filters.yaml` | Topluluk filtreleri (Soru-Cevap, Deneyimler, Öncesi & Sonrası) yalnızca kendi türündeki gönderileri gösteriyor |
+| `community-create-guard.yaml` | Misafir toplulukta "+" ile gönderi eklemek isteyince giriş penceresi açılıyor |
+| `community-post-detail.yaml` | Akıştaki gönderinin ayrıntısı açılıyor; misafir yorum kutusuna dokununca giriş penceresi açılıyor |
+
+Bilinen hata testleri (`maestro/flows/known-bugs/`, komut: `scripts/run-ios-tests.sh test known-bug`). Bunlar bugün kalır; kaldıkları sürece hata hâlâ vardır:
+
+| Dosya | Beklenen doğru davranış |
+|---|---|
+| `deeplink-my-request-guest.yaml` | Misafir "Talebim" bağlantısını açınca giriş penceresi çıkmalı (bugün yalnızca başlığı olan boş bir ekran açılıyor) |
+
+Derin bağlantı testleri bağlantıyı simülatörde açar ve iOS'un "“MediFinder” ile Açılsın mı?" sorusuna "Aç" der (`maestro/subflows/open-deeplink.yaml`). Bildirimden ya da e-postadan gelen bağlantıların gerçek cihazda denenmesi elle senaryolarda kalır.
 
 Alttan açılan pencerelerin (giriş, teklif, acil durum) içi şu an telefonun erişilebilirlik altyapısına kapalı. Bu yüzden testler yalnızca pencerenin açıldığını kontrol edebiliyor, içerik ekran görüntüsünde görülüyor. Ayrıntı ve geliştiricilerden istenen düzeltme: `docs/testid-request.md`.
 
@@ -112,7 +147,8 @@ Uygulamayı 16 dilin her birinde açar. Karşılama ekranının ve ana sayfa sek
 ## Gece çalıştırması
 
 - Her gün 03:00'te kendiliğinden çalışır. Mac o saatte kapalı ya da uykudaysa açıldığında çalışır. Mac çalışma boyunca uyumaz.
-- Sırası: GitHub'dan yeni kodu çekmeyi dener (bu Mac'in repo erişimi gelene kadar çekemez), kod değiştiyse iki paketi yeniden derler, ardından smoke, regresyon, giriş gerektiren testler (test hesabı kayıtlıysa) ve dil turu (test ortamı), canlıda okuma testleri ve son olarak sunucu hazırlık kontrolünü çalıştırır.
+- Sırası: GitHub'dan yeni kodu çekmeyi dener (bu Mac'in repo erişimi gelene kadar çekemez), kod değiştiyse iki paketi yeniden derler, ardından smoke, regresyon, bilinen hatalar, giriş gerektiren testler (test hesabı kayıtlıysa) ve dil turu (test ortamı), canlıda okuma testleri ve son olarak sunucu hazırlık kontrolünü çalıştırır.
+- Özetteki "Bilinen hatalar" satırı ters okunur: "1/1 hata hâlâ var" beklenen durumdur. "hata düzelmiş görünüyor" yazıyorsa ilgili testi `regression/` klasörüne taşı.
 - Sonuç: `reports/nightly/latest.md` (her gecenin özeti ayrıca tarihli dosyada). Bittiğinde Mac'te bir bildirim çıkar.
 - Elle başlatmak için: `bash scripts/nightly.sh`. Başka bir çalıştırma sürüyorsa sırasını bekler.
 - Kaldırmak için: `scripts/install-nightly.sh remove`. Yeniden kurmak için: `scripts/install-nightly.sh`.
@@ -130,6 +166,7 @@ Uygulamayı 16 dilin her birinde açar. Karşılama ekranının ve ana sayfa sek
 ## Test yazarken
 
 - Testler `maestro/flows/<grup>/` altında YAML dosyalarıdır. Dosya adı İngilizce, `name:` alanı Türkçedir.
-- Birden çok testte tekrar eden adımlar `maestro/subflows/` altındadır. Örneğin `allow-notifications.yaml`, ilk açılışta çıkan bildirim izni penceresini kapatır.
+- Birden çok testte tekrar eden adımlar `maestro/subflows/` altındadır. Örneğin `allow-notifications.yaml`, ilk açılışta çıkan bildirim izni penceresini kapatır; `open-deeplink.yaml` bir bağlantıyı açar.
+- Test verisini sunucudan o an okuyan küçük JavaScript dosyaları `maestro/scripts/` altındadır (ör. `find-test-post.js` bağlantı testleri için uygun bir gönderi seçer). Sabit bir gönderi numarası yazmak yerine böyle seçmek, gönderi silinince testin boş yere kalmasını önler.
 - Ekrandaki bir öğenin Maestro'da nasıl bulunacağını görmek için `scripts/maestro.sh studio` komutunu çalıştır. Tarayıcıda açılan ekranda öğeye tıklayınca ilgili komut gösterilir.
 - Uygulamada henüz `testID` yok. Öğeler ekrandaki Türkçe yazılarla bulunuyor, bu yüzden simülatörün dili Türkçe kalmalı. Uygulamadaki bir yazı değişirse ilgili test de güncellenmeli.

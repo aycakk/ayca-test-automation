@@ -4,26 +4,30 @@ Updated 2026-10-27.
 
 ## Where things stand
 
-Phases 0–2 are done. Phase 3 added the API readiness check, sign-in screen tests and the test account setup; Android was postponed by the user.
+Phases 0–2 are done. Phase 3 added the API readiness check, sign-in screen tests and the test account setup; Android was postponed by the user. On 2026-10-27 deep link and community flows, the known-bug group and the local test dashboard ("MF Test Paneli") followed.
 
 - Toolchain: Xcode 27.1 at `/Applications/Xcode-27.1.0.app`, used only for app builds (the default Xcode 26.2 is unchanged); Java 17, CocoaPods 1.17, Maestro 2.12.0.
-- Test simulator "MF QA iPhone 17" (iOS 26.3, Turkish). Each run reinstalls the app and sets the location to Istanbul.
+- Test simulator "MF QA iPhone 17" (iOS 26.3, Turkish). Each run restarts it, reinstalls the app and sets the location to Istanbul.
 - Builds of commit `9992edf8` (dev, 2026-10-22, app 1.6.5 (19)) for the test and prod backends, with OTA updates, analytics and push off.
-- Suites, all green on 2026-10-27:
-  - smoke: 9 guest flows on test (about 3 min)
-  - regression: 10 flows on test incl. the sign-in screen (empty form, wrong password, forgot password, register tab) (about 4 min)
-  - prod-safe: 10 flows on prod (about 3 min)
+- Suites (results of 2026-10-27):
+  - smoke: 9 guest flows on test, green (about 3 min)
+  - regression: 18 flows on test, green: search, profile, explore, location, the sign-in screen, five deep links (reset password, invalid login link, invalid team invite, a one-image post, a post with images and a video) and three community flows (feed filters, guest "+" and comment guards, post detail) (about 8 min)
+  - known-bug: 1 flow, failing as expected (guest "Talebim" link); see "Findings"
+  - prod-safe: 10 flows on prod, green (about 3 min)
   - language tour: 16/16 languages, welcome screen and home tab (about 6 min)
   - API readiness: 158 endpoints from the service code; none missing on prod that test has (about 2 min)
   - signed-in: one flow written (patient sign-in), not run yet: no test account
 - Nightly run every day at 03:00 (or when the Mac wakes), summary in `reports/nightly/latest.md` and a macOS notification. The first run (2026-10-27 03:00) was all green in 14 minutes.
+- Test dashboard: the "MF Test Paneli" app in ~/Applications (or `scripts/dashboard.sh`) opens http://localhost:4747, which starts suites or single flows, shows live progress, stops runs and shows every report with its screenshots.
 - Release impact reports: `scripts/release-diff.sh` and the `/release-report` skill; first sample for 1.6.2 → 1.6.5 in `docs/releases/`.
 - Release checklist, test report template, the request to the dev team (`docs/testid-request.md`) and the app map.
+- Manual test cases for the flows automation cannot reach yet: 151 in `docs/test-cases/` (P0 31, P1 84, P2 36), written from the code of `9992edf8`, none run yet. Coverage table in `docs/coverage.md`: of 94 screens 14 automated, 55 manual only, 10 dead routes, 15 gaps (reviews, medications, community writing, `SearchFocus`, `FindProviders`, `AtlasMyArticles`).
 
 ## Next
 
 - Signed-in flows (sign-in, messaging, "Talebim", profile editing) as soon as test accounts exist on apiv3: `scripts/accounts.sh set patient`, then check `flows/signed-in/patient-sign-in.yaml` on its first run.
 - Stricter sheet assertions once the bottom sheet accessibility fix lands; switch selectors to testIDs as they arrive.
+- Move each known-bug flow to `regression/` once it passes (the nightly summary says so).
 - The quote form and other sheet-based flows, after the accessibility fix.
 - Android: emulator, build script and the same flows.
 
@@ -44,6 +48,18 @@ Phases 0–2 are done. Phase 3 added the API readiness check, sign-in screen tes
 
 - The app calls endpoints that neither backend serves (404 on test and prod, 2026-10-27): `/community/stories/`, `/community/stories/me/`, `/user/appointments/`, `/user/me/image/` (POST, profile photo upload), `/user/community/actions/v2/`, and the list endpoints `/practitioner/` and `/provider/`. Five paths with ids also answer 404 (to be confirmed). `/atlas/articles` is called without its trailing slash and gets redirected.
 - After a failed sign-in, the error toast stays on screen on the next screen ("Şifreni mi unuttun?") and covers its title.
+- A guest who opens a "Talebim" link (`medifinder://my-request/<id>`) gets an empty screen with only its title; the app's other guest guards open the sign-in sheet instead (flow `known-bugs/deeplink-my-request-guest.yaml`, 2026-10-27).
+- An invalid or expired team invite link leaves the user on a screen without any button or header: `TeamInviteJoinScreen` has `headerShown: false`, and its error state (`QueryStateView` without `onRetry`) shows only the title and "Bu davet linki geçerli değil." Whether the iOS edge swipe still goes back was not checked.
+- Community accessibility: the "+" (create post) button has no label, each feed card is one accessibility element (its like, comment, bookmark and "…" buttons cannot be reached separately), and a two-photo before/after card was missing from the accessibility tree altogether (2026-10-27; details in `docs/testid-request.md` §2).
+- Seen once: on the morning of 2026-10-27, post 1699 (images and a video) opened through its link showed "Bu gönderi artık mevcut değil" while `GET /community/posts/1699/` answered 200 to us; later that day it opened normally. The app shows that message only when the same request returns 404, so the backend answered 404 to the app at that moment. `regression/deeplink-post-mixed-media.yaml` watches for it.
+- From reading the code of `9992edf8` (the manual cases mark each one; to be confirmed on a device with a test account):
+  - The list request statuses are swapped in the translations: `screens.listSales.requests.status.rejected` is "Tamamlandı" (hint "Sıranız aktif.") and `completed` is "Reddedildi" (hint "Bu talep kabul edilmedi."), so a rejected request reads as completed (TC-LISTE-009; the translation file confirms it).
+  - Sign-in rejects usernames over 50 characters (`USERNAME_MAX_LENGTH = 50`) with the message "en fazla 150 karakter", in every language (TC-GIRIS-002; the code confirms it).
+  - When sending a message fails, the typed text is cleared; a chat opened only by its id shows empty and cannot send (TC-MESAJ-009, TC-MESAJ-010).
+  - One step of the provider application changes the personal account's location and website, while the screen says the opposite (TC-ROL-014).
+  - After a 409 on the first subscription purchase, the code meant to refresh the screen never runs (TC-ODEME-007).
+  - The app map says the post "⋯" menu has no guest guard; `9992edf8` does guard it (TC-ROL-001), so `docs/app-map.md` is out of date there.
+- On relaunch, the home screen's "Yakınımdakiler" chips briefly showed the raw English keys "hospital", "pharmacy", "clinic", "doctor" before the Turkish names (simulator, 2026-10-27).
 
 - Bottom sheet content is hidden from accessibility: VoiceOver users cannot use the sign-in, quote or emergency (112) sheets (seen on the simulator, 2026-10-27; details in `docs/testid-request.md`).
 - In the "Ücretsiz teklif al" form, the "KVKK Aydınlatma Metni" link opens the Terms of Service instead of a KVKK disclosure (`quote/components/steps/ContactStep.tsx`, `SeoRouteKey.TermsOfService`).

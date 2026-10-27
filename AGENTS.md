@@ -6,19 +6,22 @@ Black-box end-to-end (E2E) tests for the MediFinder mobile app, written in [Maes
 
 - App under test: `lokaldehub/mf-mobile`, cloned at `~/Desktop/Projects/mf-mobile` (override with `APP_REPO`). Expo SDK 57, React Native 0.86, Yarn 4 (via Corepack), CocoaPods. This repo never touches that working copy: builds run in a private clone at `build/app-src`.
 - `scripts/build-ios-sim.sh [test|prod] [commit]`: builds the app for the iOS Simulator into `build/ios-sim/<env>/`, with `build-info.txt` recording commit, Xcode and time.
-- `scripts/run-ios-tests.sh [test|prod] [tag]`: installs that build on the test simulator and runs the tagged flows; results go to `reports/<date>_<time>-<env>-<tag>/` (`report.html`, `summary.md` in Turkish, `maestro.log`, `artifacts/`, `build-info.txt`).
+- `scripts/run-ios-tests.sh [test|prod] [tag|flow.yaml]`: restarts the test simulator, installs that build and runs the tagged flows (`all`: every flow except `known-bug`) or one flow file; results go to `reports/<date>_<time>-<env>-<tag>/` (`report.html`, `summary.md` in Turkish, `maestro.log`, `artifacts/`, `build-info.txt`).
 - `scripts/language-tour.sh [test|prod]`: opens the app in each of its 16 languages and checks the welcome screen and home tab texts against the app's translation files; screenshots for a human look.
-- `scripts/nightly.sh`: the nightly run (smoke, regression, signed-in once an account exists and the language tour on test; prod-safe on prod; API readiness on both), summary in `reports/nightly/` and a macOS notification. `scripts/install-nightly.sh [remove]` installs or removes it.
+- `scripts/nightly.sh`: the nightly run (smoke, regression, known bugs, signed-in once an account exists and the language tour on test; prod-safe on prod; API readiness on both), summary in `reports/nightly/` and a macOS notification. `scripts/install-nightly.sh [remove]` installs or removes it.
 - `scripts/api-readiness.sh [commit]`: probes every endpoint the app's service code calls on the test and prod backends (OPTIONS, no token) and reports the ones missing on either side.
 - `scripts/accounts.sh set|list|remove <role>`: test accounts for signed-in flows, kept in the macOS Keychain; run scripts pass them to Maestro as `MAESTRO_<ROLE>_EMAIL` / `MAESTRO_<ROLE>_PASSWORD`.
 - `scripts/release-diff.sh <old> <new>`: raw facts about what changed in mf-mobile between two commits.
 - `.claude/skills/release-report/`: the `/release-report` skill that turns that diff into a Turkish release impact report in `docs/releases/`, from `docs/templates/change-report.md`.
+- `dashboard/`: the local test dashboard ("Test paneli"). `server.mjs` (Node, no dependencies) lists the suites and flows, starts runs through the scripts above (one at a time), shows live progress from the run's log and serves `reports/`; `public/` holds the page. `scripts/dashboard.sh [open|stop|status|busy]` runs it in the background on http://localhost:4747, and `scripts/install-dashboard.sh [remove]` installs the "MF Test Paneli" app that opens it.
 - `scripts/maestro.sh`: the Maestro CLI with this project's environment, e.g. `scripts/maestro.sh studio`. `scripts/summarize-run.sh` writes a run's `summary.md`. `scripts/lib/lock.sh` makes runs take turns.
-- `maestro/`: the Maestro workspace. `flows/smoke/`, `flows/regression/` and `flows/signed-in/` hold the tests, `subflows/` reusable steps, `language/` the language tour step (outside `flows/` on purpose), `config.yaml` the workspace settings.
+- `maestro/`: the Maestro workspace. `flows/smoke/`, `flows/regression/`, `flows/known-bugs/` and `flows/signed-in/` hold the tests, `subflows/` reusable steps, `scripts/` JavaScript helpers that read test data from the test backend at run time, `language/` the language tour step (outside `flows/` on purpose), `config.yaml` the workspace settings.
 - `docs/how-to-run.md`: how testers build and run everything (Turkish).
 - `docs/app-map.md`: screens, roles, API endpoints, permissions and risks, derived from the app's code (Turkish).
 - `docs/release-checklist.md` and `docs/templates/test-report.md`: what is checked before each App Store submission and how the result is written down (Turkish).
 - `docs/testid-request.md`: the accessibility fix and testIDs requested from the dev team (Turkish).
+- `docs/test-cases/`: written manual test cases for the critical flows automation cannot reach yet, one file per area, IDs `TC-<AREA>-<n>`, priorities P0–P2; `README.md` explains how to read and run them (Turkish).
+- `docs/coverage.md`: every screen from the app map with its Maestro flows, manual case IDs, status (Otomatik / Elle / Ölü rota / Boşluk) and blocker; update it when a flow or case is added (Turkish).
 - `docs/STATUS.md`: where the work stands. `docs/DECISIONS.md`: what was decided and why.
 - `build/` and `reports/`: local outputs, not committed.
 
@@ -30,6 +33,7 @@ Black-box end-to-end (E2E) tests for the MediFinder mobile app, written in [Maes
 - CocoaPods needs a UTF-8 locale (`LANG=en_US.UTF-8`).
 - Scripts run under macOS's bash 3.2: no `head` in pipelines under `pipefail` (SIGPIPE), guard empty arrays under `set -u`.
 - Builds and simulator runs take turns through lock directories in `build/` (`.build.lock`, `.simulator.lock`), so a manual run and the nightly run never collide.
+- The dashboard app `~/Applications/MF Test Paneli.app` works the same way: a stay-open applet that runs `scripts/dashboard.sh`, holds the Desktop access for the dashboard and its runs, and stops them when it quits.
 - The nightly run is started at 03:00 by launchd through `~/Applications/MF Gece Testleri.app`: macOS blocks a bare launchd job from reading `~/Desktop`, and the app was granted Desktop access once. It is a stay-open applet that must stay open for the whole run (the script's Desktop access goes through it); rebuilding it re-triggers the permission prompt.
 
 ## Environments
@@ -44,12 +48,16 @@ Tests run against test by default. Against prod only flows tagged `prod-safe` ru
 ## Conventions
 
 - Test-facing documents (app map, test cases, test reports, run summaries) and Maestro flow `name:` fields are in Turkish. Code, file names, comments and project docs such as this file are in English.
-- Tags: `smoke` (quick check that a build is worth testing), `regression` (deeper checks of risky areas on the test backend), `signed-in` (needs a test account; skipped until one is in the Keychain), `prod-safe` (allowed against prod).
+- Tags: `smoke` (quick check that a build is worth testing), `regression` (deeper checks of risky areas on the test backend), `known-bug` (asserts the correct behaviour of a known bug, so it fails until the fix; when it passes, move it to `regression/`), `signed-in` (needs a test account; skipped until one is in the Keychain), `prod-safe` (allowed against prod).
 - Test account credentials live only in the Keychain. Type passwords with `inputText` plus a `label`, so reports show the label instead of the password. A flow is `prod-safe` only if it causes nothing the backend records: no messages, requests, posts or payments, and also no searches (they feed "popular searches") and no profile opens (they count as profile views).
-- Each run reinstalls the app and sets the simulator location to Istanbul. Flows start through `subflows/enter-as-guest.yaml` or `subflows/allow-notifications.yaml`.
+- Each run restarts the simulator (stale system prompts survive reinstalls), reinstalls the app and sets the location to Istanbul. Flows start through `subflows/enter-as-guest.yaml` or `subflows/allow-notifications.yaml`; deep links go through `subflows/open-deeplink.yaml`, which answers iOS's "Open in MediFinder?" prompt.
+- Don't hard-code ids of test-backend data that people can delete: read it at run time with a `runScript` helper in `maestro/scripts/` (plain GET, user agent `MediFinder-QA-readiness-check`).
+- A community feed card or post is one accessibility element whose label holds author, time, specialty, type badge, title, text and counts; match it with a regex such as `".*, Soru, .*"`. Posts with media show the media instead of the type badge, and a post can be taller than the screen, so use `extendedWaitUntil` rather than `scrollUntilVisible` (which needs 100% visibility by default).
 - Simulator builds disable expo-updates (OTA) and switch off Mixpanel, AppsFlyer, Firebase Analytics, Crashlytics, Facebook app events and OneSignal push (a QA env file plus Info.plist flags), so a run exercises exactly the built commit and never counts as a real user.
 - The app has no `testID`s yet, so flows select elements by their Turkish text; the test simulator "MF QA iPhone 17" (iOS 26.3) stays in Turkish, and other languages come in through launch arguments.
 - Bottom sheets (`@gorhom/bottom-sheet`) hide their content from accessibility until the app sets `accessible={false}`, so flows can only assert `"Bottom Sheet"` there and take a screenshot.
+- The dashboard starts only the entries of `ACTIONS` in `dashboard/server.mjs` and flow files listed from `maestro/flows`, never a command from a request. It listens on 127.0.0.1, rejects other Host headers (DNS rebinding) and needs the `X-MF-Panel` header on POSTs (cross-site pages cannot send it). A new suite needs an `ACTIONS` entry there and a button in `SUITES` in `dashboard/public/app.js`; a new report kind a name in `KIND_LABELS`. Runs get their own process group, and "Durdur" sends SIGTERM to it; the scripts' EXIT traps then remove their locks.
+- Maestro names artifact folders after the flow's `name:` in decomposed Unicode (NFD) while summaries are NFC: normalize before comparing Turkish test names.
 - Values from the app repo's `.env` files never go into this repo, reports or chat.
 - Releases are compared by commit hash: the app repo has no release tags and its `prod` branch is stale.
 

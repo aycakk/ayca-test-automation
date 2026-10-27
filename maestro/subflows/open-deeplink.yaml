@@ -1,0 +1,15 @@
+# Opens LINK (a medifinder:// link) the way another app would, and confirms
+# iOS's "“MediFinder” ile Açılsın mı?" prompt.
+appId: com.medifinder.dev
+---
+- openLink: ${LINK}
+- extendedWaitUntil:
+    visible: "Aç"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: "Aç"
+    commands:
+      - tapOn: "Aç"
+- waitForAnimationToEnd

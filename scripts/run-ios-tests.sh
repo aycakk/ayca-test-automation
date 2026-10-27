@@ -2,19 +2,34 @@
 # Installs a simulator build of MediFinder and runs Maestro flows on the
 # dedicated test simulator.
 #
-# Usage: scripts/run-ios-tests.sh [test|prod] [tag]
-#   test (default): runs the flows with the given tag (default: smoke; "all" runs every flow)
-#   prod: runs only flows tagged "prod-safe" (read-only), whatever the tag argument
-# Output: reports/<date>_<time>-<env>-<tag>/ with the HTML report, screenshots,
-# logs and the build info of the app that was tested.
+# Usage: scripts/run-ios-tests.sh [test|prod] [tag|flow.yaml]
+#   test (default): runs the flows with the given tag (default: smoke; "all" runs
+#     every flow except known-bug ones), or the one flow file given
+#   prod: runs only flows tagged "prod-safe" (read-only), whatever the tag
+#     argument; a single flow must carry that tag itself
+# Output: reports/<date>_<time>-<env>-<tag or flow name>/ with the HTML report,
+# screenshots, logs and the build info of the app that was tested.
 set -euo pipefail
 
 ENV_NAME="${1:-test}"
 TAG="${2:-smoke}"
+FLOW=""
+if [[ "$TAG" == *.yaml ]]; then
+  [[ -f "$TAG" ]] || { echo "No flow at $TAG" >&2; exit 1; }
+  FLOW="$(cd "$(dirname "$TAG")" && pwd)/$(basename "$TAG")"
+  TAG="$(basename "$FLOW" .yaml)"
+fi
+flow_has_tag() { grep -qE "^[[:space:]]*-[[:space:]]*$1[[:space:]]*\$" "$FLOW"; }
 case "$ENV_NAME" in
   test) ;;
-  prod) TAG="prod-safe" ;; # never run flows that write data against production
-  *) echo "Usage: $0 [test|prod] [tag]" >&2; exit 1 ;;
+  prod) # never run flows that write data against production
+    if [[ -z "$FLOW" ]]; then
+      TAG="prod-safe"
+    elif ! flow_has_tag prod-safe; then
+      echo "$(basename "$FLOW") is not tagged prod-safe, so it never runs against prod." >&2
+      exit 1
+    fi ;;
+  *) echo "Usage: $0 [test|prod] [tag|flow.yaml]" >&2; exit 1 ;;
 esac
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -26,7 +41,11 @@ APP="$BUILD_DIR/MediFinder.app"
 
 # Test accounts from the Keychain (scripts/accounts.sh); Maestro reads MAESTRO_* variables.
 eval "$("$ROOT/scripts/accounts.sh" export)"
-if [[ "$TAG" == "signed-in" && -z "${MAESTRO_PATIENT_PASSWORD:-}" ]]; then
+NEEDS_ACCOUNT=false
+if [[ "$TAG" == "signed-in" ]] || { [[ -n "$FLOW" ]] && flow_has_tag signed-in; }; then
+  NEEDS_ACCOUNT=true
+fi
+if [[ "$NEEDS_ACCOUNT" == true && -z "${MAESTRO_PATIENT_PASSWORD:-}" ]]; then
   echo "No test accounts yet; add one with: scripts/accounts.sh set patient" >&2
   exit 1
 fi
@@ -37,7 +56,11 @@ acquire_lock "$ROOT/build/.simulator.lock" 3600
 
 UDID="$(xcrun simctl list devices | grep -F "$SIM_NAME (" | grep -oE '[0-9A-F-]{36}' | sed -n 1p)"
 [[ -n "$UDID" ]] || { echo "Simulator \"$SIM_NAME\" not found." >&2; exit 1; }
-xcrun simctl boot "$UDID" 2>/dev/null || true
+# Restart the simulator for a clean state: system prompts left over from an
+# interrupted run (e.g. "“MediFinder” ile Açılsın mı?" after a deep link)
+# survive app reinstalls and would block every flow.
+xcrun simctl shutdown "$UDID" 2>/dev/null || true
+xcrun simctl boot "$UDID"
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 # The simulator defaults to Cupertino; the app's "near me" lists need a location in Turkey (Istanbul).
 xcrun simctl location "$UDID" set 41.0082,28.9784
@@ -45,22 +68,32 @@ xcrun simctl location "$UDID" set 41.0082,28.9784
 # Fresh install per run: no data, login or permission answers left from earlier runs.
 xcrun simctl uninstall "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl install "$UDID" "$APP"
+# Right after a restart Maestro's driver may not answer yet, and every flow then
+# fails within seconds; one hierarchy call starts it and waits until it is up.
+"$ROOT/scripts/maestro.sh" --device "$UDID" hierarchy >/dev/null 2>&1 || true
 
 RUN_DIR="$ROOT/reports/$(date '+%Y-%m-%d_%H%M')-$ENV_NAME-$TAG"
 mkdir -p "$RUN_DIR"
 cp "$BUILD_DIR/build-info.txt" "$RUN_DIR/"
 
-TAG_ARGS=()
-[[ "$TAG" == "all" ]] || TAG_ARGS=(--include-tags "$TAG")
+if [[ -n "$FLOW" ]]; then
+  TARGET=("$FLOW")
+elif [[ "$TAG" == "all" ]]; then
+  # Every flow except the known bugs, which fail until they are fixed.
+  TARGET=("$ROOT/maestro" --exclude-tags known-bug)
+else
+  TARGET=("$ROOT/maestro" --include-tags "$TAG")
+fi
 
 status=0
-# ${arr[@]+...}: macOS's bash 3.2 treats an empty array as unbound under set -u.
-"$ROOT/scripts/maestro.sh" --device "$UDID" test "$ROOT/maestro" ${TAG_ARGS[@]+"${TAG_ARGS[@]}"} \
+"$ROOT/scripts/maestro.sh" --device "$UDID" test "${TARGET[@]}" \
   --format HTML-DETAILED --output "$RUN_DIR/report.html" \
   --test-suite-name "MediFinder iOS ($ENV_NAME, $TAG)" \
   --test-output-dir "$RUN_DIR/artifacts" \
   -e APP_ENV="$ENV_NAME" 2>&1 | tee "$RUN_DIR/maestro.log" || status=$?
 
-"$ROOT/scripts/summarize-run.sh" "$RUN_DIR" "$ENV_NAME" "$TAG" || echo "Could not write summary.md" >&2
+WHAT="$TAG"
+[[ -z "$FLOW" ]] || WHAT="$(basename "$FLOW")"
+"$ROOT/scripts/summarize-run.sh" "$RUN_DIR" "$ENV_NAME" "$WHAT" || echo "Could not write summary.md" >&2
 echo "Report: $RUN_DIR"
 exit "$status"

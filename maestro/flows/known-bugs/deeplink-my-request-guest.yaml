@@ -1,0 +1,17 @@
+appId: com.medifinder.dev
+name: "Bilinen hata: misafir Talebim bağlantısını açınca giriş istenmeli"
+# Fails today: a guest opening a "Talebim" link gets an empty screen with only
+# the title. Expected, like the app's other guest guards: the sign-in sheet.
+# When this passes, the bug is fixed: move the flow to regression/.
+tags:
+  - known-bug
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- runFlow:
+    file: ../../subflows/open-deeplink.yaml
+    env:
+      LINK: "medifinder://my-request/1"
+- extendedWaitUntil:
+    visible: "Bottom Sheet"
+    timeout: 15000
+- takeScreenshot: talebim-misafir

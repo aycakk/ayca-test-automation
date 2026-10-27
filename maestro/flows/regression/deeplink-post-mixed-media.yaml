@@ -1,0 +1,27 @@
+appId: com.medifinder.dev
+name: Fotoğraf ve video karışık gönderi bağlantıyla açılıyor
+# On 2026-10-27 post 1699 (image, video, image, image) once showed "Bu gönderi
+# artık mevcut değil" through its link while the API answered 200; it could not
+# be reproduced later that day. This flow watches for it again.
+tags:
+  - regression
+---
+- runScript:
+    file: ../../scripts/find-test-post.js
+    env:
+      MEDIA: mixed
+- runFlow: ../../subflows/enter-as-guest.yaml
+- runFlow:
+    file: ../../subflows/open-deeplink.yaml
+    env:
+      LINK: "medifinder://community/posts/${output.postId}"
+- extendedWaitUntil:
+    visible: "Paylaşım"
+    timeout: 15000
+# The whole post is one accessibility element whose label contains the title.
+# It is taller than the screen, so scrollUntilVisible (100% visible) never
+# finds it; a plain wait does.
+- extendedWaitUntil:
+    visible: ".*${output.postTitle}.*"
+    timeout: 10000
+- takeScreenshot: karisik-medyali-gonderi

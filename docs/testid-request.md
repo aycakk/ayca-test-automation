@@ -14,19 +14,28 @@ Bu belge, iOS otomasyon testlerini kalıcı ve dilden bağımsız hâle getirmek
 
 **Önerilen düzeltme:** `BottomSheet` ve `BottomSheetModal` kullanımlarına `accessible={false}` vermek; en kolayı ortak bir sarmalayıcı bileşende tek seferde yapmak.
 
-## 2. Ortak bileşenlere testID desteği
+## 2. Topluluk: etiketsiz düğme ve tek parça kartlar
+
+**Ne oluyor (simülatör, test sunucusu, 2026-10-27):**
+- Topluluk başlığındaki "+" (gönderi oluştur) düğmesinin erişilebilirlik etiketi yok. Ekran okuyucu onu adsız okur; testler ona ancak ekrandaki konumuyla dokunabiliyor.
+- Akıştaki her kart tek bir erişilebilir öğe: yazar, tarih, tür, başlık, metin ve sayılar tek bir etikette birleşiyor. Kartın içindeki beğeni, yorum, kaydet ve "…" düğmelerine VoiceOver ile ayrı ayrı ulaşılamıyor; test araçları da bunlara dokunamıyor.
+- "Öncesi & Sonrası" filtresindeki iki fotoğraflı (kaydırmalı) kart erişilebilirlik ağacında hiç yer almıyor; hemen altındaki tek fotoğraflı kart yer alıyor. Ekran okuyucu bu kartı atlıyor.
+
+**Önerilen düzeltme:** "+" düğmesine `accessibilityLabel` ("Gönderi oluştur") ve `testID="community.create"`; kartın kapsayıcısına `accessible={false}`, içteki düğmelere `accessibilityRole="button"` ve birer etiket.
+
+## 3. Ortak bileşenlere testID desteği
 
 `Button`, `TextField`, `PasswordInput` ve `PressableCard` dokunma ve girdi prop'larını alt bileşene zaten iletiyor; `testID`'yi de iletmeleri tek satırlık iş.
 
 `SearchBar`, `Chip`, `OptionCard` ve alt sekme düğmesi (`TabNavIconButton`) `testID` iletmiyor; önce bu bileşenlere `testID` prop'u eklenmeli.
 
-## 3. İsim düzeni
+## 4. İsim düzeni
 
 `<ekran>.<öğe>` biçiminde, İngilizce, küçük harf, çevrilmeyen sabit adlar. Örnekler: `tab.inbox`, `signin.email`, `search.result-card`.
 
 Liste öğelerinde sıra numarası yerine kimlik kullanılabilir (ör. `search.result-card.<id>`); testler genelde ilk öğeyi seçer.
 
-## 4. Öncelik sırası ve önerilen adlar
+## 5. Öncelik sırası ve önerilen adlar
 
 | Öncelik | Akış | Öğeler ve önerilen testID |
 |---|---|---|
@@ -39,5 +48,6 @@ Liste öğelerinde sıra numarası yerine kimlik kullanılabilir (ör. `search.r
 | 7 | Teklif al | `quote.close`, `quote.step`, `quote.category.<slug>`, `quote.next`, `quote.back`, `quote.phone`, `quote.kvkk`, `quote.submit` |
 | 8 | Acil durum | `emergency.call-112`, `emergency.nearest-hospital`, `emergency.nearest-pharmacy` |
 | 9 | Ödeme | `plan.card.<plan>`, `plan.interval-toggle`, `order-summary.pay`, `checkout.close`, `payment-result.cta` |
+| 10 | Topluluk | `community.create`, `community.segment-feed`, `community.segment-reels`, `community.filter.<key>`, `community.sort`, `community.post-card.<id>`, `post.like`, `post.comment`, `post.bookmark`, `post.more`, `comments.input`, `comments.send` |
 
 Dosya yolları ve eksik öğelerin tam listesi: test projesindeki `docs/app-map.md`, bölüm 9.

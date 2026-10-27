@@ -1,0 +1,15 @@
+appId: com.medifinder.dev
+name: Geçersiz giriş bağlantısı anlaşılır bir hata gösteriyor
+tags:
+  - regression
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- runFlow:
+    file: ../../subflows/open-deeplink.yaml
+    env:
+      LINK: "medifinder://login-link/gecersiz-token"
+- extendedWaitUntil:
+    visible: "Giriş yapılamadı"
+    timeout: 15000
+- assertVisible: "Giriş ekranına git"
+- takeScreenshot: gecersiz-giris-baglantisi

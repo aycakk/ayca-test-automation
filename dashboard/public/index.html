@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MediFinder Test Paneli</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" data-icon="activity"></span>
+      <div>
+        <h1>Test Paneli</h1>
+        <p>MediFinder iOS</p>
+      </div>
+    </div>
+    <div class="top-chips" id="top-chips"></div>
+  </header>
+
+  <main>
+    <p class="banner" id="offline" hidden>Panel sunucusuna ulaşılamıyor. "MF Test Paneli" uygulamasını yeniden aç.</p>
+
+    <section class="live" id="live" hidden aria-live="polite"></section>
+
+    <section class="tiles" id="tiles" aria-label="Test grupları"></section>
+
+    <section class="panel">
+      <nav class="tabs" id="tabs" role="tablist" aria-label="Bölümler"></nav>
+      <div class="tab" id="tab-history" role="tabpanel"></div>
+      <div class="tab" id="tab-tests" role="tabpanel" hidden>
+        <label class="search">
+          <span data-icon="search"></span>
+          <input id="flow-filter" type="search" placeholder="Test ara" aria-label="Test ara">
+        </label>
+        <div id="flows"></div>
+      </div>
+      <div class="tab" id="tab-nightly" role="tabpanel" hidden></div>
+      <div class="tab" id="tab-builds" role="tabpanel" hidden></div>
+    </section>
+  </main>
+
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="d-head">
+      <div class="d-head-main" id="detail-title"></div>
+      <button type="button" class="icon-btn" id="detail-close" aria-label="Kapat"><span data-icon="x"></span></button>
+    </div>
+    <div id="detail-body"></div>
+  </dialog>
+</body>
+</html>

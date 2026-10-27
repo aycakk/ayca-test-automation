@@ -23,11 +23,15 @@ source "$ROOT/scripts/lib/lock.sh"
 acquire_lock "$ROOT/build/.simulator.lock" 3600
 
 UDID="$(xcrun simctl list devices | grep -F "$SIM_NAME (" | grep -oE '[0-9A-F-]{36}' | sed -n 1p)"
-xcrun simctl boot "$UDID" 2>/dev/null || true
+# Restart the simulator for a clean state (see run-ios-tests.sh).
+xcrun simctl shutdown "$UDID" 2>/dev/null || true
+xcrun simctl boot "$UDID"
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcrun simctl location "$UDID" set 41.0082,28.9784
 xcrun simctl uninstall "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl install "$UDID" "$APP"
+# Start Maestro's driver before the first language (see run-ios-tests.sh).
+"$ROOT/scripts/maestro.sh" --device "$UDID" hierarchy >/dev/null 2>&1 || true
 
 RUN_DIR="$ROOT/reports/$(date '+%Y-%m-%d_%H%M')-$ENV_NAME-language-tour"
 mkdir -p "$RUN_DIR"

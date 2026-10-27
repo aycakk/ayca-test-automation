@@ -1,0 +1,941 @@
+// MediFinder test dashboard, page side. Everything comes from
+// dashboard/server.mjs; this file only draws it and sends button presses.
+'use strict';
+
+// Lucide icons (ISC licence): 24×24 stroke drawings.
+const ICONS = {
+  activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+  stop: '<rect width="14" height="14" x="5" y="5" rx="2"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  pass: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  fail: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+  warn: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+  info: '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
+  none: '<circle cx="12" cy="12" r="10" stroke-dasharray="3 3"/>',
+  spinner: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
+  zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  bug: '<path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  server: '<rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/>',
+  layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+  radio: '<path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>',
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  list: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  package: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  terminal: '<polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
+  doc: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  hammer: '<path d="m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9"/><path d="m18 15 4-4"/><path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172V7l-2.26-2.26a6 6 0 0 0-4.202-1.756L9 2.96l.92.82A6.18 6.18 0 0 1 12 8.4V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5"/>',
+  phone: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
+};
+
+// The test groups shown as tiles. kind/env find their latest report.
+const SUITES = [
+  { key: 'smoke', kind: 'smoke', env: 'test', title: 'Smoke', icon: 'zap', minutes: 3, tip: 'Paket test edilmeye değer mi? Temel ekranlar.' },
+  { key: 'regression', kind: 'regression', env: 'test', title: 'Regresyon', icon: 'shield', minutes: 9, tip: 'Riskli alanlar: arama, profil, giriş, bağlantılar, topluluk.' },
+  { key: 'known-bug', kind: 'known-bug', env: 'test', title: 'Bilinen hatalar', icon: 'bug', minutes: 2, tip: 'Açık hatalar hâlâ var mı? Bu testlerin kalması beklenir.' },
+  { key: 'prod', kind: 'prod-safe', env: 'prod', title: 'Canlı okuma', icon: 'radio', minutes: 3, prod: true, tip: 'Veri yazmayan testler, canlı sunucuda.' },
+  { key: 'language-tour', kind: 'language-tour', env: 'test', title: 'Dil turu', icon: 'globe', minutes: 6, tip: '16 dilde karşılama ve ana sayfa.' },
+  { key: 'api-readiness', kind: 'api-readiness', env: null, title: 'Sunucu', icon: 'server', minutes: 2, tip: 'Uygulamanın çağırdığı API uçları test ve canlı sunucuda var mı?' },
+  { key: 'signed-in', kind: 'signed-in', env: 'test', title: 'Girişli', icon: 'user', minutes: 2, needsAccount: true, tip: 'Test hesabıyla giriş yapan testler.' },
+  { key: 'nightly', kind: 'nightly', env: null, title: 'Hepsi', icon: 'layers', minutes: 30, confirm: true, tip: 'Gece turunun aynısı: yeni kod, gerekirse derleme, bütün gruplar.' },
+];
+const TABS = [
+  { key: 'history', title: 'Geçmiş', icon: 'history' },
+  { key: 'tests', title: 'Testler', icon: 'list' },
+  { key: 'nightly', title: 'Gece turu', icon: 'moon' },
+  { key: 'builds', title: 'Paketler', icon: 'package' },
+];
+const FOLDER_ORDER = ['smoke', 'regression', 'known-bugs', 'signed-in'];
+const FOLDER_NAMES = { smoke: 'Smoke', regression: 'Regresyon', 'known-bugs': 'Bilinen hatalar', 'signed-in': 'Girişli', '': 'Diğer' };
+// Nightly summary lines name their groups like this.
+const NIGHTLY_KINDS = { Smoke: 'smoke', Regresyon: 'regression', 'Bilinen hatalar': 'known-bug', Girişli: 'signed-in', 'Dil turu': 'language-tour', Canlı: 'prod-safe', API: 'api-readiness' };
+const LANGUAGE_NAMES = {
+  ar: 'Arapça', de: 'Almanca', en: 'İngilizce', es: 'İspanyolca', fr: 'Fransızca', hi: 'Hintçe', it: 'İtalyanca', ja: 'Japonca',
+  ko: 'Korece', pl: 'Lehçe', pt: 'Portekizce', ro: 'Romence', ru: 'Rusça', sr: 'Sırpça', tr: 'Türkçe', zh: 'Çince',
+};
+const STATUS_WORDS = { pass: 'geçti', fail: 'kaldı', warn: 'hata sürüyor', info: 'düzelmiş olabilir', none: 'sonuç yok' };
+
+const storage = {
+  get(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch {}
+  },
+};
+
+const state = {
+  server: null,
+  flows: [],
+  runs: [],
+  nightly: [],
+  loaded: false,
+  tab: TABS.some(tab => tab.key === storage.get('tab')) ? storage.get('tab') : 'history',
+  historyLimit: 12,
+  filter: '',
+  openGroups: new Set(),
+  logOpen: false,
+  dismissed: storage.get('dismissedRun'),
+  wasActive: false,
+  keys: {},
+};
+
+const $ = selector => document.querySelector(selector);
+
+// Builds DOM nodes; text always goes in as text, never as HTML.
+const el = (tag, props = {}, ...children) => {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value == null || value === false) continue;
+    if (key === 'class') node.className = value;
+    else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? '' : value);
+  }
+  for (const child of children.flat()) {
+    if (child == null || child === false) continue;
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
+};
+
+const icon = (name, extra = '') => {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', `icon ${extra}`.trim());
+  svg.innerHTML = ICONS[name] ?? '';
+  return svg;
+};
+const statusIcon = status => icon(status === 'running' ? 'spinner' : status, `st ${status} ${status === 'running' ? 'spin' : ''}`);
+
+// Redraws a part only when what it shows has changed, so hover and scroll stay put.
+const redraw = (name, key, draw) => {
+  const serial = JSON.stringify(key);
+  if (state.keys[name] === serial) return;
+  state.keys[name] = serial;
+  draw();
+};
+
+const api = async (path, body) => {
+  const options = body === undefined
+    ? {}
+    : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-MF-Panel': '1' }, body: JSON.stringify(body) };
+  const response = await fetch(path, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+  return data;
+};
+
+// ── Wording ─────────────────────────────────────────────────────────────────
+
+const toDate = value => new Date(String(value).replace(' ', 'T'));
+const formatTime = value => toDate(value).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+const ago = value => {
+  const minutes = Math.round((Date.now() - toDate(value)) / 60000);
+  if (minutes < 1) return 'şimdi';
+  if (minutes < 60) return `${minutes} dk önce`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} sa önce`;
+  const days = Math.round(hours / 24);
+  return days === 1 ? 'dün' : `${days} gün önce`;
+};
+
+const formatDuration = ms => {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  const minutes = Math.floor(seconds / 60);
+  return minutes ? `${minutes} dk ${seconds % 60} sn` : `${seconds} sn`;
+};
+
+// Mirrors statusOf in server.mjs, for the groups inside a nightly summary.
+const statusOf = (kind, result) => {
+  if (!result) return 'none';
+  if (kind === 'known-bug') return /düzelmiş/.test(result) ? 'info' : 'warn';
+  if (kind === 'api-readiness') {
+    const count = re => Number(result.match(re)?.[1] ?? 0);
+    if (count(/canlıda eksik (\d+)/) > 0) return 'fail';
+    return count(/ikisinde eksik (\d+)/) > 0 ? 'warn' : 'pass';
+  }
+  if (kind === 'language-tour') {
+    const m = result.match(/(\d+)\/(\d+) dil geçti/);
+    return m && m[1] === m[2] ? 'pass' : 'fail';
+  }
+  if (/KALDI|Hiçbir test çalışmadı/.test(result)) return 'fail';
+  return /geçti/.test(result) ? 'pass' : 'none';
+};
+
+// "17/17 geçti, 7m 45s" → "17/17"; the full result stays in the run's details.
+const shortResult = (kind, result) => {
+  if (!result) return 'sonuç yok';
+  let m;
+  if (kind === 'known-bug') {
+    if ((m = result.match(/^(\d+)\/\d+ hata düzelmiş görünüyor \((\d+) hâlâ var\)/))) {
+      return m[2] === '0' ? `${m[1]} düzelmiş` : `${m[2]} açık · ${m[1]} düzelmiş`;
+    }
+    if ((m = result.match(/^(\d+)\/\d+ (?:hata hâlâ var|KALDI)/))) return `${m[1]} açık hata`;
+  }
+  if (kind === 'api-readiness') {
+    const prod = Number(result.match(/canlıda eksik (\d+)/)?.[1] ?? 0);
+    const both = Number(result.match(/ikisinde eksik (\d+)/)?.[1] ?? 0);
+    if (prod) return `canlıda ${prod} eksik`;
+    return both ? `${both} eksik uç` : 'eksik yok';
+  }
+  if ((m = result.match(/^(\d+)\/(\d+) (?:dil )?geçti/))) return `${m[1]}/${m[2]}`;
+  if ((m = result.match(/^(\d+)\/\d+ KALDI/))) return `${m[1]} kaldı`;
+  if (/Hiçbir test çalışmadı/.test(result)) return 'çalışmadı';
+  return result;
+};
+
+const nightlyParts = headline =>
+  (headline ?? '')
+    .split(' · ')
+    .map(part => part.match(/^(.+?): (.*)$/))
+    .filter(Boolean)
+    .map(([, label, result]) => {
+      const kind = NIGHTLY_KINDS[label] ?? label;
+      return { label, kind, result, status: statusOf(kind, result) };
+    });
+
+const testStatus = flow => {
+  if (!flow.last) return 'none';
+  // A known-bug test failing means the bug is still there, as expected.
+  if (flow.tags.includes('known-bug')) return flow.last.status === 'fail' ? 'warn' : 'info';
+  return flow.last.status;
+};
+
+const isRunning = () => Boolean(state.server?.run?.active);
+const hasAccount = () => Boolean(state.server?.accounts?.length);
+
+const latestFor = suite => {
+  if (suite.kind === 'nightly') {
+    const night = state.nightly[0];
+    if (!night) return null;
+    const parts = nightlyParts(night.headline);
+    const failed = parts.filter(part => part.status === 'fail').length;
+    return {
+      nightly: true,
+      id: night.id,
+      when: night.when,
+      status: !parts.length ? 'none' : failed ? 'fail' : 'pass',
+      short: !parts.length ? 'özet yok' : failed ? `${failed} grupta hata` : `${parts.length} grup temiz`,
+    };
+  }
+  const run = state.runs.find(item => item.kind === suite.kind && (!suite.env || item.env === suite.env));
+  return run ? { id: run.id, when: run.when, status: run.status, short: shortResult(run.kind, run.result) } : null;
+};
+
+// ── Small Markdown renderer for the full summaries (headings, tables, lists) ──
+
+const inline = text => {
+  const out = [];
+  const pattern = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:[^)\s]+)\)/g;
+  let last = 0;
+  let match;
+  while ((match = pattern.exec(text))) {
+    if (match.index > last) out.push(text.slice(last, match.index));
+    if (match[1] !== undefined) out.push(el('strong', {}, inline(match[1])));
+    else if (match[2] !== undefined) out.push(el('code', {}, match[2]));
+    else out.push(el('a', { href: match[4], target: '_blank', rel: 'noopener' }, match[3]));
+    last = pattern.lastIndex;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+};
+
+const markdownTable = rows => {
+  const cells = row => row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => cell.trim());
+  const isSeparator = row => /^\|[\s|:-]+\|$/.test(row.trim());
+  const head = cells(rows[0]);
+  const table = el('table');
+  if (head.some(Boolean)) table.append(el('thead', {}, el('tr', {}, head.map(cell => el('th', {}, inline(cell))))));
+  const body = rows.slice(1).filter(row => !isSeparator(row));
+  table.append(el('tbody', {}, body.map(row => el('tr', {}, cells(row).map(cell => el('td', {}, inline(cell)))))));
+  return el('div', { class: 'table-wrap' }, table);
+};
+
+const renderMarkdown = markdown => {
+  const root = el('div', { class: 'md' });
+  const lines = markdown.replace(/\r/g, '').split('\n');
+  const structural = /^(#{1,6}\s|\||\s*[-*] |\s*\d+\. )/;
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
+    const heading = line.match(/^(#{1,6})\s+(.*)$/);
+    if (heading) {
+      root.append(el(`h${Math.min(heading[1].length + 2, 6)}`, {}, inline(heading[2])));
+      i++;
+    } else if (line.startsWith('|')) {
+      const rows = [];
+      while (i < lines.length && lines[i].startsWith('|')) rows.push(lines[i++]);
+      root.append(markdownTable(rows));
+    } else if (/^\s*([-*]|\d+\.) /.test(line)) {
+      const list = el(/^\s*\d+\. /.test(line) ? 'ol' : 'ul');
+      while (i < lines.length && /^\s*([-*]|\d+\.) /.test(lines[i])) {
+        list.append(el('li', {}, inline(lines[i++].replace(/^\s*([-*]|\d+\.) /, ''))));
+      }
+      root.append(list);
+    } else {
+      const paragraph = [];
+      while (i < lines.length && lines[i].trim() && !structural.test(lines[i])) paragraph.push(lines[i++]);
+      root.append(el('p', {}, inline(paragraph.join(' '))));
+    }
+  }
+  return root;
+};
+
+// ── Starting and stopping ─────────────────────────────────────────────────
+
+const start = async (body, question) => {
+  if (question && !window.confirm(question)) return;
+  try {
+    await api('/api/run', body);
+    await refreshState();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (error) {
+    window.alert(error.message);
+  }
+};
+
+const startSuite = suite => {
+  const busy = state.server?.busy.simulator || state.server?.busy.nightly || state.server?.busy.build;
+  let question = suite.confirm ? `${suite.title} yaklaşık ${suite.minutes} dakika sürer. Başlatılsın mı?` : null;
+  if (busy) question = 'Simülatör şu an başka bir çalıştırmada (gece turu ya da Terminal). Sıraya girip o bitince başlasın mı?';
+  start({ action: suite.key }, question);
+};
+
+const stop = async () => {
+  if (!window.confirm('Çalışan test durdurulsun mu?')) return;
+  try {
+    await api('/api/stop', {});
+    await refreshState();
+  } catch (error) {
+    window.alert(error.message);
+  }
+};
+
+// ── Top bar ─────────────────────────────────────────────────────────────────
+
+const renderTop = () => {
+  const server = state.server;
+  if (!server) return;
+  const test = server.builds.test;
+  const busy = server.busy.simulator || server.busy.nightly || server.busy.build;
+  redraw('top', [isRunning(), busy, test?.commit], () => {
+    const simulator = isRunning()
+      ? el('span', { class: 'top-chip running' }, icon('spinner', 'spin'), 'Test çalışıyor')
+      : busy
+        ? el('span', { class: 'top-chip busy', title: 'Gece turu ya da Terminal\'den başlatılan bir çalıştırma sürüyor' }, icon('phone'), 'Simülatör meşgul')
+        : el('span', { class: 'top-chip' }, el('span', { class: 'dot' }), 'Hazır');
+    const build = test
+      ? el('span', { class: 'top-chip', title: `Test paketi, kod tarihi ${formatTime(test.commitDate)}` }, icon('package'), el('code', {}, test.commit))
+      : null;
+    $('#top-chips').replaceChildren(...[simulator, build].filter(Boolean));
+  });
+};
+
+// ── Live run ──────────────────────────────────────────────────────────────
+
+const renderLive = () => {
+  const box = $('#live');
+  const run = state.server?.run;
+  const stale = run && !run.active && Date.now() - run.finishedAt > 60 * 60 * 1000;
+  if (!run || stale || state.dismissed === run.id) {
+    box.hidden = true;
+    document.title = 'MediFinder Test Paneli';
+    return;
+  }
+  box.hidden = false;
+  const done = run.passed + run.failed;
+  const report = state.runs.find(item => item.id === run.reportId);
+  const status = run.active
+    ? 'running'
+    : run.stopped
+      ? 'warn'
+      : report?.status ?? (run.nightlyId || run.exitCode === 0 ? 'pass' : 'fail');
+  const [phase, phaseDetail] = run.phase.split(': ');
+  const elapsed = formatDuration((run.finishedAt || Date.now()) - run.startedAt);
+
+  let sub;
+  if (run.active) sub = `${phase} · ${elapsed}`;
+  else if (run.stopped) sub = `Durduruldu · ${elapsed}`;
+  else if (report) sub = `${shortResult(report.kind, report.result)} · ${elapsed}`;
+  else sub = `${status === 'pass' ? 'Bitti' : 'Hatayla bitti'} · ${elapsed}`;
+
+  const fill = el('span');
+  if (run.total) fill.style.width = `${Math.round((100 * done) / run.total)}%`;
+
+  const counts = el(
+    'div',
+    { class: 'counts' },
+    run.passed ? el('span', { class: 'count pass', title: 'Geçen' }, icon('check'), run.passed) : null,
+    run.failed ? el('span', { class: 'count fail', title: 'Kalan' }, icon('x'), run.failed) : null,
+    run.total ? el('span', { class: 'count', title: 'Biten / toplam' }, `${done}/${run.total}`) : null,
+    run.languages ? el('span', { class: 'count', title: 'Biten dil' }, icon('globe'), run.languages) : null,
+  );
+
+  const actions = el(
+    'div',
+    { class: 'live-actions' },
+    run.active ? el('button', { type: 'button', class: 'btn danger', onclick: stop }, icon('stop'), 'Durdur') : null,
+    !run.active && run.reportId ? el('button', { type: 'button', class: 'btn primary', onclick: () => openRun(run.reportId) }, 'Sonucu gör') : null,
+    !run.active && run.nightlyId ? el('button', { type: 'button', class: 'btn primary', onclick: () => openNightly(run.nightlyId) }, 'Özeti gör') : null,
+    !run.active
+      ? el(
+          'button',
+          {
+            type: 'button',
+            class: 'icon-btn',
+            'aria-label': 'Kapat',
+            onclick: () => {
+              state.dismissed = run.id;
+              storage.set('dismissedRun', run.id);
+              renderLive();
+            },
+          },
+          icon('x'),
+        )
+      : null,
+  );
+
+  const consoleBox = el(
+    'details',
+    { class: 'console', open: state.logOpen, ontoggle: event => { state.logOpen = event.currentTarget.open; } },
+    el('summary', {}, icon('terminal'), 'Konsol'),
+    el('pre', {}, run.log.join('\n') || '…'),
+  );
+
+  box.className = `live ${status}`;
+  box.replaceChildren(
+    ...[
+      el(
+        'div',
+        { class: 'live-row' },
+        el('span', { class: 'live-icon' }, statusIcon(status)),
+        el(
+          'div',
+          { class: 'live-text' },
+          el('div', { class: 'live-title' }, run.label, run.env === 'prod' ? el('span', { class: 'chip prod' }, 'CANLI') : null),
+          el('div', { class: 'live-sub', title: phaseDetail ?? '' }, sub),
+        ),
+        counts,
+        actions,
+      ),
+      run.total && run.active ? el('div', { class: 'bar' }, fill) : null,
+      consoleBox,
+    ].filter(Boolean),
+  );
+  document.title = run.active ? `▶ ${run.label}${run.total ? ` ${done}/${run.total}` : ''} · Test Paneli` : 'MediFinder Test Paneli';
+};
+
+// ── Tiles ─────────────────────────────────────────────────────────────────
+
+const renderTiles = () => {
+  const runningKey = isRunning() ? state.server.run.key : null;
+  const latest = SUITES.map(latestFor);
+  redraw('tiles', [latest, runningKey, hasAccount(), Boolean(state.server), Math.floor(Date.now() / 60000)], () => {
+    $('#tiles').replaceChildren(
+      ...SUITES.map((suite, index) => {
+        const last = latest[index];
+        const noAccount = suite.needsAccount && !hasAccount();
+        const running = runningKey === suite.key;
+        const status = running ? 'running' : noAccount ? 'none' : last?.status ?? 'none';
+        let statusText = 'henüz yok';
+        if (running) statusText = 'çalışıyor';
+        else if (noAccount) statusText = 'hesap yok';
+        else if (last) statusText = last.short;
+        return el(
+          'article',
+          { class: `tile ${status} ${running ? 'running' : ''} ${suite.prod ? 'prod' : ''}`, title: suite.tip },
+          el(
+            'button',
+            {
+              type: 'button',
+              class: 'tile-main',
+              disabled: !last,
+              onclick: () => (last.nightly ? openNightly(last.id) : openRun(last.id)),
+            },
+            el('span', { class: 'tile-icon' }, icon(suite.icon)),
+            el('span', { class: 'tile-title' }, suite.title, suite.prod ? el('span', { class: 'chip prod' }, 'CANLI') : null),
+            el('span', { class: 'tile-status' }, statusIcon(status), statusText),
+            el('span', { class: 'tile-when' }, running ? 'şu an' : noAccount ? 'önce test hesabı gerekir' : last ? ago(last.when) : `yaklaşık ${suite.minutes} dk`),
+          ),
+          el(
+            'button',
+            {
+              type: 'button',
+              class: 'play',
+              'aria-label': `${suite.title} çalıştır`,
+              title: noAccount ? 'Önce test hesabı gerekir: Terminal\'de scripts/accounts.sh set patient' : `Çalıştır · yaklaşık ${suite.minutes} dk`,
+              disabled: !state.server || isRunning() || noAccount,
+              onclick: () => startSuite(suite),
+            },
+            icon('play'),
+          ),
+        );
+      }),
+    );
+  });
+};
+
+// ── Tabs ──────────────────────────────────────────────────────────────────
+
+const renderTabs = () => {
+  $('#tabs').replaceChildren(
+    ...TABS.map(tab =>
+      el(
+        'button',
+        {
+          type: 'button',
+          role: 'tab',
+          'aria-selected': String(state.tab === tab.key),
+          onclick: () => {
+            state.tab = tab.key;
+            storage.set('tab', tab.key);
+            renderTabs();
+          },
+        },
+        icon(tab.icon),
+        tab.title,
+      ),
+    ),
+  );
+  for (const tab of TABS) $(`#tab-${tab.key}`).hidden = state.tab !== tab.key;
+};
+
+const renderHistory = () => {
+  redraw('history', [state.runs, state.historyLimit, state.loaded, Math.floor(Date.now() / 60000)], () => {
+    const box = $('#tab-history');
+    if (!state.runs.length) {
+      box.replaceChildren(el('p', { class: 'empty' }, state.loaded ? 'Henüz sonuç yok.' : 'Yükleniyor…'));
+      return;
+    }
+    const rows = state.runs.slice(0, state.historyLimit).map(run =>
+      el(
+        'button',
+        { type: 'button', class: 'row', onclick: () => openRun(run.id) },
+        statusIcon(run.status),
+        el(
+          'span',
+          { class: 'row-main' },
+          el('span', { class: 'row-title' }, run.label),
+          run.env === 'prod' ? el('span', { class: 'chip prod' }, 'CANLI') : null,
+          run.single ? el('span', { class: 'chip' }, 'tek test') : null,
+        ),
+        el('span', { class: 'row-result' }, shortResult(run.kind, run.result)),
+        el('span', { class: 'row-when', title: formatTime(run.when) }, ago(run.when)),
+      ),
+    );
+    const more = state.runs.length > state.historyLimit
+      ? el('button', { type: 'button', class: 'btn more-btn', onclick: () => { state.historyLimit += 20; renderHistory(); } }, 'Daha fazla')
+      : null;
+    box.replaceChildren(...rows, ...(more ? [more] : []));
+  });
+};
+
+const renderFlows = () => {
+  redraw('flows', [state.flows, state.filter, isRunning(), hasAccount(), state.loaded], () => {
+    const box = $('#flows');
+    const query = state.filter.toLocaleLowerCase('tr');
+    const groups = new Map();
+    for (const flow of state.flows) {
+      if (query && !`${flow.name} ${flow.file}`.toLocaleLowerCase('tr').includes(query)) continue;
+      if (!groups.has(flow.folder)) groups.set(flow.folder, []);
+      groups.get(flow.folder).push(flow);
+    }
+    const rank = folder => (FOLDER_ORDER.includes(folder) ? FOLDER_ORDER.indexOf(folder) : FOLDER_ORDER.length);
+    const folders = [...groups.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+    if (!folders.length) {
+      box.replaceChildren(el('p', { class: 'empty' }, state.loaded ? 'Aramaya uyan test yok.' : 'Yükleniyor…'));
+      return;
+    }
+    box.replaceChildren(
+      ...folders.map(folder => {
+        const flows = groups.get(folder);
+        const failing = flows.filter(flow => testStatus(flow) === 'fail').length;
+        return el(
+          'details',
+          {
+            class: 'group',
+            open: Boolean(query) || state.openGroups.has(folder),
+            ontoggle: event => {
+              if (query) return;
+              if (event.currentTarget.open) state.openGroups.add(folder);
+              else state.openGroups.delete(folder);
+            },
+          },
+          el(
+            'summary',
+            {},
+            icon('chevron', 'chev'),
+            FOLDER_NAMES[folder] ?? folder,
+            el('span', { class: 'group-count' }, flows.length),
+            failing ? el('span', { class: 'group-fail', title: 'Son çalıştırmada kalan test' }, icon('x'), failing) : null,
+          ),
+          flows.map(flow => {
+            const prodSafe = flow.tags.includes('prod-safe');
+            const needsAccount = flow.tags.includes('signed-in');
+            const status = testStatus(flow);
+            const lastText = flow.last ? `Son sonuç: ${STATUS_WORDS[status]}, ${ago(flow.last.when)}` : 'Henüz çalışmadı';
+            return el(
+              'div',
+              { class: 'row test' },
+              el('span', { class: 'st-wrap', title: lastText }, statusIcon(status)),
+              el('span', { class: 'row-main', title: flow.file }, el('span', { class: 'row-title' }, flow.name)),
+              needsAccount ? el('span', { class: 'mini', title: 'Test hesabı gerekir' }, icon('user')) : null,
+              prodSafe
+                ? el(
+                    'button',
+                    {
+                      type: 'button',
+                      class: 'icon-btn prod',
+                      title: 'Canlıda çalıştır (veri yazmaz)',
+                      'aria-label': `${flow.name}: canlıda çalıştır`,
+                      disabled: isRunning(),
+                      onclick: () => start({ action: 'flow', env: 'prod', file: flow.file }),
+                    },
+                    icon('radio'),
+                  )
+                : null,
+              el(
+                'button',
+                {
+                  type: 'button',
+                  class: 'icon-btn go',
+                  title: needsAccount && !hasAccount() ? 'Önce test hesabı gerekir' : 'Çalıştır (test ortamı)',
+                  'aria-label': `${flow.name}: çalıştır`,
+                  disabled: isRunning() || (needsAccount && !hasAccount()),
+                  onclick: () => start({ action: 'flow', env: 'test', file: flow.file }),
+                },
+                icon('play'),
+              ),
+            );
+          }),
+        );
+      }),
+    );
+  });
+};
+
+const nightlyPills = headline =>
+  el(
+    'span',
+    { class: 'pills' },
+    nightlyParts(headline).map(part =>
+      el('span', { class: `pill ${part.status}`, title: part.result }, icon(part.status), `${part.label} ${shortResult(part.kind, part.result)}`),
+    ),
+  );
+
+const renderNightly = () => {
+  redraw('nightly', [state.nightly, state.loaded, Math.floor(Date.now() / 60000)], () => {
+    const box = $('#tab-nightly');
+    const note = el('p', { class: 'note' }, icon('clock'), 'Her gece 03:00\'te kendiliğinden çalışır.');
+    if (!state.nightly.length) {
+      box.replaceChildren(note, el('p', { class: 'empty' }, state.loaded ? 'Henüz gece turu yok.' : 'Yükleniyor…'));
+      return;
+    }
+    box.replaceChildren(
+      note,
+      ...state.nightly.map(night =>
+        el(
+          'button',
+          { type: 'button', class: 'row', onclick: () => openNightly(night.id) },
+          el('span', { class: 'row-icon' }, icon('moon')),
+          el('span', { class: 'nightly-main' }, el('span', { class: 'row-title' }, formatTime(night.when)), nightlyPills(night.headline)),
+          el('span', { class: 'row-when' }, ago(night.when)),
+        ),
+      ),
+    );
+  });
+};
+
+const renderBuilds = () => {
+  const box = $('#tab-builds');
+  const server = state.server;
+  // Keep a half-typed commit while the page refreshes.
+  if (!server || box.contains(document.activeElement)) return;
+  redraw('builds', [server.builds, isRunning()], () => {
+    const cards = ['test', 'prod'].map(env => {
+      const info = server.builds[env];
+      const name = env === 'test' ? 'Test' : 'Canlı';
+      const input = el('input', { type: 'text', placeholder: 'commit ya da dal', 'aria-label': `${name} paketi için commit` });
+      return el(
+        'div',
+        { class: 'build-card' },
+        el(
+          'div',
+          { class: 'build-head' },
+          el('span', { class: 'row-icon' }, icon('package')),
+          `${name} paketi`,
+          el('span', { class: `chip ${env === 'prod' ? 'prod' : ''}` }, env === 'test' ? 'apiv3' : 'api'),
+        ),
+        el('div', { class: 'commit' }, info?.commit ?? '—'),
+        info
+          ? el('div', { class: 'build-meta', title: `Kod tarihi ${formatTime(info.commitDate)} · ${info.xcode ?? ''}` }, icon('clock'), `Derlendi ${formatTime(info.builtAt)}`)
+          : el('div', { class: 'build-meta' }, 'Henüz derlenmedi'),
+        el(
+          'div',
+          { class: 'build-form' },
+          input,
+          el(
+            'button',
+            {
+              type: 'button',
+              class: 'btn',
+              title: 'Boş bırakılırsa en son çekilen kod derlenir',
+              disabled: isRunning(),
+              onclick: () => start({ action: `build-${env}`, commit: input.value.trim() }, `${name} paketi derlensin mi? Yaklaşık 15–25 dakika sürer.`),
+            },
+            icon('hammer'),
+            'Derle',
+          ),
+        ),
+      );
+    });
+    box.replaceChildren(
+      el('p', { class: 'note' }, icon('package'), 'Yeni paket gelince geliştiriciden commit hash\'ini al, buradan derle.'),
+      el('div', { class: 'builds' }, cards),
+    );
+  });
+};
+
+// ── Detail dialog ──────────────────────────────────────────────────────────
+
+const showDialog = (head, body) => {
+  $('#detail-title').replaceChildren(...head);
+  $('#detail-body').replaceChildren(...body.filter(Boolean));
+  const dialog = $('#detail');
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+};
+
+const dialogHead = (status, title, chips, sub) => [
+  el('span', { class: `d-icon ${status}` }, icon(status)),
+  el('div', {}, el('div', { class: 'd-title' }, title, chips), el('div', { class: 'd-sub' }, sub)),
+];
+
+const reveal = async id => {
+  try {
+    await api('/api/reveal', { id });
+  } catch (error) {
+    window.alert(error.message);
+  }
+};
+
+const gallery = images =>
+  el(
+    'div',
+    { class: 'gallery' },
+    images.map(image =>
+      el(
+        'figure',
+        {},
+        el('a', { href: image.url, target: '_blank', rel: 'noopener' }, el('img', { src: image.url, alt: image.caption, loading: 'lazy' })),
+        el('figcaption', {}, image.caption),
+      ),
+    ),
+  );
+
+const openRun = async id => {
+  let detail;
+  try {
+    detail = await api(`/api/runs/${encodeURIComponent(id)}`);
+  } catch (error) {
+    window.alert(error.message);
+    return;
+  }
+  const knownBug = detail.kind === 'known-bug';
+  const languages = detail.kind === 'language-tour';
+  const fails = detail.tests.filter(test => test.status === 'fail');
+  const passes = detail.tests.filter(test => test.status === 'pass');
+  const shots = new Map(detail.groups.map(group => [group.title, group]));
+  const duration = detail.result?.match(/, ([0-9hms ]+)$/)?.[1];
+  const commit = detail.summary?.match(/commit `([0-9a-f]+)`/)?.[1];
+  const shotCount = detail.groups.reduce((sum, group) => sum + group.images.length, 0);
+
+  const head = dialogHead(
+    detail.status,
+    detail.label,
+    [detail.env === 'prod' ? el('span', { class: 'chip prod' }, 'CANLI') : null, detail.single ? el('span', { class: 'chip' }, 'tek test') : null],
+    `${formatTime(detail.when)} · ${shortResult(detail.kind, detail.result)}`,
+  );
+
+  const stats = detail.tests.length
+    ? el(
+        'div',
+        { class: 'stats' },
+        el('span', { class: `stat ${knownBug ? 'info' : 'pass'}` }, icon(knownBug ? 'info' : 'check'), `${passes.length} ${knownBug ? 'düzelmiş' : 'geçti'}`),
+        fails.length ? el('span', { class: `stat ${knownBug ? 'warn' : 'fail'}` }, icon(knownBug ? 'bug' : 'x'), `${fails.length} ${knownBug ? 'hata sürüyor' : 'kaldı'}`) : null,
+        duration ? el('span', { class: 'stat' }, icon('clock'), duration) : null,
+        commit ? el('span', { class: 'stat', title: 'Test edilen paketin commit\'i' }, icon('package'), el('code', {}, commit)) : null,
+      )
+    : null;
+
+  const actions = el(
+    'div',
+    { class: 'actions' },
+    detail.report ? el('a', { class: 'btn primary', href: detail.report, target: '_blank', rel: 'noopener' }, icon('external'), 'Adım adım rapor') : null,
+    el('button', { type: 'button', class: 'btn', onclick: () => reveal(detail.id) }, icon('folder'), 'Klasörü aç'),
+    detail.log ? el('a', { class: 'btn', href: detail.log, target: '_blank', rel: 'noopener' }, icon('terminal'), 'Konsol') : null,
+  );
+
+  let failSection = null;
+  if (fails.length && !languages) {
+    failSection = el(
+      'section',
+      { class: 'section' },
+      el('h3', {}, icon(knownBug ? 'bug' : 'fail', `st ${knownBug ? 'warn' : 'fail'}`), knownBug ? 'Hâlâ var olan hatalar' : 'Kalan testler'),
+      el(
+        'div',
+        { class: 'fail-cards' },
+        fails.map(test => {
+          const images = shots.get(test.name)?.images ?? [];
+          const moment = images.find(image => image.caption === 'Hata anı') ?? images.at(-1);
+          return el(
+            'div',
+            { class: `fail-card ${knownBug ? 'warn' : ''}` },
+            el('div', {}, el('div', { class: 'fail-name' }, test.name), el('div', { class: 'fail-reason' }, test.reason ?? '')),
+            moment ? el('a', { href: moment.url, target: '_blank', rel: 'noopener', title: 'Hata anı' }, el('img', { src: moment.url, alt: 'Hata anı' })) : null,
+          );
+        }),
+      ),
+    );
+  }
+
+  let passSection = null;
+  if (languages && detail.tests.length) {
+    passSection = el(
+      'section',
+      { class: 'section' },
+      el('h3', {}, icon('globe'), 'Diller'),
+      el(
+        'div',
+        { class: 'lang-grid' },
+        detail.tests.map(test => el('span', { class: 'lang', title: test.reason ?? '' }, statusIcon(test.status), LANGUAGE_NAMES[test.name] ?? test.name)),
+      ),
+    );
+  } else if (passes.length) {
+    passSection = el(
+      'section',
+      { class: 'section' },
+      el('h3', {}, icon(knownBug ? 'info' : 'pass', `st ${knownBug ? 'info' : 'pass'}`), knownBug ? 'Düzelmiş görünenler (regression/ klasörüne taşı)' : 'Geçen testler'),
+      el(
+        'ul',
+        { class: `pass-list ${knownBug ? 'info' : ''}` },
+        passes.map(test => el('li', {}, icon(knownBug ? 'info' : 'check'), el('span', {}, test.name), el('span', { class: 'muted' }, test.duration ?? ''))),
+      ),
+    );
+  }
+
+  const screenshots = shotCount
+    ? el(
+        'details',
+        { class: 'more', open: languages },
+        el('summary', {}, icon('image'), `Ekran görüntüleri (${shotCount})`),
+        detail.groups.map(group =>
+          el('div', { class: 'shot-group' }, el('h4', {}, LANGUAGE_NAMES[group.title] ? `${LANGUAGE_NAMES[group.title]} (${group.title})` : group.title), gallery(group.images)),
+        ),
+      )
+    : null;
+
+  // Runs without per-test rows (the API check, interrupted runs) show the summary itself.
+  const summary = detail.summary
+    ? el('details', { class: 'more', open: !detail.tests.length }, el('summary', {}, icon('doc'), 'Tüm özet'), renderMarkdown(detail.summary))
+    : el('p', { class: 'empty' }, 'Bu çalıştırmanın özeti yok; yarıda kalmış olabilir.');
+
+  showDialog(head, [stats, actions, failSection, passSection, screenshots, summary]);
+};
+
+const openNightly = async id => {
+  let detail;
+  try {
+    detail = await api(`/api/nightly/${encodeURIComponent(id)}`);
+  } catch (error) {
+    window.alert(error.message);
+    return;
+  }
+  const night = state.nightly.find(item => item.id === id);
+  const parts = nightlyParts(night?.headline);
+  const status = !parts.length ? 'none' : parts.some(part => part.status === 'fail') ? 'fail' : 'pass';
+  showDialog(dialogHead(status, 'Gece turu', null, night ? formatTime(night.when) : id), [
+    parts.length ? nightlyPills(night.headline) : null,
+    el('p', { class: 'note' }, icon('history'), 'Her grubun ekran görüntüleri Geçmiş sekmesinde, aynı saatteki satırlarda.'),
+    el('details', { class: 'more' }, el('summary', {}, icon('doc'), 'Tüm özet'), renderMarkdown(detail.summary)),
+  ]);
+};
+
+// ── Refreshing ─────────────────────────────────────────────────────────────
+
+const renderAll = () => {
+  renderTop();
+  renderLive();
+  renderTiles();
+  renderHistory();
+  renderFlows();
+  renderNightly();
+  renderBuilds();
+};
+
+const loadLists = async () => {
+  try {
+    const [flows, runs, nightly] = await Promise.all([api('/api/flows'), api('/api/runs?limit=100'), api('/api/nightly')]);
+    state.flows = flows.flows;
+    state.runs = runs.runs;
+    state.nightly = nightly.runs;
+    state.loaded = true;
+  } catch {
+    return;
+  }
+  renderAll();
+};
+
+let timer = null;
+const refreshState = async () => {
+  clearTimeout(timer);
+  try {
+    state.server = await api('/api/state');
+    $('#offline').hidden = true;
+  } catch {
+    $('#offline').hidden = false;
+  }
+  const active = isRunning();
+  if (state.wasActive && !active) await loadLists();
+  state.wasActive = active;
+  renderAll();
+  timer = setTimeout(refreshState, active ? 2000 : 8000);
+};
+
+// ── Wiring ─────────────────────────────────────────────────────────────────
+
+for (const holder of document.querySelectorAll('[data-icon]')) holder.append(icon(holder.dataset.icon));
+$('#flow-filter').addEventListener('input', event => {
+  state.filter = event.target.value;
+  renderFlows();
+});
+$('#detail-close').addEventListener('click', () => $('#detail').close());
+$('#detail').addEventListener('click', event => {
+  if (event.target === event.currentTarget) event.currentTarget.close();
+});
+
+renderTabs();
+refreshState().then(loadLists);

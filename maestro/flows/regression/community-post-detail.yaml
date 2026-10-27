@@ -1,0 +1,28 @@
+appId: com.medifinder.dev
+name: Akıştaki gönderinin ayrıntısı açılıyor, misafir yorum yazamıyor
+tags:
+  - regression
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- tapOn: "Topluluk"
+- extendedWaitUntil:
+    visible: ".*[0-9]+ yorum"
+    timeout: 15000
+# A text-only post ("Gönderi" badge): questions lock the comment box for
+# non-doctors, and tapping a post with media opens the media viewer instead.
+- scrollUntilVisible:
+    element: ".*, Gönderi, .*"
+    direction: DOWN
+    visibilityPercentage: 50
+- tapOn:
+    text: ".*, Gönderi, .*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Paylaşım"
+    timeout: 15000
+- assertVisible: "Yorumlar"
+- assertVisible: "Yorumunu yaz…"
+- takeScreenshot: gonderi-ayrintisi
+- tapOn: "Yorumunu yaz…"
+- assertVisible: "Bottom Sheet"
+- takeScreenshot: misafir-yorum-yazma

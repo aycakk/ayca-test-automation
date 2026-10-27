@@ -1,0 +1,24 @@
+appId: com.medifinder.dev
+name: Paylaşılan gönderi bağlantısı gönderiyi açıyor (tek fotoğraflı gönderi)
+tags:
+  - regression
+---
+- runScript:
+    file: ../../scripts/find-test-post.js
+    env:
+      MEDIA: single
+- runFlow: ../../subflows/enter-as-guest.yaml
+- runFlow:
+    file: ../../subflows/open-deeplink.yaml
+    env:
+      LINK: "medifinder://community/posts/${output.postId}"
+- extendedWaitUntil:
+    visible: "Paylaşım"
+    timeout: 15000
+# The whole post is one accessibility element whose label contains the title.
+# It is taller than the screen, so scrollUntilVisible (100% visible) never
+# finds it; a plain wait does.
+- extendedWaitUntil:
+    visible: ".*${output.postTitle}.*"
+    timeout: 10000
+- takeScreenshot: gonderi-baglantisi
