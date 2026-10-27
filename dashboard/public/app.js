@@ -75,7 +75,6 @@ const TABS = [
   { key: 'tests', title: 'Testler', icon: 'list' },
   { key: 'history', title: 'Geçmiş', icon: 'history' },
   { key: 'nightly', title: 'Gece turu', icon: 'moon' },
-  { key: 'builds', title: 'Paketler', icon: 'package' },
 ];
 // How a test's tags read in the area view.
 const TAG_NAMES = {
@@ -859,6 +858,75 @@ const copyLine = async (button, text) => {
   setTimeout(() => button.replaceChildren(icon('clipboard'), el('code', {}, text)), 2000);
 };
 
+// The two simulator builds the tests install: the test package (apiv3, what
+// TestFlight builds use) and the live one (api, what the App Store build uses).
+const packageBuilds = (server, pkg) => {
+  // Before an App Store submission the live package is built from the package under test.
+  const target = pkg?.commit.full ?? null;
+  const card = env => {
+    const info = server.builds[env];
+    const live = env === 'prod';
+    const current = Boolean(target && info?.commit && target.startsWith(info.commit));
+    return el(
+      'div',
+      { class: 'build-mini', title: info ? `Kod tarihi ${formatTime(info.commitDate)} · ${info.xcode ?? ''}` : null },
+      el('span', { class: 'build-mini-name' }, live ? 'Canlı paketi' : 'Test paketi', el('span', { class: `chip ${live ? 'prod' : ''}` }, live ? 'api' : 'apiv3')),
+      el('code', {}, info?.commit ?? '—'),
+      el('span', { class: 'package-sub' }, info ? `derlendi ${formatTime(info.builtAt)}` : 'henüz derlenmedi'),
+      live && target
+        ? el(
+            'button',
+            {
+              type: 'button',
+              class: 'btn small',
+              disabled: isRunning() || current,
+              title: current
+                ? "Canlı paketi zaten bu paketin commit'inde"
+                : 'Mağazaya göndermeden önce: bu paketi canlı sunucu için derler, sonra "Canlı okuma"yı çalıştır',
+              onclick: () =>
+                start(
+                  { action: 'build-prod', commit: target },
+                  `Canlı paketi ${target.slice(0, 8)} için derlensin mi? Yaklaşık 15–25 dakika sürer; bitince "Canlı okuma"yı çalıştır.`,
+                ),
+            },
+            icon(current ? 'check' : 'hammer'),
+            current ? 'Canlı paketi güncel' : 'Canlı için derle',
+          )
+        : null,
+    );
+  };
+  const which = el('select', { 'aria-label': 'Derlenecek paket' }, el('option', { value: 'test' }, 'Test paketi'), el('option', { value: 'prod' }, 'Canlı paketi'));
+  const commit = el('input', { type: 'text', placeholder: 'commit ya da dal', 'aria-label': 'Derlenecek commit' });
+  const manual = el(
+    'details',
+    { class: 'manual-build', open: state.manualBuildOpen, ontoggle: event => { state.manualBuildOpen = event.currentTarget.open; } },
+    el('summary', {}, icon('hammer'), 'Elle derle'),
+    el(
+      'div',
+      { class: 'package-form' },
+      which,
+      commit,
+      el(
+        'button',
+        {
+          type: 'button',
+          class: 'btn',
+          disabled: isRunning(),
+          onclick: () => {
+            const name = which.value === 'prod' ? 'Canlı' : 'Test';
+            const value = commit.value.trim();
+            start({ action: `build-${which.value}`, commit: value }, `${name} paketi ${value || 'en son çekilen kod'} için derlensin mi? Yaklaşık 15–25 dakika sürer.`);
+          },
+        },
+        icon('hammer'),
+        'Derle',
+      ),
+    ),
+    el('p', { class: 'package-sub' }, 'Yalnızca derler: alanlar eşlenmez, smoke çalışmaz. Commit boşsa en son çekilen kod derlenir.'),
+  );
+  return el('div', { class: 'package-builds' }, card('test'), card('prod'), manual);
+};
+
 const packageStep = (kind, info, preparing) => {
   // A step left "running" by a stopped preparation never finishes.
   const stale = !preparing && ['pending', 'running'].includes(info?.status);
@@ -875,10 +943,10 @@ const renderPackage = () => {
   const box = $('#package');
   const server = state.server;
   // Keep a half-typed commit while the page refreshes.
-  if (!server || (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) return;
+  if (!server || (box.contains(document.activeElement) && ['INPUT', 'SELECT'].includes(document.activeElement.tagName))) return;
   const pkg = server.package;
   const preparing = Boolean(pkg?.active);
-  redraw('package', [pkg, server.builds.test?.commit, isRunning(), preparing, state.flows, state.areas, String(server.accounts ?? '')], () => {
+  redraw('package', [pkg, server.builds, isRunning(), preparing, state.flows, state.areas, String(server.accounts ?? '')], () => {
     const input = el('input', {
       type: 'text',
       placeholder: 'commit',
@@ -900,6 +968,7 @@ const renderPackage = () => {
           el('div', { class: 'package-title' }, el('strong', {}, 'Yeni paket'), el('span', { class: 'package-sub' }, "Geliştiricinin gönderdiği commit'i yaz: değişen alanlar bulunur, paket derlenir, smoke çalışır.")),
           form,
         ),
+        packageBuilds(server, null),
       );
       return;
     }
@@ -989,58 +1058,9 @@ const renderPackage = () => {
               el('code', {}, line),
             ),
       ),
+      packageBuilds(server, pkg),
     ];
     box.replaceChildren(...parts.filter(Boolean));
-  });
-};
-
-const renderBuilds = () => {
-  const box = $('#tab-builds');
-  const server = state.server;
-  // Keep a half-typed commit while the page refreshes.
-  if (!server || box.contains(document.activeElement)) return;
-  redraw('builds', [server.builds, isRunning()], () => {
-    const cards = ['test', 'prod'].map(env => {
-      const info = server.builds[env];
-      const name = env === 'test' ? 'Test' : 'Canlı';
-      const input = el('input', { type: 'text', placeholder: 'commit ya da dal', 'aria-label': `${name} paketi için commit` });
-      return el(
-        'div',
-        { class: 'build-card' },
-        el(
-          'div',
-          { class: 'build-head' },
-          el('span', { class: 'row-icon' }, icon('package')),
-          `${name} paketi`,
-          el('span', { class: `chip ${env === 'prod' ? 'prod' : ''}` }, env === 'test' ? 'apiv3' : 'api'),
-        ),
-        el('div', { class: 'commit' }, info?.commit ?? '—'),
-        info
-          ? el('div', { class: 'build-meta', title: `Kod tarihi ${formatTime(info.commitDate)} · ${info.xcode ?? ''}` }, icon('clock'), `Derlendi ${formatTime(info.builtAt)}`)
-          : el('div', { class: 'build-meta' }, 'Henüz derlenmedi'),
-        el(
-          'div',
-          { class: 'build-form' },
-          input,
-          el(
-            'button',
-            {
-              type: 'button',
-              class: 'btn',
-              title: 'Boş bırakılırsa en son çekilen kod derlenir',
-              disabled: isRunning(),
-              onclick: () => start({ action: `build-${env}`, commit: input.value.trim() }, `${name} paketi derlensin mi? Yaklaşık 15–25 dakika sürer.`),
-            },
-            icon('hammer'),
-            'Derle',
-          ),
-        ),
-      );
-    });
-    box.replaceChildren(
-      el('p', { class: 'note' }, icon('package'), "Yeni paket için üstteki Paket kutusunu kullan; burada yalnızca derlenir."),
-      el('div', { class: 'builds' }, cards),
-    );
   });
 };
 
@@ -1578,7 +1598,6 @@ const renderAll = () => {
   renderAreas();
   renderFlows();
   renderNightly();
-  renderBuilds();
 };
 
 const loadLists = async () => {
