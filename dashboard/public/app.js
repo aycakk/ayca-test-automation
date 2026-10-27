@@ -72,7 +72,6 @@ const SUITES = [
 const TABS = [
   { key: 'overview', title: 'Genel bakış', icon: 'activity' },
   { key: 'areas', title: 'Alanlar', icon: 'grid' },
-  { key: 'tests', title: 'Testler', icon: 'list' },
   { key: 'history', title: 'Geçmiş', icon: 'history' },
   { key: 'nightly', title: 'Gece turu', icon: 'moon' },
 ];
@@ -124,7 +123,6 @@ const state = {
   tab: TABS.some(tab => tab.key === storage.get('tab')) ? storage.get('tab') : 'overview',
   historyLimit: 12,
   filter: '',
-  openGroups: new Set(),
   logOpen: false,
   dismissed: storage.get('dismissedRun'),
   wasActive: false,
@@ -679,63 +677,43 @@ const areaStatus = flows => {
   return 'none';
 };
 
-const renderFlows = () => {
-  redraw('flows', [state.flows, state.areas, state.filter, isRunning(), String(state.server?.accounts ?? ''), state.loaded], () => {
-    const box = $('#flows');
-    const query = state.filter.toLocaleLowerCase('tr');
-    const shown = state.flows.filter(flow => !query || `${flow.name} ${flow.file}`.toLocaleLowerCase('tr').includes(query));
-    const areas = state.areas.filter(area => shown.some(flow => flow.folder === area.key));
-    if (!areas.length) {
-      box.replaceChildren(el('p', { class: 'empty' }, state.loaded ? 'Aramaya uyan test yok.' : 'Yükleniyor…'));
-      return;
-    }
-    box.replaceChildren(
-      ...areas.map(area => {
-        const flows = shown.filter(flow => flow.folder === area.key);
-        const failing = flows.filter(flow => testStatus(flow) === 'fail').length;
-        const runnable = runnableIn(area, 'test').length;
-        return el(
-          'details',
-          {
-            class: 'group',
-            open: Boolean(query) || state.openGroups.has(area.key),
-            ontoggle: event => {
-              if (query) return;
-              if (event.currentTarget.open) state.openGroups.add(area.key);
-              else state.openGroups.delete(area.key);
-            },
-          },
-          el(
-            'summary',
-            {},
-            icon('chevron', 'chev'),
-            el('span', { class: 'group-icon' }, icon(area.icon)),
-            area.name,
-            el('span', { class: 'group-count' }, flows.length),
-            failing ? el('span', { class: 'group-fail', title: 'Son çalıştırmada kalan test' }, icon('x'), failing) : null,
-            el('span', { class: 'group-space' }),
-            runnable
-              ? el(
-                  'button',
-                  {
-                    type: 'button',
-                    class: 'icon-btn go',
-                    title: `${area.name}: ${runnable} testi çalıştır`,
-                    'aria-label': `${area.name} testlerini çalıştır`,
-                    disabled: isRunning(),
-                    onclick: event => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      startArea(area, 'test');
-                    },
-                  },
-                  icon('play'),
-                )
-              : null,
-          ),
-          flows.map(flow => testRow(flow)),
-        );
-      }),
+// The tests whose name or file matches the search, grouped by area, with a
+// run button per area; the areas page shows them instead of its cards.
+const testList = query => {
+  const shown = state.flows.filter(flow => `${flow.name} ${flow.file}`.toLocaleLowerCase('tr').includes(query));
+  const areas = state.areas.filter(area => shown.some(flow => flow.folder === area.key));
+  if (!areas.length) return [el('p', { class: 'empty' }, state.loaded ? 'Aramaya uyan test yok.' : 'Yükleniyor…')];
+  return areas.map(area => {
+    const flows = shown.filter(flow => flow.folder === area.key);
+    const failing = flows.filter(flow => testStatus(flow) === 'fail').length;
+    const runnable = runnableIn(area, 'test').length;
+    return el(
+      'section',
+      { class: 'group' },
+      el(
+        'div',
+        { class: 'group-head' },
+        el('span', { class: 'group-icon' }, icon(area.icon)),
+        area.name,
+        el('span', { class: 'group-count' }, flows.length),
+        failing ? el('span', { class: 'group-fail', title: 'Son çalıştırmada kalan test' }, icon('x'), failing) : null,
+        el('span', { class: 'group-space' }),
+        runnable
+          ? el(
+              'button',
+              {
+                type: 'button',
+                class: 'icon-btn go',
+                title: `${area.name}: ${runnable} testi çalıştır`,
+                'aria-label': `${area.name} testlerini çalıştır`,
+                disabled: isRunning(),
+                onclick: () => startArea(area, 'test'),
+              },
+              icon('play'),
+            )
+          : null,
+      ),
+      flows.map(flow => testRow(flow)),
     );
   });
 };
@@ -743,8 +721,13 @@ const renderFlows = () => {
 // One card per area: the latest result of each of its tests as a dot, how
 // many automated tests and written manual cases it has, and a run button.
 const renderAreas = () => {
-  redraw('areas', [state.flows, state.areas, isRunning(), String(state.server?.accounts ?? ''), state.loaded, state.server?.run?.key], () => {
-    const box = $('#tab-areas');
+  const query = state.filter.trim().toLocaleLowerCase('tr');
+  redraw('areas', [state.flows, state.areas, query, isRunning(), String(state.server?.accounts ?? ''), state.loaded, state.server?.run?.key], () => {
+    const box = $('#areas');
+    if (query) {
+      box.replaceChildren(el('div', { class: 'card test-list' }, testList(query)));
+      return;
+    }
     if (!state.areas.length) {
       box.replaceChildren(el('p', { class: 'empty' }, state.loaded ? 'Alan yok.' : 'Yükleniyor…'));
       return;
@@ -1596,7 +1579,6 @@ const renderAll = () => {
   renderTiles();
   renderHistory();
   renderAreas();
-  renderFlows();
   renderNightly();
 };
 
@@ -1635,7 +1617,7 @@ const refreshState = async () => {
 for (const holder of document.querySelectorAll('[data-icon]')) holder.append(icon(holder.dataset.icon));
 $('#flow-filter').addEventListener('input', event => {
   state.filter = event.target.value;
-  renderFlows();
+  renderAreas();
 });
 $('#detail-close').addEventListener('click', () => $('#detail').close());
 $('#detail').addEventListener('click', event => {

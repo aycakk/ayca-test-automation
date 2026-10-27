@@ -399,7 +399,7 @@ main {
   list-style: none;
   cursor: pointer;
 }
-.console > summary::-webkit-details-marker, .more > summary::-webkit-details-marker, .group > summary::-webkit-details-marker { display: none; }
+.console > summary::-webkit-details-marker, .more > summary::-webkit-details-marker { display: none; }
 .console pre {
   max-height: 220px;
   margin: 8px 0 0;
@@ -494,19 +494,10 @@ button.row:hover, .row.test:hover { background: var(--surface-2); }
   color: var(--muted);
 }
 .search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--text); font: inherit; }
-.group > summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px;
-  border-radius: 12px;
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer;
-}
-.group > summary:hover { background: var(--surface-2); }
-.chev { color: var(--muted); transition: transform .15s; }
-.group:not([open]) > summary .chev { transform: rotate(-90deg); }
+#tab-areas .search { margin: 0; background: var(--surface); }
+.test-list { padding: 6px 10px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.group-head { display: flex; align-items: center; gap: 8px; padding: 10px; font-weight: 600; }
+.group-head .icon-btn { width: 30px; height: 30px; }
 .group-count { color: var(--muted); font-weight: 400; }
 .group-fail { display: inline-flex; align-items: center; gap: 3px; color: var(--fail); font-size: 13px; }
 .group-fail .icon { width: 15px; height: 15px; }
@@ -705,5 +696,4 @@ pre.log {
 .group-icon { display: inline-grid; color: var(--accent); }
 .group-icon .icon { width: 16px; height: 16px; }
 .group-space { flex: 1; }
-.group > summary .icon-btn { width: 30px; height: 30px; }
 
