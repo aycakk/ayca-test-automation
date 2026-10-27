@@ -10,24 +10,24 @@ Kimlik öneki: `TC-PROFIL`. Sen panosu (hasta), Ayarlar menüsü ve bölümleri,
 
 ## Senaryo listesi
 
-| Kimlik | Başlık | Öncelik | Otomasyon engeli |
+| Kimlik | Başlık | Öncelik | Otomasyon |
 |---|---|---|---|
-| TC-PROFIL-001 | Sen panosu (hasta) | P1 | test hesabı |
-| TC-PROFIL-002 | Ayarlar menüsü kimliğe göre | P1 | test hesabı |
-| TC-PROFIL-003 | Profil fotoğrafı | P1 | test hesabı |
-| TC-PROFIL-004 | Ad, kullanıcı adı, biyografi ve cinsiyet | P1 | test hesabı |
-| TC-PROFIL-005 | E-posta değiştirme | P1 | test hesabı, erişilebilirlik düzeltmesi |
-| TC-PROFIL-006 | Telefon değiştirme ve doğrulama | P2 | test hesabı, gerçek cihaz |
-| TC-PROFIL-007 | Şifre değiştirme | P1 | test hesabı |
-| TC-PROFIL-008 | Şifre oluşturma (şifresiz hesap) | P2 | test hesabı |
-| TC-PROFIL-009 | Uygulama dili | P1 | test hesabı |
-| TC-PROFIL-010 | Saat dilimi ve bildirim tercihleri | P2 | test hesabı |
-| TC-PROFIL-011 | Engellenen kullanıcılar | P1 | test hesabı |
-| TC-PROFIL-012 | Bağlı hesaplar (Google, Apple) | P2 | test hesabı, gerçek cihaz |
-| TC-PROFIL-013 | Destek talebi ve yazışma | P1 | test hesabı |
-| TC-PROFIL-014 | Hesap silme (aboneliksiz hesap) | P0 | test hesabı |
-| TC-PROFIL-015 | Hesap silme engelleri | P1 | test hesabı |
-| TC-PROFIL-016 | İncelemedeki hesapta kilitli alanlar | P2 | test hesabı |
+| TC-PROFIL-001 | Sen panosu (hasta) | P1 | kısmen otomatik; kalanı yazılabilir |
+| TC-PROFIL-002 | Ayarlar menüsü kimliğe göre | P1 | kısmen otomatik; kalanı yazılabilir |
+| TC-PROFIL-003 | Profil fotoğrafı | P1 | engelli: onay gerekli |
+| TC-PROFIL-004 | Ad, kullanıcı adı, biyografi ve cinsiyet | P1 | yazılabilir |
+| TC-PROFIL-005 | E-posta değiştirme | P1 | engelli: e-posta kodu, erişilebilirlik düzeltmesi |
+| TC-PROFIL-006 | Telefon değiştirme ve doğrulama | P2 | engelli: gerçek cihaz, erişilebilirlik düzeltmesi |
+| TC-PROFIL-007 | Şifre değiştirme | P1 | engelli: test hesabı |
+| TC-PROFIL-008 | Şifre oluşturma (şifresiz hesap) | P2 | engelli: test hesabı |
+| TC-PROFIL-009 | Uygulama dili | P1 | yazılabilir |
+| TC-PROFIL-010 | Saat dilimi ve bildirim tercihleri | P2 | yazılabilir |
+| TC-PROFIL-011 | Engellenen kullanıcılar | P1 | engelli: erişilebilirlik düzeltmesi, onay gerekli |
+| TC-PROFIL-012 | Bağlı hesaplar (Google, Apple) | P2 | engelli: test hesabı, gerçek cihaz |
+| TC-PROFIL-013 | Destek talebi ve yazışma | P1 | engelli: onay gerekli, test verisi |
+| TC-PROFIL-014 | Hesap silme (aboneliksiz hesap) | P0 | engelli: test hesabı, e-posta kodu |
+| TC-PROFIL-015 | Hesap silme engelleri | P1 | engelli: test verisi, test hesabı |
+| TC-PROFIL-016 | İncelemedeki hesapta kilitli alanlar | P2 | engelli: test verisi |
 
 ---
 
@@ -36,7 +36,7 @@ Kimlik öneki: `TC-PROFIL`. Sen panosu (hasta), Ayarlar menüsü ve bölümleri,
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #13
 - **Ön koşul ve test verisi:** Profili %100 olmayan bir hasta hesabı (ör. fotoğrafı yok); hiç ilacı, konsültasyonu ve randevusu olmayan ikinci bir hesap.
 - **Teknik:** Denklik sınıfları: dolu ve boş bölümler.
-- **Otomasyon:** 1 ve 4 otomatik (boş hesapla): `maestro/flows/account/patient-you-panel.yaml`. 2–3 elle.
+- **Otomasyon:** Kısmen: `maestro/flows/account/patient-you-panel.yaml` (1 ve 4, boş hesapla). Kalanı yazılabilir (2–3).
 
 **Adımlar**
 1. Sen sekmesini aç; yukarıdan aşağı oku.
@@ -56,7 +56,7 @@ Kimlik öneki: `TC-PROFIL`. Sen panosu (hasta), Ayarlar menüsü ve bölümleri,
 - **Öncelik:** P1 · **Rol:** Hasta; hekim; kurum yöneticisi · **İlgili risk:** #13, #4
 - **Ön koşul ve test verisi:** Üç rol hesabı.
 - **Teknik:** Karar tablosu: kimlik × Ayarlar bölümleri.
-- **Otomasyon:** Hasta satırı otomatik: `maestro/flows/account/patient-settings.yaml`; hekimin menüsü `roles/practitioner-business-menu.yaml`. Kurum satırı elle.
+- **Otomasyon:** Kısmen: `maestro/flows/account/patient-settings.yaml` (hasta satırı), `maestro/flows/roles/practitioner-business-menu.yaml` (hekimin menüsü). Kalanı yazılabilir (kurum satırı, kurum yöneticisi hesabıyla).
 
 **Adımlar**
 Her kimlikle Ayarlar'ı aç, bölümleri ve her bölümün satırlarını oku.
@@ -79,7 +79,7 @@ Her kimlikle Ayarlar'ı aç, bölümleri ve her bölümün satırlarını oku.
 - **Öncelik:** P1 · **Rol:** Hasta; kurum yöneticisi · **İlgili risk:** #13
 - **Ön koşul ve test verisi:** Galeride bir fotoğraf; kurum için logo olacak bir görsel.
 - **Teknik:** Denklik sınıfları: kişisel ve kurum profili; seçim tamamlandı ve vazgeçildi.
-- **Otomasyon:** Elle. Engel: test hesabı (sistem fotoğraf seçicisi).
+- **Otomasyon:** Engelli. Engel: onay gerekli (yeni fotoğraf ve kurum logosu herkese görünür, fotoğrafsız hâle dönülemeyebilir).
 
 **Adımlar**
 1. "Bilgilerim" → "Değiştir" → galeriden fotoğraf seç → kırp → onayla.
@@ -99,7 +99,7 @@ Her kimlikle Ayarlar'ı aç, bölümleri ve her bölümün satırlarını oku.
 - **Öncelik:** P1 · **Rol:** Hasta; hekim · **İlgili risk:** #13
 - **Ön koşul ve test verisi:** Tek kullanımlık hasta hesabı; hekim hesabı (biyografi). 2000 ve 2001 karakterlik metin.
 - **Teknik:** Sınır değer analizi (biyografi 2000) ve denklik sınıfları (kayıt ekranının kurallarına göre geçerli ve geçersiz değerler).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Yazılabilir: hasta hesabıyla, biyografi satırları hekim hesabıyla; değiştirdiği her alanı eski değerine döndürür.
 
 **Adımlar**
 
@@ -123,7 +123,7 @@ Her kimlikle Ayarlar'ı aç, bölümleri ve her bölümün satırlarını oku.
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #13, #2
 - **Ön koşul ve test verisi:** Tek kullanımlık hasta hesabı; kodun okunabileceği yeni bir e-posta adresi.
 - **Teknik:** Durum geçişi: eski e-posta → kod istendi → doğrulandı → yeni e-posta; ve denklik sınıfları (geçersiz biçim, yanlış kod, süresi dolmuş kod).
-- **Otomasyon:** Elle. Engel: test hesabı ve erişilebilirlik düzeltmesi (kod penceresi).
+- **Otomasyon:** Engelli. Engel: e-posta kodu (3, 5: yeni adrese gelen kod); erişilebilirlik düzeltmesi (3, 5: kod penceresi).
 
 **Adımlar**
 1. "Hesap bilgileri" → "E-posta" → "E-posta adresi değiştir".
@@ -149,7 +149,7 @@ Her kimlikle Ayarlar'ı aç, bölümleri ve her bölümün satırlarını oku.
 - **Öncelik:** P2 · **Rol:** Hasta · **İlgili risk:** #13
 - **Ön koşul ve test verisi:** Ekibin SMS alabildiği bir telefon numarası (gerçek telefon); numarası doğrulanmamış bir hesap.
 - **Teknik:** Denklik sınıfları: ülkeye göre geçerli, geçersiz numara; durum geçişi: doğrulanmamış → doğrulanmış.
-- **Otomasyon:** Elle. Engel: test hesabı ve gerçek cihaz (SMS kodu).
+- **Otomasyon:** Engelli. Engel: gerçek cihaz (3–4: SMS kodu); erişilebilirlik düzeltmesi (ülke seçicisi ve kod penceresi).
 
 **Adımlar**
 1. "Hesap bilgileri" → "Telefon numarası": ülke seçiciyi ve "5XX XXX XX XX" yer tutucusunu gör.
@@ -168,7 +168,7 @@ Her kimlikle Ayarlar'ı aç, bölümleri ve her bölümün satırlarını oku.
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #13, #2
 - **Ön koşul ve test verisi:** Şifreli tek kullanımlık hasta hesabı.
 - **Teknik:** Sınır değer analizi (yeni şifre 7 / 8 karakter) ve denklik sınıfları (yanlış mevcut şifre, uyuşmayan tekrar, başında ve sonunda boşluk).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test hesabı (şifreli tek kullanımlık hasta hesabı, boşluklu şifre hesabı kilitleyebilir).
 
 **Adımlar**
 
@@ -194,7 +194,7 @@ Ayrıca "Şifremi unuttum" bağlantısına dokun.
 - **Öncelik:** P2 · **Rol:** Hasta (Apple ya da Google ile açılmış, ya da teklif formundan açılmış hesap) · **İlgili risk:** #13
 - **Ön koşul ve test verisi:** Şifresi olmayan iki hesap: biri e-postası doğrulanmış, biri ne e-postası ne telefonu doğrulanmış.
 - **Teknik:** Denklik sınıfları: doğrulanmış kimliği olan ve olmayan şifresiz hesap.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test hesabı (şifresiz iki hesap: biri e-postası doğrulanmış, biri doğrulanmamış).
 
 **Adımlar**
 1. Doğrulanmış hesapta şifre ekranını aç; yeni şifre ve tekrarını yaz; kaydet.
@@ -211,7 +211,7 @@ Ayrıca "Şifremi unuttum" bağlantısına dokun.
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #13
 - **Ön koşul ve test verisi:** Tek kullanımlık hesap; ikinci bir cihaz ya da simülatör.
 - **Teknik:** Durum geçişi: Türkçe → İngilizce → (yeniden açılış, başka cihazda giriş) İngilizce → Türkçe.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Yazılabilir: hasta hesabıyla; ikinci cihaz yerine temiz kurulumla giriş yapar, sonunda dili Türkçeye döndürür.
 
 **Adımlar**
 1. "Uygulama ayarları" → "Uygulama dili": listeyi oku; seçim yapmadan "Kaydet"e bak.
@@ -234,7 +234,7 @@ Ayrıca "Şifremi unuttum" bağlantısına dokun.
 - **Öncelik:** P2 · **Rol:** Hasta · **İlgili risk:** #13
 - **Ön koşul ve test verisi:** Hasta hesabı.
 - **Teknik:** Durum geçişi: tercih açık ↔ kapalı (kalıcılık).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Yazılabilir: hasta hesabıyla, tercihleri sonunda eski hâline döndürür; 3'teki sessiz saat seçicisi pencere içinde görünmüyor.
 
 **Adımlar**
 1. "Konum ve saat dilimi" → "Ara" ile bir saat dilimi bul → seç → "Kaydet".
@@ -253,7 +253,7 @@ Ayrıca "Şifremi unuttum" bağlantısına dokun.
 - **Öncelik:** P1 · **Rol:** Hasta A; kullanıcı B · **İlgili risk:** #13, #7
 - **Ön koşul ve test verisi:** B'nin toplulukta gönderisi olan bir kullanıcı hesabı.
 - **Teknik:** Durum geçişi: engel yok → engelli → engel kaldırıldı.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (1: profilin ⋯ menüsü pencere içinde); onay gerekli (2: B olacak kendi hesabımızın topluluk gönderisi gerekir).
 
 **Adımlar**
 1. A, B'nin profilinde ⋯ → "Engelle" → "Hesabı engelle" penceresinde "Engellenen kullanıcılar artık sizinle etkileşime geçemez." → "Engelle".
@@ -275,7 +275,7 @@ Ayrıca "Şifremi unuttum" bağlantısına dokun.
 - **Öncelik:** P2 · **Rol:** Hasta · **İlgili risk:** #13, #2
 - **Ön koşul ve test verisi:** E-posta ve şifreyle açılmış tek kullanımlık hesap; test Google hesabı; Apple için gerçek iPhone.
 - **Teknik:** Durum geçişi: bağlı değil → bağlı → kaldırıldı.
-- **Otomasyon:** Elle. Engel: test hesabı ve gerçek cihaz (Apple).
+- **Otomasyon:** Engelli. Engel: test hesabı (test Google hesabı); gerçek cihaz (Apple).
 
 **Adımlar**
 1. "Hesap bilgileri" → bağlı hesaplar satırı → "Sosyal medya hesapları".
@@ -296,7 +296,7 @@ Ayrıca "Şifremi unuttum" bağlantısına dokun.
 - **Öncelik:** P1 · **Rol:** Hasta; kurum yöneticisi · **İlgili risk:** #13
 - **Ön koşul ve test verisi:** 255 ve 256 karakterlik konu metni; talebi çözüme alabilecek destek ekibi ya da geliştirici.
 - **Teknik:** Sınır değer analizi (konu 255) ve durum geçişi (Açık → Çözüldü).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli: 1–3 (filtreler, boş form, konu sınırı) bugün yazılabilir. Engel: onay gerekli (talep destek ekibine gider); test verisi (6: destek ekibinin talebi çözmesi).
 
 **Adımlar**
 1. "Uygulama ayarları" → "Destek": "Tümü / Açık / Çözüldü" filtreleri → "Yeni talep".
@@ -321,7 +321,7 @@ Ayrıca "Şifremi unuttum" bağlantısına dokun.
 - **Öncelik:** P0 · **Rol:** Hasta (tek kullanımlık hesap) · **İlgili risk:** #13
 - **Ön koşul ve test verisi:** Bu test için TC-GIRIS-003 ile açılmış, aboneliği ve liste satışı olmayan hesap. Hesap silme App Store kuralı gereği uygulamada çalışmak zorundadır.
 - **Teknik:** Sınır değer analizi (3 sn basılı tutma: 2 sn ve 3+ sn) ve durum geçişi (oturumlu → silindi → oturumsuz).
-- **Otomasyon:** Elle. Engel: test hesabı (her koşuda yeni hesap gerekir).
+- **Otomasyon:** Engelli. Engel: test hesabı (her koşuda yeni, tek kullanımlık hesap); e-posta kodu (hesabı açarken gelen doğrulama kodu).
 
 **Adımlar**
 1. "Hesap bilgileri" → "Hesabı sil".
@@ -343,7 +343,7 @@ Ayrıca "Şifremi unuttum" bağlantısına dokun.
 - **Öncelik:** P1 · **Rol:** Hekim; kurum yöneticisi · **İlgili risk:** #13, #1, #3
 - **Ön koşul ve test verisi:** Her satır için tek kullanımlık hesap ya da test ortamında hazırlanmış durum: ücretli aktif abonelik, deneme aboneliği, iptal emri verilmiş abonelik, bir ve iki liste satışı, kurumun tek yöneticisi.
 - **Teknik:** Karar tablosu: hesabın durumu × silme ekranının davranışı.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (abonelikli ve liste satışlı hesap durumları); test hesabı (her durum için tek kullanımlık hesap, ortak hesaplarda silme denenmez).
 
 **Adımlar**
 Her satırda "Hesabı sil" ekranını aç; mesajı oku; silmeyi dene.
@@ -367,7 +367,7 @@ Her satırda "Hesabı sil" ekranını aç; mesajı oku; silmeyi dene.
 - **Öncelik:** P2 · **Rol:** Hekim (incelemede) · **İlgili risk:** #13, #10
 - **Ön koşul ve test verisi:** Profili incelemede olan bir hekim hesabı (`is_in_review`; geliştirici desteği).
 - **Teknik:** Denklik sınıfları: incelemeye tabi ve tabi olmayan alanlar.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (geliştiricinin incelemeye aldığı hekim hesabı).
 
 **Adımlar**
 1. "Bilgilerim" ve "Profesyonel bilgiler"deki satırlara dokun.

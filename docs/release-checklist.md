@@ -11,19 +11,19 @@ Her paket App Store'a gönderilmeden önce bu liste doldurulur ve test raporuna 
 
 ## 2. Değişiklik analizi
 
-- [ ] Paket panelde hazırlandı (Paket kutusu ya da `scripts/prepare-package.sh <yeni-hash>`): etkilenen alanlar ve büyüklük görüldü
-- [ ] Kutudaki `/release-report <eski-hash> <yeni-hash>` satırıyla sürüm etki raporu çıkarıldı (`docs/releases/`)
+- [ ] Paket Paketler sayfasında test paketi olarak hazırlandı (`scripts/build-ios-sim.sh test <yeni-hash>`)
+- [ ] Test planında önceki paketle Claude'a taratıldı (`/test-plan <eski-hash> <yeni-hash>`): büyüklük, riskler, otomatik ve manuel senaryolar görüldü (`docs/test-plans/<eski>-<yeni>/`)
 - [ ] Raporun yazdığı yeni senaryo taslakları gözden geçirildi; değişen metinlere dayanan senaryolar güncellendi
 - [ ] Raporun "Geliştiriciye sorular" bölümü soruldu, cevaplar rapora eklendi
 
 ## 3. Otomatik testler (simülatör)
 
-- [ ] Test paketi derlendi ve smoke testleri yeşil (paket hazırlanırken kendiliğinden)
-- [ ] Etkilenen alanların testleri yeşil (Paket kutusunda "Etkilenen alanları çalıştır")
+- [ ] Smoke testleri yeni pakette yeşil (Genel bakış'ta kullanımdaki test paketi yeni paket)
+- [ ] Planın otomatik senaryoları yeşil (planda "Koşulmayanları çalıştır"; kalanlar yeniden denendi)
 - [ ] Büyüklüğe göre: Orta ise regresyon testleri yeşil (`scripts/run-ios-tests.sh test regression`), Büyük ise "Hepsini çalıştır" ile bütün gruplar çalıştırıldı
 - [ ] Bilinen hata testleri çalıştırıldı: `scripts/run-ios-tests.sh test known-bug`. Kalanlar hâlâ açık hatadır ve rapora yazılır; geçen varsa hata düzelmiştir, testin `known-bug` etiketi `regression` yapılır
-- [ ] Sürüm etki raporunun dokunduğu alanlar için elle senaryolar (`docs/test-cases/`) uygulandı
-- [ ] Canlı paket derlendi ve okuma testleri yeşil: Paket kutusunda "Canlı için derle", ardından "Canlı kontrol" (Terminal'den: `scripts/build-ios-sim.sh prod <yeni-hash>`, `scripts/run-ios-tests.sh prod`)
+- [ ] Sürüm etki raporunun dokunduğu alanlar için manuel senaryolar (`docs/test-cases/`) uygulandı
+- [ ] Canlı test paketi hazırlandı ve okuma testleri yeşil: Paketler'de aynı commit "Canlı test paketi" olarak, ardından Genel bakış'ta "Canlı kontrol" (Terminal'den: `scripts/build-ios-sim.sh prod <yeni-hash>`, `scripts/run-ios-tests.sh prod`)
 
 ## 4. Elle keşif testi
 

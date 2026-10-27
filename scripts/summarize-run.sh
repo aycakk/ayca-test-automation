@@ -72,12 +72,14 @@ translate() {
   echo "| Ortam | $ENV_LABEL |"
   if [[ "$TAG" == *.yaml ]]; then
     echo "| Test | \`$TAG\` |"
+  elif [[ "$TAG" =~ ^plan-([0-9a-f]{8})-([0-9a-f]{8})$ ]]; then
+    echo "| Test planı | \`${BASH_REMATCH[1]}\` → \`${BASH_REMATCH[2]}\` (docs/test-plans/${TAG#plan-}/) |"
   elif names="$(area_names "$TAG")"; then
     echo "| Alanlar | $names |"
   else
     echo "| Test grubu | $TAG |"
   fi
-  echo "| Paket | commit \`$(info commit)\` ($(info commit_date)), $(info xcode) |"
+  echo "| Paket | $(info version) commit \`$(info commit)\` ($(info commit_date)), $(info xcode) |"
   echo "| Rapor | \`report.html\`; ekran görüntüleri \`artifacts/\` klasöründe |"
   if [[ "$FAILED" -gt 0 ]]; then
     echo

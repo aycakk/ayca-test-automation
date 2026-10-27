@@ -11,20 +11,20 @@ Kimlik öneki: `TC-LEAD`. Lead havuzu (maskeli hasta talepleri), lead satın alm
 
 ## Senaryo listesi
 
-| Kimlik | Başlık | Öncelik | Otomasyon engeli |
+| Kimlik | Başlık | Öncelik | Otomasyon |
 |---|---|---|---|
-| TC-LEAD-001 | Lead havuzu ve maskeli ayrıntı | P0 | test hesabı, erişilebilirlik düzeltmesi |
-| TC-LEAD-002 | Yeterli bakiyeyle lead satın alma | P0 | test hesabı, erişilebilirlik düzeltmesi |
-| TC-LEAD-003 | Aylık paket hakkı ve cüzdan bölünmesi | P0 | test hesabı, erişilebilirlik düzeltmesi |
-| TC-LEAD-004 | Yetersiz kredide kredi alıp satın alma | P1 | test hesabı, erişilebilirlik düzeltmesi |
-| TC-LEAD-005 | Satın alınamayan lead'ler | P1 | test hesabı |
-| TC-LEAD-006 | Son hak için iki alıcı | P1 | test hesabı |
-| TC-LEAD-007 | Çift dokunma | P1 | test hesabı |
-| TC-LEAD-008 | Satın alınan lead ile iletişim | P1 | test hesabı |
-| TC-LEAD-009 | Gelen konsültasyonu onaylama ve reddetme | P0 | test hesabı, erişilebilirlik düzeltmesi |
-| TC-LEAD-010 | Ayrıntıdan mesaj: sessiz onay | P1 | test hesabı |
-| TC-LEAD-011 | Ziyaret onayı | P2 | test hesabı |
-| TC-LEAD-012 | İşletmem satırları ve hata durumları | P2 | test hesabı |
+| TC-LEAD-001 | Lead havuzu ve maskeli ayrıntı | P0 | engelli: test verisi, erişilebilirlik düzeltmesi |
+| TC-LEAD-002 | Yeterli bakiyeyle lead satın alma | P0 | engelli: test verisi, onay gerekli, erişilebilirlik düzeltmesi |
+| TC-LEAD-003 | Aylık paket hakkı ve cüzdan bölünmesi | P0 | engelli: test verisi, onay gerekli, erişilebilirlik düzeltmesi |
+| TC-LEAD-004 | Yetersiz kredide kredi alıp satın alma | P1 | engelli: test verisi, onay gerekli, erişilebilirlik düzeltmesi |
+| TC-LEAD-005 | Satın alınamayan lead'ler | P1 | engelli: test verisi, erişilebilirlik düzeltmesi |
+| TC-LEAD-006 | Son hak için iki alıcı | P1 | engelli: gerçek cihaz, test verisi, onay gerekli |
+| TC-LEAD-007 | Çift dokunma | P1 | engelli: test verisi, onay gerekli, erişilebilirlik düzeltmesi |
+| TC-LEAD-008 | Satın alınan lead ile iletişim | P1 | engelli: test verisi, erişilebilirlik düzeltmesi |
+| TC-LEAD-009 | Gelen konsültasyonu onaylama ve reddetme | P0 | engelli: onay gerekli, erişilebilirlik düzeltmesi |
+| TC-LEAD-010 | Ayrıntıdan mesaj: sessiz onay | P1 | engelli: onay gerekli, erişilebilirlik düzeltmesi |
+| TC-LEAD-011 | Ziyaret onayı | P2 | engelli: test verisi, erişilebilirlik düzeltmesi |
+| TC-LEAD-012 | İşletmem satırları ve hata durumları | P2 | engelli: test verisi, erişilebilirlik düzeltmesi |
 
 ---
 
@@ -33,7 +33,7 @@ Kimlik öneki: `TC-LEAD`. Lead havuzu (maskeli hasta talepleri), lead satın alm
 - **Öncelik:** P0 · **Rol:** Hekim; kurum yöneticisi · **İlgili risk:** #5
 - **Ön koşul ve test verisi:** Havuzda farklı durumlarda lead'ler: hiç satılmamış, kısmen satılmış, kotası dolmuş, zamanı "En kısa sürede" (acil) olan.
 - **Teknik:** Denklik sınıfları: lead kartının durumu.
-- **Otomasyon:** Elle. Engel: test hesabı; ayrıntı penceresi için erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli: 1–2 (başlık ve çipler) bugün yazılabilir. Engel: test verisi (havuzda farklı durumlarda lead'ler); erişilebilirlik düzeltmesi (4: lead ayrıntı penceresi).
 
 **Adımlar**
 1. İşletmem → "Lead havuzu" (ya da Sen panosundaki lead kartı).
@@ -55,7 +55,7 @@ Kimlik öneki: `TC-LEAD`. Lead havuzu (maskeli hasta talepleri), lead satın alm
 - **Öncelik:** P0 · **Rol:** Hekim; kurum yöneticisi (iki ayrı koşu) · **İlgili risk:** #5, #1
 - **Ön koşul ve test verisi:** Fiyatı bilinen satın alınabilir bir lead; bakiye fiyattan fazla; aylık paket hakkı yok (ya da tükenmiş).
 - **Teknik:** Denklik sınıfları: ödeme sahibi hekim ve kurum.
-- **Otomasyon:** Elle. Engel: test hesabı ve erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli. Engel: test verisi (satın alınabilir lead ve yeterli bakiye); onay gerekli (lead satın alma krediyi geri alınamaz şekilde düşürür); erişilebilirlik düzeltmesi (2–4: satın alma ve ayrıntı pencereleri).
 
 **Adımlar**
 1. Kartta "Satın al · {{credits}} kredi".
@@ -77,7 +77,7 @@ Kimlik öneki: `TC-LEAD`. Lead havuzu (maskeli hasta talepleri), lead satın alm
 - **Öncelik:** P0 · **Rol:** Kurum yöneticisi (aylık lead hakkı veren ücretli plan) · **İlgili risk:** #5, #1
 - **Ön koşul ve test verisi:** Paket hakkı ve fiyatı bilinen üç lead (geliştiriciyle ayarlanabilir): hak = fiyat, hak = fiyat − 1, hak = 0.
 - **Teknik:** Sınır değer analizi: kalan paket hakkı fiyata eşit, bir eksik, sıfır.
-- **Otomasyon:** Elle. Engel: test hesabı ve erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli. Engel: test verisi (aylık lead hakkı veren ücretli plan, fiyatı bilinen üç lead); onay gerekli (lead satın alma); erişilebilirlik düzeltmesi (satın alma penceresi).
 
 **Adımlar**
 1. Satın alma penceresinde "Paket hakkından" ve "Cüzdandan" satırlarını ve "Satın alma sonrası" bakiyesini oku.
@@ -98,7 +98,7 @@ Kimlik öneki: `TC-LEAD`. Lead havuzu (maskeli hasta talepleri), lead satın alm
 - **Öncelik:** P1 · **Rol:** Hekim · **İlgili risk:** #5, #1
 - **Ön koşul ve test verisi:** Bakiye lead fiyatından az; test kartı 4242. Sınır için iki durum: bakiye = fiyat (eksik 0) ve bakiye = fiyat − 1 (eksik 1).
 - **Teknik:** Sınır değer analizi: eksik kredi 0, 1 ve özel miktarın en azından (25) küçük eksik.
-- **Otomasyon:** Elle. Engel: test hesabı ve erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli. Engel: test verisi (bakiyesi lead fiyatına eşit ve bir eksik hesap); onay gerekli (kredi ödemesi ve lead satın alma); erişilebilirlik düzeltmesi (satın alma penceresi).
 
 **Adımlar**
 1. Bakiye = fiyat iken satın alma penceresini aç.
@@ -119,7 +119,7 @@ Kimlik öneki: `TC-LEAD`. Lead havuzu (maskeli hasta talepleri), lead satın alm
 - **Öncelik:** P1 · **Rol:** Hekim; kurum yöneticisi · **İlgili risk:** #5
 - **Ön koşul ve test verisi:** Her satır için uygun lead ya da hesap durumu (geliştirici desteği).
 - **Teknik:** Denklik sınıfları: satın alma engelinin nedeni.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (her satır için lead ya da hesap durumu, geliştirici hazırlar); erişilebilirlik düzeltmesi (satın alma ve ayrıntı pencereleri).
 
 **Adımlar**
 Her satırda kartı ve satın alma penceresini aç; mümkünse satın almayı dene.
@@ -145,7 +145,7 @@ Her satırda kartı ve satın alma penceresini aç; mümkünse satın almayı de
 - **Öncelik:** P1 · **Rol:** İki ayrı hekim ya da kurum hesabı, iki cihaz · **İlgili risk:** #5, #1
 - **Ön koşul ve test verisi:** Tek hakkı kalmış bir lead ("1 hak kaldı").
 - **Teknik:** Durum geçişi: son hak → A aldı → B için tükendi.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: gerçek cihaz (iki cihaz aynı anda); test verisi (tek hakkı kalmış lead); onay gerekli (lead satın alma).
 
 **Adımlar**
 1. A ve B aynı lead'in satın alma penceresini açar.
@@ -163,7 +163,7 @@ Her satırda kartı ve satın alma penceresini aç; mümkünse satın almayı de
 - **Öncelik:** P1 · **Rol:** Hekim · **İlgili risk:** #5, #6
 - **Ön koşul ve test verisi:** Satın alınabilir iki lead.
 - **Teknik:** Denklik sınıfları: tek dokunuş, çok hızlı çift dokunuş, pencereyi kapatıp yeniden deneme.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (satın alınabilir iki lead); onay gerekli (lead satın alma); erişilebilirlik düzeltmesi (2–3: satın alma penceresi).
 
 **Adımlar**
 1. Kartta "Satın al"a çok hızlı iki kez dokun.
@@ -180,7 +180,7 @@ Her satırda kartı ve satın alma penceresini aç; mümkünse satın almayı de
 - **Öncelik:** P1 · **Rol:** Hekim; hasta (karşı taraf) · **İlgili risk:** #5, #8
 - **Ön koşul ve test verisi:** Hesabı olan bir hastanın satın alınmış lead'i; hesabı olmayan (misafir talebi) bir lead.
 - **Teknik:** Denklik sınıfları: hastanın hesabı var, yok.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (hesabı olan hastanın ve misafir talebinin satın alınmış lead'leri); erişilebilirlik düzeltmesi (3–4: satın alma ayrıntısı penceresi).
 
 **Adımlar**
 1. Satın alınmış lead'in kartında "Mesaj gönder".
@@ -199,7 +199,7 @@ Her satırda kartı ve satın alma penceresini aç; mümkünse satın almayı de
 - **Öncelik:** P0 · **Rol:** Hekim ya da kurum yöneticisi; hasta (karşı taraf) · **İlgili risk:** #5, #14
 - **Ön koşul ve test verisi:** Hasta hesabıyla bu hekime ya da kuruma gönderilmiş iki doğrudan konsültasyon talebi (TC-TEKLIF-017).
 - **Teknik:** Durum geçişi: Beklemede → Onaylandı; Beklemede → Reddedildi; Beklemede → (hasta iptali) İptal edildi.
-- **Otomasyon:** Elle. Engel: test hesabı ve erişilebilirlik düzeltmesi (ayrıntı ve onay pencereleri).
+- **Otomasyon:** Engelli. Engel: onay gerekli (hasta hesabından hekime ya da kuruma doğrudan konsültasyon talepleri gerekir); erişilebilirlik düzeltmesi (2–3: ayrıntı ve onay pencereleri).
 
 **Adımlar**
 1. İşletmem → "Konsültasyonlar": "Tümü / Yeni / Yanıtlandı / Satın alınan" sekmelerini oku.
@@ -221,7 +221,7 @@ Her satırda kartı ve satın alma penceresini aç; mümkünse satın almayı de
 - **Öncelik:** P1 · **Rol:** Hekim; hasta · **İlgili risk:** #5, #8
 - **Ön koşul ve test verisi:** "Beklemede" durumunda bir doğrudan konsültasyon talebi.
 - **Teknik:** Durum geçişi: Beklemede → (mesaj gönder) Onaylandı.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: onay gerekli (bekleyen bir doğrudan konsültasyon talebi gerekir); erişilebilirlik düzeltmesi (1: konsültasyon ayrıntı penceresi).
 
 **Adımlar**
 1. Talebi "Detaylar"dan aç → "Mesaj gönder".
@@ -239,7 +239,7 @@ Her satırda kartı ve satın alma penceresini aç; mümkünse satın almayı de
 - **Öncelik:** P2 · **Rol:** Kurum yöneticisi; hasta · **İlgili risk:** #5, #14
 - **Ön koşul ve test verisi:** Onaylanmış ve sunucunun ziyaret bilgisi döndürdüğü bir konsültasyon (doğrulanmalı: ziyaret kaydı ne zaman açılıyor).
 - **Teknik:** Durum geçişi: onaylandı → bir taraf onayladı → iki taraf onayladı.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (ziyaret bilgisi dönen onaylı konsültasyon); erişilebilirlik düzeltmesi (1–3: konsültasyon ayrıntı penceresi).
 
 **Adımlar**
 1. Kurum: konsültasyon ayrıntısında "Hasta geldi".
@@ -256,7 +256,7 @@ Her satırda kartı ve satın alma penceresini aç; mümkünse satın almayı de
 - **Öncelik:** P2 · **Rol:** Hekim; kurum yöneticisi · **İlgili risk:** #5
 - **Ön koşul ve test verisi:** Hiç konsültasyonu olmayan bir hesap; silinmiş bir konsültasyon (geliştirici desteği).
 - **Teknik:** Denklik sınıfları: dolu, boş ve hatalı liste.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli: 1 bugün yazılabilir, 3 (zayıf ağ) elle denenir. Engel: test verisi (2: silinmiş konsültasyon, 4: bekleyen ekip daveti ya da şube talebi); erişilebilirlik düzeltmesi (2: ayrıntı penceresi).
 
 **Adımlar**
 1. Konsültasyonu olmayan hesapla İşletmem → "Konsültasyonlar".

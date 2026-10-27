@@ -3,17 +3,15 @@
 # (see scripts/install-nightly.sh): macOS lets an app, not a bare launchd job,
 # read this project on the Desktop.
 #
-# Fetches the app repo's GitHub branches (works once this Mac's GitHub account
-# has read access), rebuilds the test and prod apps when the branch moved, runs
-# the smoke, regression and known-bug suites and the language tour on test, the
-# prod-safe flows on prod and the API readiness check on both backends,
-# writes reports/nightly/<date>_<time>.md (and latest.md) and shows a macOS
+# Tests the packages in use (scripts/packages.sh), the ones the tester chose on
+# the dashboard, and builds nothing itself: the smoke, regression, known-bug and
+# signed-in suites and the language tour on the test package, the prod-safe
+# flows on the live test package and the API readiness check on both backends.
+# Writes reports/nightly/<date>_<time>.md (and latest.md) and shows a macOS
 # notification. Always exits 0: results live in the summary, not the exit code.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP_REPO="${APP_REPO:-$HOME/Desktop/Projects/mf-mobile}"
-BRANCH="${NIGHTLY_BRANCH:-dev}"
 # launchd starts jobs with a minimal PATH and no locale.
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
@@ -44,31 +42,16 @@ fi
 trap 'rmdir "$LOCK"' EXIT
 caffeinate -i -w $$ &
 
-if GIT_TERMINAL_PROMPT=0 git -C "$APP_REPO" fetch --quiet origin; then
-  FETCH_NOTE="GitHub'dan güncellendi"
-else
-  FETCH_NOTE="GitHub'dan güncellenemedi (bu Mac'in repo erişimi yok); en son çekilen kod test edildi"
-fi
-COMMIT="$(git -C "$APP_REPO" rev-parse --verify "origin/$BRANCH^{commit}")"
-COMMIT_LINE="$(git -C "$APP_REPO" log -1 --date=format:'%Y-%m-%d %H:%M' --format="\`%h\` (%ad)" "$COMMIT")"
-
-# Rebuild an environment only when the branch moved since its last build.
-BUILD_NOTES=""
-TEST_OK=1
-PROD_OK=1
-for env in test prod; do
-  built="$(sed -n 's/^requested=//p' "$ROOT/build/ios-sim/$env/build-info.txt" 2>/dev/null)"
-  if [[ "$built" == "$COMMIT" ]]; then
-    continue
-  fi
-  if "$ROOT/scripts/build-ios-sim.sh" "$env" "$COMMIT"; then
-    BUILD_NOTES="$BUILD_NOTES $env paketi yeniden derlendi."
-  else
-    BUILD_NOTES="$BUILD_NOTES $env paketi DERLENEMEDİ, testleri atlandı."
-    if [[ "$env" == test ]]; then TEST_OK=0; else PROD_OK=0; fi
-  fi
-done
-[[ -n "$BUILD_NOTES" ]] || BUILD_NOTES=" Kod değişmemişti, mevcut paketler kullanıldı."
+# The packages in use; a group whose package is missing is left out.
+package_line() { # <env>
+  local info="$ROOT/build/ios-sim/$1/build-info.txt"
+  [[ -f "$info" ]] || { echo "yok"; return; }
+  echo "$(sed -n 's/^version=//p' "$info") \`$(sed -n 's/^commit=//p' "$info")\`"
+}
+TEST_OK=0
+PROD_OK=0
+[[ -d "$ROOT/build/ios-sim/test/MediFinder.app" ]] && TEST_OK=1
+[[ -d "$ROOT/build/ios-sim/prod/MediFinder.app" ]] && PROD_OK=1
 
 # Runs one step (a script that ends with "Report: <dir>") and adds its
 # summary.md to the nightly summary under <label>.
@@ -100,15 +83,14 @@ fi
 if [[ "$PROD_OK" -eq 1 ]]; then
   add_step "Canlı" "$ROOT/scripts/run-ios-tests.sh" prod
 fi
-add_step "Sunucu" "$ROOT/scripts/api-readiness.sh" "$COMMIT"
+add_step "Sunucu" "$ROOT/scripts/api-readiness.sh"
 
 {
   echo "# Gece testleri: $STAMP"
   echo
   echo "| | |"
   echo "|---|---|"
-  echo "| Kod | \`$BRANCH\` dalı, commit $COMMIT_LINE. $FETCH_NOTE |"
-  echo "| Derleme |$BUILD_NOTES |"
+  echo "| Paketler | Test: $(package_line test) · Canlı test: $(package_line prod) |"
   echo "| Özet |${HEADLINE% ·} |"
   echo
   printf '%s' "$SECTIONS"

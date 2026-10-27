@@ -18,25 +18,25 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 
 ## Senaryo listesi
 
-| Kimlik | Başlık | Öncelik | Otomasyon engeli |
+| Kimlik | Başlık | Öncelik | Otomasyon |
 |---|---|---|---|
-| TC-MESAJ-001 | Profilden sohbet başlatma ve metin mesajı | P0 | kısmen otomatik; 4–5 için iki tarafın aynı anda açık olması |
-| TC-MESAJ-002 | Metin uzunluğu sınırları | P1 | test hesabı |
-| TC-MESAJ-003 | Fotoğraf, video ve belge gönderme | P0 | test hesabı |
-| TC-MESAJ-004 | Medya boyut ve tür sınırları | P1 | test hesabı |
-| TC-MESAJ-005 | Sesli mesaj | P1 | gerçek cihaz (önerilir), test hesabı |
-| TC-MESAJ-006 | Kamerayla fotoğraf | P2 | gerçek cihaz |
-| TC-MESAJ-007 | Mesaj silme | P1 | kısmen otomatik; 3 elle |
-| TC-MESAJ-008 | Gelen kutusu: okundu ve sohbet silme | P1 | kısmen otomatik; 1, 3 ve 4 elle |
-| TC-MESAJ-009 | Gönderilemeyen mesaj | P1 | test hesabı |
-| TC-MESAJ-010 | Yalnız sohbet kimliğiyle açılan sohbet | P1 | test hesabı |
-| TC-MESAJ-011 | Sohbet içi arama | P2 | test hesabı |
-| TC-MESAJ-012 | Yeni sohbet ekranı | P1 | kısmen otomatik; 5 elle |
-| TC-MESAJ-013 | PDF ve belge önizleme | P2 | test hesabı |
-| TC-MESAJ-014 | Gerçek zamanlı bildirim şeridi | P1 | test hesabı |
-| TC-MESAJ-015 | Kurum gelen kutusu | P1 | test hesabı |
-| TC-MESAJ-016 | Konsültasyon, lead ve Talebim'den sohbet | P1 | test hesabı |
-| TC-MESAJ-017 | Arka plandan dönünce yeni mesajlar | P2 | test hesabı |
+| TC-MESAJ-001 | Profilden sohbet başlatma ve metin mesajı | P0 | kısmen otomatik; engel: erişilebilirlik düzeltmesi, gerçek cihaz |
+| TC-MESAJ-002 | Metin uzunluğu sınırları | P1 | yazılabilir |
+| TC-MESAJ-003 | Fotoğraf, video ve belge gönderme | P0 | yazılabilir |
+| TC-MESAJ-004 | Medya boyut ve tür sınırları | P1 | yazılabilir |
+| TC-MESAJ-005 | Sesli mesaj | P1 | engelli: gerçek cihaz |
+| TC-MESAJ-006 | Kamerayla fotoğraf | P2 | engelli: gerçek cihaz |
+| TC-MESAJ-007 | Mesaj silme | P1 | kısmen otomatik; kalanı yazılabilir |
+| TC-MESAJ-008 | Gelen kutusu: okundu ve sohbet silme | P1 | kısmen otomatik; kalanı yazılabilir |
+| TC-MESAJ-009 | Gönderilemeyen mesaj | P1 | engelli: erişilebilirlik düzeltmesi |
+| TC-MESAJ-010 | Yalnız sohbet kimliğiyle açılan sohbet | P1 | engelli: test verisi |
+| TC-MESAJ-011 | Sohbet içi arama | P2 | yazılabilir |
+| TC-MESAJ-012 | Yeni sohbet ekranı | P1 | kısmen otomatik; kalanı yazılabilir |
+| TC-MESAJ-013 | PDF ve belge önizleme | P2 | yazılabilir |
+| TC-MESAJ-014 | Gerçek zamanlı bildirim şeridi | P1 | engelli: gerçek cihaz |
+| TC-MESAJ-015 | Kurum gelen kutusu | P1 | yazılabilir |
+| TC-MESAJ-016 | Konsültasyon, lead ve Talebim'den sohbet | P1 | engelli: test verisi, erişilebilirlik düzeltmesi |
+| TC-MESAJ-017 | Arka plandan dönünce yeni mesajlar | P2 | engelli: gerçek cihaz |
 
 ---
 
@@ -45,7 +45,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P0 · **Rol:** Hasta (gönderen); hekim (alan) · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** Hasta ve hekim test hesapları, iki cihaz; aralarında daha önce sohbet yok.
 - **Teknik:** Durum geçişi: sohbet yok → açıldı → okunmamış → okundu ("Görüldü").
-- **Otomasyon:** 1–3 ve 6 otomatik: `maestro/flows/messaging/patient-practitioner-message.yaml`. Test 1. adımı profil yerine Gelen Kutusu → "+" aramasıyla yapıyor, çünkü profilin "İletişim" penceresi erişilebilirliğe kapalı (BUG-006). 4 ve 5 elle: iki tarafın aynı anda açık olması gerekiyor.
+- **Otomasyon:** Kısmen: `maestro/flows/messaging/patient-practitioner-message.yaml` (1–3, 6), adım 1'i profil yerine Gelen Kutusu → "+" aramasıyla yapar. Engel: erişilebilirlik düzeltmesi (1: profilin "İletişim" penceresi, BUG-006); gerçek cihaz (4–5: iki tarafın aynı anda açık olması).
 
 **Adımlar**
 1. Hasta: hekimin profilini aç → "İletişim" → "Direkt mesaj gönder".
@@ -70,7 +70,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** Açık bir sohbet; 999, 1000 ve 1001 karakterlik hazır metinler.
 - **Teknik:** Sınır değer analizi (1000 karakter) ve denklik sınıfları (yalnız boşluk, emoji).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Yazılabilir: kendi hasta ve hekim hesaplarımız arasında yazar, sonunda mesajları ve sohbeti siler.
 
 **Adımlar**
 1. 999 karakter yapıştır, gönder. 1000 karakter yapıştır, gönder. 1001 karakter yapıştırmayı dene.
@@ -91,7 +91,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P0 · **Rol:** Hasta; hekim · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** Medya test setinden 9 MB JPEG, 95 MB MP4, 29 MB PDF ve bir DOCX.
 - **Teknik:** Denklik sınıfları: görsel, video, belge.
-- **Otomasyon:** Elle. Engel: test hesabı (sistem seçicisinde dosya seçimi gerekir).
+- **Otomasyon:** Yazılabilir: kendi iki hesabımız arasında; test dosyaları simülatörün Fotoğraflar ve Dosyalar'ına önceden konur, sonunda mesajlar ve sohbet silinir.
 
 **Adımlar**
 1. Sohbette "+" → galeriden JPEG'i seç, gönder.
@@ -110,7 +110,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** Medya test setinin tamamı.
 - **Teknik:** Sınır değer analizi (sınırın altı, sınır, üstü) ve denklik sınıfları (izinli ve izinsiz biçim).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Yazılabilir: hasta hesabıyla, kendi hekimimizle sohbette; test dosyaları simülatöre önceden konur, mesaj gönderilmez.
 
 **Adımlar**
 
@@ -136,7 +136,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P1 · **Rol:** Hasta; hekim · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** Mikrofon izni hiç sorulmamış kurulum; gerçek cihaz önerilir (simülatör Mac'in mikrofonunu kullanır).
 - **Teknik:** Sınır değer analizi (en kısa kayıt 1 sn) ve durum geçişi (izin sorulmadı → verildi / reddedildi).
-- **Otomasyon:** Elle. Engel: gerçek cihaz (önerilir) ve test hesabı.
+- **Otomasyon:** Engelli. Engel: gerçek cihaz (mikrofonla kayıt).
 
 **Adımlar**
 1. Mesaj alanı ve ek boşken mikrofon simgesine dokun; izin penceresinde izin ver.
@@ -159,7 +159,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P2 · **Rol:** Hasta · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** Gerçek iPhone; kamera izni hiç sorulmamış kurulum.
 - **Teknik:** Durum geçişi: kamera izni sorulmadı → verildi / reddedildi.
-- **Otomasyon:** Elle. Engel: gerçek cihaz.
+- **Otomasyon:** Engelli. Engel: gerçek cihaz (kamera).
 
 **Adımlar**
 1. Sohbette "+" → kamera; izin ver; fotoğraf çek, gönder.
@@ -175,7 +175,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P1 · **Rol:** Hasta; hekim · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** İki tarafın da mesaj gönderdiği bir sohbet.
 - **Teknik:** Denklik sınıfları: kendi mesajı, karşı tarafın mesajı.
-- **Otomasyon:** 1, 2 ve 4 otomatik: `maestro/flows/messaging/patient-practitioner-message.yaml` (hasta kendi mesajını siler, sonra hekim tarafına bakılır). 3 elle.
+- **Otomasyon:** Kısmen: `maestro/flows/messaging/patient-practitioner-message.yaml` (1, 2, 4), hasta kendi mesajını siler, sonra hekim tarafına bakılır. Kalanı yazılabilir (3: hekim yanıt yazar, hasta o mesaja uzun basar).
 
 **Adımlar**
 1. Kendi mesajına uzun bas → "Mesajı Sil" / "Bu mesajı silmek istediğinizden emin misiniz?" → "İptal".
@@ -196,7 +196,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P1 · **Rol:** Hekim · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** En az üç sohbet; ikisi okunmamış.
 - **Teknik:** Durum geçişi: okunmamış → okundu; sohbet var → silindi.
-- **Otomasyon:** Boş gelen kutusu `maestro/flows/messaging/patient-inbox.yaml`, okunmamış sayaçlarının okuyunca sıfırlanması ve 2 `maestro/flows/messaging/patient-practitioner-message.yaml` ile otomatik. 1, 3 ve 4 elle.
+- **Otomasyon:** Kısmen: `maestro/flows/messaging/patient-inbox.yaml` boş gelen kutusunu, `maestro/flows/messaging/patient-practitioner-message.yaml` okunmamış sayaçlarının okuyunca sıfırlanmasını ve 2'yi kontrol eder. Kalanı yazılabilir (1, 3, 4: kendi iki hesabımız arasında).
 
 **Adımlar**
 1. "Gelen Kutusu" → "Mesajlar" sekmesinde okunmamış bir satırı sağa kaydır ("Okundu").
@@ -218,7 +218,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P1 · **Rol:** Hasta; onu engelleyen bir kullanıcı · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** B kullanıcısı A'yı engellemiş (Ayarlar'dan ya da profilden); A ile B arasında eski bir sohbet.
 - **Teknik:** Denklik sınıfları: gönderimi sunucunun reddettiği durumlar.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli: hekim hastayı engeller, sonunda engeli kaldırır. Engel: erişilebilirlik düzeltmesi (engelleme profilin ⋯ penceresinde).
 
 **Adımlar**
 1. A, B ile olan sohbete bir metin yazıp gönderir.
@@ -234,7 +234,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P1 · **Rol:** Hekim · **İlgili risk:** #8, #9
 - **Ön koşul ve test verisi:** Gönderen kimliği taşımayan bir mesaj bildirimi ya da sohbet kimliği taşıyan bir bildirim satırı (geliştirici test bildirimi gönderir); ya da göreli `/messages/<id>/` bağlantısı taşıyan bir bildirim.
 - **Teknik:** Denklik sınıfları: sohbete karşı taraf kimliğiyle ve yalnız sohbet kimliğiyle giriş.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (yalnız sohbet kimliği taşıyan bildirim, geliştirici gönderir).
 
 **Adımlar**
 1. Bildirime ya da bildirim satırına dokun.
@@ -249,7 +249,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P2 · **Rol:** Hasta · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** 60'tan fazla mesajı olan bir sohbet; aynı kelime 50'den fazla mesajda geçiyor.
 - **Teknik:** Sınır değer analizi (en çok 50 sonuç) ve denklik sınıfları (var olan, olmayan kelime).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Yazılabilir: kendi iki hesabımız arasında; 50'den fazla eşleşen mesajı test kendisi yazar.
 
 **Adımlar**
 1. Sohbet başlığından aramayı aç → "Mesaj ara" → bir harf yaz.
@@ -267,7 +267,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** Arama ile bulunabilecek bir test kullanıcısı.
 - **Teknik:** Denklik sınıfları: bulunan, bulunmayan kullanıcı; ağ hatası.
-- **Otomasyon:** 1, 3 ve 4 `maestro/flows/messaging/patient-inbox.yaml`, 2 `maestro/flows/messaging/patient-practitioner-message.yaml` ile otomatik. 5 elle.
+- **Otomasyon:** Kısmen: `maestro/flows/messaging/patient-inbox.yaml` (1, 3, 4), `maestro/flows/messaging/patient-practitioner-message.yaml` (2). Kalanı yazılabilir (5: kendi kullanıcı adıyla arama).
 
 **Adımlar**
 1. Gelen Kutusu → "+" → "Yeni mesaj gönder".
@@ -289,7 +289,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P2 · **Rol:** Hekim · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** Sohbette bir PDF ve bir DOCX eki; bozuk bir PDF.
 - **Teknik:** Denklik sınıfları: geçerli PDF, bozuk PDF, Word belgesi.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Yazılabilir: kendi iki hesabımız arasında; PDF, DOCX ve bozuk PDF'i test gönderir (TC-MESAJ-003'ün test dosyaları).
 
 **Adımlar**
 1. PDF balonuna dokun.
@@ -306,7 +306,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P1 · **Rol:** Hasta; hekim · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** İki hesap, iki cihaz; alıcının uygulaması önde ve başka bir ekranda.
 - **Teknik:** Durum geçişi (şerit görünür → birleşir → kaybolur) ve sınır değer analizi (4 sn'lik birleştirme penceresi).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: gerçek cihaz (iki cihaz aynı anda: alıcının uygulaması öndeyken gönderen yazar).
 
 **Adımlar**
 1. Alıcı Ana Sayfa'dayken gönderen bir mesaj atsın.
@@ -328,7 +328,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P1 · **Rol:** Kurum yöneticisi; hasta · **İlgili risk:** #8, #4
 - **Ön koşul ve test verisi:** Hastanın kurum profiline "Direkt mesaj gönder" ile yazdığı bir mesaj.
 - **Teknik:** Karar tablosu: kimlik (kişisel / kurum yöneticisi / kurum üyesi) × gelen kutusu kapsamı.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Yazılabilir: hasta "Yeni sohbet başlat" ile kuruma yazar, 1–4 kurum yöneticisi hesabıyla, sonunda iki gelen kutusu da boşaltılır; 5 kurum üyesi hesabını bekler.
 
 **Adımlar**
 1. Kurum yöneticisi kurum kimliğinde İşletmem → "Mesajlar".
@@ -349,7 +349,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P1 · **Rol:** Hasta; hekim; kurum yöneticisi · **İlgili risk:** #8, #14
 - **Ön koşul ve test verisi:** Onaylanmış bir konsültasyon, satın alınmış bir lead, teklifli bir Talebim (TC-TEKLIF-014).
 - **Teknik:** Denklik sınıfları: sohbetin açıldığı kaynak.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (onaylı konsültasyon, satın alınmış lead, teklifli talep); erişilebilirlik düzeltmesi (5: profilin "İletişim" penceresi).
 
 **Adımlar**
 1. Hasta: Sağlığım → "Konsültasyonlar" → onaylı talepte "Mesajlara Git".
@@ -370,7 +370,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P2 · **Rol:** Hasta; hekim · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** İki hesap, iki cihaz.
 - **Teknik:** Durum geçişi: uygulama önde → arka planda → önde.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: gerçek cihaz (iki cihaz aynı anda: alıcı arka plandayken gönderen yazar).
 
 **Adımlar**
 1. Alıcı bir sohbeti açık bırakıp uygulamayı arka plana alsın.

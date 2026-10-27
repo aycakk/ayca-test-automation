@@ -11,22 +11,22 @@ Kimlik öneki: `TC-BILDIRIM`. Gerçek cihaz isteyen kontroller: push bildirimler
 
 ## Senaryo listesi
 
-| Kimlik | Başlık | Öncelik | Otomasyon engeli |
+| Kimlik | Başlık | Öncelik | Otomasyon |
 |---|---|---|---|
-| TC-BILDIRIM-001 | İlk açılışta bildirim izni | P1 | gerçek cihaz |
-| TC-BILDIRIM-002 | Mesaj bildirimi: kapalı, arka plan, ön plan | P0 | gerçek cihaz, test hesabı |
-| TC-BILDIRIM-003 | Bildirimle kimlik değişimi | P1 | gerçek cihaz, test hesabı |
-| TC-BILDIRIM-004 | Kritik bildirim yönlendirmeleri | P0 | gerçek cihaz, test hesabı |
-| TC-BILDIRIM-005 | 1.6.5'te eklenen bildirim yönlendirmeleri | P1 | gerçek cihaz, test hesabı |
-| TC-BILDIRIM-006 | Bildirimler sekmesi | P1 | test hesabı |
-| TC-BILDIRIM-007 | Universal link kapsamı | P0 | gerçek cihaz |
-| TC-BILDIRIM-008 | Soğuk açılışta bağlantı kuyruğu | P1 | yok (şema); gerçek cihaz (https) |
-| TC-BILDIRIM-009 | Misafirken giriş isteyen bağlantılar | P1 | yok (kısmen otomatik) |
-| TC-BILDIRIM-010 | Eski biçimli bildirimler | P2 | gerçek cihaz, test hesabı |
-| TC-BILDIRIM-011 | Bildirim izni hatırlatma penceresi | P2 | test hesabı |
-| TC-BILDIRIM-012 | Eski sürümün üzerine güncelleme | P1 | gerçek cihaz |
-| TC-BILDIRIM-013 | Zorunlu güncelleme kapısı | P2 | yok (sunucu ayarı gerekir) |
-| TC-BILDIRIM-014 | Bağlantı yok katmanı | P2 | gerçek cihaz |
+| TC-BILDIRIM-001 | İlk açılışta bildirim izni | P1 | engelli: gerçek cihaz |
+| TC-BILDIRIM-002 | Mesaj bildirimi: kapalı, arka plan, ön plan | P0 | engelli: gerçek cihaz, test verisi |
+| TC-BILDIRIM-003 | Bildirimle kimlik değişimi | P1 | engelli: gerçek cihaz, test verisi, test hesabı |
+| TC-BILDIRIM-004 | Kritik bildirim yönlendirmeleri | P0 | engelli: gerçek cihaz, test verisi |
+| TC-BILDIRIM-005 | 1.6.5'te eklenen bildirim yönlendirmeleri | P1 | engelli: gerçek cihaz, test verisi |
+| TC-BILDIRIM-006 | Bildirimler sekmesi | P1 | engelli: test verisi |
+| TC-BILDIRIM-007 | Universal link kapsamı | P0 | engelli: gerçek cihaz, e-posta kodu |
+| TC-BILDIRIM-008 | Soğuk açılışta bağlantı kuyruğu | P1 | yazılabilir |
+| TC-BILDIRIM-009 | Misafirken giriş isteyen bağlantılar | P1 | kısmen otomatik; kalanı yazılabilir; engel: test verisi |
+| TC-BILDIRIM-010 | Eski biçimli bildirimler | P2 | engelli: gerçek cihaz, test verisi |
+| TC-BILDIRIM-011 | Bildirim izni hatırlatma penceresi | P2 | yazılabilir |
+| TC-BILDIRIM-012 | Eski sürümün üzerine güncelleme | P1 | engelli: gerçek cihaz |
+| TC-BILDIRIM-013 | Zorunlu güncelleme kapısı | P2 | engelli: test verisi |
+| TC-BILDIRIM-014 | Bağlantı yok katmanı | P2 | engelli: gerçek cihaz |
 
 ---
 
@@ -35,7 +35,7 @@ Kimlik öneki: `TC-BILDIRIM`. Gerçek cihaz isteyen kontroller: push bildirimler
 - **Öncelik:** P1 · **Rol:** Misafir (temiz kurulum) · **İlgili risk:** #9, #15
 - **Ön koşul ve test verisi:** Gerçek iPhone; TestFlight paketi daha önce hiç kurulmamış (ya da silinip yeniden kurulmuş).
 - **Teknik:** Durum geçişi: izin sorulmadı → verildi / reddedildi.
-- **Otomasyon:** Elle. Engel: gerçek cihaz (simülatör paketlerinde push kapalı).
+- **Otomasyon:** Engelli. Engel: gerçek cihaz (simülatör paketlerinde push kapalı, izin penceresi çıkmaz).
 
 **Adımlar**
 1. Uygulamayı ilk kez aç.
@@ -52,7 +52,7 @@ Kimlik öneki: `TC-BILDIRIM`. Gerçek cihaz isteyen kontroller: push bildirimler
 - **Öncelik:** P0 · **Rol:** Hasta (alıcı, gerçek cihaz); hekim (gönderen) · **İlgili risk:** #8, #9
 - **Ön koşul ve test verisi:** Alıcı TestFlight paketiyle giriş yapmış, bildirim izni vermiş; gönderen ikinci bir cihazda.
 - **Teknik:** Denklik sınıfları: uygulama kapalı, arka planda, önde (başka ekranda), önde (aynı sohbette).
-- **Otomasyon:** Elle. Engel: gerçek cihaz ve test hesabı.
+- **Otomasyon:** Engelli. Engel: gerçek cihaz (push, ikinci cihazdan gönderen); test verisi (5: geliştiricinin gönderdiği bildirim).
 
 **Adımlar**
 1. Alıcının uygulaması tamamen kapalıyken gönderen mesaj atsın; bildirime dokun.
@@ -72,7 +72,7 @@ Kimlik öneki: `TC-BILDIRIM`. Gerçek cihaz isteyen kontroller: push bildirimler
 - **Öncelik:** P1 · **Rol:** Kurum yöneticisi (kişisel + kurum kimliği); hekim · **İlgili risk:** #4, #9
 - **Ön koşul ve test verisi:** Gerçek iPhone, TestFlight. Kişisel ve tek bir yönetilen kurumu olan hesap; ayrıca iki yönetilen kurumu olan hesap (geliştiriciden).
 - **Teknik:** Karar tablosu: bildirimin hedef kimliği × aktif kimlik.
-- **Otomasyon:** Elle. Engel: gerçek cihaz ve test hesabı.
+- **Otomasyon:** Engelli. Engel: gerçek cihaz (push); test verisi (geliştiricinin gönderdiği test bildirimleri); test hesabı (4: iki kurumu yöneten hesap).
 
 **Adımlar**
 Her satırda aktif kimliği ayarla, bildirimi gönder ve dokun; sonra Sen sekmesinde aktif kimliğe bak.
@@ -96,7 +96,7 @@ Her satırda aktif kimliği ayarla, bildirimi gönder ve dokun; sonra Sen sekmes
 - **Öncelik:** P0 · **Rol:** Hasta; hekim; kurum yöneticisi · **İlgili risk:** #9
 - **Ön koşul ve test verisi:** Gerçek iPhone, TestFlight; her satır için geçerli parametreli test bildirimi (geliştirici).
 - **Teknik:** Karar tablosu: olay anahtarı → hedef ekran ve kimlik.
-- **Otomasyon:** Elle. Engel: gerçek cihaz ve test hesabı.
+- **Otomasyon:** Engelli. Engel: gerçek cihaz (push); test verisi (her satır için geliştiricinin gönderdiği test bildirimi).
 
 **Adımlar**
 Her bildirime uygulama arka plandayken dokun; sonra aynı bildirimi uygulama içindeki Bildirimler listesinden aç.
@@ -124,7 +124,7 @@ Her bildirime uygulama arka plandayken dokun; sonra aynı bildirimi uygulama iç
 - **Öncelik:** P1 · **Rol:** Hasta; hekim; kurum yöneticisi · **İlgili risk:** #9
 - **Ön koşul ve test verisi:** TC-BILDIRIM-004 gibi; sürüm etki raporu `docs/releases/1.6.5-a0c347b3.md`, K11.
 - **Teknik:** Karar tablosu: olay anahtarı → hedef ekran.
-- **Otomasyon:** Elle. Engel: gerçek cihaz ve test hesabı.
+- **Otomasyon:** Engelli. Engel: gerçek cihaz (push); test verisi (her satır için geliştiricinin gönderdiği test bildirimi).
 
 **Adımlar**
 Her satırdaki bildirime dokun.
@@ -157,7 +157,7 @@ Her satırdaki bildirime dokun.
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #9
 - **Ön koşul ve test verisi:** Okunmuş ve okunmamış en az 20 bildirimi olan hesap (biri yeni takipçi bildirimi); simülatörde de yapılabilir.
 - **Teknik:** Durum geçişi (okunmamış → okundu → gizlendi) ve sınır değer analizi (sayaç 99 / 100).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (20'den fazla okunmuş ve okunmamış bildirim, biri yeni takipçi, sayaç sınırı için 100).
 
 **Adımlar**
 1. Ana Sayfa'daki zil noktasına bak; zile dokun.
@@ -184,7 +184,7 @@ Her satırdaki bildirime dokun.
 - **Öncelik:** P0 · **Rol:** Misafir; hasta · **İlgili risk:** #9, #2, #14
 - **Ön koşul ve test verisi:** Gerçek iPhone, TestFlight paketi. Gerçek bağlantılar: şifre sıfırlama e-postası (TC-GIRIS-010), giriş bağlantısı e-postası ve WhatsApp mesajı (TC-TEKLIF-001), bir talep kimliği, bir davet bağlantısı (TC-ROL-017), bir gönderi ve bir kullanıcı adı.
 - **Teknik:** Karar tablosu: bağlantı türü × alan adı → uygulama mı, Safari mi.
-- **Otomasyon:** Elle. Engel: gerçek cihaz (alan adı doğrulaması ve e-posta istemcisi).
+- **Otomasyon:** Engelli. Engel: gerçek cihaz (dışarıdan açılan https bağlantıları, alan adı doğrulaması); e-posta kodu (1–2: e-postayla gelen bağlantılar).
 
 **Adımlar**
 Her bağlantıya Notlar'dan dokun; e-postayla gelenlere ayrıca Mail'den, WhatsApp'la gelenlere WhatsApp'tan dokun.
@@ -213,7 +213,7 @@ Her bağlantıya Notlar'dan dokun; e-postayla gelenlere ayrıca Mail'den, WhatsA
 - **Öncelik:** P1 · **Rol:** Misafir; oturumsuz · **İlgili risk:** #9
 - **Ön koşul ve test verisi:** Bir kullanıcı profili ve bir gönderi bağlantısı (şema ve https biçimleri).
 - **Teknik:** Durum geçişi: uygulama kapalı → açılış → hedef ekran; sınır değer analizi (aynı bağlantı 1,5 sn içinde iki kez).
-- **Otomasyon:** Elle. Şema biçimi için engel yok (simülatörde otomatikleşir); https biçimi için gerçek cihaz.
+- **Otomasyon:** Yazılabilir: şema bağlantılarıyla, misafir ve temiz kurulumda; https biçimi TC-BILDIRIM-007'de gerçek cihazla denenir.
 
 **Adımlar**
 1. Uygulama kapalıyken profil bağlantısına dokun.
@@ -232,7 +232,7 @@ Her bağlantıya Notlar'dan dokun; e-postayla gelenlere ayrıca Mail'den, WhatsA
 - **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #9, #4
 - **Ön koşul ve test verisi:** Misafir; simülatörde şema bağlantıları.
 - **Teknik:** Denklik sınıfları: herkese açık hedef, giriş isteyen hedef.
-- **Otomasyon:** Kısmen: `quote/deeplink-my-request-guest.yaml` (bugün kalır), `roles/deeplink-team-invite-invalid.yaml`, `community/deeplink-post.yaml`, `auth/deeplink-login-link-invalid.yaml`. Kalan satırlar için engel yok.
+- **Otomasyon:** Kısmen: `maestro/flows/quote/deeplink-my-request-guest.yaml` (1, bilinen hata, bugün kalır), `maestro/flows/community/deeplink-post.yaml` (5); geçersiz bağlantıları `maestro/flows/roles/deeplink-team-invite-invalid.yaml` ve `maestro/flows/auth/deeplink-login-link-invalid.yaml` kontrol eder. Kalanı yazılabilir (3, 4, 6). Engel: test verisi (2: geçerli ekip daveti bağlantısı).
 
 **Adımlar**
 
@@ -253,7 +253,7 @@ Her bağlantıya Notlar'dan dokun; e-postayla gelenlere ayrıca Mail'den, WhatsA
 - **Öncelik:** P2 · **Rol:** Hasta · **İlgili risk:** #9
 - **Ön koşul ve test verisi:** Gerçek iPhone, TestFlight; geliştirici `data.screen` alanlı eski biçimli test bildirimleri gönderir.
 - **Teknik:** Denklik sınıfları: yeni ekrana çevrilen ad, kaldırılmış ekran adı, kayıtlı ama kullanılmayan (ölü) ekran adı.
-- **Otomasyon:** Elle. Engel: gerçek cihaz ve test hesabı.
+- **Otomasyon:** Engelli. Engel: gerçek cihaz (push); test verisi (geliştiricinin gönderdiği eski biçimli bildirimler).
 
 **Adımlar**
 
@@ -272,7 +272,7 @@ Her bağlantıya Notlar'dan dokun; e-postayla gelenlere ayrıca Mail'den, WhatsA
 - **Öncelik:** P2 · **Rol:** Hasta · **İlgili risk:** #9
 - **Ön koşul ve test verisi:** Bildirim izni verilmemiş, giriş yapılmış kurulum; sayaç sıfır (yeni kurulum).
 - **Teknik:** Sınır değer analizi: 4., 5. ve 10. soğuk açılış.
-- **Otomasyon:** Elle. Engel: test hesabı (pencerede testID var: `notification-prompt-allow`, `notification-prompt-later`; otomasyona en yakın senaryo).
+- **Otomasyon:** Yazılabilir: hasta hesabıyla; pencerenin hangi açılışta çıktığı "Bottom Sheet" ile görülür, metinleri ve düğmeleri (2, 4) pencere içinde görünmüyor.
 
 **Adımlar**
 1. Uygulamayı 4 kez soğuk aç.
@@ -293,7 +293,7 @@ Her bağlantıya Notlar'dan dokun; e-postayla gelenlere ayrıca Mail'den, WhatsA
 - **Öncelik:** P1 · **Rol:** Kurum yöneticisi · **İlgili risk:** #2, #15
 - **Ön koşul ve test verisi:** Gerçek iPhone'da bir önceki TestFlight ya da App Store sürümü kurulu; kurum kimliğiyle oturum açık, uygulama dili İngilizce, bildirim izni verilmiş.
 - **Teknik:** Durum geçişi: eski sürüm (oturumlu) → yeni sürüm.
-- **Otomasyon:** Elle. Engel: gerçek cihaz.
+- **Otomasyon:** Engelli. Engel: gerçek cihaz (TestFlight güncellemesi, push ve OTA).
 
 **Adımlar**
 1. Yeni TestFlight paketini üzerine kur ve aç.
@@ -311,7 +311,7 @@ Her bağlantıya Notlar'dan dokun; e-postayla gelenlere ayrıca Mail'den, WhatsA
 - **Öncelik:** P2 · **Rol:** Herkes · **İlgili risk:** #15
 - **Ön koşul ve test verisi:** Geliştirici apiv3'te en düşük desteklenen sürümü paketin sürümünden yükseğe çeker; test sonunda geri alır.
 - **Teknik:** Sınır değer analizi: paket sürümü = en düşük sürüm, bir alt sürüm.
-- **Otomasyon:** Elle. Engel yok; sunucu ayarı için geliştirici desteği gerekir.
+- **Otomasyon:** Engelli. Engel: test verisi (geliştiricinin apiv3'te en düşük sürümü değiştirmesi).
 
 **Adımlar**
 1. En düşük sürüm paketin sürümüne eşitken uygulamayı aç.
@@ -328,7 +328,7 @@ Her bağlantıya Notlar'dan dokun; e-postayla gelenlere ayrıca Mail'den, WhatsA
 - **Öncelik:** P2 · **Rol:** Hasta · **İlgili risk:** #15
 - **Ön koşul ve test verisi:** Gerçek iPhone.
 - **Teknik:** Durum geçişi: çevrimiçi → çevrimdışı → çevrimiçi.
-- **Otomasyon:** Elle. Engel: gerçek cihaz.
+- **Otomasyon:** Engelli. Engel: gerçek cihaz (uçak modu).
 
 **Adımlar**
 1. Bir sohbette metin yazarken uçak modunu aç.

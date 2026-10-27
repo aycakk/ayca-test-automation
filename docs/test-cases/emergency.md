@@ -15,15 +15,15 @@ Kimlik öneki: `TC-ACIL`. Ana Sayfa > "Hızlı erişim" > "Acil durum" ile açı
 
 ## Senaryo listesi
 
-| Kimlik | Başlık | Öncelik | Otomasyon engeli |
+| Kimlik | Başlık | Öncelik | Otomasyon |
 |---|---|---|---|
-| TC-ACIL-001 | Pencerenin içeriği | P0 | erişilebilirlik düzeltmesi (kısmen otomatik) |
-| TC-ACIL-002 | Ülkeye göre ambulans numarası | P0 | erişilebilirlik düzeltmesi |
-| TC-ACIL-003 | Arama düğmesi (yalnız simülatör) | P1 | erişilebilirlik düzeltmesi |
-| TC-ACIL-004 | Konum izni yokken | P1 | erişilebilirlik düzeltmesi |
-| TC-ACIL-005 | En yakın hastane ve eczane | P0 | erişilebilirlik düzeltmesi |
-| TC-ACIL-006 | Konum alınamazsa | P2 | erişilebilirlik düzeltmesi |
-| TC-ACIL-007 | VoiceOver ile erişim | P1 | erişilebilirlik düzeltmesi, gerçek cihaz |
+| TC-ACIL-001 | Pencerenin içeriği | P0 | kısmen otomatik; kalanı yazılabilir; engel: erişilebilirlik düzeltmesi |
+| TC-ACIL-002 | Ülkeye göre ambulans numarası | P0 | engelli: erişilebilirlik düzeltmesi |
+| TC-ACIL-003 | Arama düğmesi (yalnız simülatör) | P1 | engelli: erişilebilirlik düzeltmesi |
+| TC-ACIL-004 | Konum izni yokken | P1 | engelli: erişilebilirlik düzeltmesi |
+| TC-ACIL-005 | En yakın hastane ve eczane | P0 | engelli: erişilebilirlik düzeltmesi |
+| TC-ACIL-006 | Konum alınamazsa | P2 | engelli: erişilebilirlik düzeltmesi |
+| TC-ACIL-007 | VoiceOver ile erişim | P1 | elle kalır |
 
 ---
 
@@ -32,7 +32,7 @@ Kimlik öneki: `TC-ACIL`. Ana Sayfa > "Hızlı erişim" > "Acil durum" ile açı
 - **Öncelik:** P0 · **Rol:** Misafir; hasta · **İlgili risk:** #6, #11
 - **Ön koşul ve test verisi:** Konum izni verilmiş, simülatör konumu İstanbul.
 - **Teknik:** Denklik sınıfları: misafir ve girişli kullanıcı.
-- **Otomasyon:** Kısmen: `emergency/emergency-sheet.yaml` (açılış ve ekran görüntüsü). Engel: erişilebilirlik düzeltmesi.
+- **Otomasyon:** Kısmen: `maestro/flows/emergency/emergency-sheet.yaml` pencerenin açıldığını kontrol eder (1). Kalanı yazılabilir (3: aşağı çekerek ve arka plana dokunarak kapanış). Engel: erişilebilirlik düzeltmesi (2, 4: pencerenin içeriği).
 
 **Adımlar**
 1. Ana Sayfa → "Hızlı erişim" → "Acil durum".
@@ -51,7 +51,7 @@ Kimlik öneki: `TC-ACIL`. Ana Sayfa > "Hızlı erişim" > "Acil durum" ile açı
 - **Öncelik:** P0 · **Rol:** Misafir · **İlgili risk:** #11
 - **Ön koşul ve test verisi:** Yalnız simülatör. Konum izni verilmiş. Her satırdan önce simülatör konumunu değiştir ve 15 dakikalık önbelleği aşmak için uygulamayı kapatıp aç.
 - **Teknik:** Denklik sınıfları (ülke grupları) ve sınır değer analizi (15 dakikalık ülke önbelleği).
-- **Otomasyon:** Elle. Engel: erişilebilirlik düzeltmesi (numara pencere içinde).
+- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (numara pencere içinde).
 
 **Adımlar**
 
@@ -77,7 +77,7 @@ Kimlik öneki: `TC-ACIL`. Ana Sayfa > "Hızlı erişim" > "Acil durum" ile açı
 - **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #11
 - **Ön koşul ve test verisi:** **Yalnız simülatör.**
 - **Teknik:** Denklik sınıfları: arama başlatılabilir (gerçek cihaz, denenmez) ve başlatılamaz (simülatör).
-- **Otomasyon:** Elle. Engel: erişilebilirlik düzeltmesi. Gerçek cihazda hiçbir koşulda otomatikleştirilmez.
+- **Otomasyon:** Engelli: yalnız simülatörde; gerçek cihazda hiçbir koşulda otomatikleştirilmez. Engel: erişilebilirlik düzeltmesi (arama düğmesi pencere içinde).
 
 **Adımlar**
 1. Simülatörde pencereyi aç, "112 Acil Çağrı"ya dokun.
@@ -93,7 +93,7 @@ Kimlik öneki: `TC-ACIL`. Ana Sayfa > "Hızlı erişim" > "Acil durum" ile açı
 - **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #11
 - **Ön koşul ve test verisi:** Konum izni hiç sorulmamış temiz kurulum; ikinci koşuda izin "Asla" (reddedilmiş).
 - **Teknik:** Durum geçişi: izin sorulmadı → verildi / reddedildi.
-- **Otomasyon:** Elle. Engel: erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (izin düğmesi ve satırlar pencere içinde).
 
 **Adımlar**
 1. Pencereyi aç.
@@ -113,7 +113,7 @@ Kimlik öneki: `TC-ACIL`. Ana Sayfa > "Hızlı erişim" > "Acil durum" ile açı
 - **Öncelik:** P0 · **Rol:** Misafir; hasta · **İlgili risk:** #11
 - **Ön koşul ve test verisi:** Konum izni verilmiş; simülatör konumu İstanbul. İzleme izni (ATT) hiç sorulmamış kurulum (ilk değer anında çıkar).
 - **Teknik:** Denklik sınıfları: hastane (acil servisli önce) ve eczane.
-- **Otomasyon:** Elle. Engel: erişilebilirlik düzeltmesi (satırlar pencere içinde). Sonuç ekranı otomatik test edilebilir.
+- **Otomasyon:** Engelli: sonuç ekranı okunabilir, ama ona pencerenin satırlarından gidiliyor. Engel: erişilebilirlik düzeltmesi (1, 4: hastane ve eczane satırları pencere içinde).
 
 **Adımlar**
 1. Pencerede hastane satırına dokun.
@@ -132,7 +132,7 @@ Kimlik öneki: `TC-ACIL`. Ana Sayfa > "Hızlı erişim" > "Acil durum" ile açı
 - **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #11
 - **Ön koşul ve test verisi:** Konum izni verilmiş; simülatör konumu "None".
 - **Teknik:** Denklik sınıfları: izin var ama konum yok.
-- **Otomasyon:** Elle. Engel: erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (hastane satırı pencere içinde).
 
 **Adımlar**
 1. Pencereyi aç; hastane satırına dokun.
@@ -146,7 +146,7 @@ Kimlik öneki: `TC-ACIL`. Ana Sayfa > "Hızlı erişim" > "Acil durum" ile açı
 - **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #6
 - **Ön koşul ve test verisi:** Gerçek iPhone, VoiceOver açık (Ayarlar > Erişilebilirlik). Bu senaryo erişilebilirlik düzeltmesi geldiğinde düzeltmenin doğrulamasıdır; bugün kalır.
 - **Teknik:** Denklik sınıfları: dokunarak ve ekran okuyucuyla kullanım.
-- **Otomasyon:** Elle. Engel: erişilebilirlik düzeltmesi ve gerçek cihaz.
+- **Otomasyon:** Elle kalır: VoiceOver'ı dinleyerek gerçek iPhone'da yapılır; erişilebilirlik düzeltmesinin doğrulamasıdır.
 
 **Adımlar**
 1. VoiceOver ile Ana Sayfa'da "Acil durum"u bul ve aç.

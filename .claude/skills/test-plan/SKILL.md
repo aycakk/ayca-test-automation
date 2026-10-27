@@ -1,0 +1,66 @@
+---
+name: test-plan
+description: Scan two MediFinder packages for the dashboard's Test planı page - read the real code diff between their commits, pick the automated flows and the manual cases (by ID, with reasons and priorities) to run, write drafts for uncovered behaviour, and record the plan (plan.json and a Turkish report.md) in docs/test-plans/<base8>-<target8>/ while reporting each step to the dashboard. Use when the user pastes "/test-plan <base> <target>" from the dashboard, or asks for a test plan, a release impact report, or what changed and what to test between two packages or commits.
+argument-hint: "<base-commit> <target-commit>"
+---
+
+# Test plan: Claude's scan of two packages
+
+The dashboard's Test planı page opens a request, `docs/test-plans/<base8>-<target8>/status.json` in state `requested`, and gives the tester the line `/test-plan <base8> <target8>` to paste here. While you work, the page shows the steps you report through `node scripts/test-plan.mjs`. When you finish, it shows plan.json as lists the tester works through, and report.md as the full report. The record stays in the repo: whoever asks for the same two packages later gets this plan instead of a new scan. The record's format is in `docs/test-plans/README.md`.
+
+## Start
+
+1. `node scripts/test-plan.mjs show <base8>-<target8>`.
+   - No record (the tester asked in chat): create one with `node scripts/test-plan.mjs request test:<base8> test:<target8>`. Both packages must be in the library (`scripts/packages.sh list`); if one is missing, ask the tester to prepare it on the Paketler page.
+   - A `ready` record: say so and give its link, `http://localhost:4747/?plan=<id>`. Scan again only when its state is `requested` again (the page's "Yeniden tarat").
+2. `node scripts/test-plan.mjs start <id>`. Report every step with `node scripts/test-plan.mjs step <id> "<n>/5 <short Turkish text>"`. The page marks a scan stalled after 20 minutes without a step, so report long steps in parts.
+
+## Steps
+
+1. **"1/5 Değişiklikler okunuyor".** Run `git -C ~/Desktop/Projects/mf-mobile fetch --all`; it may fail without GitHub access, so then say how old the local copy is (`git -C ~/Desktop/Projects/mf-mobile reflog -1 --date=iso`). Make a first pass with `node scripts/affected-areas.mjs <base> <target>` and `scripts/release-diff.sh <base> <target> > build/release-diffs/<base8>-<target8>.md`. Then read the real diffs with `git -C ~/Desktop/Projects/mf-mobile diff <base> <target> -- <path>`, the risky areas first: payments, sign-in and session, roles and identities, messaging, push and deep links, anything new.
+   - The first pass only knows which area a file belongs to. Follow changed shared code (navigation, components, the API layer) to the screens that use it.
+   - A change that only bumps `MARKETING_VERSION`, `MEDIFINDER_BUILD_NUMBER` or Android's `versionCode` is not a native change.
+2. **"2/5 Ekranlar ve riskler".** Turn files and routes into screens, roles and user flows with `docs/app-map.md` and `docs/areas.md`. Note the risks.
+3. **"3/5 Otomatik senaryolar seçiliyor".** From `maestro/flows/`, pick the flows whose screens or behaviour the change touches. Give each a short Turkish `why` that names the change (commit, file or screen). Flows of unchanged areas go in only when shared code reaches them. Known-bug flows that check a fix go under `fixes`, not here.
+4. **"4/5 Manuel senaryolar seçiliyor".** From `docs/test-cases/`, pick the cases to run, each with a `why` and its priority (P0 first). `docs/coverage.md` maps screens to cases.
+   - Include the cases that quote a Turkish text the diff changed in `tr.json`, and say in `why` that their expected result needs an update.
+   - For new or changed behaviour that no case covers, write a new case into the area's file and list it with `"new": true`. Give it the next free ID and the usual fields, an `Otomasyon` line in the vocabulary of `docs/test-cases/README.md`, and `- **Durum:** Taslak (<version>, <target8>): koddan yazıldı, ilk koşuda gözden geçirilecek.` right under the title.
+   - An area without a case file gets one, shaped like the others. Add it to the area's row in `docs/areas.md` (the third column) and to its entry in `AREAS` in `dashboard/server.mjs` (`cases`).
+   - Update the case file's scenario list, the totals in `docs/test-cases/README.md` and `docs/coverage.md`; new screens also go into `docs/app-map.md`.
+5. **"5/5 Rapor yazılıyor".**
+   - Write `report.md` in the plan's folder from `docs/templates/change-report.md`: Turkish, plain sentences, the reader is a new tester. Back every claim with evidence (commit, file or route) and mark guesses "(doğrulanmalı)".
+   - Run `scripts/api-readiness.sh <target>`. Endpoints missing on the live backend are release blockers and go first among the risks.
+   - Check `runtimeVersion` in app.json and `EXUpdatesRuntimeVersion` in Expo.plist. If it did not change, JS-only changes may already have reached users through an OTA update; say so.
+   - Then write `plan.json` (below).
+
+## plan.json
+
+```json
+{
+  "summary": "2–4 Turkish sentences: what changed and the biggest risk",
+  "size": "Küçük | Orta | Büyük",
+  "sizeReason": "why, in one sentence",
+  "areas": [{ "key": "community", "files": 176, "note": "what changed there" }],
+  "risks": ["one line each, release blockers first"],
+  "automated": [{ "flow": "community/feed-filters.yaml", "why": "…", "priority": "P0" }],
+  "manual": [{ "id": "TC-MESAJ-002", "why": "…", "priority": "P1", "new": false }],
+  "fixes": [{ "bug": "BUG-024", "check": "what to try again", "flow": "roles/practitioner-atlas-articles-message.yaml" }]
+}
+```
+
+- `flow` paths are relative to `maestro/flows/`. `fixes[].flow` is optional: a known-bug flow that checks the fix.
+- Size: Küçük for one or two areas with changes inside screens; Orta for shared code, changed Turkish texts, or three or four areas; Büyük for dependencies, native settings, navigation, or five or more areas.
+- The manual list follows the size: Küçük gets the changed areas' P0 and P1 cases, Orta every P0 plus the changed areas' P1, Büyük every P0 and P1. Add P2 cases only when the change is right on them.
+- Run `node scripts/test-plan.mjs validate <id>` until it reports no problems, then `node scripts/test-plan.mjs ready <id>`. If you cannot finish, run `node scripts/test-plan.mjs fail <id> "<why, in Turkish>"`.
+
+## Finish
+
+Give a short Turkish summary in the chat: the size, the automated flows, the manual cases by priority, the new drafts, the fixes to confirm, the release blockers, and the link `http://localhost:4747/?plan=<id>`. Then point to the next steps on the page: "Koşulmayanları çalıştır", then the manual cases, P0 first. Writable cases can go into the automation queue, which `/automate-case` takes.
+
+## Rules
+
+- Blameless: never name who wrote a change.
+- Never print values from `.env` files, Info.plist or credentials; names are enough. Never modify mf-mobile.
+- Drafts are proposals: never change an existing case's expected result silently; name each case that needs an update in `why` and in the report.
+- State the limits: backend changes, remote config and feature flags do not show up in the mobile diff.
+- The dashboard reads the files in the plan's folder; `status.json` changes only through `scripts/test-plan.mjs`.

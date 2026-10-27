@@ -54,6 +54,9 @@ const ICONS = {
   settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   emergency: '<path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/><path d="M21 12h1"/><path d="M18.5 4.5 18 5"/><path d="M2 12h1"/><path d="M12 2v1"/><path d="m4.929 4.929.707.707"/><path d="M12 12v6"/>',
   steps: '<path d="M9 5h11"/><path d="M9 12h11"/><path d="M9 19h11"/><path d="m3 5 1.5 1.5L7 4"/><path d="m3 12 1.5 1.5L7 11"/><path d="m3 19 1.5 1.5L7 18"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  minus: '<path d="M5 12h14"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
   clipboard: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
 };
 
@@ -68,8 +71,8 @@ const SUITES = [
   { key: 'known-bug', kind: 'known-bug', env: 'test', group: 'package', title: 'Bilinen hatalar', desc: 'Açık hatalar düzeldi mi?', icon: 'bug', minutes: 2, tip: 'Bildirilen hataların doğru davranışını bekleyen testler: kalmaları beklenir, geçen hata düzelmiştir.' },
   { key: 'language-tour', kind: 'language-tour', env: 'test', group: 'extra', title: 'Dil kontrolü', desc: '16 dilde ekran metinleri', icon: 'globe', minutes: 6, tip: 'Uygulama 16 dilde açılır; karşılama ve ana sayfa metinleri çeviri dosyalarıyla karşılaştırılır.' },
   { key: 'api-readiness', kind: 'api-readiness', env: null, group: 'extra', title: 'Sunucu kontrolü', desc: 'API uçları test ve canlıda var mı?', icon: 'server', minutes: 2, tip: 'Uygulamanın çağırdığı API uçları test ve canlı sunucuda var mı? Canlıda eksik uç yayını durdurur.' },
-  { key: 'prod', kind: 'prod-safe', env: 'prod', group: 'extra', title: 'Canlı kontrol', desc: 'Canlı sunucuda, veri yazmadan', icon: 'radio', minutes: 3, prod: true, tip: 'Veri yazmayan testler canlı paketle canlı sunucuda: mağazaya göndermeden önceki son kontrol.' },
-  { key: 'nightly', kind: 'nightly', env: null, title: 'Hepsi', icon: 'layers', minutes: 30, confirm: true, tip: 'Gece turunun aynısı: yeni kod varsa önce derler, sonra bütün grupları sırayla çalıştırır.' },
+  { key: 'prod', kind: 'prod-safe', env: 'prod', group: 'extra', title: 'Canlı kontrol', desc: 'Canlı sunucuda, veri yazmadan', icon: 'radio', minutes: 3, prod: true, tip: 'Veri yazmayan testler canlı test paketiyle canlı sunucuda: mağazaya göndermeden önceki son kontrol.' },
+  { key: 'nightly', kind: 'nightly', env: null, title: 'Hepsi', icon: 'layers', minutes: 30, confirm: true, tip: 'Gece turunun aynısı: kullanımdaki paketlerle bütün grupları sırayla çalıştırır.' },
 ];
 const SUITE_GROUPS = [
   { key: 'package', title: 'Paket kontrolü', tip: 'Yeni bir pakette sırayla koşulanlar: önce smoke, sonra regresyon, hesaplı testler ve bilinen hatalar.' },
@@ -77,8 +80,10 @@ const SUITE_GROUPS = [
 ];
 // The pages in the sidebar; each shows the element #tab-<key>.
 const TABS = [
-  { key: 'overview', title: 'Genel bakış', icon: 'activity', tip: 'Yeni paket ve test grupları: bir pakette ne değiştiği ve hangi testlerin nasıl geçtiği' },
-  { key: 'areas', title: 'Alanlar', icon: 'grid', tip: 'Uygulamanın her bölümü: otomatik testleri, elle senaryoları ve test arama' },
+  { key: 'overview', title: 'Genel bakış', icon: 'activity', tip: 'Test grupları ve kullanımdaki paketler: hangi testlerin nasıl geçtiği' },
+  { key: 'packages', title: 'Paketler', icon: 'package', tip: "Paket kütüphanesi: commit'i yaz, ortamı seç, paketi hazırla; hangisinin kullanımda olduğunu seç" },
+  { key: 'plan', title: 'Test planı', icon: 'clipboard', tip: 'İki paketi karşılaştır: değişen alanlar, çalıştırılacak otomatik senaryolar ve denenecek manuel senaryolar' },
+  { key: 'areas', title: 'Senaryolar', icon: 'steps', tip: 'Bütün senaryolar, otomatik ve manuel: alanlara göre kartlar; filtre ya da aramayla gruplu liste' },
   { key: 'history', title: 'Geçmiş', icon: 'history', tip: "Panelden, Terminal'den ve gece turundan başlatılan bütün çalıştırmalar" },
 ];
 // How a test's tags read in the area view.
@@ -96,6 +101,31 @@ const TAG_NAMES = {
 };
 // The roles of the test accounts (scripts/accounts.sh), as a signed-in flow names them in its as-<role> tag.
 const ROLE_NAMES = { patient: 'hasta', practitioner: 'hekim', 'provider-admin': 'kurum yöneticisi', 'provider-member': 'kurum üyesi' };
+// The role filter of the scenarios page. A guest flow is one that does not sign
+// in; a written case's roles come from its "Rol:" line (the server reads them).
+const ROLE_FILTERS = [
+  { key: 'all', title: 'Tümü', tip: 'Bütün roller' },
+  { key: 'guest', title: 'Misafir', tip: 'Giriş yapmadan: misafir ve oturumsuz kullanıcı' },
+  { key: 'patient', title: 'Hasta', tip: 'Hasta hesabıyla, başvuru yapan hasta dahil' },
+  { key: 'practitioner', title: 'Hekim', tip: 'Onaylı hekim hesabıyla' },
+  { key: 'provider-admin', title: 'Kurum yöneticisi', tip: 'Kliniği yöneten hesapla' },
+  { key: 'provider-member', title: 'Kurum üyesi', tip: 'Bir kliniğin ekibindeki hekimle' },
+];
+const forRole = (flow, role) => role === 'all' || (role === 'guest' ? !flow.tags.includes('signed-in') : flow.tags.includes(`as-${role}`));
+const caseForRole = (item, role) => role === 'all' || item.roles.includes(role);
+// The automation filter of the scenarios page. "Yazılabilir" is what the queue takes.
+const CASE_STATUS_FILTERS = [
+  {
+    key: 'writable',
+    title: 'Yazılabilir',
+    tip: 'Otomatik testi bugün yazılabilen manuel senaryolar, kalanı yazılabilen kısmen otomatik olanlar dahil; + ile otomasyon sırasına eklenir',
+    test: item => item.automation.writable,
+  },
+  { key: 'Kısmen', title: 'Kısmen', tip: 'Bazı adımlarını otomatik bir test kontrol ediyor', test: item => item.automation.status === 'Kısmen' },
+  { key: 'Engelli', title: 'Engelli', tip: 'Otomatik testini bir engel bekletiyor', test: item => item.automation.status === 'Engelli' },
+  { key: 'Elle kalır', title: 'Manuel kalır', tip: 'Doğası gereği manuel yapılır', test: item => item.automation.status === 'Elle kalır' },
+  { key: 'Otomatik', title: 'Otomatik', tip: 'Bütün adımlarını otomatik testler kontrol ediyor', test: item => item.automation.status === 'Otomatik' },
+];
 // Nightly summary lines name their groups like this.
 // Older summaries name some groups differently (Girişli, Dil turu, API).
 const NIGHTLY_KINDS = {
@@ -142,7 +172,23 @@ const state = {
   loaded: false,
   tab: TABS.some(tab => tab.key === storage.get('tab')) ? storage.get('tab') : 'overview',
   historyLimit: 12,
+  role: ROLE_FILTERS.some(item => item.key === storage.get('role')) ? storage.get('role') : 'all',
+  kind: ['all', 'auto', 'manual'].includes(storage.get('kind')) ? storage.get('kind') : 'all',
+  catalogPriorities: new Set((storage.get('catalogPriorities') ?? '').split(',').filter(level => /^P[0-2]$/.test(level))),
+  catalogStatuses: new Set((storage.get('catalogStatuses') ?? '').split(',').filter(key => ['writable', 'Kısmen', 'Engelli', 'Elle kalır', 'Otomatik'].includes(key))),
   openNights: new Set(),
+  packages: [],
+  plans: [],
+  planId: null,
+  planDetail: null,
+  planNotice: null,
+  planWatch: undefined,
+  cases: [],
+  queue: [],
+  planBase: '',
+  planTarget: '',
+  buildEnv: null,
+  buildCommit: '',
   filter: '',
   logOpen: false,
   dismissed: storage.get('dismissedRun'),
@@ -264,7 +310,7 @@ const api = async (path, body) => {
     : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-MF-Panel': '1' }, body: JSON.stringify(body) };
   const response = await fetch(path, options);
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+  if (!response.ok) throw Object.assign(new Error(data.error || `HTTP ${response.status}`), { data });
   return data;
 };
 
@@ -495,18 +541,47 @@ const stop = async () => {
 const renderTop = () => {
   const server = state.server;
   if (!server) return;
-  const test = server.builds.test;
+  const { test, prod } = server.builds;
   const busy = server.busy.simulator || server.busy.nightly || server.busy.build;
-  redraw('top', [isRunning(), busy, test?.commit], () => {
+  const plan = server.plan;
+  redraw('top', [isRunning(), busy, test?.id, test?.version, prod?.id, plan?.id, plan?.state, plan?.stale, plan?.step], () => {
     const simulator = isRunning()
       ? el('span', { class: 'top-chip running', title: 'Bir test çalışıyor; ilerlemesi sayfanın üstündeki kartta' }, icon('spinner', 'spin'), 'Test çalışıyor')
       : busy
         ? el('span', { class: 'top-chip busy', title: "Gece turu ya da Terminal'den başlatılan bir çalıştırma sürüyor. Panelden başlatılan yeni bir çalıştırma sıraya girer." }, icon('phone'), 'Simülatör meşgul')
         : el('span', { class: 'top-chip', title: 'Simülatör boşta: bir test başlatılabilir' }, el('span', { class: 'dot' }), 'Hazır');
     const build = test
-      ? el('span', { class: 'top-chip', title: `Test paketinin commit'i: testler bu kodu çalıştırır.\nKod tarihi ${formatTime(test.commitDate)}` }, icon('package'), el('code', {}, test.commit))
+      ? el(
+          'button',
+          {
+            type: 'button',
+            class: 'top-chip',
+            title: `Kullanımdaki test paketi: testler bu kodu çalıştırır.\nKod tarihi ${formatTime(test.commitDate)}${prod ? `\nCanlı test paketi: ${packageName(prod)}` : ''}\nTıkla: Paketler`,
+            onclick: () => showTab('packages'),
+          },
+          icon('package'),
+          test.version ? el('span', {}, test.version) : null,
+          el('code', {}, test.id),
+        )
       : null;
-    $('#top-chips').replaceChildren(...[simulator, build].filter(Boolean));
+    const scanning = plan?.state === 'scanning' && !plan.stale;
+    const planChip = plan
+      ? el(
+          'button',
+          {
+            type: 'button',
+            class: `top-chip ${plan.stale ? 'busy' : scanning ? 'running' : ''}`,
+            title: `Test planı ${planName(plan)}: ${plan.stale ? 'Claude bir süredir yazmadı' : scanning ? `Claude tarıyor · ${plan.step ?? ''}` : "Claude'u bekliyor; komut satırını Claude'a yapıştır"}\nTıkla: Test planı`,
+            onclick: () => {
+              closePlan();
+              showTab('plan');
+            },
+          },
+          icon(scanning ? 'spinner' : 'clipboard', scanning ? 'spin' : ''),
+          plan.stale ? 'Claude yazmıyor' : scanning ? 'Claude tarıyor' : 'Plan bekliyor',
+        )
+      : null;
+    $('#top-chips').replaceChildren(...[simulator, planChip, build].filter(Boolean));
   });
 };
 
@@ -713,12 +788,7 @@ const renderTabs = () => {
           type: 'button',
           'aria-current': state.tab === tab.key ? 'page' : null,
           title: tab.tip,
-          onclick: () => {
-            state.tab = tab.key;
-            storage.set('tab', tab.key);
-            renderTabs();
-            window.scrollTo({ top: 0 });
-          },
+          onclick: () => showTab(tab.key),
         },
         icon(tab.icon),
         tab.title,
@@ -741,6 +811,7 @@ const historyRow = run =>
       el('span', { class: 'row-title' }, run.label),
       run.env === 'prod' ? el('span', { class: 'chip prod' }, 'CANLI') : null,
       run.single ? el('span', { class: 'chip' }, 'tek test') : null,
+      run.package?.version ? el('span', { class: 'chip', title: `Test edilen paket: ${run.package.version} · ${run.package.id}` }, run.package.version) : null,
     ),
     el('span', { class: 'row-result', title: run.result }, shortResult(run.kind, run.result)),
     el('span', { class: 'row-when', title: formatTime(run.when) }, ago(run.when)),
@@ -780,7 +851,7 @@ const nightRow = night => {
         {
           type: 'button',
           class: 'row night',
-          title: "Gece turu: her gece 03:00'te kendiliğinden ya da \"Hepsi\" kutucuğuyla çalışır. Tıkla: turun özeti (hangi kod, derleme, her grubun sonucu).",
+          title: "Gece turu: her gece 03:00'te kendiliğinden ya da \"Hepsini çalıştır\" ile kullanımdaki paketlerde çalışır. Tıkla: turun özeti (hangi paketler, her grubun sonucu).",
           onclick: () => openNightly(night.id),
         },
         el('span', { class: 'row-icon' }, icon('moon')),
@@ -871,103 +942,223 @@ const areaStatus = flows => {
   return 'none';
 };
 
-// The tests whose name or file matches the search, grouped by area, with a
-// run button per area; the areas page shows them instead of its cards.
-const testList = query => {
-  const shown = state.flows.filter(flow => `${flow.name} ${flow.file}`.toLocaleLowerCase('tr').includes(query));
-  const areas = state.areas.filter(area => shown.some(flow => flow.folder === area.key));
-  if (!areas.length) return [el('p', { class: 'empty' }, state.loaded ? 'Aramaya uyan test yok.' : 'Yükleniyor…')];
-  return areas.map(area => {
-    const flows = shown.filter(flow => flow.folder === area.key);
-    const failing = flows.filter(flow => testStatus(flow) === 'fail').length;
-    const runnable = runnableIn(area, 'test').length;
-    return el(
-      'section',
-      { class: 'group' },
-      el(
-        'div',
-        { class: 'group-head' },
-        el('span', { class: 'group-icon' }, icon(area.icon)),
-        area.name,
-        el('span', { class: 'group-count' }, flows.length),
-        failing ? el('span', { class: 'group-fail', title: 'Son çalıştırmada kalan test' }, icon('x'), failing) : null,
-        el('span', { class: 'group-space' }),
-        runnable
-          ? el(
-              'button',
-              {
-                type: 'button',
-                class: 'icon-btn go',
-                title: `${area.name}: ${runnable} testi çalıştır`,
-                'aria-label': `${area.name} testlerini çalıştır`,
-                disabled: isRunning(),
-                onclick: () => startArea(area, 'test'),
-              },
-              icon('play'),
-            )
-          : null,
-      ),
-      flows.map(flow => testRow(flow)),
-    );
+// The scenarios that pass the page's filters and search: automated flows and
+// written manual cases. Priority and automation filters exist for manual cases
+// only, so while one is on the automated flows stay out.
+const catalog = () => {
+  const query = state.filter.trim().toLocaleLowerCase('tr');
+  const caseFilters = state.catalogPriorities.size > 0 || state.catalogStatuses.size > 0;
+  const flows = state.flows.filter(
+    flow => forRole(flow, state.role) && (!query || `${flow.name} ${flow.file}`.toLocaleLowerCase('tr').includes(query)),
+  );
+  const cases = state.cases.filter(
+    item => caseForRole(item, state.role) && (!query || `${item.id} ${item.title}`.toLocaleLowerCase('tr').includes(query)),
+  );
+  const filteredCases = cases.filter(
+    item =>
+      (!state.catalogPriorities.size || state.catalogPriorities.has(item.priority)) &&
+      (!state.catalogStatuses.size || CASE_STATUS_FILTERS.some(filter => state.catalogStatuses.has(filter.key) && filter.test(item))),
+  );
+  return {
+    query,
+    caseFilters,
+    // What each kind would show, for the kind buttons.
+    counts: { auto: caseFilters ? 0 : flows.length, manual: filteredCases.length },
+    cases,
+    flows: state.kind === 'manual' || caseFilters ? [] : flows,
+    manual: state.kind === 'auto' ? [] : filteredCases,
+  };
+};
+const catalogFiltered = () =>
+  state.kind !== 'all' || state.role !== 'all' || state.catalogPriorities.size > 0 || state.catalogStatuses.size > 0 || Boolean(state.filter.trim());
+
+const saveCatalog = () => {
+  storage.set('kind', state.kind);
+  storage.set('role', state.role);
+  storage.set('catalogPriorities', [...state.catalogPriorities].join(','));
+  storage.set('catalogStatuses', [...state.catalogStatuses].join(','));
+};
+const setCatalog = change => {
+  change();
+  saveCatalog();
+  renderAreas();
+};
+const clearCatalog = () =>
+  setCatalog(() => {
+    state.kind = 'all';
+    state.role = 'all';
+    state.catalogPriorities.clear();
+    state.catalogStatuses.clear();
+    state.filter = '';
+    $('#flow-filter').value = '';
   });
+const toggle = (set, key) => (set.has(key) ? set.delete(key) : set.add(key));
+
+// The filtered scenarios grouped by area: automated rows (latest result, run
+// buttons) and manual rows (priority, automation status, queue button).
+const scenarioList = view => {
+  const shownAreas = state.areas.filter(area => view.flows.some(flow => flow.folder === area.key) || view.manual.some(item => item.area === area.key));
+  const clear = el('button', { type: 'button', class: 'link-btn', title: 'Bütün filtreleri ve aramayı kaldırır; alan kartları döner', onclick: clearCatalog }, 'Filtreleri temizle');
+  if (!shownAreas.length) {
+    return [el('p', { class: 'empty' }, state.loaded ? 'Bu filtrelere uyan senaryo yok. ' : 'Yükleniyor…', state.loaded ? clear : null)];
+  }
+  return [
+    el(
+      'div',
+      { class: 'list-head' },
+      el('span', {}, `${view.flows.length + view.manual.length} senaryo: ${view.flows.length} otomatik, ${view.manual.length} manuel`),
+      view.caseFilters && state.kind !== 'manual'
+        ? el('span', { class: 'package-sub', title: 'Öncelik ve otomasyon durumu yalnızca manuel senaryolarda var' }, '· otomatik testler bu filtrelerde gizli')
+        : null,
+      el('span', { class: 'group-space' }),
+      clear,
+    ),
+    ...shownAreas.map(area => {
+      const flows = view.flows.filter(flow => flow.folder === area.key);
+      const cases = view.manual.filter(item => item.area === area.key);
+      const failing = flows.filter(flow => testStatus(flow) === 'fail').length;
+      const runnable = flows.length ? runnableIn(area, 'test').length : 0;
+      return el(
+        'section',
+        { class: 'group' },
+        el(
+          'div',
+          { class: 'group-head' },
+          el('span', { class: 'group-icon' }, icon(area.icon)),
+          area.name,
+          el('span', { class: 'group-count' }, [flows.length ? `${flows.length} otomatik` : null, cases.length ? `${cases.length} manuel` : null].filter(Boolean).join(' · ')),
+          failing ? el('span', { class: 'group-fail', title: 'Son çalıştırmada kalan test' }, icon('x'), failing) : null,
+          el('span', { class: 'group-space' }),
+          runnable
+            ? el(
+                'button',
+                {
+                  type: 'button',
+                  class: 'icon-btn go',
+                  title: `${area.name}: alanın ${runnable} otomatik testini çalıştır (filtreler çalıştırmayı etkilemez)`,
+                  'aria-label': `${area.name} testlerini çalıştır`,
+                  disabled: isRunning(),
+                  onclick: () => startArea(area, 'test'),
+                },
+                icon('play'),
+              )
+            : null,
+        ),
+        flows.map(flow => testRow(flow)),
+        cases.map(item => caseRow(item, () => openTestCase(item.id), renderAreas)),
+      );
+    }),
+  ];
 };
 
-// One card per area: the latest result of each of its tests as a dot, how
-// many automated tests and written manual cases it has, and a run button.
+// Filters on top; below, one card per area (the latest result of each of its
+// automated tests as a dot, its counts, a run button), or the filtered list.
 const renderAreas = () => {
-  const query = state.filter.trim().toLocaleLowerCase('tr');
-  redraw('areas', [state.flows, state.areas, query, isRunning(), String(state.server?.accounts ?? ''), state.loaded, state.server?.run?.key], () => {
-    const box = $('#areas');
-    if (query) {
-      box.replaceChildren(el('div', { class: 'card test-list' }, testList(query)));
-      return;
-    }
-    if (!state.areas.length) {
-      box.replaceChildren(el('p', { class: 'empty' }, state.loaded ? 'Alan yok.' : 'Yükleniyor…'));
-      return;
-    }
-    const cards = state.areas.map(area => {
-      const flows = state.flows.filter(flow => flow.folder === area.key);
-      const runnable = runnableIn(area, 'test').length;
-      const status = areaStatus(flows);
-      return el(
-        'article',
-        { class: `tile area ${flows.length ? status : 'empty-area'}` },
-        el(
-          'button',
-          { type: 'button', class: 'tile-main', title: `${area.name}: tıkla, alanın testleri ve elle senaryoları açılır`, onclick: () => openArea(area.key) },
-          el('span', { class: 'tile-icon' }, icon(area.icon)),
-          el('span', { class: 'tile-title' }, area.name),
-          flows.length
-            ? el(
-                'span',
-                { class: 'dots' },
-                flows.map(flow => el('span', { class: `dot-test ${testStatus(flow)}`, title: `${flow.name}: ${STATUS_WORDS[testStatus(flow)]}` })),
-              )
-            : el('span', { class: 'no-auto', title: 'Bu alan şimdilik yalnızca elle senaryolarla test ediliyor' }, icon('warn'), 'Otomatik test yok'),
+  const view = catalog();
+  redraw(
+    'areas',
+    [state.flows, state.areas, state.cases, state.queue, view.query, state.kind, state.role, [...state.catalogPriorities], [...state.catalogStatuses], isRunning(), String(state.server?.accounts ?? ''), state.loaded, state.server?.run?.key],
+    () => {
+      const kinds = [
+        { key: 'all', title: 'Tümü', count: view.counts.auto + view.counts.manual, tip: 'Otomatik ve manuel senaryolar birlikte' },
+        { key: 'auto', title: 'Otomatik', count: view.counts.auto, tip: 'Maestro testleri (maestro/flows): simülatörde kendiliğinden çalışır' },
+        { key: 'manual', title: 'Manuel', count: view.counts.manual, tip: 'Yazılı manuel senaryolar (docs/test-cases): adım adım cihazda denenir' },
+      ];
+      $('#kind-filter').replaceChildren(
+        ...kinds.map(item =>
           el(
-            'span',
-            { class: 'area-meta' },
-            el('span', { title: 'Otomatik test sayısı (maestro/flows)' }, icon('steps'), flows.length),
-            el('span', { title: 'Elle senaryo sayısı (docs/test-cases)' }, icon('doc'), area.manual),
+            'button',
+            { type: 'button', 'aria-pressed': String(state.kind === item.key), title: item.tip, onclick: () => setCatalog(() => { state.kind = item.key; }) },
+            `${item.title} · ${item.count}`,
           ),
         ),
+      );
+      $('#role-filter').replaceChildren(
+        ...ROLE_FILTERS.map(item => {
+          const auto = state.flows.filter(flow => forRole(flow, item.key)).length;
+          const manual = state.cases.filter(entry => caseForRole(entry, item.key)).length;
+          return el(
+            'button',
+            {
+              type: 'button',
+              class: 'role-chip',
+              'aria-pressed': String(state.role === item.key),
+              title: `${item.tip}: ${auto} otomatik, ${manual} manuel senaryo`,
+              onclick: () => setCatalog(() => { state.role = item.key; }),
+            },
+            item.title,
+          );
+        }),
+      );
+      // Counts within the role and search, as they would be with that chip alone.
+      const caseChip = (set, key, title, tip, count) =>
         el(
           'button',
-          {
-            type: 'button',
-            class: 'play',
-            'aria-label': `${area.name} testlerini çalıştır`,
-            title: runnable ? `${runnable} testi çalıştır` : 'Bu alanda çalıştırılacak otomatik test yok',
-            disabled: !state.server || isRunning() || !runnable,
-            onclick: () => startArea(area, 'test'),
-          },
-          icon('play'),
-        ),
+          { type: 'button', class: 'role-chip', 'aria-pressed': String(set.has(key)), title: `${tip} · ${count} senaryo`, onclick: () => setCatalog(() => toggle(set, key)) },
+          `${title} · ${count}`,
+        );
+      $('#case-filter').hidden = state.kind === 'auto';
+      $('#case-filter').replaceChildren(
+        el('span', { class: 'filter-label', title: 'Manuel senaryoların önceliği; seçilmezse hepsi' }, 'Öncelik'),
+        ...PRIORITIES.map(level => caseChip(state.catalogPriorities, level, level, PRIORITY_TIPS[level], view.cases.filter(item => item.priority === level).length)),
+        el('span', { class: 'filter-label', title: 'Manuel senaryoların otomasyon durumu (docs/test-cases/README.md); seçilmezse hepsi' }, 'Otomasyon'),
+        ...CASE_STATUS_FILTERS.map(filter => caseChip(state.catalogStatuses, filter.key, filter.title, filter.tip, view.cases.filter(filter.test).length)),
       );
-    });
-    box.replaceChildren(el('p', { class: 'note' }, icon('about'), 'Her nokta bir otomatik test, rengi son sonucu. Karta tıkla: testler ve elle senaryolar.'), el('div', { class: 'tiles areas' }, cards));
-  });
+
+      const box = $('#areas');
+      if (catalogFiltered()) {
+        box.replaceChildren(el('div', { class: 'card test-list' }, scenarioList(view)));
+        return;
+      }
+      if (!state.areas.length) {
+        box.replaceChildren(el('p', { class: 'empty' }, state.loaded ? 'Alan yok.' : 'Yükleniyor…'));
+        return;
+      }
+      const cards = state.areas.map(area => {
+        const flows = state.flows.filter(flow => flow.folder === area.key);
+        const runnable = runnableIn(area, 'test').length;
+        return el(
+          'article',
+          { class: `tile area ${flows.length ? areaStatus(flows) : 'empty-area'}` },
+          el(
+            'button',
+            { type: 'button', class: 'tile-main', title: `${area.name}: tıkla, alanın otomatik testleri ve manuel senaryoları açılır`, onclick: () => openArea(area.key) },
+            el('span', { class: 'tile-icon' }, icon(area.icon)),
+            el('span', { class: 'tile-title' }, area.name),
+            flows.length
+              ? el(
+                  'span',
+                  { class: 'dots' },
+                  flows.map(flow => el('span', { class: `dot-test ${testStatus(flow)}`, title: `${flow.name}: ${STATUS_WORDS[testStatus(flow)]}` })),
+                )
+              : el('span', { class: 'no-auto', title: 'Bu alan şimdilik yalnızca manuel senaryolarla test ediliyor' }, icon('warn'), 'Otomatik test yok'),
+            el(
+              'span',
+              { class: 'area-meta' },
+              el('span', { title: 'Otomatik test sayısı (maestro/flows)' }, icon('steps'), flows.length),
+              el('span', { title: 'Manuel senaryo sayısı (docs/test-cases)' }, icon('doc'), area.manual),
+            ),
+          ),
+          el(
+            'button',
+            {
+              type: 'button',
+              class: 'play',
+              'aria-label': `${area.name} testlerini çalıştır`,
+              title: runnable ? `${runnable} testi çalıştır` : 'Bu alanda çalıştırılacak otomatik test yok',
+              disabled: !state.server || isRunning() || !runnable,
+              onclick: () => startArea(area, 'test'),
+            },
+            icon('play'),
+          ),
+        );
+      });
+      box.replaceChildren(
+        el('p', { class: 'note' }, icon('about'), 'Her nokta bir otomatik test, rengi son sonucu. Bir filtre ya da arama seçince senaryolar alanlara göre liste olarak çıkar.'),
+        el('div', { class: 'tiles areas' }, cards),
+      );
+    },
+  );
 };
 
 const nightlyPills = headline =>
@@ -979,66 +1170,279 @@ const nightlyPills = headline =>
     ),
   );
 
-// ── New package ─────────────────────────────────────────────────────────────
+// ── Packages ────────────────────────────────────────────────────────────────
 
-// scripts/prepare-package.sh writes each step's state into the package.
-const STEP_WORDS = {
-  build: { pending: 'Derleme sırada', running: 'Derleniyor', done: 'Derlendi', skipped: 'Zaten derliydi', failed: 'Derlenemedi' },
-  smoke: { pending: 'Smoke sırada', running: 'Smoke çalışıyor', passed: 'Smoke geçti', failed: 'Smoke kaldı' },
-};
-const STEP_STATUS = { pending: 'none', running: 'running', done: 'pass', skipped: 'pass', passed: 'pass', failed: 'fail' };
-const SIZE_STATUS = { none: 'none', small: 'pass', medium: 'warn', large: 'fail' };
-const STEP_TIPS = {
-  build: {
-    pending: 'Derleme, alanlar eşlendikten sonra başlar',
-    running: 'Paket test sunucusu için derleniyor (15–25 dk)',
-    done: 'Paket test sunucusu için derlendi',
-    skipped: "Test paketi zaten bu commit'teydi; yeniden derlenmedi",
-    failed: "Derleme başarısız; nedeni Konsol'da",
+// The backends a package is built for (build-ios-sim.sh test|prod).
+const PACKAGE_ENVS = [
+  {
+    key: 'test',
+    title: 'Test paketi',
+    group: 'Test paketleri',
+    server: 'apiv3',
+    tip: 'Test sunucusuna (apiv3) bağlanır, TestFlight paketleri gibi. Bütün testler bunda çalışır.',
   },
-  smoke: {
-    pending: 'Smoke, derlemeden sonra çalışır',
-    running: 'Smoke çalışıyor: temel ekranlar açılıyor mu?',
-    passed: 'Smoke geçti: paket test edilmeye değer. Tıkla: rapor.',
-    failed: 'Smoke kaldı: paketi geliştiriciye geri gönder. Tıkla: rapor.',
+  {
+    key: 'prod',
+    title: 'Canlı test paketi',
+    group: 'Canlı test paketleri',
+    server: 'api',
+    tip: "Canlı sunucuya (api) bağlanır, App Store'daki uygulama gibi; gerçek kullanıcıların verisi oradadır. Bu yüzden onda yalnızca veri yazmayan testler çalışır.",
   },
-};
-// What each kind of shared code is, for its tooltip.
-const SHARED_TIPS = {
-  navigation: 'Gezinme: hangi ekranın nereden açıldığı, alt sekmeler. Bozulursa ekranlar açılmaz.',
-  components: 'Ortak bileşenler: düğme, kart gibi birçok ekranın kullandığı parçalar.',
-  data: 'API ve veri katmanı: sunucuyla konuşma, önbellek, uygulamanın durumu.',
-  assets: 'Görseller ve tema: simgeler, resimler, renkler. Yalnızca görünüş; büyüklüğü etkilemez.',
-  code: 'Yardımcı kod: birçok ekranın kullandığı küçük ortak işlevler.',
-  native: 'iOS, Android ve uygulama ayarları: yerel proje dosyaları, izinler, derleme ayarları.',
-  dependencies: 'Bağımlılıklar: uygulamanın kullandığı kütüphanelerin sürümleri.',
-};
-// Why the previous package is the one the changes were counted from (prepare-package.sh).
-const SOURCE_WORDS = { given: 'elle verildi', package: 'önceki hazırlanan paket', build: 'o anki test paketi' };
+];
+const envInfo = key => PACKAGE_ENVS.find(item => item.key === key);
+const packageName = pkg => `${pkg.version ?? 'sürüm ?'} · ${pkg.id}`;
+const envChip = env => el('span', { class: `chip ${env === 'prod' ? 'prod' : ''}`, title: envInfo(env).tip }, envInfo(env).server);
 
-// One side of "previous package → this package": version, commit and date.
-const compareSide = (label, item, note) =>
-  el(
-    'div',
-    { class: 'compare-side', title: item.subject },
-    el('span', { class: 'package-label', title: label === 'Önceki paket' ? 'Değişiklikler bu paketten bu yana sayıldı' : 'Test edilecek paket' }, label),
-    el('span', { class: 'compare-main' }, item.version ? el('strong', {}, item.version) : null, el('code', {}, item.commit)),
-    el('span', { class: 'package-sub' }, [formatTime(item.date), note].filter(Boolean).join(' · ')),
-  );
+const showTab = key => {
+  state.tab = key;
+  storage.set('tab', key);
+  renderTabs();
+  window.scrollTo({ top: 0 });
+};
 
-const preparePackage = input => {
-  const commit = input.value.trim();
-  if (!commit) {
-    input.focus();
-    return;
+// "use" and "remove" answer with the new list; the package in use also shows in the sidebar.
+const packageAction = async (path, body, question) => {
+  if (question && !window.confirm(question)) return;
+  try {
+    state.packages = (await api(path, body)).packages;
+  } catch (error) {
+    window.alert(error.message);
   }
+  await refreshState();
+};
+
+const preparePackage = () => {
+  const commit = state.buildCommit.trim();
+  const env = envInfo(state.buildEnv);
   const question = simulatorBusy()
     ? BUSY_QUESTION
-    : `${commit} için paket hazırlansın mı? Önce değişen alanlar bulunur, sonra paket derlenir (15–25 dk) ve smoke çalışır.`;
-  start({ action: 'package', commit }, question);
+    : `${commit} için ${env.title.toLocaleLowerCase('tr')} hazırlansın mı?\nDerleme birkaç dakika sürer, ilk derleme 15–25 dakika. Paket kütüphanede kalır.`;
+  start({ action: `build-${env.key}`, commit }, question);
 };
 
-const copyLine = async (button, text) => {
+// The package a typed commit names, when it is already in the library.
+const existingPackage = (env, commit) =>
+  env && /^[0-9a-f]{7,40}$/i.test(commit)
+    ? state.packages.find(pkg => pkg.env === env && (pkg.full ?? pkg.id).startsWith(commit.toLowerCase())) ?? null
+    : null;
+
+const packageRow = pkg =>
+  el(
+    'div',
+    { class: `pkg-row ${pkg.inUse ? 'current' : ''}` },
+    el('span', { class: 'pkg-version', title: "Sürüm ve build numarası, TestFlight'taki gibi" }, pkg.version ?? '—'),
+    el('code', { title: pkg.full ? `Commit ${pkg.full}` : null }, pkg.id),
+    el(
+      'span',
+      { class: 'pkg-meta' },
+      el('span', { title: 'Paketteki kodun commit tarihi' }, `kod ${formatTime(pkg.commitDate)}`),
+      el('span', { title: "Bu Mac'te derlendiği zaman" }, `derlendi ${formatTime(pkg.builtAt)}`),
+      pkg.size ? el('span', { title: 'Diskte kapladığı yer' }, fileSize(pkg.size)) : null,
+    ),
+    pkg.inUse
+      ? el('span', { class: 'pill pass', title: "Genel bakış'taki ve Senaryolar'daki testler bu paketi kurar; gece turu da bunu test eder" }, icon('check'), 'Kullanımda')
+      : el(
+          'button',
+          {
+            type: 'button',
+            class: 'btn small',
+            title: "Genel bakış'taki ve Senaryolar'daki testler ve gece turu bu paketi kursun",
+            onclick: () => packageAction('/api/packages/use', { env: pkg.env, id: pkg.id }),
+          },
+          'Kullan',
+        ),
+    el(
+      'button',
+      {
+        type: 'button',
+        class: 'icon-btn',
+        'aria-label': `${packageName(pkg)} paketini sil`,
+        title: pkg.inUse
+          ? 'Kullanımdaki paket silinemez; önce başka bir paketi kullan'
+          : isRunning()
+            ? 'Bir çalıştırma sürüyor; bitince sil'
+            : 'Paketi kütüphaneden siler ve diskte yer açar; aynı commit gerekirse yeniden hazırlanır',
+        disabled: pkg.inUse || isRunning(),
+        onclick: () => packageAction('/api/packages/remove', { env: pkg.env, id: pkg.id }, `${envInfo(pkg.env).title} ${packageName(pkg)} silinsin mi?`),
+      },
+      icon('trash'),
+    ),
+  );
+
+const renderPackages = () => {
+  const box = $('#tab-packages');
+  // Keep a half-typed commit while the page refreshes.
+  if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  const run = state.server?.run;
+  const building = run?.active && run.key?.startsWith('build-') ? run : null;
+  redraw('packages', [state.packages, state.buildEnv, isRunning(), building?.label, building?.phase, state.loaded], () => {
+    const button = el('button', { type: 'button', class: 'btn primary' }, icon('package'), 'Paketi hazırla');
+    const note = el('p', { class: 'package-warn info' });
+    // The button follows the form as the commit is typed, without redrawing the input.
+    const sync = () => {
+      const commit = state.buildCommit.trim();
+      const found = existingPackage(state.buildEnv, commit);
+      const blocked = !commit
+        ? "Önce commit'i yaz"
+        : !state.buildEnv
+          ? 'Önce ortamı seç: test paketi mi, canlı test paketi mi'
+          : found
+            ? 'Bu paket zaten kütüphanede'
+            : isRunning()
+              ? 'Önce süren çalıştırmanın bitmesini bekle'
+              : null;
+      if (blocked) button.setAttribute('aria-disabled', 'true');
+      else button.removeAttribute('aria-disabled');
+      button.dataset.tip = blocked ?? `${commit} ${envInfo(state.buildEnv).title.toLocaleLowerCase('tr')} olarak derlenir ve kütüphanede kalır`;
+      note.replaceChildren(icon('about'), found ? `Bu paket zaten var: ${packageName(found)}, derlendi ${formatTime(found.builtAt)}.` : '');
+      note.hidden = !found;
+    };
+    button.addEventListener('click', () => button.getAttribute('aria-disabled') !== 'true' && preparePackage());
+    const input = el('input', {
+      type: 'text',
+      value: state.buildCommit,
+      placeholder: 'commit, ör. 9992edf8',
+      'aria-label': "Paketin commit'i",
+      title: "Geliştiricinin gönderdiği paketin commit'i ya da dal adı",
+      oninput: event => {
+        state.buildCommit = event.target.value;
+        sync();
+      },
+      onkeydown: event => event.key === 'Enter' && button.click(),
+    });
+    const envs = el(
+      'div',
+      { class: 'seg', role: 'group', 'aria-label': 'Ortam' },
+      PACKAGE_ENVS.map(item =>
+        el(
+          'button',
+          {
+            type: 'button',
+            'aria-pressed': String(state.buildEnv === item.key),
+            title: item.tip,
+            onclick: () => {
+              state.buildEnv = item.key;
+              renderPackages();
+            },
+          },
+          item.title,
+          envChip(item.key),
+        ),
+      ),
+    );
+    const groups = PACKAGE_ENVS.map(item => {
+      const list = state.packages.filter(pkg => pkg.env === item.key);
+      const pending =
+        building?.key === `build-${item.key}`
+          ? el('div', { class: 'pkg-row pending' }, icon('spinner', 'spin'), el('span', {}, building.label), el('span', { class: 'package-sub' }, building.phase))
+          : null;
+      return el(
+        'section',
+        { class: 'pkg-group' },
+        el('div', { class: 'pkg-group-head' }, el('span', { class: 'package-label', title: item.tip }, item.group), envChip(item.key), el('span', { class: 'group-count' }, list.length)),
+        pending,
+        list.length ? list.map(packageRow) : pending ? null : el('p', { class: 'empty' }, state.loaded ? 'Henüz paket yok.' : 'Yükleniyor…'),
+      );
+    });
+    box.replaceChildren(
+      el(
+        'section',
+        { class: 'package' },
+        el(
+          'div',
+          { class: 'package-head' },
+          el('span', { class: 'row-icon' }, icon('package')),
+          el('div', { class: 'package-title' }, el('strong', {}, 'Paketi hazırla'), el('span', { class: 'package-sub' }, "Commit'i yaz, ortamı seç: paket derlenir ve burada kalır.")),
+        ),
+        el('div', { class: 'pkg-form' }, input, envs, button),
+        note,
+      ),
+      ...groups,
+    );
+    sync();
+  });
+};
+
+// The packages the overview's suites, the areas and the nightly run install.
+const renderInUse = () => {
+  redraw('in-use', [state.packages, state.loaded], () => {
+    const picker = item => {
+      const list = state.packages.filter(pkg => pkg.env === item.key);
+      if (!list.length) {
+        return el(
+          'div',
+          { class: 'in-use-item' },
+          el('span', { class: 'package-label', title: item.tip }, item.title),
+          el('button', { type: 'button', class: 'link-btn', onclick: () => showTab('packages') }, state.loaded ? "Yok · Paketler'den hazırla" : '…'),
+        );
+      }
+      return el(
+        'label',
+        { class: 'in-use-item' },
+        el('span', { class: 'package-label', title: item.tip }, item.title),
+        el(
+          'select',
+          {
+            title: `${item.tip}\nSeçtiğin paket bu sayfadaki testlerde, Senaryolar'da ve gece turunda kurulur.`,
+            onchange: event => packageAction('/api/packages/use', { env: item.key, id: event.target.value }),
+          },
+          list.map(pkg => el('option', { value: pkg.id, selected: pkg.inUse }, `${packageName(pkg)} · kod ${formatTime(pkg.commitDate)}`)),
+        ),
+      );
+    };
+    $('#in-use').replaceChildren(
+      el(
+        'span',
+        { class: 'in-use-title', title: "Bu sayfadaki test grupları, Senaryolar ve gece turu bu paketleri kurar. İki paketi karşılaştırmak için Test planı'na bak." },
+        icon('package'),
+        'Kullanımdaki paketler',
+      ),
+      ...PACKAGE_ENVS.map(picker),
+    );
+  });
+};
+
+// ── Test plan ───────────────────────────────────────────────────────────────
+
+const PRIORITIES = ['P0', 'P1', 'P2'];
+const PRIORITY_TIPS = {
+  P0: 'P0: yayını durdurur; her sürümde hepsi koşulur',
+  P1: 'P1: önemli; değişen alanlarda koşulur',
+  P2: 'P2: iyi olur; büyük sürümlerden önce',
+};
+// A written case's "Otomasyon:" line (docs/test-cases/README.md, "Otomasyon durumu").
+const AUTOMATION_LOOK = {
+  Otomatik: { css: 'pass', tip: 'Bütün adımlarını otomatik testler kontrol ediyor; manuel koşmak gerekmez' },
+  Kısmen: { css: 'info', tip: 'Bazı adımlarını otomatik bir test kontrol ediyor; kalanı manuel' },
+  Yazılabilir: { css: 'go', tip: 'Engel yok: otomatik testi bugün yazılabilir. + ile otomasyon sırasına ekle.' },
+  Engelli: { css: 'warn', tip: 'Otomatik testini bir engel bekletiyor' },
+  'Elle kalır': { css: 'none', label: 'Manuel kalır', tip: 'Doğası gereği manuel yapılır' },
+};
+const BLOCKER_LOOK = {
+  'erişilebilirlik düzeltmesi': { label: 'Erişilebilirlik', tip: 'İçerik alttan açılan bir pencerede; Maestro göremiyor. Geliştirici ekibinin düzeltmesi bekleniyor.' },
+  'gerçek cihaz': { label: 'Gerçek cihaz', tip: 'Push, dışarıdan açılan bağlantı, kamera ya da mikrofon gibi simülatörün yapamadığı bir adım var.' },
+  'test hesabı': { label: 'Hesap gerekli', tip: "Bu rolün test hesabı yok ya da aynı rolden ikinci bir hesap gerekiyor. Hesabı açınca Claude Anahtar Zinciri'ne kaydettirir." },
+  'test verisi': { label: 'Veri gerekli', tip: 'Test sunucusunda gereken veri yok (ücretli plan, havuzda lead gibi) ve test onu kendisi üretemiyor.' },
+  'e-posta kodu': { label: 'E-posta kodu', tip: 'Bir adım e-postayla gelen bir kodu ya da bağlantıyı istiyor.' },
+  'onay gerekli': { label: 'Onayın gerekli', tip: 'Test, kendi test hesaplarımızın dışında görünen veri yazar (teklif isteği, gönderi, ödeme). Otomatikleştirmeye sen karar verirsin.' },
+};
+// A plan's life (docs/test-plans/<id>/status.json, scripts/lib/plans.mjs).
+const PLAN_STATES = {
+  requested: { label: "Claude'u bekliyor", status: 'none' },
+  scanning: { label: 'Claude tarıyor', status: 'running' },
+  ready: { label: 'Hazır', status: 'pass' },
+  failed: { label: 'Yarıda kaldı', status: 'warn' },
+};
+// The tester's result for a manual case of a plan.
+const RESULT_LOOK = {
+  pass: { label: 'Geçti', icon: 'check', css: 'pass' },
+  fail: { label: 'Kaldı', icon: 'x', css: 'fail' },
+  skip: { label: 'Atlandı', icon: 'minus', css: 'none' },
+};
+const SIZE_CSS = { Küçük: 'pass', Orta: 'warn', Büyük: 'fail' };
+
+// label: what the button shows again after "Kopyalandı" (default: the line itself).
+const copyLine = async (button, text, label) => {
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -1046,264 +1450,739 @@ const copyLine = async (button, text) => {
     return;
   }
   button.replaceChildren(icon('check'), 'Kopyalandı');
-  setTimeout(() => button.replaceChildren(icon('clipboard'), el('code', {}, text)), 2000);
+  setTimeout(() => button.replaceChildren(icon('clipboard'), label ?? el('code', {}, text)), 2000);
 };
 
-// The two simulator builds the tests install: the test package (apiv3, what
-// TestFlight builds use) and the live one (api, what the App Store build uses).
-const packageBuilds = (server, pkg) => {
-  // Before an App Store submission the live package is built from the package under test.
-  const target = pkg?.commit.full ?? null;
-  const card = env => {
-    const info = server.builds[env];
-    const live = env === 'prod';
-    const current = Boolean(target && info?.commit && target.startsWith(info.commit));
-    return el(
-      'div',
-      { class: 'build-mini', title: info ? `Kod tarihi ${formatTime(info.commitDate)} · ${info.xcode ?? ''}` : null },
-      el(
-        'span',
-        {
-          class: 'build-mini-name',
-          title: live
-            ? "Canlı sunucuya (api) bağlı paket, App Store'daki gibi. Yalnızca veri yazmayan \"Canlı kontrol\" testleri bunu kullanır."
-            : 'Test sunucusuna (apiv3) bağlı paket, TestFlight gibi. Testlerin neredeyse hepsi bunu kullanır.',
-        },
-        live ? 'Canlı paketi' : 'Test paketi',
-        el('span', { class: `chip ${live ? 'prod' : ''}` }, live ? 'api' : 'apiv3'),
-      ),
-      el('code', {}, info?.commit ?? '—'),
-      el('span', { class: 'package-sub' }, info ? `derlendi ${formatTime(info.builtAt)}` : 'henüz derlenmedi'),
-      live && target
-        ? el(
-            'button',
-            {
-              type: 'button',
-              class: 'btn small',
-              disabled: isRunning() || current,
-              title: current
-                ? "Canlı paketi zaten bu paketin commit'inde"
-                : 'Mağazaya göndermeden önce: bu paketi canlı sunucu için derler, sonra "Canlı kontrol"ü çalıştır',
-              onclick: () =>
-                start(
-                  { action: 'build-prod', commit: target },
-                  `Canlı paketi ${target.slice(0, 8)} için derlensin mi? Yaklaşık 15–25 dakika sürer; bitince "Canlı kontrol"ü çalıştır.`,
-                ),
-            },
-            icon(current ? 'check' : 'hammer'),
-            current ? 'Canlı paketi güncel' : 'Canlı için derle',
-          )
-        : null,
-    );
-  };
-  const which = el('select', { 'aria-label': 'Derlenecek paket' }, el('option', { value: 'test' }, 'Test paketi'), el('option', { value: 'prod' }, 'Canlı paketi'));
-  const commit = el('input', { type: 'text', placeholder: 'commit ya da dal', 'aria-label': 'Derlenecek commit' });
-  const manual = el(
-    'details',
-    { class: 'manual-build', open: state.manualBuildOpen, ontoggle: event => { state.manualBuildOpen = event.currentTarget.open; } },
-    el('summary', { title: "Bir commit'i iki paketten birine yalnızca derler: yarıda kalan bir derleme ya da eski bir sürüm için" }, icon('hammer'), 'Elle derle'),
+const planKey = pkg => `${pkg.env}:${pkg.id}`;
+const planPick = key => {
+  const [env, id] = (key ?? '').split(':');
+  return { env, id };
+};
+const planName = status => `${status.base.version ?? status.base.id} → ${status.target.version ?? status.target.id}`;
+const planUrl = id => `/?plan=${id}`;
+
+// The test package in use against the newest older one.
+const planDefaults = () => {
+  const tests = state.packages.filter(pkg => pkg.env === 'test');
+  const target = tests.find(pkg => pkg.inUse) ?? tests[0];
+  const base = tests.find(pkg => target && pkg.id !== target.id && (pkg.commitDate ?? '') <= (target.commitDate ?? ''));
+  return [base ? planKey(base) : '', target ? planKey(target) : ''];
+};
+
+const packageSelect = (value, label, onchange) =>
+  el(
+    'select',
+    { 'aria-label': label, onchange },
+    el('option', { value: '', disabled: true, selected: !value }, 'Paket seç'),
+    PACKAGE_ENVS.map(item => {
+      const list = state.packages.filter(pkg => pkg.env === item.key);
+      return list.length
+        ? el('optgroup', { label: item.group }, list.map(pkg => el('option', { value: planKey(pkg), selected: planKey(pkg) === value }, `${packageName(pkg)} · ${formatTime(pkg.commitDate)}`)))
+        : null;
+    }),
+  );
+
+// One side of "previous package → package under test".
+const planSide = (label, pkg, tip) =>
+  el(
+    'div',
+    { class: 'compare-side' },
+    el('span', { class: 'package-label', title: tip }, label),
+    el('span', { class: 'compare-main' }, el('strong', {}, pkg.version ?? '—'), el('code', {}, pkg.id), envChip(pkg.env)),
+    el('span', { class: 'package-sub' }, `kod ${formatTime(pkg.commitDate)}`),
+  );
+
+const loadPlans = async () => {
+  try {
+    state.plans = (await api('/api/plans')).plans;
+    if (state.planId) state.planDetail = (await api(`/api/plans/${state.planId}`)).plan;
+  } catch (error) {
+    if (state.planId) state.planDetail = { missing: error.message };
+  }
+  renderPlan();
+};
+const openPlan = id => {
+  state.planId = id;
+  state.planDetail = null;
+  history.replaceState(null, '', planUrl(id));
+  showTab('plan');
+  loadPlans();
+};
+const closePlan = () => {
+  state.planId = null;
+  state.planDetail = null;
+  history.replaceState(null, '', '/');
+  renderPlan();
+};
+
+// A request answers with the plan, or with the record of the same two packages.
+const requestPlan = async () => {
+  state.planNotice = null;
+  try {
+    await api('/api/plans', { base: planPick(state.planBase), target: planPick(state.planTarget) });
+  } catch (error) {
+    state.planNotice = error.data?.existing ? { existing: error.data.existing } : { error: error.message };
+  }
+  await refreshState();
+  await loadPlans();
+};
+
+const planAction = async (id, what, body = {}, question) => {
+  if (question && !window.confirm(question)) return;
+  try {
+    const { plan } = await api(`/api/plans/${id}/${what}`, body);
+    if (state.planId === id) {
+      if (plan) state.planDetail = plan;
+      else closePlan();
+    }
+  } catch (error) {
+    window.alert(error.message);
+  }
+  await refreshState();
+  await loadPlans();
+};
+
+const automationBadge = automation => {
+  const look = AUTOMATION_LOOK[automation.status] ?? { css: 'none', tip: 'Otomasyon durumu yazılmamış' };
+  const first = automation.blockers[0];
+  const label = automation.status === 'Engelli' && first ? BLOCKER_LOOK[first.kind]?.label ?? 'Engelli' : look.label ?? automation.status ?? '?';
+  const blockers = automation.blockers.map(item => `• ${BLOCKER_LOOK[item.kind]?.label ?? 'Engel'}${item.note ? `: ${item.note}` : ''}`);
+  return el('span', { class: `auto ${look.css}`, title: [look.tip, ...blockers].join('\n') }, label);
+};
+
+const changeQueue = async (body, after) => {
+  try {
+    state.queue = (await api('/api/queue', body)).queue;
+  } catch (error) {
+    window.alert(error.message);
+    return;
+  }
+  renderPlan();
+  renderAreas();
+  after?.();
+};
+
+const queueButton = (item, after) => {
+  const queued = state.queue.some(entry => entry.id === item.id);
+  return el(
+    'button',
+    {
+      type: 'button',
+      class: `icon-btn ${queued ? 'queued' : ''}`,
+      'aria-label': queued ? `${item.id} otomasyon sırasından çıkar` : `${item.id} otomasyon sırasına ekle`,
+      title: queued ? 'Otomasyon sırasında. Tıkla: sıradan çıkar.' : "Otomasyon sırasına ekle; sonra komutu kopyalayıp Claude'a yapıştırırsın, testi o yazar",
+      onclick: () => changeQueue(queued ? { remove: item.id } : { add: item.id }, after),
+    },
+    icon(queued ? 'check' : 'plus'),
+  );
+};
+
+// One written case: priority, id and title (opens how to test it), its automation.
+const caseRow = (item, open, after) =>
+  el(
+    'div',
+    { class: 'row case-row' },
+    el('span', { class: `prio ${(item.priority ?? '').toLowerCase()}`, title: PRIORITY_TIPS[item.priority] ?? '' }, item.priority ?? '—'),
+    el('button', { type: 'button', class: 'row-title link-btn', title: 'Tıkla: nasıl test edileceği, adım adım', onclick: open }, el('code', {}, item.id), ` ${item.title}`),
+    automationBadge(item.automation),
+    item.automation.writable ? queueButton(item, after) : null,
+  );
+
+const queueBox = () => {
+  const line = `/automate-case ${state.queue.map(item => item.id).join(' ')}`;
+  return el(
+    'section',
+    { class: 'queue' },
     el(
       'div',
-      { class: 'package-form' },
-      which,
-      commit,
+      { class: 'group-head' },
+      el('span', { class: 'group-icon' }, icon('zap')),
       el(
-        'button',
-        {
-          type: 'button',
-          class: 'btn',
-          disabled: isRunning(),
-          onclick: () => {
-            const name = which.value === 'prod' ? 'Canlı' : 'Test';
-            const value = commit.value.trim();
-            start({ action: `build-${which.value}`, commit: value }, `${name} paketi ${value || 'en son çekilen kod'} için derlensin mi? Yaklaşık 15–25 dakika sürer.`);
-          },
-        },
-        icon('hammer'),
-        'Derle',
+        'span',
+        { title: "Otomatik testi yazılacak senaryolar. Komutu kopyalayıp Claude Code'a yapıştırınca Claude testleri yazar, çalıştırır ve senaryoları \"Otomatik\" yapar." },
+        'Otomasyon sırası',
+      ),
+      el('span', { class: 'group-count' }, state.queue.length),
+    ),
+    state.queue.length
+      ? [
+          el(
+            'div',
+            { class: 'chips' },
+            state.queue.map(item =>
+              el(
+                'span',
+                { class: 'queue-chip', title: `${item.priority ?? ''} · ${item.title}` },
+                el('code', {}, item.id),
+                el('button', { type: 'button', class: 'link-btn', 'aria-label': `${item.id} sıradan çıkar`, title: 'Sıradan çıkar', onclick: () => changeQueue({ remove: item.id }) }, icon('x')),
+              ),
+            ),
+          ),
+          el(
+            'div',
+            { class: 'actions' },
+            el(
+              'button',
+              { type: 'button', class: 'btn copy-line', title: "Claude Code'a yapıştır: bu senaryoların otomatik testlerini yazar ve çalıştırır", onclick: event => copyLine(event.currentTarget, line) },
+              icon('clipboard'),
+              el('code', {}, line),
+            ),
+            el('button', { type: 'button', class: 'btn small', title: 'Sırayı boşaltır', onclick: () => changeQueue({ clear: true }) }, 'Temizle'),
+          ),
+        ]
+      : el('p', { class: 'package-sub' }, "Yazılabilir bir senaryoyu + ile sıraya ekle, sonra komutu kopyalayıp Claude'a yapıştır."),
+  );
+};
+
+// The request waiting for Claude, a scan in progress or one that stalled: what
+// is happening, the line to paste, and a way out.
+const planStatusCard = status => {
+  const look = PLAN_STATES[status.state] ?? PLAN_STATES.failed;
+  const line = `/test-plan ${status.base.id} ${status.target.id}`;
+  const waiting = status.state === 'requested';
+  const stuck = status.stale || status.state === 'failed';
+  let sub;
+  if (waiting) sub = "Bu satırı Claude Code'a yapıştır; tarama başlayınca adımları burada görünür.";
+  else if (status.state === 'failed') sub = status.error ?? 'Tarama yarıda kaldı.';
+  else if (status.stale) sub = `Son adım ${ago(status.updatedAt)}: ${status.step ?? ''}. Sohbet kapanmış olabilir; satırı yeniden yapıştır ya da iptal et.`;
+  else sub = `${status.step ?? 'Başladı'} · ${ago(status.updatedAt)}`;
+  return el(
+    'section',
+    { class: `live plan-status ${stuck ? 'warn' : ''}` },
+    el(
+      'div',
+      { class: 'live-row' },
+      el('span', { class: 'live-icon' }, statusIcon(stuck ? 'warn' : look.status)),
+      el(
+        'div',
+        { class: 'live-text' },
+        el('div', { class: 'live-title' }, status.stale ? 'Claude bir süredir yazmadı' : look.label, el('span', { class: 'package-sub' }, planName(status))),
+        el('div', { class: 'live-sub' }, sub),
+      ),
+      el(
+        'div',
+        { class: 'live-actions' },
+        waiting || stuck
+          ? el(
+              'button',
+              { type: 'button', class: 'btn copy-line', title: "Claude Code'a yapıştır: Claude iki paketin kodunu okur ve test planını yazar", onclick: event => copyLine(event.currentTarget, line) },
+              icon('clipboard'),
+              el('code', {}, line),
+            )
+          : null,
+        waiting || stuck
+          ? el(
+              'button',
+              { type: 'button', class: 'btn', title: 'İsteği geri alır; daha önce taranmış bir plan önceki haliyle kalır', onclick: () => planAction(status.id, 'cancel', {}, 'Bu test planı isteği iptal edilsin mi?') },
+              'İptal',
+            )
+          : null,
       ),
     ),
-    el('p', { class: 'package-sub' }, 'Yalnızca derler: alanlar eşlenmez, smoke çalışmaz. Commit boşsa en son çekilen kod derlenir.'),
   );
-  return el('div', { class: 'package-builds' }, card('test'), card('prod'), manual);
 };
 
-const packageStep = (kind, info, preparing) => {
-  // A step left "running" by a stopped preparation never finishes.
-  const stale = !preparing && ['pending', 'running'].includes(info?.status);
-  const status = stale ? 'warn' : STEP_STATUS[info?.status] ?? 'none';
-  const label = stale ? `${kind === 'build' ? 'Derleme' : 'Smoke'} yarıda kaldı` : STEP_WORDS[kind][info?.status] ?? STEP_WORDS[kind].pending;
-  const tip = stale ? 'Hazırlık durduruldu ya da yarıda kesildi; paketi yeniden hazırla' : STEP_TIPS[kind][info?.status] ?? STEP_TIPS[kind].pending;
-  const glyph = icon(status === 'running' ? 'spinner' : status === 'none' ? 'clock' : status, status === 'running' ? 'spin' : '');
-  if (info?.report) {
-    return el('button', { type: 'button', class: `pill pill-btn ${status}`, title: tip, onclick: () => openRun(info.report) }, glyph, label);
-  }
-  return el('span', { class: `pill ${status === 'running' ? 'info' : status}`, title: tip }, glyph, label);
+const planNoticeBox = () => {
+  const notice = state.planNotice;
+  if (!notice) return null;
+  if (notice.error) return el('p', { class: 'package-warn' }, icon('warn'), notice.error);
+  const { status } = notice.existing;
+  return el(
+    'div',
+    { class: 'package-warn info plan-notice' },
+    icon('about'),
+    el(
+      'span',
+      {},
+      status.state === 'ready'
+        ? `Bu iki paket arasında ${formatTime(status.scannedAt ?? status.requestedAt)} tarihinde Claude ile test planı yapıldı ve kayıtlı; yeniden taratmana gerek yok.`
+        : `Bu iki paket için ${formatTime(status.requestedAt)} tarihinde test planı istendi (${PLAN_STATES[status.state]?.label ?? status.state}).`,
+    ),
+    el('a', { class: 'btn small', href: planUrl(status.id), target: '_blank', rel: 'noopener', title: 'Kaydı yeni sekmede açar' }, icon('external'), 'Kaydı aç'),
+    el('button', { type: 'button', class: 'link-btn', onclick: () => openPlan(status.id) }, 'Burada aç'),
+  );
 };
 
-const renderPackage = () => {
-  const box = $('#package');
-  const server = state.server;
-  // Keep a half-typed commit while the page refreshes.
-  if (!server || (box.contains(document.activeElement) && ['INPUT', 'SELECT'].includes(document.activeElement.tagName))) return;
-  const pkg = server.package;
-  const preparing = Boolean(pkg?.active);
-  redraw('package', [pkg, server.builds, isRunning(), preparing, state.flows, state.areas, String(server.accounts ?? '')], () => {
-    const input = el('input', {
-      type: 'text',
-      placeholder: 'commit',
-      'aria-label': "Yeni paketin commit'i",
-      title: "Geliştiricinin gönderdiği paketin commit'i (ör. 9992edf8) ya da dal adı",
-      onkeydown: event => event.key === 'Enter' && preparePackage(input),
-    });
-    const form = el(
+const planListRow = row => {
+  const { status, summary } = row;
+  const auto = summary.automated;
+  const manual = summary.manual;
+  const done = manual.pass + manual.fail + manual.skip;
+  let shown = PLAN_STATES[status.state]?.status ?? 'warn';
+  if (status.stale) shown = 'warn';
+  else if (status.state === 'ready') shown = !auto.run ? 'none' : auto.pass < auto.run || manual.fail ? 'fail' : 'pass';
+  return el(
+    'button',
+    { type: 'button', class: 'row', title: 'Tıkla: planın senaryoları, koşuları ve raporu', onclick: () => openPlan(status.id) },
+    statusIcon(shown),
+    el(
+      'span',
+      { class: 'row-main' },
+      el('span', { class: 'row-title' }, planName(status)),
+      el('code', { class: 'muted-code' }, `${status.base.id} → ${status.target.id}`),
+      status.target.env === 'prod' ? el('span', { class: 'chip prod' }, 'CANLI') : null,
+      status.state !== 'ready' ? el('span', { class: 'chip' }, status.stale ? 'Claude yazmıyor' : PLAN_STATES[status.state]?.label) : null,
+    ),
+    status.state === 'ready'
+      ? el('span', { class: 'row-result', title: 'Otomatik: bu planda koşulan / toplam. Manuel: sonuçlanan / toplam.' }, `oto ${auto.run}/${auto.total} · manuel ${done}/${manual.total}`)
+      : null,
+    el('span', { class: 'row-when', title: formatTime(status.scannedAt ?? status.requestedAt) }, ago(status.scannedAt ?? status.requestedAt)),
+  );
+};
+
+const newPlanCard = () => {
+  const active = state.server?.plan;
+  const blocking = active && !active.stale;
+  const same = Boolean(state.planBase) && state.planBase === state.planTarget;
+  const choose = key => event => {
+    state[key] = event.target.value;
+    state.planNotice = null;
+    renderPlan();
+  };
+  return el(
+    'section',
+    { class: 'package' },
+    el(
       'div',
-      { class: 'package-form' },
-      input,
+      { class: 'plan-pick' },
+      el(
+        'label',
+        { class: 'plan-side' },
+        el('span', { class: 'package-label', title: 'Karşılaştırmanın başlangıcı: çoğunlukla en son test ettiğin paket' }, 'Önceki paket'),
+        packageSelect(state.planBase, 'Önceki paket', choose('planBase')),
+      ),
+      el('span', { class: 'compare-arrow', 'aria-hidden': 'true' }, '→'),
+      el(
+        'label',
+        { class: 'plan-side' },
+        el('span', { class: 'package-label', title: 'Şimdi test edeceğin paket: otomatik senaryolar bunda çalışır' }, 'Test edilecek paket'),
+        packageSelect(state.planTarget, 'Test edilecek paket', choose('planTarget')),
+      ),
       el(
         'button',
         {
           type: 'button',
           class: 'btn primary',
-          title: isRunning()
-            ? 'Önce süren çalıştırmanın bitmesini bekle'
-            : 'Değişiklikleri alanlara eşler, paketi derler (zaten derliyse atlar), sonra smoke çalıştırır',
-          disabled: isRunning(),
-          onclick: () => preparePackage(input),
+          title: blocking
+            ? `Bir test planı sürüyor (${planName(active)}); bitince yenisini iste`
+            : same
+              ? 'İki farklı paket seç'
+              : "Test planı kaydını açar ve Claude için komut satırını hazırlar; taramayı Claude yapar, ilerlemesi burada görünür",
+          disabled: !state.planBase || !state.planTarget || same || blocking,
+          onclick: requestPlan,
         },
-        icon('package'),
-        'Hazırla',
+        icon('search'),
+        'Claude ile tara',
       ),
-    );
-    if (!pkg) {
-      box.replaceChildren(
-        el(
-          'div',
-          { class: 'package-head' },
-          el('span', { class: 'row-icon' }, icon('package')),
-          el('div', { class: 'package-title' }, el('strong', {}, 'Yeni paket'), el('span', { class: 'package-sub' }, "Geliştiricinin gönderdiği commit'i yaz: değişen alanlar bulunur, paket derlenir, smoke çalışır.")),
-          form,
-        ),
-        packageBuilds(server, null),
-      );
-      return;
-    }
+    ),
+    planNoticeBox(),
+    state.loaded && state.packages.length < 2
+      ? el('p', { class: 'package-sub' }, 'Karşılaştırmak için en az iki paket gerekir. ', el('button', { type: 'button', class: 'link-btn', onclick: () => showTab('packages') }, "Paketler'den hazırla"))
+      : null,
+  );
+};
 
-    const areaChips = pkg.areas.map(item => {
-      const area = state.areas.find(entry => entry.key === item.key);
-      const auto = area ? runnableIn(area, 'test').length : 0;
-      const more = item.files > item.samples.length ? '\n…' : '';
-      return el(
+// One automated scenario of a plan: its result in this plan (on the package it
+// tests), why Claude picked it, and where it came from.
+const planFlowRow = (flow, record) => {
+  const prodOnly = record.status.target.env === 'prod' && !flow.tags.includes('prod-safe');
+  const skip = flow.runnable
+    ? null
+    : prodOnly
+      ? ['Yalnız test paketinde', 'Veri yazar ya da sayaç değiştirir; canlı test paketinde çalışmaz']
+      : !accountReady(flow)
+        ? ['Hesap yok', accountHint(flow)]
+        : ['Bilinen hata', 'Bilinen hata testleri kendi gruplarında koşar'];
+  const result = flow.result;
+  // A known bug's test failing means the bug is still there.
+  const shown = result && flow.tags.includes('known-bug') ? (result.status === 'fail' ? 'warn' : 'info') : result?.status ?? 'none';
+  return el(
+    'div',
+    { class: `row test plan-row ${skip ? 'off' : ''}` },
+    el(
+      'span',
+      { class: 'st-wrap', title: result ? `Bu planda ${STATUS_WORDS[shown]}, ${ago(result.at)} (${result.by === 'claude' ? 'Claude koştu' : 'panelden'})` : 'Bu planda henüz koşulmadı' },
+      statusIcon(shown),
+    ),
+    el(
+      'span',
+      { class: 'plan-row-main' },
+      result
+        ? el('button', { type: 'button', class: 'row-title link-btn', title: 'Bu plandaki son koşusunun adımları ve görüntüleri', onclick: () => openCase(result.run, flow.name) }, flow.name)
+        : el('span', { class: 'row-title', title: flow.file }, flow.name),
+      flow.why ? el('span', { class: 'plan-why' }, flow.why) : null,
+    ),
+    flow.source === 'case' ? el('span', { class: 'chip', title: 'Bu planın manuel senaryosundan otomatikleştirildi' }, flow.caseId) : null,
+    flow.source === 'fix' ? el('span', { class: 'chip', title: 'Bu hatanın düzelip düzelmediğini kontrol eder' }, flow.bug) : null,
+    skip ? el('span', { class: 'chip', title: skip[1] }, skip[0]) : null,
+  );
+};
+
+const planCaseRow = (entry, item, latest, record) => {
+  const id = record.status.id;
+  const mark = value => {
+    const on = latest?.result === value;
+    return el(
+      'button',
+      {
+        type: 'button',
+        class: `icon-btn mark ${RESULT_LOOK[value].css}`,
+        'aria-pressed': String(on),
+        'aria-label': `${entry.id}: ${RESULT_LOOK[value].label}`,
+        title: on ? `${RESULT_LOOK[value].label} · ${formatTime(latest.at)}${latest.note ? `\n${latest.note}` : ''}\nTıkla: sonucu kaldır` : `${RESULT_LOOK[value].label} olarak işaretle`,
+        onclick: () => planAction(id, 'manual', { case: entry.id, result: on ? null : value, note: latest?.note ?? null }),
+      },
+      icon(RESULT_LOOK[value].icon),
+    );
+  };
+  return el(
+    'div',
+    { class: 'row case-row plan-row' },
+    el('span', { class: `prio ${entry.priority.toLowerCase()}`, title: PRIORITY_TIPS[entry.priority] ?? '' }, entry.priority),
+    el(
+      'span',
+      { class: 'plan-row-main' },
+      el(
         'button',
-        { type: 'button', class: 'area-chip', title: `Tıkla: alanın testleri ve elle senaryoları.\n\n${item.files} dosya değişti:\n${item.samples.join('\n')}${more}`, onclick: () => area && openArea(item.key) },
-        area ? icon(area.icon) : null,
-        item.name,
-        el('span', { class: 'count' }, item.files),
-        auto
-          ? el('span', { class: 'mark auto', title: `${auto} otomatik test; "Etkilenen alanları çalıştır" bunları koşar` }, icon('play'), auto)
-          : el('span', { class: 'mark', title: 'Otomatik testi yok: bu alan elle senaryolarla test edilir' }, icon('doc')),
-      );
-    });
-    const runnable = pkg.areas.reduce((sum, item) => {
-      const area = state.areas.find(entry => entry.key === item.key);
-      return sum + (area ? runnableIn(area, 'test').length : 0);
-    }, 0);
-    const shared = pkg.shared.map(item =>
-      el(
-        'span',
-        { class: 'pill', title: `${SHARED_TIPS[item.key] ?? item.name}\n\n${item.files} dosya:\n${item.samples.join('\n')}${item.files > item.samples.length ? '\n…' : ''}` },
-        `${item.name} ${item.files}`,
+        { type: 'button', class: 'row-title link-btn', title: 'Tıkla: nasıl test edileceği, adım adım; sonucu da oradan yazabilirsin', onclick: () => openTestCase(entry.id, null, entry.why, id) },
+        el('code', {}, entry.id),
+        ` ${item?.title ?? ''}`,
       ),
-    );
-    const built = server.builds.test?.commit;
-    const moved = ['done', 'skipped'].includes(pkg.build?.status) && built && !pkg.commit.full.startsWith(built);
-    const line = `/release-report ${pkg.previous.commit} ${pkg.commit.commit}`;
+      el('span', { class: 'plan-why' }, entry.why),
+    ),
+    entry.new ? el('span', { class: 'chip new', title: 'Claude bu tarama için yeni yazdı (Durum: Taslak); ilk koşuda gözden geçir' }, 'Yeni') : null,
+    item ? automationBadge(item.automation) : null,
+    item?.automation.writable ? queueButton(item, loadPlans) : null,
+    el('span', { class: 'marks' }, mark('pass'), mark('fail'), mark('skip')),
+  );
+};
 
-    // replaceChildren would write a null as the text "null".
-    const parts = [
-      el(
-        'div',
-        { class: 'package-head' },
-        el('span', { class: 'row-icon' }, icon('package')),
-        el(
-          'div',
-          { class: 'package-title' },
-          el(
-            'span',
-            { class: 'package-line' },
-            el('strong', {}, 'Paket'),
-            pkg.commit.version ? el('strong', { title: "Paketin sürümü ve build numarası, TestFlight'taki gibi" }, pkg.commit.version) : null,
-            el('code', { title: `Commit: ${pkg.commit.subject}` }, pkg.commit.commit),
-            el('span', { class: `size ${SIZE_STATUS[pkg.size.level]}`, title: `Değişikliğin büyüklüğü: ${pkg.size.reasons.join(', ')}.\nAşağıdaki test planı buna göre önerilir.` }, pkg.size.name),
-          ),
-          el('span', { class: 'package-sub' }, `hazırlandı ${formatTime(pkg.preparedAt)}`),
-        ),
-        form,
-      ),
-      pkg.previous.full === pkg.commit.full
-        ? el('p', { class: 'package-sub' }, 'Karşılaştırılacak önceki paket yok; değişiklik sayılmadı.')
-        : el(
-            'div',
-            { class: 'compare', 'aria-label': 'Karşılaştırılan paketler' },
-            compareSide('Önceki paket', pkg.previous, SOURCE_WORDS[pkg.previousSource]),
-            el('span', { class: 'compare-arrow', 'aria-hidden': 'true' }, '→'),
-            compareSide('Bu paket', pkg.commit, null),
-            el('span', { class: 'compare-stats', title: 'İki paket arasındaki commit sayısı ve değişen dosya sayısı' }, `${pkg.commits} commit · ${pkg.files} dosya değişti`),
-          ),
-      el('div', { class: 'pills' }, packageStep('build', pkg.build, preparing), packageStep('smoke', pkg.smoke, preparing)),
-      moved ? el('p', { class: 'package-warn' }, icon('warn'), `Test paketi şimdi ${built} (gece turu yeniden derlemiş olabilir). Bu paketi test etmek için yeniden hazırla.`) : null,
-      pkg.ancestor ? null : el('p', { class: 'package-warn' }, icon('warn'), 'Önceki commit yenisinin geçmişinde yok; liste yalnızca iki kodun farkı.'),
-      areaChips.length
-        ? el(
-            'div',
-            { class: 'package-areas' },
-            el('span', { class: 'package-label', title: 'Kodu değişen alanlar. Sayı: değişen dosya; ▷: otomatik test sayısı; belge simgesi: yalnızca elle senaryo var.' }, 'Etkilenen alanlar'),
-            el('div', { class: 'chips' }, areaChips),
-          )
-        : el('p', { class: 'package-sub' }, 'Hiçbir alanın kodu değişmedi.'),
-      shared.length
-        ? el(
-            'div',
-            { class: 'package-areas' },
-            el('span', { class: 'package-label', title: 'Hiçbir alana ait olmayan, her ekranı etkileyebilen değişen kod. Değişikliğin büyüklüğünü çoğunlukla bunlar belirler.' }, 'Ortak kod'),
-            el('div', { class: 'pills' }, shared),
-          )
-        : null,
-      el('p', { class: 'package-plan', title: 'Büyüklüğe göre önerilen test planı; sürüm raporu gerekirse değiştirir' }, icon('about'), pkg.size.plan),
-      el(
-        'div',
-        { class: 'actions' },
-        el(
+const openPlanReport = record =>
+  showDialog(dialogHead('none', `Test planı: ${planName(record.status)}`, null, `docs/test-plans/${record.status.id}/report.md`), [
+    renderMarkdown(record.report ?? 'Rapor yok.'),
+  ]);
+
+const planDetailView = () => {
+  const record = state.planDetail;
+  const back = el('button', { type: 'button', class: 'btn small', title: 'Bütün test planları', onclick: closePlan }, icon('back'), 'Planlar');
+  if (!record) return [back, el('p', { class: 'empty' }, 'Yükleniyor…')];
+  if (record.missing) return [back, el('p', { class: 'empty' }, record.missing)];
+  const { status, plan } = record;
+  const flows = record.flows;
+  const env = status.target.env;
+  const active = state.server?.plan;
+  const pending = flows.filter(flow => flow.runnable && !flow.result);
+  const failed = flows.filter(flow => flow.runnable && flow.result?.status === 'fail');
+  const runButton = (mode, list, label, primary) => {
+    const question = simulatorBusy()
+      ? BUSY_QUESTION
+      : `${list.length} test, ${envInfo(env).title.toLocaleLowerCase('tr')} ${status.target.version ?? status.target.id} ile çalışsın mı? Yaklaşık ${Math.max(1, Math.round(list.length * 0.6))} dakika sürer.`;
+    return el(
+      'button',
+      {
+        type: 'button',
+        class: `btn ${primary ? 'primary' : ''}`,
+        title: list.length ? `${list.map(flow => flow.name).join('\n')}` : 'Çalıştırılacak test yok',
+        disabled: isRunning() || !list.length,
+        onclick: () => start({ action: 'plan-run', plan: status.id, mode }, question),
+      },
+      icon('play'),
+      `${label} · ${list.length}`,
+    );
+  };
+
+  const head = el(
+    'div',
+    { class: 'plan-top' },
+    back,
+    el('span', { class: 'group-space' }),
+    record.report ? el('button', { type: 'button', class: 'btn small', title: "Claude'un raporu: neyin değiştiği, riskler, sorular", onclick: () => openPlanReport(record) }, icon('doc'), 'Raporun tamamı') : null,
+    plan && status.state === 'ready'
+      ? el(
           'button',
           {
             type: 'button',
-            class: 'btn primary',
-            disabled: isRunning() || !runnable,
-            title: runnable ? 'Etkilenen alanların otomatik testleri, tek çalıştırmada' : 'Etkilenen alanlarda otomatik test yok',
-            onclick: () => start({ action: 'package-areas' }, simulatorBusy() ? BUSY_QUESTION : null),
+            class: 'btn small',
+            title: active && !active.stale ? 'Bir test planı sürüyor; bitince yeniden taratabilirsin' : 'Sonradan senaryolar yazıldıysa planı güncellemek için; koşular ve sonuçlar silinmez',
+            disabled: Boolean(active && !active.stale),
+            onclick: () => planAction(status.id, 'rescan', {}, 'Bu iki paket Claude ile yeniden taransın mı? Koşular ve manuel sonuçlar kalır.'),
           },
-          icon('play'),
-          `Etkilenen alanları çalıştır · ${runnable} test`,
-        ),
-        // The first package has nothing to be compared with.
-        pkg.previous.commit === pkg.commit.commit
-          ? null
-          : el(
-              'button',
-              {
-                type: 'button',
-                class: 'btn copy-line',
-                title: "Claude'a yapıştır: elle koşulacak senaryoları ve yeni senaryo taslaklarını çıkarır",
-                onclick: event => copyLine(event.currentTarget, line),
-              },
-              icon('clipboard'),
-              el('code', {}, line),
-            ),
-      ),
-      packageBuilds(server, pkg),
-    ];
-    box.replaceChildren(...parts.filter(Boolean));
+          icon('search'),
+          'Yeniden tarat',
+        )
+      : null,
+  );
+  const areaChips = (plan?.areas ?? []).map(item => {
+    const area = state.areas.find(entry => entry.key === item.key);
+    return el(
+      'button',
+      { type: 'button', class: 'area-chip', title: `${item.note ?? ''}${item.note ? '\n\n' : ''}Tıkla: alanın testleri ve senaryoları`, onclick: () => area && openArea(item.key) },
+      area ? icon(area.icon) : null,
+      area?.name ?? item.key,
+      item.files ? el('span', { class: 'count' }, item.files) : null,
+    );
   });
+  const overview = el(
+    'section',
+    { class: 'package' },
+    el(
+      'div',
+      { class: 'compare' },
+      planSide('Önceki paket', status.base, 'Değişiklikler bu paketten bu yana'),
+      el('span', { class: 'compare-arrow', 'aria-hidden': 'true' }, '→'),
+      planSide('Test edilecek paket', status.target, 'Otomatik senaryolar bunda çalışır'),
+      plan ? el('span', { class: `size ${SIZE_CSS[plan.size] ?? 'none'}`, title: plan.sizeReason ?? '' }, plan.size) : null,
+      el('span', { class: 'compare-stats', title: formatTime(status.scannedAt ?? status.requestedAt) }, status.scannedAt ? `Claude taradı · ${ago(status.scannedAt)}` : `İstendi · ${ago(status.requestedAt)}`),
+    ),
+    plan?.summary ? el('p', { class: 'plan-summary' }, inline(plan.summary)) : null,
+    areaChips.length ? el('div', { class: 'package-areas' }, el('span', { class: 'package-label' }, 'Etkilenen alanlar'), el('div', { class: 'chips' }, areaChips)) : null,
+    plan?.risks?.length ? el('div', { class: 'package-areas' }, el('span', { class: 'package-label' }, 'Riskler'), el('ul', { class: 'plan-list' }, plan.risks.map(risk => el('li', {}, inline(risk))))) : null,
+    plan?.fixes?.length
+      ? el(
+          'div',
+          { class: 'package-areas' },
+          el('span', { class: 'package-label', title: 'Bu pakette düzeldiği söylenen ya da kodu değişen hatalar: yeniden denenecek' }, 'Düzeldi mi?'),
+          el('ul', { class: 'plan-list' }, plan.fixes.map(fix => el('li', {}, el('strong', {}, fix.bug), ' ', inline(fix.check)))),
+        )
+      : null,
+  );
+  const parts = [head, overview];
+  if (status.state !== 'ready') parts.push(planStatusCard(status));
+  if (!plan) return parts;
+
+  const cases = new Map(state.cases.map(item => [item.id, item]));
+  const latest = new Map(record.manual.map(entry => [entry.case, entry]));
+  const open = plan.manual.filter(entry => cases.get(entry.id)?.automation.status !== 'Otomatik');
+  const { pass, fail, skip, total } = record.summary.manual;
+  const autoCol = el(
+    'section',
+    { class: 'plan-col' },
+    el('div', { class: 'plan-col-head' }, el('h3', {}, icon('steps'), 'Otomatik senaryolar', el('span', { class: 'group-count' }, flows.length))),
+    el(
+      'div',
+      { class: 'actions' },
+      runButton('pending', pending, 'Koşulmayanları çalıştır', true),
+      failed.length ? runButton('failed', failed, 'Kalanları yeniden çalıştır', false) : null,
+    ),
+    env === 'prod' ? el('p', { class: 'package-warn info' }, icon('radio'), 'Canlı test paketinde yalnızca veri yazmayan testler çalışır.') : null,
+    flows.length ? flows.map(flow => planFlowRow(flow, record)) : el('p', { class: 'empty' }, 'Claude bu plan için otomatik test seçmedi.'),
+  );
+  const manualCol = el(
+    'section',
+    { class: 'plan-col' },
+    el(
+      'div',
+      { class: 'plan-col-head' },
+      el('h3', {}, icon('doc'), 'Manuel senaryolar', el('span', { class: 'group-count' }, total)),
+      el('span', { class: 'package-sub', title: 'Bu planda işaretlediğin sonuçlar' }, `${pass} geçti · ${fail} kaldı · ${skip} atlandı · ${total - pass - fail - skip} bekliyor`),
+    ),
+    queueBox(),
+    PRIORITIES.map(level => {
+      const list = open.filter(entry => entry.priority === level);
+      return list.length
+        ? el(
+            'div',
+            { class: 'case-group' },
+            el('div', { class: 'group-head' }, el('span', { class: `prio ${level.toLowerCase()}` }, level), PRIORITY_TIPS[level].split(': ')[1], el('span', { class: 'group-count' }, list.length)),
+            list.map(entry => planCaseRow(entry, cases.get(entry.id), latest.get(entry.id), record)),
+          )
+        : null;
+    }),
+    open.length ? null : el('p', { class: 'empty' }, 'Bu planda manuel senaryo kalmadı.'),
+  );
+  const runs = el(
+    'section',
+    { class: 'plan-col' },
+    el('div', { class: 'plan-col-head' }, el('h3', {}, icon('history'), 'Koşular', el('span', { class: 'group-count' }, record.runs.length))),
+    record.runs.length
+      ? [...record.runs].reverse().map(run => {
+          const passed = run.results.filter(item => item.status === 'pass').length;
+          const local = state.runs.some(item => item.id === run.id);
+          return el(
+            local ? 'button' : 'div',
+            {
+              type: local ? 'button' : null,
+              class: 'row',
+              title: local ? 'Tıkla: koşunun özeti ve testleri' : "Bu koşunun raporu bu Mac'te yok; sonuçları planda duruyor",
+              onclick: local ? () => openRun(run.id) : null,
+            },
+            statusIcon(passed === run.results.length ? 'pass' : 'fail'),
+            el(
+              'span',
+              { class: 'row-main' },
+              el('span', { class: 'row-title' }, `${passed}/${run.results.length} geçti`),
+              el('span', { class: 'chip' }, run.by === 'claude' ? 'Claude' : 'Panel'),
+              run.version ? el('span', { class: 'chip' }, run.version) : null,
+              run.env === 'prod' ? el('span', { class: 'chip prod' }, 'CANLI') : null,
+            ),
+            el('span', { class: 'row-when', title: formatTime(run.at) }, ago(run.at)),
+          );
+        })
+      : el('p', { class: 'empty' }, 'Bu planda henüz koşu yok.'),
+  );
+  parts.push(el('div', { class: 'plan-cols' }, autoCol, manualCol), runs);
+  return parts;
+};
+
+const renderPlan = () => {
+  if (!state.planTarget && state.packages.length) [state.planBase, state.planTarget] = planDefaults();
+  redraw(
+    'plan',
+    [state.plans, state.packages, state.planBase, state.planTarget, state.planNotice, state.planId, state.planDetail, state.cases, state.queue, state.flows, state.runs, state.server?.plan, isRunning(), String(state.server?.accounts ?? ''), state.loaded, Math.floor(Date.now() / 60000)],
+    () => {
+      const box = $('#tab-plan');
+      if (state.planId) {
+        box.replaceChildren(...planDetailView());
+        return;
+      }
+      const active = state.server?.plan;
+      box.replaceChildren(
+        ...[
+          newPlanCard(),
+          active ? planStatusCard(active) : null,
+          el(
+            'section',
+            { class: 'page card plan-history' },
+            el('div', { class: 'list-head' }, el('span', { title: 'Claude ile yapılan bütün test planları: docs/test-plans/' }, 'Test planları'), el('span', { class: 'group-count' }, state.plans.length)),
+            state.plans.length
+              ? state.plans.map(planListRow)
+              : el('p', { class: 'empty' }, state.loaded ? 'Henüz test planı yok. İki paket seçip "Claude ile tara"ya bas.' : 'Yükleniyor…'),
+          ),
+        ].filter(Boolean),
+      );
+    },
+  );
+};
+
+// A written case as steps to follow: the preparation, each step with what it
+// should show, and its automation with the button that queues it.
+// planId: the test plan it was opened from; the window then also takes its result there.
+const openTestCase = async (id, back, reason, planId) => {
+  let item;
+  try {
+    item = await api(`/api/test-case?id=${encodeURIComponent(id)}`);
+  } catch (error) {
+    window.alert(error.message);
+    return;
+  }
+  const field = key => item.fields.find(entry => entry.key === key)?.value ?? null;
+  const self = () => openTestCase(id, back, reason, planId);
+  const queued = state.queue.some(entry => entry.id === id);
+  const lines = more => (more.length ? el('ul', { class: 'case-more' }, more.map(line => el('li', {}, inline(line)))) : null);
+  const expected = entry =>
+    el(
+      'div',
+      { class: 'case-expected' },
+      icon('check'),
+      el('span', {}, entry.key && !/^\d+$/.test(entry.key) ? el('strong', {}, `${entry.key}: `) : null, inline(entry.text), lines(entry.more)),
+    );
+  const role = field('Rol');
+  const prep = field('Ön koşul ve test verisi');
+  showDialog(
+    [
+      back ? el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Geri dön', title: 'Geri dön', onclick: back }, icon('back')) : null,
+      el('span', { class: 'd-icon none' }, icon('doc')),
+      el('div', {}, el('div', { class: 'd-title' }, el('code', {}, item.id), item.title), el('div', { class: 'd-sub' }, `${item.areaName} · ${item.file}`)),
+    ].filter(Boolean),
+    [
+      el(
+        'div',
+        { class: 'pills' },
+        el('span', { class: `prio ${(item.priority ?? '').toLowerCase()}`, title: PRIORITY_TIPS[item.priority] ?? '' }, item.priority ?? '—'),
+        role ? el('span', { class: 'pill', title: 'Senaryonun hangi hesapla yapıldığı' }, icon('user'), role) : null,
+        automationBadge(item.automation),
+      ),
+      reason ? el('p', { class: 'package-plan' }, icon('about'), `Listede çünkü: ${reason}`) : null,
+      prep ? el('section', { class: 'section' }, el('h3', {}, icon('clipboard'), 'Hazırlık'), el('p', { class: 'case-text' }, inline(prep))) : null,
+      el(
+        'section',
+        { class: 'section' },
+        el('h3', {}, icon('steps'), 'Adımlar ve beklenen'),
+        item.steps.length
+          ? el(
+              'ol',
+              { class: 'case-steps' },
+              item.steps.map(step => el('li', {}, el('div', { class: 'case-step' }, inline(step.text)), lines(step.more), step.expected.map(expected))),
+            )
+          : el('p', { class: 'empty' }, 'Adımlar ayrı yazılmamış; aşağıda senaryonun tamamına bak.'),
+        item.general.length ? el('div', { class: 'case-general' }, el('span', { class: 'package-label' }, 'Genel beklenen'), item.general.map(expected)) : null,
+      ),
+      el(
+        'section',
+        { class: 'section' },
+        el('h3', {}, icon('zap'), 'Otomasyon'),
+        el('p', { class: 'case-text' }, inline(item.automation.text)),
+        item.automation.blockers.length
+          ? el(
+              'ul',
+              { class: 'blockers' },
+              item.automation.blockers.map(entry =>
+                el('li', {}, el('strong', {}, BLOCKER_LOOK[entry.kind]?.label ?? 'Engel'), `: ${BLOCKER_LOOK[entry.kind]?.tip ?? entry.note ?? ''}`, entry.note && BLOCKER_LOOK[entry.kind] ? ` (${entry.note})` : ''),
+              ),
+            )
+          : null,
+        item.automation.writable
+          ? el(
+              'div',
+              { class: 'actions' },
+              el(
+                'button',
+                {
+                  type: 'button',
+                  class: queued ? 'btn' : 'btn primary',
+                  title: queued ? 'Otomasyon sırasında. Tıkla: sıradan çıkar.' : "Sıraya ekle; Test planı'ndaki sıranın komutunu Claude'a yapıştırınca testi Claude yazar",
+                  onclick: () => changeQueue(queued ? { remove: id } : { add: id }, self),
+                },
+                icon(queued ? 'check' : 'plus'),
+                queued ? 'Sırada · çıkar' : 'Otomasyona ekle',
+              ),
+            )
+          : null,
+      ),
+      planId && state.planDetail?.status.id === planId ? planResultSection(id, planId, self) : null,
+      el('details', { class: 'more' }, el('summary', { title: 'Senaryo dosyada yazıldığı gibi: teknik, ilgili risk, gözlenenler' }, icon('doc'), 'Senaryonun tamamı'), renderMarkdown(item.markdown)),
+    ],
+  );
+};
+
+// The tester's result for a manual case in a plan, with a note; a failed case
+// gets a line that asks Claude for its bug report.
+const planResultSection = (id, planId, reopen) => {
+  const record = state.planDetail;
+  const latest = record.manual.filter(entry => entry.case === id).at(-1);
+  const note = el('textarea', { class: 'case-note', rows: 2, placeholder: 'Not: ne gördün, hangi adımda', 'aria-label': 'Sonuç notu' }, latest?.note ?? '');
+  const save = async result => {
+    await planAction(planId, 'manual', { case: id, result, note: note.value.trim() || null });
+    reopen();
+  };
+  const bugLine = `${id}, ${planName(record.status)} test planında kaldı (paket ${record.status.target.id}). Not: ${latest?.note ?? '—'}. Hata kaydını yaz.`;
+  return el(
+    'section',
+    { class: 'section' },
+    el('h3', {}, icon('clipboard'), 'Bu plandaki sonuç'),
+    el('p', { class: 'package-sub' }, latest?.result ? `${RESULT_LOOK[latest.result].label} · ${formatTime(latest.at)}` : 'Henüz sonuç yok.'),
+    note,
+    el(
+      'div',
+      { class: 'actions' },
+      ...['pass', 'fail', 'skip'].map(result =>
+        el('button', { type: 'button', class: `btn ${latest?.result === result ? 'primary' : ''}`, onclick: () => save(result) }, icon(RESULT_LOOK[result].icon), RESULT_LOOK[result].label),
+      ),
+      latest?.result ? el('button', { type: 'button', class: 'btn small', title: 'Sonucu siler; geçmişte kayıtlı kalır', onclick: () => save(null) }, 'Sonucu kaldır') : null,
+    ),
+    latest?.result === 'fail'
+      ? el(
+          'div',
+          { class: 'actions' },
+          el(
+            'button',
+            { type: 'button', class: 'btn copy-line', title: `Claude'a yapıştır: bu senaryo için hata kaydını yazar\n\n${bugLine}`, onclick: event => copyLine(event.currentTarget, bugLine, "Hata kaydı için Claude'a ver") },
+            icon('clipboard'),
+            "Hata kaydı için Claude'a ver",
+          ),
+        )
+      : null,
+  );
 };
 
 // ── Detail dialog ──────────────────────────────────────────────────────────
@@ -1774,7 +2653,7 @@ const openArea = key => {
   showDialog(
     [
       el('span', { class: `d-icon ${status}` }, icon(area.icon)),
-      el('div', {}, el('div', { class: 'd-title' }, area.name), el('div', { class: 'd-sub' }, `${flows.length} otomatik test · ${area.manual} elle senaryo`)),
+      el('div', {}, el('div', { class: 'd-title' }, area.name), el('div', { class: 'd-sub' }, `${flows.length} otomatik test · ${area.manual} manuel senaryo`)),
     ],
     [
       levels.length ? el('div', { class: 'pills' }, levels.map(([name, count]) => el('span', { class: 'pill' }, `${name} ${count}`))) : null,
@@ -1783,11 +2662,11 @@ const openArea = key => {
         { class: 'actions' },
         runnable ? el('button', { type: 'button', class: 'btn primary', disabled: isRunning(), onclick: () => startArea(area, 'test') }, icon('play'), `${runnable} testi çalıştır`) : null,
         readOnly ? el('button', { type: 'button', class: 'btn', disabled: isRunning(), onclick: () => startArea(area, 'prod') }, icon('radio'), `Canlıda çalıştır (${readOnly})`) : null,
-        area.manual ? el('button', { type: 'button', class: 'btn', onclick: () => openCases(key, back) }, icon('doc'), `Elle senaryolar (${area.manual})`) : null,
+        area.manual ? el('button', { type: 'button', class: 'btn', onclick: () => openCases(key, back) }, icon('doc'), `Manuel senaryolar (${area.manual})`) : null,
       ),
       flows.length
         ? el('section', { class: 'section' }, el('h3', {}, icon('steps'), 'Otomatik testler'), el('div', {}, flows.map(flow => testRow(flow, back))))
-        : el('p', { class: 'empty' }, 'Bu alanın otomatik testi yok; şimdilik elle senaryolarla test ediliyor.'),
+        : el('p', { class: 'empty' }, 'Bu alanın otomatik testi yok; şimdilik manuel senaryolarla test ediliyor.'),
     ],
   );
 };
@@ -1800,14 +2679,22 @@ const openCases = async (key, back) => {
     window.alert(error.message);
     return;
   }
-  const area = state.areas.find(item => item.key === key);
+  const self = () => openCases(key, back);
   showDialog(
     [
       back ? el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Alana dön', title: 'Alana dön', onclick: back }, icon('back')) : null,
       el('span', { class: 'd-icon none' }, icon('doc')),
-      el('div', {}, el('div', { class: 'd-title' }, `Elle senaryolar: ${detail.name}`), el('div', { class: 'd-sub' }, `${area?.manual ?? ''} senaryo · ${detail.file}`)),
+      el('div', {}, el('div', { class: 'd-title' }, `Manuel senaryolar: ${detail.name}`), el('div', { class: 'd-sub' }, `${detail.cases.length} senaryo · ${detail.file}`)),
     ].filter(Boolean),
-    [renderMarkdown(detail.markdown)],
+    [
+      el('div', {}, detail.cases.map(item => caseRow(item, () => openTestCase(item.id, self), self))),
+      el(
+        'details',
+        { class: 'more' },
+        el('summary', { title: 'Dosyanın ortak ön koşulları, tabloları ve bütün senaryolar yazıldığı gibi' }, icon('doc'), 'Dosyanın tamamı'),
+        renderMarkdown(detail.markdown),
+      ),
+    ],
   );
 };
 
@@ -1830,7 +2717,7 @@ const openNightly = async id => {
     el(
       'details',
       { class: 'more' },
-      el('summary', { title: 'Turun tam özeti: hangi kod test edildi, paketler derlendi mi, her grubun sonucu' }, icon('doc'), 'Tüm özet'),
+      el('summary', { title: 'Turun tam özeti: hangi paketler test edildi, her grubun sonucu' }, icon('doc'), 'Tüm özet'),
       renderMarkdown(detail.summary),
     ),
   ]);
@@ -1841,24 +2728,36 @@ const openNightly = async id => {
 const renderAll = () => {
   renderTop();
   renderLive();
-  renderPackage();
+  renderInUse();
   renderTiles();
+  renderPackages();
+  renderPlan();
   renderHistory();
   renderAreas();
 };
 
 const loadLists = async () => {
   try {
-    const [flows, runs, nightly] = await Promise.all([api('/api/flows'), api('/api/runs?limit=100'), api('/api/nightly')]);
+    const [flows, runs, nightly, packages, cases] = await Promise.all([
+      api('/api/flows'),
+      api('/api/runs?limit=100'),
+      api('/api/nightly'),
+      api('/api/packages'),
+      api('/api/test-cases'),
+    ]);
     state.flows = flows.flows;
     state.areas = flows.areas;
     state.runs = runs.runs;
     state.nightly = nightly.runs;
+    state.packages = packages.packages;
+    state.cases = cases.cases;
+    state.queue = cases.queue;
     state.loaded = true;
   } catch {
     return;
   }
   renderAll();
+  await loadPlans();
 };
 
 let timer = null;
@@ -1873,6 +2772,11 @@ const refreshState = async () => {
   const active = isRunning();
   if (state.wasActive && !active) await loadLists();
   state.wasActive = active;
+  // Claude writes each step of a scan; the plan page follows it.
+  const plan = state.server?.plan;
+  const watch = JSON.stringify([plan?.id, plan?.state, plan?.updatedAt]);
+  if (state.planWatch !== undefined && watch !== state.planWatch) loadPlans();
+  state.planWatch = watch;
   renderAll();
   timer = setTimeout(refreshState, active ? 2000 : 8000);
 };
@@ -1885,10 +2789,19 @@ $('#flow-filter').addEventListener('input', event => {
   renderAreas();
 });
 $('#detail-close').addEventListener('click', () => $('#detail').close());
+// Claude may have automated cases or built packages while the page was in the background.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) loadLists();
+});
 $('#detail').addEventListener('close', hideTip);
 $('#detail').addEventListener('click', event => {
   if (event.target === event.currentTarget) event.currentTarget.close();
 });
 
+const linkedPlan = new URLSearchParams(window.location.search).get('plan');
+if (/^[0-9a-f]{8}-[0-9a-f]{8}$/.test(linkedPlan ?? '')) {
+  state.tab = 'plan';
+  state.planId = linkedPlan;
+}
 renderTabs();
 refreshState().then(loadLists);

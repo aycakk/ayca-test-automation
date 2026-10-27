@@ -7,14 +7,16 @@
 # an OPTIONS request without a token, which never runs the endpoint's logic:
 # 404 means the route is missing; 2xx, 400, 401, 403 and 405 mean it exists.
 #
-# Usage: scripts/api-readiness.sh [commit]   (default: the commit of the test build)
+# Usage: scripts/api-readiness.sh [commit]   (default: the commit of the test package in use)
 # Output: reports/<date>_<time>-api-readiness/ with summary.md and results.tsv
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # Read-only git commands (show, archive) on the app repo; its working copy is not touched.
 SRC="${APP_REPO:-$HOME/Desktop/Projects/mf-mobile}"
-COMMIT="${1:-$(sed -n 's/^requested=//p' "$ROOT/build/ios-sim/test/build-info.txt")}"
+INFO="$ROOT/build/ios-sim/test/build-info.txt"
+COMMIT="${1:-$(sed -n 's/^commit_full=//p' "$INFO")}"
+[[ -n "$COMMIT" ]] || COMMIT="$(sed -n 's/^requested=//p' "$INFO")"
 COMMIT="$(git -C "$SRC" rev-parse --verify "$COMMIT^{commit}")"
 RUN_DIR="$ROOT/reports/$(date '+%Y-%m-%d_%H%M')-api-readiness"
 mkdir -p "$RUN_DIR"

@@ -2,16 +2,20 @@
 # Installs a simulator build of MediFinder and runs Maestro flows on the
 # dedicated test simulator.
 #
-# Usage: scripts/run-ios-tests.sh [test|prod] [tag|area[,area…]|flow.yaml]
+# Usage: scripts/run-ios-tests.sh [test|prod] [tag|area[,area…]|flow.yaml|list.flows]
 #   test (default): runs the flows with the given tag (default: smoke; "all" runs
 #     every flow except known-bug ones), the flows of one or more areas (folders
 #     in maestro/flows, e.g. community or messaging,profile; known bugs left
 #     out), or one flow file
 #   prod: runs only flows tagged "prod-safe" (read-only): all of them, those of
 #     the areas given, or the one flow given if it carries that tag
+#   list.flows: the flows it names, one path per line relative to maestro/flows
+#     (the dashboard writes one for a test plan); the report is named after it
 # Signed-in flows also carry the role of the account they use (as-patient,
 # as-practitioner, as-provider-admin, as-provider-member); runs leave out the
 # flows whose account is not saved (scripts/accounts.sh).
+# The app installed is the package in use (build/ios-sim/<env>), or the one
+# PACKAGE=<commit> names from the package library (scripts/packages.sh).
 # Output: reports/<date>_<time>-<env>-<tag, area or flow name>/ with the HTML
 # report, screenshots, logs and the build info of the app that was tested.
 set -euo pipefail
@@ -21,7 +25,17 @@ TAG="${2:-smoke}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FLOW=""
 AREA=""
-if [[ "$TAG" == *.yaml ]]; then
+FLOW_LIST=()
+if [[ "$TAG" == *.flows ]]; then
+  [[ -f "$TAG" ]] || { echo "No flow list at $TAG" >&2; exit 1; }
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ -n "$line" ]] || continue
+    [[ -f "$ROOT/maestro/flows/$line" ]] || { echo "No flow at maestro/flows/$line" >&2; exit 1; }
+    FLOW_LIST+=("$ROOT/maestro/flows/$line")
+  done <"$TAG"
+  [[ ${#FLOW_LIST[@]} -gt 0 ]] || { echo "No flows in $TAG" >&2; exit 1; }
+  TAG="$(basename "$TAG" .flows)"
+elif [[ "$TAG" == *.yaml ]]; then
   [[ -f "$TAG" ]] || { echo "No flow at $TAG" >&2; exit 1; }
   FLOW="$(cd "$(dirname "$TAG")" && pwd)/$(basename "$TAG")"
   TAG="$(basename "$FLOW" .yaml)"
@@ -43,13 +57,21 @@ case "$ENV_NAME" in
       echo "$(basename "$FLOW") is not tagged prod-safe, so it never runs against prod." >&2
       exit 1
     fi
-    [[ -n "$FLOW" || -n "$AREA" ]] || TAG="prod-safe" ;;
-  *) echo "Usage: $0 [test|prod] [tag|area[,area…]|flow.yaml]" >&2; exit 1 ;;
+    for file in ${FLOW_LIST[@]+"${FLOW_LIST[@]}"}; do
+      has_tag "$file" prod-safe || { echo "$(basename "$file") is not tagged prod-safe, so it never runs against prod." >&2; exit 1; }
+    done
+    [[ -n "$FLOW" || -n "$AREA" || ${#FLOW_LIST[@]} -gt 0 ]] || TAG="prod-safe" ;;
+  *) echo "Usage: $0 [test|prod] [tag|area[,area…]|flow.yaml|list.flows]" >&2; exit 1 ;;
 esac
 
 SIM_NAME="MF QA iPhone 17"
 BUNDLE_ID="com.medifinder.dev"
-BUILD_DIR="$ROOT/build/ios-sim/$ENV_NAME"
+# Resolved once, so switching the package in use during a run changes nothing.
+if [[ -n "${PACKAGE:-}" ]]; then
+  BUILD_DIR="$("$ROOT/scripts/packages.sh" path "$ENV_NAME" "$PACKAGE")"
+else
+  BUILD_DIR="$(cd "$ROOT/build/ios-sim/$ENV_NAME" 2>/dev/null && pwd -P)" || BUILD_DIR="$ROOT/build/ios-sim/$ENV_NAME"
+fi
 APP="$BUILD_DIR/MediFinder.app"
 [[ -d "$APP" ]] || { echo "No build at $APP; run scripts/build-ios-sim.sh $ENV_NAME first." >&2; exit 1; }
 
@@ -58,6 +80,10 @@ APP="$BUILD_DIR/MediFinder.app"
 signs_in() {
   local file
   if [[ -n "$FLOW" ]]; then flow_has_tag signed-in; return; fi
+  if [[ ${#FLOW_LIST[@]} -gt 0 ]]; then
+    for file in "${FLOW_LIST[@]}"; do has_tag "$file" signed-in && return 0; done
+    return 1
+  fi
   for file in "$ROOT"/maestro/flows/*/*.yaml; do
     [[ -z "$AREA" || ",$AREA," == *",$(basename "$(dirname "$file")"),"* ]] || continue
     has_tag "$file" signed-in || continue
@@ -81,6 +107,17 @@ for role in patient practitioner provider-admin provider-member; do
   fi
 done
 MISSING="${MISSING#,}"
+# A listed flow whose account is missing is left out, like in an area run.
+if [[ ${#FLOW_LIST[@]} -gt 0 && -n "$MISSING" ]]; then
+  KEPT=()
+  for file in "${FLOW_LIST[@]}"; do
+    skip=""
+    for tag in ${MISSING//,/ }; do has_tag "$file" "$tag" && skip="$tag"; done
+    if [[ -n "$skip" ]]; then echo "Left out $(basename "$file"): no account for ${skip#as-}" >&2; else KEPT+=("$file"); fi
+  done
+  [[ ${#KEPT[@]} -gt 0 ]] || { echo "No listed flow has its account saved." >&2; exit 1; }
+  FLOW_LIST=("${KEPT[@]}")
+fi
 if [[ "$MISSING" == "as-patient,as-practitioner,as-provider-admin,as-provider-member" ]]; then
   if [[ "$TAG" == "signed-in" ]]; then
     echo "No test accounts yet; add one with: scripts/accounts.sh set <role>" >&2
@@ -120,6 +157,8 @@ cp "$BUILD_DIR/build-info.txt" "$RUN_DIR/"
 SKIP="known-bug${MISSING:+,$MISSING}"
 if [[ -n "$FLOW" ]]; then
   TARGET=("$FLOW")
+elif [[ ${#FLOW_LIST[@]} -gt 0 ]]; then
+  TARGET=("${FLOW_LIST[@]}")
 elif [[ -n "$AREA" && "$ENV_NAME" == prod ]]; then
   TARGET=("${AREA_DIRS[@]}" --include-tags prod-safe)
 elif [[ -n "$AREA" ]]; then

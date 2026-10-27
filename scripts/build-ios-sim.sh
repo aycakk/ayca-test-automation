@@ -7,8 +7,12 @@
 #   commit: hash or branch name to build (default: the commit checked out in the app repo)
 #
 # The build runs in a private clone (build/app-src), so the app repo's working
-# copy is never touched. Output:
-#   build/ios-sim/<env>/MediFinder.app and build/ios-sim/<env>/build-info.txt
+# copy is never touched. Output, one package per environment and commit (the
+# package library, see scripts/packages.sh):
+#   build/packages/<env>/<commit8>/MediFinder.app and build-info.txt
+# A package that is already in the library is not built again (FORCE=1 does).
+# A new package goes into use (build/ios-sim/<env>) when its code is newer than
+# the one in use. Progress lines are in Turkish: the dashboard shows them.
 set -euo pipefail
 
 ENV_NAME="${1:-test}"
@@ -20,10 +24,10 @@ esac
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP_REPO="${APP_REPO:-$HOME/Desktop/Projects/mf-mobile}"
+source "$ROOT/scripts/lib/packages.sh"
 REQUESTED="${2:-$(git -C "$APP_REPO" rev-parse HEAD)}"
 SRC="$ROOT/build/app-src"
 DERIVED_DATA="$ROOT/build/derived-data/$ENV_NAME"
-OUT_DIR="$ROOT/build/ios-sim/$ENV_NAME"
 LOG="$ROOT/build/logs/build-ios-$ENV_NAME.log"
 mkdir -p "$(dirname "$LOG")"
 
@@ -32,7 +36,7 @@ source "$ROOT/scripts/lib/lock.sh"
 acquire_lock "$ROOT/build/.build.lock" 3600
 
 : >"$LOG"
-trap 'echo "Build failed; see $LOG" >&2' ERR
+trap 'echo "Derleme başarısız; ayrıntı: $LOG" >&2' ERR
 
 # CocoaPods crashes on a non-UTF-8 locale.
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
@@ -65,6 +69,12 @@ if [[ -f /tmp/envfile ]]; then
   exit 1
 fi
 
+# A commit the developers just pushed may not be in the app repo yet. Without
+# GitHub access the fetch fails and the local copy is used as it is.
+if ! GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes" git -C "$APP_REPO" fetch --quiet origin 2>/dev/null; then
+  echo "GitHub'dan çekilemedi; uygulama deposunun bu Mac'teki kopyası kullanılıyor."
+fi
+
 # The private clone also carries the GitHub branches the app repo has fetched
 # (as github/<branch>), so any commit from any branch can be built.
 if [[ ! -d "$SRC/.git" ]]; then
@@ -78,17 +88,29 @@ for candidate in "origin/$REQUESTED" "github/$REQUESTED"; do
     break
   fi
 done
-git -C "$SRC" checkout --quiet --force --detach "$REF"
-COMMIT="$(git -C "$SRC" rev-parse --short HEAD)"
-echo "Building $ENV_NAME ($ENVFILE) at $COMMIT with $XCODE_VERSION"
+FULL="$(git -C "$SRC" rev-parse --verify --quiet "$REF^{commit}")" || {
+  echo "$REQUESTED uygulama deposunda yok: commit'i kontrol et ya da mf-mobile'a en son kodu çek." >&2
+  exit 1
+}
+COMMIT="${FULL:0:8}"
+PACKAGE_DIR="$PACKAGES_DIR/$ENV_NAME/$COMMIT"
+migrate_in_use "$ENV_NAME"
+if [[ -d "$PACKAGE_DIR/MediFinder.app" && "${FORCE:-}" != 1 ]]; then
+  echo "Bu paket zaten var: $(info_value "$PACKAGE_DIR" version) $COMMIT ($ENV_NAME). Yeniden derlemek için FORCE=1."
+  [[ -n "$(in_use_id "$ENV_NAME")" ]] || use_package "$ENV_NAME" "$COMMIT"
+  exit 0
+fi
+git -C "$SRC" checkout --quiet --force --detach "$FULL"
+VERSION="$(package_version "$SRC" "$FULL")"
+echo "Derleniyor: $ENV_NAME paketi ($ENVFILE) · ${VERSION:+$VERSION · }$COMMIT · $XCODE_VERSION"
 
 cd "$SRC"
-echo "1/3 yarn install"
+echo "1/3 JavaScript bağımlılıkları (yarn install)"
 # Node 25 no longer bundles Corepack, and a global Corepack install would clash
 # with the existing global pnpm, so run the pinned Yarn 4 through npx.
 COREPACK_ENABLE_DOWNLOAD_PROMPT=0 npx --yes corepack@0.36.0 yarn install --immutable >>"$LOG" 2>&1
 
-echo "2/3 pod install"
+echo "2/3 iOS bağımlılıkları (pod install)"
 (cd ios && pod install) >>"$LOG" 2>&1
 
 # Test runs must not count as real users in the company's analytics or push
@@ -105,7 +127,7 @@ QA_ENVFILE=".env.qa-$ENV_NAME"
   echo "META_APP_EVENTS_ENABLED=false"
 } >"$QA_ENVFILE"
 
-echo "3/3 xcodebuild (Release, simulator, arm64)"
+echo "3/3 Xcode derlemesi (Release, simülatör, arm64)"
 mkdir -p "$DERIVED_DATA"
 echo "$XCODE_VERSION" >"$DERIVED_DATA/.xcode-version"
 ENVFILE="$QA_ENVFILE" xcodebuild \
@@ -138,17 +160,25 @@ for key in FIREBASE_ANALYTICS_COLLECTION_ENABLED FirebaseCrashlyticsCollectionEn
 done
 codesign --force --sign - --preserve-metadata=identifier,entitlements,flags --timestamp=none "$APP" >>"$LOG" 2>&1
 
-rm -rf "$OUT_DIR"
-mkdir -p "$OUT_DIR"
-cp -R "$APP" "$OUT_DIR/"
+# Copied next to the library and moved in at once, so the library never
+# lists a half-copied package.
+TMP_DIR="$PACKAGES_DIR/$ENV_NAME/.$COMMIT.tmp"
+rm -rf "$TMP_DIR"
+mkdir -p "$TMP_DIR"
+cp -R "$APP" "$TMP_DIR/"
 {
   echo "env=$ENV_NAME ($ENVFILE)"
   echo "commit=$COMMIT"
+  echo "commit_full=$FULL"
+  echo "version=$VERSION"
   echo "requested=$REQUESTED"
   echo "commit_date=$(git log -1 --format=%cd --date=format:'%Y-%m-%d %H:%M')"
   echo "xcode=$XCODE_VERSION"
   echo "ota_updates=off"
   echo "analytics=off (Mixpanel, AppsFlyer, Firebase Analytics, Crashlytics, Facebook app events); push=off (OneSignal)"
   echo "built_at=$(date '+%Y-%m-%d %H:%M')"
-} >"$OUT_DIR/build-info.txt"
-echo "Done: $OUT_DIR/MediFinder.app"
+} >"$TMP_DIR/build-info.txt"
+rm -rf "$PACKAGE_DIR"
+mv "$TMP_DIR" "$PACKAGE_DIR"
+echo "Bitti: build/packages/$ENV_NAME/$COMMIT"
+use_if_newer "$ENV_NAME" "$COMMIT"

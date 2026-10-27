@@ -46,7 +46,7 @@ Kaldırılan her şey için: bir yerden hâlâ açılabiliyor mu (bildirim, deri
 
 Çalıştırılacak alanlar ve gruplar; bu sürüm için yazılması gereken yeni akışlar (hangi alan klasörüne, neyi doğrulayacak).
 
-### 6.3 Elle senaryolar
+### 6.3 Manuel senaryolar
 
 | Kimlik | Başlık | Öncelik | Neden |
 |---|---|---|---|

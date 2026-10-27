@@ -66,27 +66,27 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 
 ## Senaryo listesi
 
-| Kimlik | Başlık | Öncelik | Otomasyon engeli |
+| Kimlik | Başlık | Öncelik | Otomasyon |
 |---|---|---|---|
-| TC-ROL-001 | Misafir korumaları | P0 | yok (kısmen otomatik) |
-| TC-ROL-002 | Hasta kimliği | P1 | test hesabı |
-| TC-ROL-003 | Hekim kimliği | P1 | test hesabı |
-| TC-ROL-004 | Kurum yöneticisi | P1 | test hesabı |
-| TC-ROL-005 | Kurum üyesi: yönetim işlemleri kapalı | P0 | test hesabı |
-| TC-ROL-006 | Kimlik değiştirme | P0 | test hesabı, erişilebilirlik düzeltmesi |
-| TC-ROL-007 | Bekleyen başvurulu kimlik | P2 | test hesabı |
-| TC-ROL-008 | Kurum üyesi olarak yazma işlemleri | P1 | test hesabı |
-| TC-ROL-009 | Yeni kurum sayfası başvurusu (klinik) | P0 | test hesabı, erişilebilirlik düzeltmesi |
-| TC-ROL-010 | Bağımsız hekim başvurusu | P1 | test hesabı |
-| TC-ROL-011 | Başvuru formu sınırları | P1 | test hesabı |
-| TC-ROL-012 | Var olan sayfayı sahiplenme | P1 | test hesabı |
-| TC-ROL-013 | Taslak başvuru engeli | P2 | test hesabı |
-| TC-ROL-014 | Başvuru kişisel hesabı değiştirmemeli | P1 | test hesabı |
-| TC-ROL-015 | Başvuru durumları ve onay sonrası | P1 | test hesabı |
-| TC-ROL-016 | Ekibe hekim daveti ve kabul | P1 | test hesabı |
-| TC-ROL-017 | Davet bağlantısıyla ekibe katılma | P1 | test hesabı (kısmen otomatik) |
-| TC-ROL-018 | Üye çıkarma ve geri alma | P1 | test hesabı |
-| TC-ROL-019 | Kurumdan ayrılma ve davet yönetimi | P2 | test hesabı |
+| TC-ROL-001 | Misafir korumaları | P0 | kısmen otomatik; kalanı yazılabilir; engel: erişilebilirlik düzeltmesi |
+| TC-ROL-002 | Hasta kimliği | P1 | kısmen otomatik; kalanı yazılabilir; engel: erişilebilirlik düzeltmesi |
+| TC-ROL-003 | Hekim kimliği | P1 | otomatik |
+| TC-ROL-004 | Kurum yöneticisi | P1 | kısmen otomatik; kalanı yazılabilir |
+| TC-ROL-005 | Kurum üyesi: yönetim işlemleri kapalı | P0 | engelli: test hesabı |
+| TC-ROL-006 | Kimlik değiştirme | P0 | kısmen otomatik; kalanı yazılabilir; engel: erişilebilirlik düzeltmesi |
+| TC-ROL-007 | Bekleyen başvurulu kimlik | P2 | engelli: test verisi, erişilebilirlik düzeltmesi |
+| TC-ROL-008 | Kurum üyesi olarak yazma işlemleri | P1 | engelli: test hesabı, test verisi, onay gerekli |
+| TC-ROL-009 | Yeni kurum sayfası başvurusu (klinik) | P0 | engelli: onay gerekli, e-posta kodu, erişilebilirlik düzeltmesi |
+| TC-ROL-010 | Bağımsız hekim başvurusu | P1 | kısmen otomatik; engel: onay gerekli, e-posta kodu, erişilebilirlik düzeltmesi |
+| TC-ROL-011 | Başvuru formu sınırları | P1 | engelli: erişilebilirlik düzeltmesi, e-posta kodu |
+| TC-ROL-012 | Var olan sayfayı sahiplenme | P1 | engelli: test verisi, onay gerekli |
+| TC-ROL-013 | Taslak başvuru engeli | P2 | engelli: test verisi |
+| TC-ROL-014 | Başvuru kişisel hesabı değiştirmemeli | P1 | engelli: erişilebilirlik düzeltmesi |
+| TC-ROL-015 | Başvuru durumları ve onay sonrası | P1 | engelli: test verisi, onay gerekli, e-posta kodu |
+| TC-ROL-016 | Ekibe hekim daveti ve kabul | P1 | engelli: test hesabı |
+| TC-ROL-017 | Davet bağlantısıyla ekibe katılma | P1 | kısmen otomatik; engel: test hesabı, erişilebilirlik düzeltmesi |
+| TC-ROL-018 | Üye çıkarma ve geri alma | P1 | engelli: test hesabı, erişilebilirlik düzeltmesi |
+| TC-ROL-019 | Kurumdan ayrılma ve davet yönetimi | P2 | engelli: test hesabı, erişilebilirlik düzeltmesi |
 
 ---
 
@@ -95,7 +95,7 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - **Öncelik:** P0 · **Rol:** Misafir · **İlgili risk:** #4, #7, #12
 - **Ön koşul ve test verisi:** Temiz kurulum → "Misafir olarak devam et". Konum izni verilmiş (simülatörde İstanbul). Profil için "diş" aramasının ilk uzmanı; kurum profili için ilk klinik; kullanıcı profili için topluluktaki bir kullanıcı yazar.
 - **Teknik:** Karar tablosu: misafir × işlem (yukarıdaki 26 satır).
-- **Otomasyon:** Kısmen: tablodaki "Otomatik" sütunu. Diğer satırlar için engel yok (giriş penceresinin açıldığı "Bottom Sheet" ile görülebiliyor); profil ⋯ ve "İletişim" seçenekleri pencere içinde olduğu için erişilebilirlik düzeltmesi gerekir.
+- **Otomasyon:** Kısmen: tablonun "Otomatik" sütunundaki akışlar (2, 6, 7, 10, 21, 24, 26). Kalanı yazılabilir (1, 3–5, 8, 9, 11, 12, 16, 18–20, 25). Engel: erişilebilirlik düzeltmesi (13–15, 17: profilin "İletişim" ve ⋯ pencereleri, 22–23: topluluk kartının düğmeleri tek öğe).
 
 **Adımlar**
 1. Tablodaki her satırı sırayla uygula. Giriş penceresi açılınca aşağı çekerek kapat ve sonraki satıra geç.
@@ -113,7 +113,7 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #4
 - **Ön koşul ve test verisi:** Hasta test hesabı (yalnız kişisel kimlik).
 - **Teknik:** Karar tablosu: rol × işlem, "Hasta" sütunu.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Kısmen: `maestro/flows/auth/patient-sign-in.yaml` ve `maestro/flows/account/patient-you-panel.yaml` kişisel panoyu (1), `maestro/flows/account/patient-settings.yaml` Ayarlar'ı (2) kontrol eder. Kalanı yazılabilir (1'de uzun basış, 4). Engel: erişilebilirlik düzeltmesi (3: Hesabım penceresi).
 
 **Adımlar**
 1. Giriş yap. Sen sekmesini aç; Sen sekmesine uzun bas.
@@ -132,7 +132,7 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - **Öncelik:** P1 · **Rol:** Hekim · **İlgili risk:** #4, #5
 - **Ön koşul ve test verisi:** Hekim test hesabı (onaylı bağımsız hekim; hiçbir kuruma üye değil).
 - **Teknik:** Karar tablosu: rol × işlem, "Hekim" sütunu.
-- **Otomasyon:** Otomatik: `maestro/flows/roles/practitioner-business-menu.yaml` (1–4). 2'deki Atlas bildirimi ayrı bir bilinen hata testinde: `practitioner-atlas-articles-message.yaml` (BUG-024).
+- **Otomasyon:** Otomatik: `maestro/flows/roles/practitioner-business-menu.yaml` (1–4); 2'deki Atlas bildirimini bilinen hata testi `maestro/flows/roles/practitioner-atlas-articles-message.yaml` izler (BUG-024).
 
 **Adımlar**
 1. Giriş yap → Sen → "İşletmem".
@@ -153,7 +153,7 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - **Öncelik:** P1 · **Rol:** Kurum yöneticisi · **İlgili risk:** #4, #5
 - **Ön koşul ve test verisi:** Kurum yöneticisi test hesabı; aktif kimlik kurum.
 - **Teknik:** Karar tablosu: rol × işlem, "Kurum yöneticisi" sütunu.
-- **Otomasyon:** 1. adımın satır listesi ve Ekip ekranı otomatik: `maestro/flows/roles/provider-admin-business-menu.yaml`. Satırların tek tek açılması ve 2–4 elle.
+- **Otomasyon:** Kısmen: `maestro/flows/roles/provider-admin-business-menu.yaml` (1'in satır listesi ve Ekip ekranı). Kalanı yazılabilir (1'de satırları tek tek açma, 2–4, adım 3'te değiştirilen alan eski hâline döner).
 
 **Adımlar**
 1. Kurum kimliğiyle Sen → "İşletmem"; her satırı aç ve geri dön.
@@ -174,7 +174,7 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - **Öncelik:** P0 · **Rol:** Kurum üyesi · **İlgili risk:** #4, #5, #1
 - **Ön koşul ve test verisi:** Kurum üyesi test hesabı; aktif kimlik üyesi olduğu kurum (Profil değiştir listesinde "üye · hekim profili").
 - **Teknik:** Karar tablosu: rol × işlem, "Kurum üyesi" sütunu.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test hesabı (kurum üyesi hesabı yok).
 
 **Adımlar**
 1. Sen panosunda "Aktif plan", kredi ve lead kartlarına, son lead kartlarındaki "İncele" / "Satın al" / "Mesaj"a ve "Tümünü gör"lere dokun.
@@ -196,7 +196,7 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - **Öncelik:** P0 · **Rol:** Kurum yöneticisi (kişisel + kurum kimliği) · **İlgili risk:** #4, #6
 - **Ön koşul ve test verisi:** Kurum yöneticisi test hesabı; bir hastanın kuruma ve aynı hesabın kişisel kimliğine birer mesaj göndermiş olması (kapsamı ayırt etmek için).
 - **Teknik:** Durum geçişi: aktif kimlik kişisel ↔ kurum.
-- **Otomasyon:** Elle. Engel: test hesabı; hesap menüsü ve kimlik değiştirici alttan açılan pencere (erişilebilirlik düzeltmesi).
+- **Otomasyon:** Kısmen: `maestro/flows/roles/provider-admin-business-menu.yaml` Sen'deki isim menüsünden kuruma geçip Sen ve İşletmem'i kontrol eder (3'ün bir kısmı). Kalanı yazılabilir (3'te Mesajlar ve Bildirimler, 5–6, geçişler isim menüsüyle). Engel: erişilebilirlik düzeltmesi (1–2, 4, 7: Hesabım ve uzun basış pencereleri).
 
 **Adımlar**
 1. Kişisel kimlikle giriş yap. Ana Sayfa kimlik çipi → "Hesabım" → "Profil değiştir" ("Hasta / Hekim / Kurumsal profil").
@@ -221,7 +221,7 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - **Öncelik:** P2 · **Rol:** Hasta (incelemede kurum başvurusu var) · **İlgili risk:** #4, #10
 - **Ön koşul ve test verisi:** TC-ROL-009 ile başvurusu gönderilmiş, henüz onaylanmamış hesap.
 - **Teknik:** Denklik sınıfları: aynı bekleyen kimliğe üç farklı seçiciden giriş.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (onay bekleyen başvurusu olan hesap); erişilebilirlik düzeltmesi (1–2: uzun basış ve Hesabım pencereleri).
 
 **Adımlar**
 1. Sen sekmesine uzun bas; bekleyen satıra dokun.
@@ -241,7 +241,7 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - **Öncelik:** P1 · **Rol:** Kurum üyesi · **İlgili risk:** #4, #8
 - **Ön koşul ve test verisi:** Kurum üyesi hesabıyla en az bir kişisel sohbet; kurumda cevap bekleyen bir soru ve yanıtlanmamış bir değerlendirme.
 - **Teknik:** Denklik sınıfları: arayüzde açık ama sunucuda kurum adına giden yazma işlemleri.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test hesabı (kurum üyesi); test verisi (cevap bekleyen soru, yanıtlanmamış değerlendirme); onay gerekli (2–3: yanıtlar herkese görünür).
 
 **Adımlar**
 1. Kurum (üye) kimliğinde Mesajlar sekmesinden bir sohbeti aç, mesaj gönder.
@@ -259,7 +259,7 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - **Öncelik:** P0 · **Rol:** Hasta → başvuru sahibi · **İlgili risk:** #10
 - **Ön koşul ve test verisi:** Tek kullanımlık kişisel hesap (TC-GIRIS-003); kodu okunabilen kurumsal e-posta adresi; 1 MB civarı bir PDF belge; apiv3'te olmayan bir klinik adı. Başvuru sonradan panelden reddedilerek temizlenir.
 - **Teknik:** Durum geçişi: başvuru yok → beklemede.
-- **Otomasyon:** Elle. Engel: test hesabı (kurumsal posta kutusu) ve erişilebilirlik düzeltmesi (kod penceresi).
+- **Otomasyon:** Engelli. Engel: onay gerekli (başvuru MediFinder ekibine gider); e-posta kodu (7: kurumsal e-postaya gelen kod); erişilebilirlik düzeltmesi (ülke, şehir ve kod pencereleri).
 
 **Adımlar**
 1. Sen → başlıktaki "Profesyonel profil ekle" (ya da karşılamada "Profesyonel sayfa ekle" > "Sayfa ekle").
@@ -294,7 +294,7 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - **Öncelik:** P1 · **Rol:** Hasta → hekim başvurusu · **İlgili risk:** #10
 - **Ön koşul ve test verisi:** Tek kullanımlık kişisel hesap; kurumsal e-posta; PDF belge. İkinci denemede aynı hesap (başvurusu bekleyen).
 - **Teknik:** Denklik sınıfları: başvurusu olmayan, başvurusu bekleyen, zaten hekim olan hesap.
-- **Otomasyon:** 5. adım otomatik: `maestro/flows/roles/practitioner-cannot-reapply.yaml`. Kalan adımlar elle; engel: e-posta kodu (başvuru gönderimi).
+- **Otomasyon:** Kısmen: `maestro/flows/roles/practitioner-cannot-reapply.yaml` (5). Engel: onay gerekli (1–3: başvuru MediFinder ekibine gider); e-posta kodu (3: başvuru kodu); erişilebilirlik düzeltmesi (2: uzmanlık seçicileri).
 
 **Adımlar**
 1. "Profesyonel profil ekle" → "Şimdi ekleyin." → "Bağımsız hekim".
@@ -324,7 +324,7 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - **Öncelik:** P1 · **Rol:** Hasta → başvuru sahibi · **İlgili risk:** #10
 - **Ön koşul ve test verisi:** TC-ROL-009 akışı; belgeler: 19 MB PDF, 21 MB PDF, `.txt`, `.docx`.
 - **Teknik:** Sınır değer analizi (künye 3–50, ikincil kategori 5, belge 20 MB) ve denklik sınıfları (dosya türleri).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli: 1–5 (sayfa künyesi) bugün yazılabilir. Engel: erişilebilirlik düzeltmesi (6–16'ya geçmek için ülke ve şehir seçicileri); e-posta kodu (16: kod isteği).
 
 **Adımlar**
 Her satırı ilgili adımda uygula.
@@ -356,7 +356,7 @@ Her satırı ilgili adımda uygula.
 - **Öncelik:** P1 · **Rol:** Hasta → sahiplenme başvurusu · **İlgili risk:** #10
 - **Ön koşul ve test verisi:** apiv3'te sahibi olmayan bir klinik kaydı (geliştiriciden); kurumsal e-posta; yetki belgesi (PDF). Başvuru sonra panelden reddedilir.
 - **Teknik:** Denklik sınıfları: ilk başvuru, bekleyen başvuru varken, zaten bağlı olunan sayfa.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli: 4 bugün yazılabilir. Engel: test verisi (sahibi olmayan klinik kaydı); onay gerekli (2–3: sahiplenme başvurusu ekibe gider).
 
 **Adımlar**
 1. "Profesyonel profil ekle" → "Sayfanı bulalım"da kaydı ara ve seç → "Devam et".
@@ -374,7 +374,7 @@ Her satırı ilgili adımda uygula.
 - **Öncelik:** P2 · **Rol:** Başvuru sahibi · **İlgili risk:** #10
 - **Ön koşul ve test verisi:** Taslak (yarım) başvurusu olan hesap: web panelinde yarım bırakılmış ya da geliştiricinin hazırladığı.
 - **Teknik:** Durum geçişi: taslak → (yeni başvuru denemesi) engel.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (taslak başvurusu olan hesap).
 
 **Adımlar**
 1. Uygulamadan yeni bir başvuru gönder.
@@ -389,7 +389,7 @@ Her satırı ilgili adımda uygula.
 - **Öncelik:** P1 · **Rol:** Hasta → başvuru sahibi · **İlgili risk:** #10, #13
 - **Ön koşul ve test verisi:** Kişisel konumu ve web sitesi dolu bir hesap.
 - **Teknik:** Denklik sınıfları: başvuruda farklı ülke/şehir; boş web sitesi.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli: bilinen hata BUG-018 yüzünden değişen kişisel konum test sonunda geri alınmalı. Engel: erişilebilirlik düzeltmesi (2: ülke ve şehir seçicileri pencere içinde).
 
 **Adımlar**
 1. Ayarlar > "Hesap bilgileri" > "Konum" değerini (ve web sitesi görünüyorsa onu) not et.
@@ -407,7 +407,7 @@ Her satırı ilgili adımda uygula.
 - **Öncelik:** P1 · **Rol:** Başvuru sahibi · **İlgili risk:** #10, #4
 - **Ön koşul ve test verisi:** TC-ROL-009'un başvurusu; geliştirici ya da panel durumu değiştirir.
 - **Teknik:** Durum geçişi: `pending` → `needs_info` / `approved` / `rejected`.
-- **Otomasyon:** Elle. Engel: test hesabı (panel desteği).
+- **Otomasyon:** Engelli. Engel: test verisi (başvuru durumunu panelden değiştirme); onay gerekli (yeni başvuru gerekir); e-posta kodu (başvuru kodu).
 
 **Adımlar**
 1. Beklemedeyken: Sen başlığından incelemedeki profili seç → Ayarlar → "İşletme bilgileri"nde ad, tür ya da konumu değiştir.
@@ -434,7 +434,7 @@ Her satırı ilgili adımda uygula.
 - **Öncelik:** P1 · **Rol:** Kurum yöneticisi; hekim · **İlgili risk:** #4, #5
 - **Ön koşul ve test verisi:** Boş koltuğu olan kurum (koltuk sayısını not et); kuruma üye olmayan hekim hesabı; ikinci ve üçüncü davet için iki hekim daha (ya da aynı hekime sırayla).
 - **Teknik:** Durum geçişi (davet: gönderildi → kabul / ret / iptal) ve sınır değer analizi (son boş koltuk, dolu koltuk).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test hesabı (kuruma üye olmayan ikinci bir hekim hesabı).
 
 **Adımlar**
 1. Yönetici: İşletmem > "Ekip". Koltuk kartını oku → "Üye davet et".
@@ -457,7 +457,7 @@ Her satırı ilgili adımda uygula.
 - **Öncelik:** P1 · **Rol:** Kurum yöneticisi; hekim; misafir · **İlgili risk:** #4, #9
 - **Ön koşul ve test verisi:** Bekleyen en az bir daveti olan kurum (bağlantı penceresine yalnız oradan girilir); kuruma üye olmayan hekim hesabı.
 - **Teknik:** Denklik sınıfları: geçerli, iptal edilmiş, zaten ekipte, koltuk dolu, misafir.
-- **Otomasyon:** Kısmen: `roles/deeplink-team-invite-invalid.yaml` uydurma bağlantının "Bu davet linki geçerli değil." uyarısını kontrol eder. Engel: test hesabı. Gerçek cihazda https bağlantısı: TC-BILDIRIM-007.
+- **Otomasyon:** Kısmen: `maestro/flows/roles/deeplink-team-invite-invalid.yaml` uydurma bağlantının uyarısını kontrol eder, https biçimi TC-BILDIRIM-007'de. Engel: test hesabı (kuruma üye olmayan hekim, 5 için bir hekim daha); erişilebilirlik düzeltmesi (1: davet linki penceresi).
 
 **Adımlar**
 1. Yönetici: Ekip → bekleyen davetin ⋯ → "Davet linkini kopyala" → pencerede "Kopyala".
@@ -482,7 +482,7 @@ Her satırı ilgili adımda uygula.
 - **Öncelik:** P1 · **Rol:** Kurum yöneticisi · **İlgili risk:** #4, #5
 - **Ön koşul ve test verisi:** En az üç üyeli ekip (test hekimleri).
 - **Teknik:** Sınır değer analizi (10 sn geri alma süresi: 5. sn, 10 sn sonrası) ve durum geçişi (üye → çıkarılıyor → geri alındı / çıkarıldı).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test hesabı (ekipte en az üç test hekimi); erişilebilirlik düzeltmesi (çıkarma onay pencereleri).
 
 **Adımlar**
 1. Bir üyenin ⋯ → "Takımdan çıkarılsın mı?" → "Takımdan çıkar".
@@ -505,7 +505,7 @@ Her satırı ilgili adımda uygula.
 - **Öncelik:** P2 · **Rol:** Kurum üyesi; kurum yöneticisi · **İlgili risk:** #4
 - **Ön koşul ve test verisi:** Kurum üyesi hesabı; bekleyen bir davet.
 - **Teknik:** Durum geçişi: üye → ayrıldı; davet → yeniden gönderildi.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test hesabı (kurum üyesi ve davet edilecek hekim); erişilebilirlik düzeltmesi (davetin ⋯ penceresi).
 
 **Adımlar**
 1. Üye: kurum kimliğinde Ekip → kendi satırının ⋯ → onayla.

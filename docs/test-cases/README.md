@@ -26,10 +26,10 @@ Her dosya kısa bir kapsam, ortak ön koşullar ve bir senaryo listesiyle başla
 
 - **Kimlik ve başlık:** `TC-<ALAN>-<sıra>`. Kimlik değişmez; kaldırılan senaryonun numarası yeniden kullanılmaz. Test raporunda kimlikle anılır.
 - **Öncelik:** P0, P1 ya da P2 (aşağıda).
-- **Rol:** Testin hangi kimlikle yapıldığı: misafir, hasta, hekim, kurum yöneticisi, kurum üyesi.
+- **Rol:** Testin hangi kimlikle yapıldığı: misafir, hasta, hekim, kurum yöneticisi, kurum üyesi. Panelin rol çipleri senaryoyu bu satırdaki adlardan seçer, bu yüzden rolleri bu adlarla yaz; "oturumsuz" misafir, "başvuru sahibi" hasta, "kurum hesabı" kurum yöneticisi, "herkes" bütün roller sayılır.
 - **Ön koşul ve test verisi:** Başlamadan hazır olması gerekenler.
 - **Teknik:** Kullanılan test tasarım tekniği (aşağıda).
-- **Otomasyon:** Bugünkü durum (otomatik, kısmen otomatik ya da elle) ve otomasyonu bekleten engel.
+- **Otomasyon:** Senaryonun otomasyon durumu ve varsa engeli (aşağıda "Otomasyon durumu"). Panel bu satırı okur: durum rozetini, engeli ve "Otomasyona ekle" düğmesini buradan çıkarır.
 - **İlgili risk:** `docs/app-map.md` bölüm 11.2'deki risk numarası.
 - **Adımlar** ve **Beklenen sonuç:** numaralar birbirine karşılık gelir ("2:" = 2. adımın sonucu).
 
@@ -38,7 +38,7 @@ Her dosya kısa bir kapsam, ortak ön koşullar ve bir senaryo listesiyle başla
 - "(doğrulanmalı)": koddan kesinleşmeyen davranış. İlk koşuda gözlenen sonuç senaryoya işlenir.
 - "Bilinen hata": `docs/STATUS.md`'de kayıtlı ya da `known-bug` etiketli testle izlenen sorun; düzelene kadar o adım kalır.
 - "Olası hata": kod okunurken görülen, cihazda henüz teyit edilmemiş sorun. Beklenen sonuç doğru davranışı yazar; uygulama farklı davranırsa hata kaydı açılır.
-- "Durum: Taslak": yeni bir paketin sürüm etki raporu yazarken koddan çıkarılan senaryo. İlk koşuda gözden geçirilir; adımlar ve metinler doğrulanınca bu satır kaldırılır.
+- "Durum: Taslak": Claude'un bir test planı taraması (`/test-plan`) sırasında koddan çıkardığı yeni senaryo; planda "Yeni" etiketiyle görünür. İlk koşuda gözden geçirilir; adımlar ve metinler doğrulanınca bu satır kaldırılır.
 
 ## Öncelikler
 
@@ -48,14 +48,30 @@ Her dosya kısa bir kapsam, ortak ön koşullar ve bir senaryo listesiyle başla
 | P1 | Önemli: kalırsa hata kaydı açılır, yayın kararı riske göre verilir | Sürüm etki raporu alana dokunuyorsa; zaman kalırsa her sürümde |
 | P2 | İyi olur | Büyük sürümlerden önce ya da dönemsel |
 
-## Otomasyon engelleri
+## Otomasyon durumu
 
-| Engel | Anlamı |
-|---|---|
-| test hesabı | apiv3'te rol hesabı ya da gerekli test verisi yok (hesaplar `scripts/accounts.sh` ile Anahtar Zinciri'ne girer) |
-| erişilebilirlik düzeltmesi | İçerik alttan açılan bir pencerede (`@gorhom/bottom-sheet`); Maestro içeriği göremiyor (`docs/testid-request.md` §1) |
-| gerçek cihaz | Push, universal link, kamera, mikrofon, Apple ile giriş, uçak modu, SMS gibi simülatörün yapamadıkları |
-| yok | Bugün otomasyona alınabilir |
+"Otomasyon:" satırı şu beş durumdan biriyle başlar. Panel durumu bu ilk kelimelerden, engelleri "Engel:" sonrasından okur; bu yüzden biçim değişmemeli.
+
+| Durum | Anlamı | Satır örneği |
+|---|---|---|
+| Otomatik | Senaryonun bütün adımlarını otomatik testler kontrol ediyor; elle koşmak gerekmez | `Otomatik: \`maestro/flows/roles/practitioner-business-menu.yaml\` (1–4).` |
+| Kısmen | Bazı adımları otomatik bir test kontrol ediyor; kalanı yazılabilir ya da bir engel bekliyor | `Kısmen: \`quote/quote-sheet.yaml\` formun açıldığını kontrol eder. Kalanı yazılabilir.` |
+| Yazılabilir | Engel yok: kayıtlı hesaplarla ve test sunucusuyla otomatik testi bugün yazılabilir | `Yazılabilir: hasta hesabıyla; yalnız okur.` |
+| Engelli | Otomatik testini bir ya da birkaç engel bekletiyor | `Engelli. Engel: test verisi (ücretli plan).` |
+| Elle kalır | Doğası gereği elle yapılır: görsel yargı, gerçek ödeme, keşif | `Elle kalır: 3D Secure penceresi bankanın sayfasıdır.` |
+
+Engeller "Engel:" sonrasına yazılır; birden çoksa noktalı virgülle ayrılır, açıklaması parantez içinde:
+
+| Engel | Anlamı | Kim çözer |
+|---|---|---|
+| erişilebilirlik düzeltmesi | İçerik alttan açılan bir pencerede (`@gorhom/bottom-sheet`); Maestro içeriği göremiyor (`docs/testid-request.md` §1) | Geliştirici ekibi |
+| gerçek cihaz | Push, dışarıdan açılan https bağlantısı, kamera, mikrofon, Apple ile giriş, SMS, iki cihaz aynı anda gibi simülatörün yapamadıkları | Gerçek cihaz |
+| test hesabı | Rolün hesabı kayıtlı değil (bugün kurum üyesi) ya da aynı rolden ikinci bir hesap gerekiyor | Tester hesabı açar, sonra `scripts/accounts.sh set <rol>` |
+| test verisi | Test sunucusunda gereken veri yok ve test onu kendisi üretemiyor (ücretli plan, havuzda lead, gelen teklif…) | Tester ya da geliştirici ekibi |
+| e-posta kodu | Bir adım e-postayla gelen bir kodu ya da bağlantıyı istiyor | Tester; test sunucusu için ekipten sabit kod |
+| onay gerekli | Test, kendi test hesaplarımızın dışında görünen veri yazar (teklif isteği, gönderi, yorum, başvuru, ödeme) | Tester karar verir |
+
+Yazılabilir senaryolar ve kalanı yazılabilir Kısmen senaryolar panelde "Otomasyona ekle" düğmesini taşır. Sıraya eklenenler için panel `/automate-case TC-…` komutunu kopyalar; Claude Code'a yapıştırılınca beceri testi yazar, çalıştırır ve bu satırı "Otomatik" ya da "Kısmen" yapar (`.claude/skills/automate-case/`).
 
 Android henüz kurulmadı; senaryolar iOS içindir ve Android'de ayrıca koşulmalıdır.
 

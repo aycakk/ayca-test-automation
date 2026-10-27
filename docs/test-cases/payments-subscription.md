@@ -27,23 +27,23 @@ Kimlik öneki: `TC-ODEME`. Kredi paketi ve özel miktar, abonelik planları (ilk
 
 ## Senaryo listesi
 
-| Kimlik | Başlık | Öncelik | Otomasyon engeli |
+| Kimlik | Başlık | Öncelik | Otomasyon |
 |---|---|---|---|
-| TC-ODEME-001 | Hazır kredi paketi satın alma | P0 | test hesabı |
-| TC-ODEME-002 | Özel kredi miktarı: sınırlar ve tutar | P0 | test hesabı |
-| TC-ODEME-003 | Kart sonuçları: red ve 3D Secure | P1 | test hesabı |
-| TC-ODEME-004 | Ödemeyi yarıda bırakma ve devam | P0 | test hesabı |
-| TC-ODEME-005 | İlk abonelik alımı | P0 | test hesabı |
-| TC-ODEME-006 | Plan yükseltme ve düşürme | P1 | test hesabı |
-| TC-ODEME-007 | Planlı değişiklik varken yeni değişiklik | P2 | test hesabı |
-| TC-ODEME-008 | Ücretsiz plana geçiş (iptal) | P1 | test hesabı |
-| TC-ODEME-009 | Ödeme dönüş bağlantıları | P1 | yok (misafir satırları); test hesabı |
-| TC-ODEME-010 | Ödeme doğrulamasının gecikmesi | P2 | test hesabı |
-| TC-ODEME-011 | Ödeme sorunu şeridi | P2 | test hesabı |
-| TC-ODEME-012 | Çift dokunma ve tekrar deneme | P1 | test hesabı |
-| TC-ODEME-013 | Plan limiti uyarısı | P1 | test hesabı |
-| TC-ODEME-014 | İşlem geçmişi ve kredi kullanımı | P2 | test hesabı |
-| TC-ODEME-015 | Plan ve kredi ekranlarının metinleri | P2 | test hesabı |
+| TC-ODEME-001 | Hazır kredi paketi satın alma | P0 | engelli: onay gerekli, erişilebilirlik düzeltmesi |
+| TC-ODEME-002 | Özel kredi miktarı: sınırlar ve tutar | P0 | engelli: erişilebilirlik düzeltmesi, onay gerekli |
+| TC-ODEME-003 | Kart sonuçları: red ve 3D Secure | P1 | elle kalır |
+| TC-ODEME-004 | Ödemeyi yarıda bırakma ve devam | P0 | engelli: onay gerekli, erişilebilirlik düzeltmesi, test verisi |
+| TC-ODEME-005 | İlk abonelik alımı | P0 | engelli: onay gerekli, test verisi |
+| TC-ODEME-006 | Plan yükseltme ve düşürme | P1 | engelli: test verisi, onay gerekli, erişilebilirlik düzeltmesi |
+| TC-ODEME-007 | Planlı değişiklik varken yeni değişiklik | P2 | engelli: test verisi, gerçek cihaz |
+| TC-ODEME-008 | Ücretsiz plana geçiş (iptal) | P1 | engelli: test verisi, onay gerekli, erişilebilirlik düzeltmesi |
+| TC-ODEME-009 | Ödeme dönüş bağlantıları | P1 | yazılabilir |
+| TC-ODEME-010 | Ödeme doğrulamasının gecikmesi | P2 | engelli: test verisi, onay gerekli |
+| TC-ODEME-011 | Ödeme sorunu şeridi | P2 | engelli: test verisi, onay gerekli |
+| TC-ODEME-012 | Çift dokunma ve tekrar deneme | P1 | engelli: onay gerekli, erişilebilirlik düzeltmesi |
+| TC-ODEME-013 | Plan limiti uyarısı | P1 | engelli: onay gerekli |
+| TC-ODEME-014 | İşlem geçmişi ve kredi kullanımı | P2 | engelli: test verisi |
+| TC-ODEME-015 | Plan ve kredi ekranlarının metinleri | P2 | engelli: test verisi |
 
 ---
 
@@ -52,7 +52,7 @@ Kimlik öneki: `TC-ODEME`. Kredi paketi ve özel miktar, abonelik planları (ilk
 - **Öncelik:** P0 · **Rol:** Hekim; kurum yöneticisi (iki ayrı koşu) · **İlgili risk:** #1
 - **Ön koşul ve test verisi:** Test ortamı; test kartı 4242; başlangıç bakiyesi not edilmiş.
 - **Teknik:** Denklik sınıfları: ödeme sahibi kullanıcı yüzeyi (hekim) ve kurum yüzeyi.
-- **Otomasyon:** Elle. Engel: test hesabı. Stripe sayfasının Maestro ile doldurulabilmesi ayrıca doğrulanmalı.
+- **Otomasyon:** Engelli: Stripe sayfasının Maestro ile doldurulabilmesi ayrıca doğrulanmalı. Engel: onay gerekli (test kartıyla ödeme); erişilebilirlik düzeltmesi (3: sipariş özeti penceresi).
 
 **Adımlar**
 1. Planım → "Kredi satın al" bölümünde "Tüm paketler" (ya da "Kredi yükle").
@@ -77,7 +77,7 @@ Kimlik öneki: `TC-ODEME`. Kredi paketi ve özel miktar, abonelik planları (ilk
 - **Öncelik:** P0 · **Rol:** Hekim; kurum yöneticisi · **İlgili risk:** #1
 - **Ön koşul ve test verisi:** Sunucuda özel miktarlı bir kredi paketi. En az, en çok ve adım değerlerini geliştiriciden al; sunucu göndermezse uygulama en az 25, en çok 100000, adım 1 kullanır. İndirim kademeleri kartta "Miktar indirimi: {{tiers}}" satırında yazar (her öğe "{{credits}}+ kredi %{{percent}}").
 - **Teknik:** Sınır değer analizi (en az, en çok, adım, indirim eşiği).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli: 1 (miktar sınırları), sunucuda özel miktarlı paket varsa bugün yazılabilir. Engel: erişilebilirlik düzeltmesi (2: sipariş özeti penceresi); onay gerekli (3–4: ödeme).
 
 **Adımlar**
 1. "Kredi satın al" ekranında özel miktar alanına sırayla tablodaki değerleri yaz.
@@ -112,7 +112,7 @@ Kimlik öneki: `TC-ODEME`. Kredi paketi ve özel miktar, abonelik planları (ilk
 - **Öncelik:** P1 · **Rol:** Hekim · **İlgili risk:** #1
 - **Ön koşul ve test verisi:** Test kartları 0002, 9995, 3184.
 - **Teknik:** Denklik sınıfları: kart sonucu başarılı, reddedilen, doğrulama isteyen.
-- **Otomasyon:** Elle. Engel: test hesabı. 3D Secure penceresi için gerçek cihaz önerilir (klavye ve kaydırma).
+- **Otomasyon:** Elle kalır: 3D Secure penceresi bankanın sayfasıdır; red kartlarının hatasını da Stripe'ın sayfası gösterir.
 
 **Adımlar**
 1. Hazır bir kredi paketini 4000 0000 0000 0002 ile öde.
@@ -128,7 +128,7 @@ Kimlik öneki: `TC-ODEME`. Kredi paketi ve özel miktar, abonelik planları (ilk
 - **Öncelik:** P0 · **Rol:** Kurum yöneticisi; hekim · **İlgili risk:** #1
 - **Ön koşul ve test verisi:** Free planda kurum (abonelik adımları için); test kartı 4242.
 - **Teknik:** Durum geçişi: ödeme oturumu açık → yarım → devam edildi / başka planla değiştirildi / süresi geçti.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: onay gerekli (Stripe ödeme oturumları açar, 10'da öder); erişilebilirlik düzeltmesi (1, 3: sipariş özeti penceresi); test verisi (9: oturum süresini geliştirici kısaltır).
 
 **Adımlar**
 1. Kredi paketi → "öde" → Stripe sayfası açılınca sol üstteki X.
@@ -158,7 +158,7 @@ Kimlik öneki: `TC-ODEME`. Kredi paketi ve özel miktar, abonelik planları (ilk
 - **Öncelik:** P0 · **Rol:** Kurum yöneticisi (Free plan); hekim (Free plan) · **İlgili risk:** #1
 - **Ön koşul ve test verisi:** Free planda, kategorisi seçili kurum; test kartı 4242.
 - **Teknik:** Durum geçişi: Free → ücretli aktif (ya da deneme).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: onay gerekli (test kartıyla ödeme, hesabın planı kalıcı değişir); test verisi (7: kategorisi seçilmemiş kurum).
 
 **Adımlar**
 1. İşletmem → "Abonelikler" (ya da Planım'daki "Daha yüksek planla daha fazlası" satırı) → "Planlar".
@@ -181,7 +181,7 @@ Kimlik öneki: `TC-ODEME`. Kredi paketi ve özel miktar, abonelik planları (ilk
 - **Öncelik:** P1 · **Rol:** Kurum yöneticisi (ücretli plan) · **İlgili risk:** #1
 - **Ön koşul ve test verisi:** Ücretli plandaki kurum; ondan üst ve alt plan tanımlı.
 - **Teknik:** Durum geçişi: aktif → (yükseltme) hemen yeni plan; aktif → (düşürme) dönem sonuna planlı değişiklik.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (ücretli plandaki kurum); onay gerekli (plan değişikliği ödemesi); erişilebilirlik düzeltmesi (2, 4: plan değişikliği penceresi).
 
 **Adımlar**
 1. Planlar → üst plan → "Yükselt".
@@ -203,7 +203,7 @@ Kimlik öneki: `TC-ODEME`. Kredi paketi ve özel miktar, abonelik planları (ilk
 - **Öncelik:** P2 · **Rol:** Kurum yöneticisi · **İlgili risk:** #1
 - **Ön koşul ve test verisi:** TC-ODEME-006'nın 4. adımından sonra planlı değişikliği olan kurum; aynı hesabın açık olduğu ikinci bir cihaz.
 - **Teknik:** Durum geçişi: planlı değişiklik var → yeni değişiklik reddedilir.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (planlı değişikliği olan ücretli kurum); gerçek cihaz (2: ikinci cihaz aynı anda).
 
 **Adımlar**
 1. Kilitli ("Değişiklik bekliyor") kartlara dokun.
@@ -219,7 +219,7 @@ Kimlik öneki: `TC-ODEME`. Kredi paketi ve özel miktar, abonelik planları (ilk
 - **Öncelik:** P1 · **Rol:** Kurum yöneticisi (ücretli plan) · **İlgili risk:** #1, #13
 - **Ön koşul ve test verisi:** Ücretli plandaki kurum (test ortamı).
 - **Teknik:** Durum geçişi: aktif → iptal emri verildi → (dönem sonu) Free.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (ücretli plandaki kurum); onay gerekli (Stripe portalında abonelik iptali); erişilebilirlik düzeltmesi (2: iptal penceresi).
 
 **Adımlar**
 1. Planlar → Free kartında "Ücretsiz devam et".
@@ -240,7 +240,7 @@ Kimlik öneki: `TC-ODEME`. Kredi paketi ve özel miktar, abonelik planları (ilk
 - **Öncelik:** P1 · **Rol:** Hekim; misafir; oturumsuz · **İlgili risk:** #1, #9
 - **Ön koşul ve test verisi:** Bağlantılar simülatörde açılır (nasıl açılacağı: `README.md`, "Bağlantı açmak").
 - **Teknik:** Denklik sınıfları: `status` değeri × oturum durumu.
-- **Otomasyon:** Elle. Misafir ve oturumsuz satırlarda engel yok; hekim satırlarında engel: test hesabı.
+- **Otomasyon:** Yazılabilir: hekim hesabıyla, misafirken ve karşılama ekranında şema bağlantılarıyla; yalnız okur.
 
 **Adımlar**
 
@@ -262,7 +262,7 @@ Kimlik öneki: `TC-ODEME`. Kredi paketi ve özel miktar, abonelik planları (ilk
 - **Öncelik:** P2 · **Rol:** Hekim · **İlgili risk:** #1
 - **Ön koşul ve test verisi:** Geliştirici apiv3'te ödeme webhook'unu geciktirebilmeli; test kartı 4242.
 - **Teknik:** Sınır değer analizi: 60 sn'lik doğrulama süresi; durum geçişi: doğrulanıyor → gecikti → (tekrar) doğrulandı.
-- **Otomasyon:** Elle. Engel: test hesabı (sunucu desteği).
+- **Otomasyon:** Engelli. Engel: test verisi (geliştiricinin geciktirdiği ödeme webhook'u); onay gerekli (ödeme).
 
 **Adımlar**
 1. Webhook gecikmesi açıkken kredi satın al.
@@ -279,7 +279,7 @@ Kimlik öneki: `TC-ODEME`. Kredi paketi ve özel miktar, abonelik planları (ilk
 - **Öncelik:** P2 · **Rol:** Kurum yöneticisi · **İlgili risk:** #1, #5
 - **Ön koşul ve test verisi:** Aboneliği ödeme sorunlu (`past_due` / `unpaid`) bir kurum: 4000 0000 0000 0341 kartıyla abone olup geliştiricinin Stripe test saatiyle yenilemeyi tetiklemesi.
 - **Teknik:** Durum geçişi: aktif → ödeme alınamadı → (kart güncellendi / fatura ödendi) aktif.
-- **Otomasyon:** Elle. Engel: test hesabı (sunucu desteği).
+- **Otomasyon:** Engelli. Engel: test verisi (ödeme sorunlu abonelik: 0341 kartı ve geliştiricinin Stripe test saati); onay gerekli (ödeme).
 
 **Adımlar**
 1. Planım'a bak.
@@ -296,7 +296,7 @@ Kimlik öneki: `TC-ODEME`. Kredi paketi ve özel miktar, abonelik planları (ilk
 - **Öncelik:** P1 · **Rol:** Hekim · **İlgili risk:** #1, #6
 - **Ön koşul ve test verisi:** Test kartı 4242. Geliştirici Stripe test panelinden ödeme sayısını kontrol edebilmeli.
 - **Teknik:** Denklik sınıfları: tek dokunuş, çok hızlı çift dokunuş, aynı denemenin tekrarı.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: onay gerekli (ödeme ve ödeme oturumları); erişilebilirlik düzeltmesi (1: sipariş özeti penceresi).
 
 **Adımlar**
 1. "Sipariş özeti"nde "{{amount}} öde"ye çok hızlı iki kez dokun.
@@ -315,7 +315,7 @@ Kimlik öneki: `TC-ODEME`. Kredi paketi ve özel miktar, abonelik planları (ilk
 - **Öncelik:** P1 · **Rol:** Kurum yöneticisi (Free ya da düşük plan) · **İlgili risk:** #1, #5
 - **Ön koşul ve test verisi:** Limiti bilinen bir hak: vaka galerisi ya da medya sayısı, ekip koltuğu (geliştiriciden plan hak tablosu).
 - **Teknik:** Sınır değer analizi: limit − 1, limit, limit + 1.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: onay gerekli (kurumun herkese açık medyasına yükler).
 
 **Adımlar**
 1. İşletmem → "Medya": limitin bir eksiğine kadar yükle, sonra bir tane daha, sonra bir tane daha.
@@ -330,7 +330,7 @@ Kimlik öneki: `TC-ODEME`. Kredi paketi ve özel miktar, abonelik planları (ilk
 - **Öncelik:** P2 · **Rol:** Hekim · **İlgili risk:** #1
 - **Ön koşul ve test verisi:** TC-ODEME-001 ve bir lead satın alma (TC-LEAD-002) yapılmış hesap; tercihen 20'den fazla hareket.
 - **Teknik:** Denklik sınıfları: yükleme, harcama, plan ödemesi.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (kredi ve lead alımı yapılmış, 20'den fazla hareketli hesap).
 
 **Adımlar**
 1. Planım → "Son hareketler" (en çok 5 satır) → "Tümünü gör".
@@ -350,7 +350,7 @@ Kimlik öneki: `TC-ODEME`. Kredi paketi ve özel miktar, abonelik planları (ilk
 - **Öncelik:** P2 · **Rol:** Kurum yöneticisi · **İlgili risk:** #1
 - **Ön koşul ve test verisi:** En az iki ücretli planı ve yıllık indirimi olan kurum.
 - **Teknik:** Gözle kontrol (kod okunurken bulunan olası hatalar).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli: 1 bugün yazılabilir, 3 (zayıf ağ) elle denenir. Engel: test verisi (2: ücretli plandaki kurum).
 
 **Adımlar**
 1. Planlar'da "Yıllık" sekmesindeki kart notlarını oku.

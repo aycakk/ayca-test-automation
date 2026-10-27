@@ -21,27 +21,27 @@ Kimlik öneki: `TC-GIRIS`. Karşılama ekranı, e-posta ve şifreyle giriş, kay
 
 ## Senaryo listesi
 
-| Kimlik | Başlık | Öncelik | Otomasyon engeli |
+| Kimlik | Başlık | Öncelik | Otomasyon |
 |---|---|---|---|
-| TC-GIRIS-001 | E-posta ya da kullanıcı adı ve şifreyle giriş | P0 | test hesabı |
-| TC-GIRIS-002 | Giriş formu doğrulamaları | P1 | yok (kısmen otomatik) |
-| TC-GIRIS-003 | E-postayla yeni hesap açma | P0 | test hesabı, erişilebilirlik düzeltmesi |
-| TC-GIRIS-004 | Doğrulama kodu penceresi | P1 | test hesabı, erişilebilirlik düzeltmesi |
-| TC-GIRIS-005 | Kayıt formu doğrulamaları | P1 | test hesabı |
-| TC-GIRIS-006 | Kayıtlı e-postayla "Kayıt Ol" | P1 | test hesabı |
-| TC-GIRIS-007 | Kullanıcı adı çakışması | P2 | test hesabı |
-| TC-GIRIS-008 | Eksik profil kapısı | P1 | test hesabı |
-| TC-GIRIS-009 | Karşılama ekranının kalıcılığı | P2 | test hesabı |
-| TC-GIRIS-010 | Şifremi unuttum | P1 | test hesabı (kısmen otomatik) |
-| TC-GIRIS-011 | Şifre sıfırlama bağlantısıyla yeni şifre | P1 | test hesabı (kısmen otomatik) |
-| TC-GIRIS-012 | Giriş bağlantısının durumları | P1 | test hesabı (kısmen otomatik) |
-| TC-GIRIS-013 | Çıkış yap: misafire dönüş | P0 | test hesabı |
-| TC-GIRIS-014 | Misafirken giriş penceresiyle giriş | P1 | test hesabı, erişilebilirlik düzeltmesi |
-| TC-GIRIS-015 | Giriş penceresinden yeni kayıt | P2 | test hesabı, erişilebilirlik düzeltmesi |
-| TC-GIRIS-016 | Apple ile giriş | P1 | gerçek cihaz |
-| TC-GIRIS-017 | Google ile giriş | P1 | test hesabı |
-| TC-GIRIS-018 | Oturumun korunması ve oturum düşmesi | P1 | test hesabı |
-| TC-GIRIS-019 | Oturum açıkken başka hesabın giriş bağlantısı | P2 | test hesabı |
+| TC-GIRIS-001 | E-posta ya da kullanıcı adı ve şifreyle giriş | P0 | kısmen otomatik; kalanı yazılabilir |
+| TC-GIRIS-002 | Giriş formu doğrulamaları | P1 | kısmen otomatik; kalanı yazılabilir |
+| TC-GIRIS-003 | E-postayla yeni hesap açma | P0 | engelli: e-posta kodu, erişilebilirlik düzeltmesi, onay gerekli |
+| TC-GIRIS-004 | Doğrulama kodu penceresi | P1 | engelli: erişilebilirlik düzeltmesi, e-posta kodu |
+| TC-GIRIS-005 | Kayıt formu doğrulamaları | P1 | engelli: e-posta kodu, erişilebilirlik düzeltmesi |
+| TC-GIRIS-006 | Kayıtlı e-postayla "Kayıt Ol" | P1 | yazılabilir |
+| TC-GIRIS-007 | Kullanıcı adı çakışması | P2 | engelli: e-posta kodu, erişilebilirlik düzeltmesi, onay gerekli |
+| TC-GIRIS-008 | Eksik profil kapısı | P1 | engelli: test hesabı |
+| TC-GIRIS-009 | Karşılama ekranının kalıcılığı | P2 | engelli: e-posta kodu, erişilebilirlik düzeltmesi, onay gerekli |
+| TC-GIRIS-010 | Şifremi unuttum | P1 | kısmen otomatik; kalanı yazılabilir; engel: e-posta kodu |
+| TC-GIRIS-011 | Şifre sıfırlama bağlantısıyla yeni şifre | P1 | kısmen otomatik; kalanı yazılabilir; engel: e-posta kodu |
+| TC-GIRIS-012 | Giriş bağlantısının durumları | P1 | kısmen otomatik; engel: e-posta kodu |
+| TC-GIRIS-013 | Çıkış yap: misafire dönüş | P0 | kısmen otomatik; engel: erişilebilirlik düzeltmesi |
+| TC-GIRIS-014 | Misafirken giriş penceresiyle giriş | P1 | kısmen otomatik; engel: erişilebilirlik düzeltmesi |
+| TC-GIRIS-015 | Giriş penceresinden yeni kayıt | P2 | engelli: erişilebilirlik düzeltmesi, e-posta kodu, onay gerekli |
+| TC-GIRIS-016 | Apple ile giriş | P1 | engelli: gerçek cihaz |
+| TC-GIRIS-017 | Google ile giriş | P1 | engelli: test hesabı |
+| TC-GIRIS-018 | Oturumun korunması ve oturum düşmesi | P1 | kısmen otomatik; kalanı yazılabilir; engel: test verisi |
+| TC-GIRIS-019 | Oturum açıkken başka hesabın giriş bağlantısı | P2 | engelli: e-posta kodu |
 
 ---
 
@@ -50,7 +50,7 @@ Kimlik öneki: `TC-GIRIS`. Karşılama ekranı, e-posta ve şifreyle giriş, kay
 - **Öncelik:** P0 · **Rol:** Hasta · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** Hasta test hesabı (`patient`); e-postası ve kullanıcı adı biliniyor, hesap dili Türkçe, profili tam. Temiz kurulum.
 - **Teknik:** Denklik sınıfları: kimlik türü e-posta ya da kullanıcı adı (telefonla giriş uygulamada kapalı).
-- **Otomasyon:** Kısmen: `flows/auth/patient-sign-in.yaml` yazıldı, test hesabı olmadığı için hiç koşmadı. Engel: test hesabı.
+- **Otomasyon:** Kısmen: `maestro/flows/auth/patient-sign-in.yaml` e-postayla girişi ve Sen panosunu kontrol eder (1–5). Kalanı yazılabilir (5'te ana sayfanın üstü, 6: kullanıcı adıyla giriş).
 
 **Adımlar**
 1. Uygulamayı aç. Karşılama ekranında "Giriş / Kayıt"a dokun.
@@ -73,7 +73,7 @@ Kimlik öneki: `TC-GIRIS`. Karşılama ekranı, e-posta ve şifreyle giriş, kay
 - **Öncelik:** P1 · **Rol:** Oturumsuz · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** Giriş ekranı açık. Var olmayan hesaplar için yalnız `example.com` adresleri (bu alan adı hiçbir kullanıcıya ait olamaz).
 - **Teknik:** Sınır değer analizi (kullanıcı adı 3–50 karakter) ve denklik sınıfları (boş, e-posta biçimi, kullanıcı adı biçimi).
-- **Otomasyon:** Kısmen: 1. satır `auth/signin-empty-form.yaml`, 9. satır `auth/signin-wrong-password.yaml`. Kalan satırlar için engel yok.
+- **Otomasyon:** Kısmen: `maestro/flows/auth/signin-empty-form.yaml` (satır 1), `maestro/flows/auth/signin-wrong-password.yaml` (satır 9), bilinen hata testi `maestro/flows/auth/signin-username-length-message.yaml` (satır 6, BUG-004). Kalanı yazılabilir (satır 2–5, 7, 8, 10).
 
 **Adımlar**
 Her satırda alanları doldur ve "Giriş Yap" düğmesine (sekmeye değil) dokun.
@@ -102,7 +102,7 @@ Her satırda alanları doldur ve "Giriş Yap" düğmesine (sekmeye değil) dokun
 - **Öncelik:** P0 · **Rol:** Oturumsuz → yeni hasta · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** Temiz kurulum; daha önce kullanılmamış, kodu okunabilen bir e-posta adresi; konum izni verilmemiş.
 - **Teknik:** Durum geçişi: oturumsuz → kod doğrulandı → hesap açıldı ("Hoş geldiniz") → oturumlu.
-- **Otomasyon:** Elle. Engel: test hesabı (kodu okuyacak test posta kutusu ya da apiv3'te sabit test kodu) ve erişilebilirlik düzeltmesi (kod penceresi alttan açılan bir pencere).
+- **Otomasyon:** Engelli. Engel: e-posta kodu (3: doğrulama kodu); erişilebilirlik düzeltmesi (3: kod penceresi, 5: ülke ve şehir seçicileri); onay gerekli (her koşuda test sunucusunda yeni hesap açar).
 
 **Adımlar**
 1. "Giriş / Kayıt" → "Kayıt Ol" sekmesi.
@@ -128,7 +128,7 @@ Her satırda alanları doldur ve "Giriş Yap" düğmesine (sekmeye değil) dokun
 - **Öncelik:** P1 · **Rol:** Oturumsuz · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** TC-GIRIS-003'ün 1–2. adımları (yeni adresle); kod pencerede açık.
 - **Teknik:** Sınır değer analizi (hane sayısı; yeniden gönderme sayacı en çok 120 sn) ve durum geçişi (sayaç işliyor → tekrar gönderilebilir → yeniden işliyor).
-- **Otomasyon:** Elle. Engel: test hesabı ve erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (kod penceresi); e-posta kodu (4–5: gelen kodla doğrulama).
 
 **Adımlar**
 1. 5 hane yaz, "Devam Et"e bak. 6. haneyi yaz. 7. haneyi yazmayı dene. Harf yazmayı dene.
@@ -152,7 +152,7 @@ Her satırda alanları doldur ve "Giriş Yap" düğmesine (sekmeye değil) dokun
 - **Öncelik:** P1 · **Rol:** Oturumsuz · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** TC-GIRIS-003'ün 1–3. adımları; "Sizi biraz tanıyalım" ekranı açık.
 - **Teknik:** Sınır değer analizi (ad 100, kullanıcı adı 3–50, şifre 8) ve denklik sınıfları (geçerli ve geçersiz karakterler).
-- **Otomasyon:** Elle. Engel: test hesabı (ekrana kod doğrulanmadan gelinemiyor).
+- **Otomasyon:** Engelli. Engel: e-posta kodu (ekrana kod doğrulanmadan gelinemiyor); erişilebilirlik düzeltmesi (kod penceresi, 15–16: ülke ve şehir seçicileri).
 
 **Adımlar**
 Her satırda ilgili alanı değiştir, diğerlerini geçerli bırak ve "Kaydı Tamamla"ya dokun.
@@ -190,7 +190,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P1 · **Rol:** Oturumsuz · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** Hasta test hesabının e-postası.
 - **Teknik:** Denklik sınıfları: kayıtlı ve kayıtsız e-posta.
-- **Otomasyon:** Elle. Engel: test hesabı (kayıtlı bir adres gerekiyor; `auth/register-tab.yaml` formu göndermiyor).
+- **Otomasyon:** Yazılabilir: hasta hesabının e-postasıyla; kod gönderilmez, hesap açılmaz (`maestro/flows/auth/register-tab.yaml` formu göndermiyor, genişletilebilir).
 
 **Adımlar**
 1. "Kayıt Ol" sekmesinde "E-posta adresiniz" alanına kayıtlı adresi yaz, "Hesap oluştur".
@@ -205,7 +205,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P2 · **Rol:** Oturumsuz · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** İki yeni e-posta adresi; ikisinde de aynı ad ve soyad.
 - **Teknik:** Denklik sınıfları: kendiliğinden üretilmiş ve elle yazılmış kullanıcı adı.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: e-posta kodu (iki yeni adres için doğrulama kodu); erişilebilirlik düzeltmesi (kod penceresi); onay gerekli (her koşuda iki yeni hesap açar).
 
 **Adımlar**
 1. İlk adresle TC-GIRIS-003'ü tamamla, üretilen kullanıcı adını not et.
@@ -221,7 +221,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P1 · **Rol:** Profili eksik hasta · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** Ad, soyad, kullanıcı adı, ülke ya da şehirden biri eksik bir hesap. En kolay yol: ilk Apple ya da Google girişinde kayıt ekranı yarıda bırakılmış hesap, ya da geliştiricinin şehri boşalttığı test hesabı (doğrulanmalı: hangisi kolay).
 - **Teknik:** Durum geçişi: oturumlu, profil eksik → (geri) oturumsuz; → (kaydet) yeni hesap karşılaması → oturumlu.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test hesabı (profili eksik bir hesap, adım 3 onu tamamladığı için her koşuda yeniden eksiltilmeli).
 
 **Adımlar**
 1. Hesapla giriş yap.
@@ -241,7 +241,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P2 · **Rol:** Yeni hasta · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** TC-GIRIS-003'ün 6. adımına kadar gelinmiş yeni hesap.
 - **Teknik:** Durum geçişi: karşılama bekliyor → kapatıldı.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: e-posta kodu (yeni hesap için doğrulama kodu); erişilebilirlik düzeltmesi (kod penceresi); onay gerekli (her koşuda yeni hesap açar).
 
 **Adımlar**
 1. "Hoş geldiniz" ekranında uygulamayı kapatıp aç.
@@ -258,7 +258,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P1 · **Rol:** Oturumsuz; hasta · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** Hasta test hesabının e-postası; e-postanın geldiği kutuya erişim.
 - **Teknik:** Denklik sınıfları: kimlik dolu, boş, kayıtsız.
-- **Otomasyon:** Kısmen: `auth/forgot-password-screen.yaml` ekranın açılmasını ve e-postanın taşınmasını kontrol eder, bağlantı istemez. Engel: test hesabı (posta kutusu).
+- **Otomasyon:** Kısmen: `maestro/flows/auth/forgot-password-screen.yaml` ekranın açılmasını ve e-postanın taşınmasını kontrol eder, bağlantı istemez (1). Kalanı yazılabilir (2–5, adım 2 hastanın adresine sıfırlama e-postası gönderir). Engel: e-posta kodu (2: e-postanın gelişi posta kutusunda görülür).
 
 **Adımlar**
 1. Giriş ekranında hesabın e-postasını yaz, "Şifreni mi unuttun?"a dokun.
@@ -279,7 +279,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #2, #9
 - **Ön koşul ve test verisi:** TC-GIRIS-010 ile gelen sıfırlama e-postası. Gerçek cihazda e-postadaki bağlantının uygulamayı açması ayrıca TC-BILDIRIM-007'de denenir.
 - **Teknik:** Durum geçişi (bağlantı: geçerli → kullanıldı) ve sınır değer analizi (şifre 7 / 8 karakter).
-- **Otomasyon:** Kısmen: `auth/deeplink-reset-password.yaml` uydurma kodla ekranın açıldığını kontrol eder, form gönderilmez. Engel: test hesabı (posta kutusu).
+- **Otomasyon:** Kısmen: `maestro/flows/auth/deeplink-reset-password.yaml` uydurma kodla ekranın açıldığını kontrol eder, form gönderilmez (1). Kalanı yazılabilir (2–3, 7). Engel: e-posta kodu (4–6, 8: gerçek sıfırlama bağlantısı e-postayla gelir).
 
 **Adımlar**
 1. E-postadaki bağlantıyı aç. Gerçek cihazda Mail'den dokun. Simülatörde bağlantıyı şema biçimine çevirerek aç: `https://www.medifinder.com/tr/reset-password/<kod>?uidb64=<uid>` → `medifinder://auth/reset-password?token=<kod>&uidb64=<uid>`.
@@ -304,7 +304,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P1 · **Rol:** Misafir → hasta · **İlgili risk:** #2, #14
 - **Ön koşul ve test verisi:** Geçerli bir giriş bağlantısı: misafir teklif formunda hesap açtırınca (TC-TEKLIF-001) e-postaya ve WhatsApp'a gelir.
 - **Teknik:** Durum geçişi: geçerli → harcanmış → yeni bağlantı istendi → geçerli.
-- **Otomasyon:** Kısmen: `auth/deeplink-login-link-invalid.yaml` geçersiz bağlantının hata ekranını kontrol eder. Engel: test hesabı (posta kutusu).
+- **Otomasyon:** Kısmen: `maestro/flows/auth/deeplink-login-link-invalid.yaml` geçersiz bağlantının hata ekranını kontrol eder (5). Engel: e-posta kodu (1–4: geçerli giriş bağlantısı e-postayla gelir).
 
 **Adımlar**
 1. Misafirken bağlantıyı aç.
@@ -325,7 +325,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P0 · **Rol:** Hasta · **İlgili risk:** #2, #13
 - **Ön koşul ve test verisi:** Hasta test hesabıyla oturum açık. "Ücretsiz teklif al" formu 2. adıma kadar doldurulup kapatılmış (taslak var).
 - **Teknik:** Durum geçişi: oturumlu → misafir → (yeniden açılış) misafir.
-- **Otomasyon:** 1–3 ve 5 otomatik: `maestro/flows/auth/patient-sign-out.yaml`. 4 (taslağın silinmesi) ve 6 (Hesabım penceresinden çıkış) elle; engel: erişilebilirlik düzeltmesi.
+- **Otomasyon:** Kısmen: `maestro/flows/auth/patient-sign-out.yaml` (1–3, 5). Engel: erişilebilirlik düzeltmesi (4: teklif formunun taslağı, 6: Hesabım penceresi).
 
 **Adımlar**
 1. Sen → ayar simgesi → "Ayarlar" → "Çıkış yap". Açılan pencerede "Vazgeç".
@@ -348,7 +348,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P1 · **Rol:** Misafir → hasta · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** Misafir; hasta test hesabı.
 - **Teknik:** Durum geçişi: misafir → giriş penceresi → oturumlu (aynı ekranda).
-- **Otomasyon:** Kısmen: pencerenin açıldığını `auth/guest-auth-guard.yaml`, `profile/profile-tabs-and-guard.yaml`, `community/community-create-guard.yaml`, `community/community-post-detail.yaml` kontrol eder. Engel: erişilebilirlik düzeltmesi ve test hesabı.
+- **Otomasyon:** Kısmen: pencerenin açıldığını `maestro/flows/auth/guest-auth-guard.yaml`, `maestro/flows/profile/profile-tabs-and-guard.yaml`, `maestro/flows/community/community-create-guard.yaml` ve `maestro/flows/community/community-post-detail.yaml` kontrol eder (1). Engel: erişilebilirlik düzeltmesi (2–4: giriş penceresinin içeriği).
 
 **Adımlar**
 1. Ana Sayfa'da "diş" ara, ilk uzmanın profilini aç, "Takip et"e dokun.
@@ -367,7 +367,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P2 · **Rol:** Misafir → yeni hasta · **İlgili risk:** #2, #14
 - **Ön koşul ve test verisi:** Misafir; teklif formu 3. adıma kadar doldurulup kapatılmış; yeni bir e-posta adresi.
 - **Teknik:** Durum geçişi: misafir → kod doğrulandı → oturumsuz kayıt akışı.
-- **Otomasyon:** Elle. Engel: test hesabı ve erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (giriş ve kod pencereleri, teklif formu); e-posta kodu (1: doğrulama kodu); onay gerekli (her koşuda yeni hesap açar).
 
 **Adımlar**
 1. Bir profilde "Takip et" → pencerede "Kayıt Ol" → yeni adres → "Hesap oluştur" → kod → "Devam Et".
@@ -384,7 +384,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P1 · **Rol:** Oturumsuz → hasta · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** Gerçek iPhone, TestFlight paketi; uygulamada hiç kullanılmamış bir test Apple kimliği.
 - **Teknik:** Durum geçişi: ilk giriş (kayıt) → sonraki giriş (doğrudan).
-- **Otomasyon:** Elle. Engel: gerçek cihaz (Apple kimliği oturumu).
+- **Otomasyon:** Engelli. Engel: gerçek cihaz (Apple ile giriş ve test Apple kimliği).
 
 **Adımlar**
 1. Giriş ekranında "Apple ile giriş yap" → Apple penceresinde vazgeç.
@@ -403,7 +403,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P1 · **Rol:** Oturumsuz → hasta · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** Uygulamada hiç kullanılmamış bir test Google hesabı.
 - **Teknik:** Durum geçişi: ilk giriş (kayıt) → sonraki giriş.
-- **Otomasyon:** Elle. Engel: test hesabı (Google sayfası sistem tarayıcısında açılıyor; otomasyonu zor).
+- **Otomasyon:** Engelli: 1 (vazgeçme) bugün yazılabilir. Engel: test hesabı (2–3: uygulamada hiç kullanılmamış test Google hesabı, sayfası sistem tarayıcısında açılır).
 
 **Adımlar**
 1. "Google ile devam et" → hesap seçicide vazgeç.
@@ -421,7 +421,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P1 · **Rol:** Hasta; kurum yöneticisi · **İlgili risk:** #2, #8
 - **Ön koşul ve test verisi:** Kurum yöneticisi test hesabı (kişisel ve kurum kimliği var). 4. adım için geliştirici desteği: hesabın oturumunu sunucuda sonlandırmak.
 - **Teknik:** Durum geçişi: oturumlu → (yeniden açılış) oturumlu; oturumlu → (oturum düştü) oturumsuz → (yeniden açılış) misafir.
-- **Otomasyon:** 2 otomatik (hasta hesabıyla): `maestro/flows/auth/patient-sign-in.yaml`. Kalanı elle; 4 için geliştirici desteği gerekir.
+- **Otomasyon:** Kısmen: `maestro/flows/auth/patient-sign-in.yaml` (2, hasta hesabıyla). Kalanı yazılabilir (1–3 kurum kimliğiyle, 3 için 30 dk bekleme). Engel: test verisi (4–5: oturumu geliştirici sunucuda sonlandırır).
 
 **Adımlar**
 1. Giriş yap, kurum kimliğine geç (TC-ROL-006).
@@ -441,7 +441,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P2 · **Rol:** Hasta A, hasta B · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** A hesabıyla oturum açık; B hesabı için geçerli bir giriş bağlantısı (TC-GIRIS-012).
 - **Teknik:** Durum geçişi: A oturumlu → B'nin bağlantısı → ?
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: e-posta kodu (B hesabının geçerli giriş bağlantısı e-postayla gelir).
 
 **Adımlar**
 1. B'nin bağlantısını aç.

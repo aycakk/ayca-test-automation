@@ -5,14 +5,14 @@
 | Uygulama | `mf-mobile` `9992edf8` (1.6.5, build 19) |
 | Ekran listesi | `docs/app-map.md` bölüm 2 (94 ekran) ve bölüm 2.13 (rota olmayan 14 global pencere ve katman) |
 | Otomatik testler | `maestro/flows/` içeriği, 2026-10-27 19:40: 40 akış (smoke 9, regression 18, known-bug 3, signed-in 11: hasta hesabıyla 6, hekim hesabıyla 3, kurum yöneticisi hesabıyla 1, hasta ve hekim hesaplarıyla birlikte 1) ve dil turu (`maestro/language/welcome.yaml`) |
-| Elle senaryolar | `docs/test-cases/` (151 senaryo: P0 31, P1 84, P2 36) |
+| Manuel senaryolar | `docs/test-cases/` (151 senaryo: P0 31, P1 84, P2 36) |
 | Platform | Yalnız iOS. Android henüz kurulmadı; Android'de hiçbir ekran test edilmiyor |
 
 **Durumlar**
-- **Otomatik:** En az bir Maestro akışı ekranı açıp içeriğini doğruluyor. Ekranın kalan işlevleri elle senaryolarda olabilir. Yalnız "pencere açıldı" kontrolü otomatik sayılmaz.
-- **Elle:** Ekranın ana işlevi yalnız elle senaryolarla test ediliyor.
+- **Otomatik:** En az bir Maestro akışı ekranı açıp içeriğini doğruluyor. Ekranın kalan işlevleri manuel senaryolarda olabilir. Yalnız "pencere açıldı" kontrolü otomatik sayılmaz.
+- **Elle:** Ekranın ana işlevi yalnız manuel senaryolarla test ediliyor.
 - **Ölü rota:** Navigator'a kayıtlı ama uygulamanın hiçbir yerinden açılmıyor (eski biçimli push ile açılma ihtimali TC-BILDIRIM-010'da).
-- **Boşluk:** Ne otomatik ne elle senaryo var.
+- **Boşluk:** Ne otomatik ne manuel senaryo var.
 
 Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, erişilebilirlik düzeltmesi, gerçek cihaz ya da yok (bugün otomatikleşebilir).
 
@@ -25,13 +25,13 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 | Ölü rota | 10 | 1 |
 | Boşluk | 15 | 3 |
 
-- Otomatik 28 ekranın 14'ü misafir ya da oturumsuz görünümle, 14'ü test hesabıyla (hasta, onaylı hekim ya da kurum yöneticisi) test ediliyor. Misafir ekranlarının girişli görünümleri (ör. Ana Sayfa'da "Senin için", Keşfet'te "Son ziyaretler") otomatik test edilmiyor. Bu ekranların 11'inde ek elle senaryo var.
+- Otomatik 28 ekranın 14'ü misafir ya da oturumsuz görünümle, 14'ü test hesabıyla (hasta, onaylı hekim ya da kurum yöneticisi) test ediliyor. Misafir ekranlarının girişli görünümleri (ör. Ana Sayfa'da "Senin için", Keşfet'te "Son ziyaretler") otomatik test edilmiyor. Bu ekranların 11'inde ek manuel senaryo var.
 - Elle test edilen 41 ekranın 37'si test hesabı istiyor; kalan 4'ü (`UserProfileScreen`, `GeneralConsultation`, `InAppBrowser`, `LegalDocument`) misafirken de açılabiliyor. Hasta senaryolarının çoğu kayıt akışıyla açılan tek kullanımlık hesapla bugün de koşulabilir (kodun geldiği test posta kutusu gerekir). Hekim, kurum yöneticisi ve kurum üyesi senaryoları panelden onaylı hesap istediği için ekip hesap verene kadar koşulamaz.
 - Otomasyonun önündeki üç engel: test hesabı (elle test edilen 37 ekran), erişilebilirlik düzeltmesi (alttan açılan bütün pencereler: giriş, teklif, acil durum, hesap menüsü, lead ve konsültasyon ayrıntıları), gerçek cihaz (push, universal link, kamera, mikrofon, Apple ile giriş, uçak modu).
 
 ## Kritik akışlar
 
-| # | Akış | Durum | Otomatik test | Elle senaryo | Engel |
+| # | Akış | Durum | Otomatik test | Manuel senaryo | Engel |
 |---|---|---|---|---|---|
 | 1 | Açılış ve misafir girişi | Otomatik | `onboarding/app-launch`, `home/guest-home`, dil turu | — | — |
 | 2 | Arama ve profil görüntüleme | Otomatik | `search/search-to-profile`, `search/explore-tab`, `search/search-*`, `search/explore-category`, `profile/profile-tabs-and-guard`, `home/location-denied` | TC-ACIL-005 | — |
@@ -64,7 +64,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 1. **Girişli kritik akışların çoğu hâlâ elle.** Hasta, hekim ve kurum yöneticisi hesapları var; giriş, çıkış, Talebim erişimi, rol panoları ve hastadan hekime mesaj otomatik. Ödeme, liste satışı, lead, konsültasyon ve teklif otomatik değil: kurum üyesi hesabı, test verisi (teklifli talep, kredi; `docs/test-cases/README.md`) ve alttan açılan pencerelerin düzeltmesi gerekiyor.
 2. **Alttan açılan pencereler erişilebilirliğe kapalı.** Teklif formu, acil durum penceresi, giriş penceresi, lead ve konsültasyon ayrıntıları otomasyona giremiyor; aynı sorun VoiceOver kullanıcılarının bu pencereleri kullanmasını engelliyor (`docs/testid-request.md` §1).
 3. **Android hiç test edilmiyor.**
-4. **Topluluk yazma tarafı:** gönderi oluşturma ve kırpma, Kaydedilenler, Gönderilerim, Açık sorular ekranları ile gönderi oluşturma ve ⋯ menüsü pencereleri için ne otomatik ne elle senaryo var (otomatik topluluk testleri yalnız misafir görünümünü kapsıyor).
+4. **Topluluk yazma tarafı:** gönderi oluşturma ve kırpma, Kaydedilenler, Gönderilerim, Açık sorular ekranları ile gönderi oluşturma ve ⋯ menüsü pencereleri için ne otomatik ne manuel senaryo var (otomatik topluluk testleri yalnız misafir görünümünü kapsıyor).
 5. **Değerlendirme ve ilaç ekranları:** değerlendirme yazma, Değerlendirmelerim, işletme yorumları ve yanıtları, İlaçlarım ve ilaç ekleme hiç test edilmiyor.
 
 Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`SearchFocus`; aynı bileşen ana sayfadan otomatik test ediliyor), kullanıcı profilinin şema bağlantısıyla açılması (`medifinder://users/<kullanıcı>`), tanınmayan medifinder.com bağlantısının uygulama içi tarayıcıda açılması, misafirin korumasız konsültasyon girişleri (TC-TEKLIF-019, açılış kısmı).
@@ -73,7 +73,7 @@ Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`Sear
 
 ### Açılış, giriş ve kayıt (app-map §2.1)
 
-| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+| # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
 | 1 | `Welcome` | Oturumsuz (temiz kurulum) | `onboarding/app-launch`, `auth/sign-in-screen`, dil turu | TC-GIRIS-003 | Otomatik | — |
 | 2 | `SignIn` | Oturumsuz; misafirde giriş penceresi içinde | `auth/sign-in-screen`, `auth/signin-empty-form`, `auth/signin-wrong-password`, `auth/register-tab`, `auth/forgot-password-screen`; `auth/patient-sign-in` | TC-GIRIS-001–007 | Otomatik | Kayıt: e-posta kodu |
@@ -89,7 +89,7 @@ Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`Sear
 
 ### Profesyonel sayfa, başvuru ve sahiplenme (§2.2)
 
-| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+| # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
 | 12 | `SetupProvider` | Oturumlu | `roles/practitioner-cannot-reapply` (arama ve "Şimdi ekleyin.") | TC-ROL-009, 010, 012 | Otomatik | Sahiplenme ve gönderim: test hesabı, e-posta kodu |
 | 13 | `whatAreYouDoing` | Oturumlu | `roles/practitioner-cannot-reapply` (onaylı hekimde kilitli kart) | TC-ROL-009, 010 | Otomatik | — |
@@ -105,7 +105,7 @@ Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`Sear
 
 ### Ana sayfa ve arama (§2.3)
 
-| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+| # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
 | 23 | `ExploreHome` | Herkes | `home/guest-home`, `home/location-denied`, dil turu | TC-ROL-001, TC-TEKLIF-001 | Otomatik | Girişli görünüm ("Senin için", kimlik çipi, zil): test hesabı |
 | 24 | `SearchExplore` | Herkes | `search/explore-tab`, `search/explore-category` | — | Otomatik | "Son ziyaretler" (üye): test hesabı |
@@ -117,7 +117,7 @@ Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`Sear
 
 ### Profil ve değerlendirme (§2.4)
 
-| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+| # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
 | 30 | `UserProfileScreen` | Herkes | — | TC-ROL-001, TC-PROFIL-011 | Elle | Kısmi (misafir korumaları, engelleme). Şema bağlantısıyla açılış için engel yok |
 | 31 | `ProfileDetailScreen` | Herkes | `search/search-to-profile`, `profile/profile-tabs-and-guard` | TC-ROL-001, TC-TEKLIF-017, TC-MESAJ-001 | Otomatik | Girişli aksiyonlar (kaydet, takip, değerlendirme): test hesabı |
@@ -126,7 +126,7 @@ Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`Sear
 
 ### Topluluk (§2.5)
 
-| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+| # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
 | 34 | `CommunityMain` | Herkes okur | `community/community-tab`, `community/community-feed-filters`, `community/community-create-guard`, `community/community-post-detail` | TC-ROL-001 | Otomatik | Tepki, kaydetme, Reels etkileşimi: test hesabı; kart içindeki düğmeler erişilebilirliğe kapalı (`docs/testid-request.md` §2) |
 | 35 | `CommunityPostDetailV3` | Herkes okur | `community/community-post-detail`, `community/deeplink-post`, `community/deeplink-post-mixed-media` | TC-ROL-001 | Otomatik | Yorum yazma ve hekim yanıtları: test hesabı |
@@ -140,7 +140,7 @@ Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`Sear
 
 ### Mesajlar ve bildirimler (§2.6)
 
-| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+| # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
 | 43 | `Inbox` | Oturumlu (misafirde giriş penceresi) | `messaging/patient-inbox` (boş gelen kutusu, sekmeler), `messaging/patient-practitioner-message` (okunmamış sayaçları, sola kaydırıp silme) | TC-MESAJ-001, 008, 012, TC-BILDIRIM-006 | Otomatik | Sağa kaydırıp okundu yapma: elle |
 | 44 | `MessageDetail` | Oturumlu | `messaging/patient-practitioner-message` (metin gönderme ve alma, kendi mesajını silme) | TC-MESAJ-001–011, 014, 016, 017, TC-BILDIRIM-002 | Otomatik | Medya: test dosyaları; ses ve kamera: gerçek cihaz |
@@ -149,7 +149,7 @@ Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`Sear
 
 ### Konsültasyon ve talep (§2.7)
 
-| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+| # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
 | 47 | `GeneralConsultation` | Herkes (ekranda koruma yok) | — | TC-TEKLIF-017–019 | Elle | Misafir açılışı için engel yok; gönderim test hesabı ister ve yalnız test ortamında |
 | 48 | `MyRequest` | Hasta | `quote/deeplink-my-request-other-patient` (başka hastanın talebi), `quote/deeplink-my-request-guest` (misafir; bugün kalıyor) | TC-TEKLIF-002, 014–016 | Otomatik | Teklifler ve klinik seçimi: teklifli talebi olan hesap |
@@ -159,7 +159,7 @@ Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`Sear
 
 ### Sen, Sağlığım ve ayarlar (§2.8)
 
-| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+| # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
 | 52 | `You` | Oturumlu | `auth/patient-sign-in`, `account/patient-you-panel` (hasta panosu), `roles/practitioner-business-menu` (hekim panosu) | TC-PROFIL-001, TC-ROL-002–006 | Otomatik | Kurum kimlikleri: kurum yöneticisi ve üyesi hesapları |
 | 53 | `MyHealth` | Hasta, hekim | `account/patient-you-panel` (menü) | TC-PROFIL-001, TC-TEKLIF-020 | Otomatik | — |
@@ -176,7 +176,7 @@ Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`Sear
 
 ### İşletmem (§2.9)
 
-| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+| # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
 | 64 | `MyBusiness` | Hekim, kurum yöneticisi ve üyesi | `roles/practitioner-business-menu` (hekim), `roles/provider-admin-business-menu` (kurum yöneticisi), `roles/practitioner-atlas-articles-message` (bilinen hata, BUG-024) | TC-ROL-003–005, TC-LEAD-012 | Otomatik | Kurum üyesi: test hesabı |
 | 65 | `BusinessLeadPool` | Hekim, kurum yöneticisi | — | TC-LEAD-001–008 | Elle | test hesabı, erişilebilirlik düzeltmesi |
@@ -193,7 +193,7 @@ Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`Sear
 
 ### Plan, kredi ve ödeme (§2.10)
 
-| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+| # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
 | 76 | `ManagePlan` | Hekim, kurum yöneticisi | `roles/practitioner-business-menu` (Free plan, "Liste sıralamaları") | TC-ODEME-001–015, TC-LISTE-003 | Otomatik | Satın alma ve plan değişikliği: elle |
 | 77 | `WalletTransactions` | Hekim, kurum yöneticisi | — | TC-ODEME-014 | Elle | test hesabı |
@@ -205,7 +205,7 @@ Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`Sear
 
 ### Liste satışı (§2.11)
 
-| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+| # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
 | 83 | `ListSalesCatalog` | Hekim, kurum yöneticisi | — | TC-LISTE-001, 005, 009, 011 | Elle | test hesabı |
 | 84 | `ListSaleDetail` | Hekim, kurum yöneticisi | — | TC-LISTE-001, 004, 010 | Elle | test hesabı |
@@ -220,14 +220,14 @@ Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`Sear
 
 ### Ortak web görünümleri (§2.12)
 
-| # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+| # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
 | 93 | `InAppBrowser` | Herkes | — | TC-BILDIRIM-007, TC-MESAJ-013, TC-LISTE-006 | Elle | Tanınmayan medifinder.com bağlantısıyla açılış için engel yok |
 | 94 | `LegalDocument` | Herkes | — | TC-TEKLIF-011, TC-GIRIS-005 | Elle | erişilebilirlik düzeltmesi (teklif formundan açılıyor); kayıt ekranından: test hesabı |
 
 ### Rota olmayan global pencereler ve katmanlar (§2.13)
 
-| # | Ad | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
+| # | Ad | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
 | G1 | `AuthSheet` (giriş penceresi) | Misafir | Yalnız açılış: `auth/guest-auth-guard`, `profile/profile-tabs-and-guard`, `community/community-create-guard`, `community/community-post-detail` | TC-ROL-001, TC-GIRIS-014, 015 | Elle | erişilebilirlik düzeltmesi |
 | G2 | `IdentitySwitchModal` | Çok kimlikli oturumlu kullanıcı | — | TC-ROL-006, 007 | Elle | test hesabı |

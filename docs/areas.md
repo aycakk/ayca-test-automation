@@ -1,12 +1,12 @@
 # Uygulama alanları
 
-Testler iki eksende düzenlenir. **Alan**, testin uygulamanın hangi bölümüyle ilgili olduğunu söyler ve testin tek evidir: otomatik testler `maestro/flows/<alan>/` klasöründe, elle senaryolar `docs/test-cases/` altındaki alan dosyasında durur. **Etiket** ise testin ne zaman çalıştığını söyler: `smoke`, `regression`, `known-bug`, `signed-in`, `prod-safe`, `deeplink`.
+Testler iki eksende düzenlenir. **Alan**, testin uygulamanın hangi bölümüyle ilgili olduğunu söyler ve testin tek evidir: otomatik testler `maestro/flows/<alan>/` klasöründe, manuel senaryolar `docs/test-cases/` altındaki alan dosyasında durur. **Etiket** ise testin ne zaman çalıştığını söyler: `smoke`, `regression`, `known-bug`, `signed-in`, `prod-safe`, `deeplink`.
 
 Ekranlar bir gruplama değildir; bir test genellikle birkaç ekrandan geçer. Hangi ekranın hangi testle kapsandığı `docs/coverage.md` tablosundadır.
 
-Bu liste her yerde aynı adlarla kullanılır: test klasörleri, elle senaryolar, kapsam tablosu, hata kayıtları, test paneli (`AREAS`, `dashboard/server.mjs`) ve sürüm etki raporu.
+Bu liste her yerde aynı adlarla kullanılır: test klasörleri, manuel senaryolar, kapsam tablosu, hata kayıtları, test paneli (`AREAS`, `dashboard/server.mjs`) ve sürüm etki raporu.
 
-| Alan | Klasör | Elle senaryolar | Uygulama kodu (`src/` ile başlamayanlar `src/app/screens/` altında) |
+| Alan | Klasör | Manuel senaryolar | Uygulama kodu (`src/` ile başlamayanlar `src/app/screens/` altında) |
 |---|---|---|---|
 | Açılış | `onboarding` | — | `onboarding/`, `src/i18n/` (dil) |
 | Giriş ve oturum | `auth` | `auth-session.md` | `auth/`, `src/store/authStore.ts`, `src/app/utils/validations/`, `src/services/api/auth/`, `src/services/auth/` |
@@ -29,7 +29,7 @@ Otomatik testi henüz olmayan alanların klasörü yoktur; ilk testleri yazılı
 ## Nasıl kullanılır
 
 - **Yeni test yazarken:** önce alanını seç ve dosyayı o klasöre koy, sonra etiketlerini ekle. Birden çok alana dokunan bir test, en çok ilgili olduğu alanda durur.
-- **Yeni bir paket geldiğinde:** paneldeki "Paket" kutusu (`scripts/prepare-package.sh`) değişen dosyaları bu tablodaki kod yollarıyla alanlara çevirir. Bir dosya en uzun eşleşen yolun alanına sayılır (ör. `you/business/leads/` Lead havuzu, `you/business/` geri kalanı Roller ve ekip). Tabloda olmayan kod "ortak kod" sayılır. Önce o alanları çalıştır: kutudaki "Etkilenen alanları çalıştır" düğmesiyle ya da `scripts/run-ios-tests.sh test <klasör1,klasör2>` ile. Ardından sürüm etki raporunun saydığı elle senaryolara bak.
+- **Yeni bir paket geldiğinde:** Claude test planını çıkarırken (`/test-plan`) ilk adımda `node scripts/affected-areas.mjs <eski> <yeni>` ile iki paket arasında değişen dosyaları bu tablodaki kod yollarıyla alanlara çevirir, sonra gerçek kod farkını okur. Bir dosya en uzun eşleşen yolun alanına sayılır (ör. `you/business/leads/` Lead havuzu, `you/business/` geri kalanı Roller ve ekip). Tabloda olmayan kod "ortak kod" sayılır. Bir alanın bütün testleri `scripts/run-ios-tests.sh test <klasör1,klasör2>` ile de koşar.
 - **Kod yolu eklerken:** yolu ters tırnak içinde yaz; `src/` ile başlamayan yollar `src/app/screens/` altında sayılır. Panel tabloyu doğrudan okur.
 - **Bilinen hata düzelince:** test yer değiştirmez, `known-bug` etiketi `regression` olur.
 - **Yeni alan eklemek gerekirse:** bu tabloya, `dashboard/server.mjs` içindeki `AREAS` listesine ve gerekiyorsa `docs/test-cases/`'e ekle.

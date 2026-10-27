@@ -11,6 +11,19 @@ import path from 'node:path';
 import { spawn, execFile, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
+import {
+  PLAN_ID,
+  planDir,
+  planId,
+  readPlan,
+  readStatus,
+  listPlans,
+  setStatus,
+  isStale,
+  recordRun,
+  addManualResult,
+  parseTests,
+} from '../scripts/lib/plans.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PANEL_PORT) || 4747;
@@ -44,10 +57,9 @@ const ACTIONS = {
   'language-tour': { label: 'Dil kontrolü', script: 'language-tour.sh', args: ['test'] },
   'api-readiness': { label: 'Sunucu kontrolü', script: 'api-readiness.sh', args: [] },
   nightly: { label: 'Hepsi (gece turu)', script: 'nightly.sh', args: [] },
-  // A new package from the developers: maps its changes to areas, builds it, runs smoke.
-  package: { label: 'Yeni paket', script: 'prepare-package.sh', args: [], takesCommit: true, needsCommit: true, tag: 'smoke' },
-  'build-test': { label: 'Test paketini derle', script: 'build-ios-sim.sh', args: ['test'], takesCommit: true },
-  'build-prod': { label: 'Canlı paketini derle', script: 'build-ios-sim.sh', args: ['prod'], takesCommit: true },
+  // A package for the library: the commit the tester wrote, built for one backend.
+  'build-test': { label: 'Test paketi', script: 'build-ios-sim.sh', args: ['test'], takesCommit: true, needsCommit: true },
+  'build-prod': { label: 'Canlı test paketi', script: 'build-ios-sim.sh', args: ['prod'], takesCommit: true, needsCommit: true },
 };
 
 // The app's areas, in the order the dashboard shows them. An area's automated
@@ -88,10 +100,12 @@ const KIND_LABELS = {
 const RUN_ID = /^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})-([^/\\\0]+)$/;
 const NIGHTLY_ID = /^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})$/;
 
+// data: more fields for the page next to the message (e.g. the plan that already exists).
 class HttpError extends Error {
-  constructor(status, message) {
+  constructor(status, message, data = null) {
     super(message);
     this.status = status;
+    this.data = data;
   }
 }
 
@@ -219,6 +233,14 @@ const finish = (exitCode, signal = null) => {
   const reports = [...text.matchAll(/^Report: .*\/reports\/([^/\n]+?)\s*$/gm)];
   current.reportId = reports.at(-1)?.[1] ?? null;
   current.nightlyId = text.match(/== done: .*\/reports\/nightly\/([\d_-]+)\.md/)?.[1] ?? null;
+  // A test plan keeps every run of its flows with each test's result.
+  if (current.planId && current.reportId) {
+    try {
+      recordRun(ROOT, current.planId, path.join(REPORTS_DIR, current.reportId), 'panel');
+    } catch (error) {
+      console.error(error);
+    }
+  }
   saveCurrent();
 };
 
@@ -228,7 +250,7 @@ const isActive = () => {
   return Boolean(current && !current.finishedAt);
 };
 
-const startRun = ({ action, env, file, commit, area: areaKey }) => {
+const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mode }) => {
   if (isActive()) throw new HttpError(409, 'Başka bir çalıştırma sürüyor; bitmesini bekle ya da durdur.');
   let spec;
   if (action === 'area') {
@@ -253,20 +275,31 @@ const startRun = ({ action, env, file, commit, area: areaKey }) => {
       throw new HttpError(400, `Bu test için önce test hesabı gerekir: Terminal'de ${commands}`);
     }
     spec = { label: flow.name, script: 'run-ios-tests.sh', args: [env, `maestro/flows/${flow.file}`], total: 1 };
-  } else if (action === 'package-areas') {
-    // The automated flows of the areas the current package changed, in one run.
-    const pkg = packageInfo();
-    if (!pkg) throw new HttpError(400, 'Önce bir paket hazırla.');
-    const runnable = listFlows().filter(flow => !flow.tags.includes('known-bug') && accountReady(flow));
-    const keys = pkg.areas.map(area => area.key).filter(key => runnable.some(flow => flow.folder === key));
-    if (!keys.length) throw new HttpError(400, 'Etkilenen alanlarda otomatik test yok; elle senaryolara bak.');
+  } else if (action === 'plan-run') {
+    // A test plan's flows on the package it tests: those not run in the plan
+    // yet ("pending"), those whose latest result failed ("failed"), or all.
+    const id = String(planKey ?? '');
+    const record = readPlanRecord(id);
+    if (!record?.plan) throw new HttpError(400, 'Bu test planı henüz taranmadı.');
+    const { base, target } = record.status;
+    if (!findPackage(target.env, target.id)) throw new HttpError(400, 'Test edilecek paket artık kütüphanede yok.');
+    const flows = planView(record).flows.filter(
+      flow => flow.runnable && (mode === 'failed' ? flow.result?.status === 'fail' : mode === 'all' || !flow.result),
+    );
+    if (!flows.length) throw new HttpError(400, mode === 'failed' ? 'Kalan test yok.' : 'Bu planda koşulmamış test kalmadı.');
+    // run-ios-tests.sh runs the listed flows and names the report after the list.
+    const list = path.join(PANEL_DIR, `plan-${id}.flows`);
+    fs.mkdirSync(PANEL_DIR, { recursive: true });
+    fs.writeFileSync(list, `${flows.map(flow => flow.file).join('\n')}\n`);
     spec = {
-      label: 'Paketten etkilenen alanlar',
+      label: `Test planı · ${base.version ?? base.id} → ${target.version ?? target.id}`,
       script: 'run-ios-tests.sh',
-      args: ['test', keys.join(',')],
-      total: runnable.filter(flow => keys.includes(flow.folder)).length,
+      args: [target.env, list],
+      total: flows.length,
+      package: target.id,
+      planId: id,
     };
-    env = 'test';
+    env = target.env;
   } else {
     const known = ACTIONS[action];
     if (!known) throw new HttpError(400, 'Bilinmeyen işlem.');
@@ -275,7 +308,7 @@ const startRun = ({ action, env, file, commit, area: areaKey }) => {
     if (known.takesCommit && commit) {
       if (!/^[0-9A-Za-z][0-9A-Za-z._/-]{0,79}$/.test(commit)) throw new HttpError(400, 'Geçersiz commit ya da dal adı.');
       spec.args.push(commit);
-      if (known.needsCommit) spec.label = `Paket ${commit.slice(0, 8)}`;
+      if (known.needsCommit) spec.label = `${known.label} ${commit.slice(0, 8)}`;
     }
     if (known.tag) {
       // As in run-ios-tests.sh: known bugs run only in their own suite.
@@ -293,7 +326,8 @@ const startRun = ({ action, env, file, commit, area: areaKey }) => {
   // Own process group, so "Durdur" can stop the script and everything it started.
   const child = spawn('/bin/bash', [path.join(ROOT, 'scripts', spec.script), ...spec.args], {
     cwd: ROOT,
-    env: CHILD_ENV,
+    // PACKAGE: run-ios-tests.sh installs that package instead of the one in use.
+    env: spec.package ? { ...CHILD_ENV, PACKAGE: spec.package } : CHILD_ENV,
     detached: true,
     stdio: ['ignore', fd, fd],
   });
@@ -304,6 +338,7 @@ const startRun = ({ action, env, file, commit, area: areaKey }) => {
     label: spec.label,
     env,
     file: action === 'flow' ? file : null,
+    planId: spec.planId ?? null,
     script: spec.script,
     pid: child.pid,
     startedAt: Date.now(),
@@ -351,12 +386,9 @@ const phaseOf = (run, text, active) => {
   if (/Waiting for another run to finish/.test(text) && !testsStarted) {
     return 'Sırada: başka bir çalıştırmanın (ör. gece turu) bitmesi bekleniyor';
   }
-  if (run.script === 'build-ios-sim.sh') return 'Derleniyor';
-  if (run.script === 'prepare-package.sh' && !testsStarted) {
-    const step = [...text.matchAll(/^== (\d)\/3/gm)].at(-1)?.[1];
-    if (step === '1') return 'Değişiklikler alanlara eşleniyor';
-    if (step === '2') return 'Paket derleniyor';
-    return 'Smoke hazırlanıyor: simülatör yeniden başlatılıyor, uygulama kuruluyor';
+  if (run.script === 'build-ios-sim.sh') {
+    const step = [...text.matchAll(/^(\d)\/3 /gm)].at(-1)?.[1];
+    return step ? `Derleniyor: adım ${step}/3` : 'Derleme hazırlanıyor';
   }
   if (!testsStarted && (run.script === 'run-ios-tests.sh' || run.script === 'language-tour.sh')) {
     return 'Hazırlanıyor: simülatör yeniden başlatılıyor, uygulama kuruluyor';
@@ -393,26 +425,238 @@ const runView = () => {
 
 // ── Environment facts ────────────────────────────────────────────────────
 
-const buildInfo = env => {
-  const text = readText(path.join(ROOT, 'build', 'ios-sim', env, 'build-info.txt'));
+// A build's build-info.txt (build-ios-sim.sh) as an object; runs copy it too.
+const readInfo = dir => {
+  const text = readText(path.join(dir, 'build-info.txt'));
   if (!text) return null;
   const info = {};
   for (const line of text.split('\n')) {
     const at = line.indexOf('=');
     if (at > 0) info[line.slice(0, at)] = line.slice(at + 1);
   }
-  return { commit: info.commit, commitDate: info.commit_date, builtAt: info.built_at, xcode: info.xcode };
+  return info;
 };
 
-// The package prepared last (scripts/prepare-package.sh): its changes by area and its
-// progress. It may be preparing from the Terminal too, hence its own pid.
-const packageInfo = () => {
+// ── Package library ──────────────────────────────────────────────────────
+// Simulator builds kept side by side (build-ios-sim.sh, scripts/packages.sh):
+// build/packages/<env>/<id>/, <id> the commit's first 8 characters. The one in
+// use, which runs install unless they name another, is linked from
+// build/ios-sim/<env>.
+const PACKAGES_DIR = path.join(ROOT, 'build', 'packages');
+const PACKAGE_ENVS = ['test', 'prod'];
+const PACKAGE_ID = /^[0-9a-f]{8}$/;
+
+const inUseId = env => {
   try {
-    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'package', 'current.json'), 'utf8'));
-    return { ...pkg, active: Boolean(pkg.pid) && alive(pkg.pid) };
+    return path.basename(fs.readlinkSync(path.join(ROOT, 'build', 'ios-sim', env)));
   } catch {
     return null;
   }
+};
+
+// A package does not change once built, so its size is measured once.
+const sizes = new Map();
+const folderSize = (dir, key) => {
+  if (!sizes.has(key)) {
+    try {
+      sizes.set(key, Number(execFileSync('/usr/bin/du', ['-sk', dir], { encoding: 'utf8', timeout: 5000 }).split('\t')[0]) * 1024);
+    } catch {
+      return null;
+    }
+  }
+  return sizes.get(key);
+};
+
+const describePackage = (env, id, info) => ({
+  env,
+  id,
+  full: info.commit_full || null,
+  version: info.version || null,
+  commitDate: info.commit_date ?? null,
+  builtAt: info.built_at ?? null,
+  inUse: inUseId(env) === id,
+});
+
+// Newest code first.
+const listPackages = () =>
+  PACKAGE_ENVS.flatMap(env => {
+    let ids = [];
+    try {
+      ids = fs.readdirSync(path.join(PACKAGES_DIR, env)).filter(id => PACKAGE_ID.test(id));
+    } catch {}
+    return ids.flatMap(id => {
+      const dir = path.join(PACKAGES_DIR, env, id);
+      const info = readInfo(dir);
+      if (!info || !fs.existsSync(path.join(dir, 'MediFinder.app'))) return [];
+      return [{ ...describePackage(env, id, info), size: folderSize(dir, `${env}/${id}/${info.built_at}`) }];
+    });
+  }).sort((a, b) => (b.commitDate ?? '').localeCompare(a.commitDate ?? '') || (b.builtAt ?? '').localeCompare(a.builtAt ?? ''));
+
+const findPackage = (env, id) => listPackages().find(pkg => pkg.env === env && pkg.id === id) ?? null;
+
+// The package in use for an environment, for the sidebar and the run cards.
+const buildInfo = env => {
+  const info = readInfo(path.join(ROOT, 'build', 'ios-sim', env));
+  if (!info) return null;
+  const id = inUseId(env) ?? (info.commit_full || info.commit || '').slice(0, 8);
+  return { ...describePackage(env, id, info), commit: info.commit, xcode: info.xcode };
+};
+
+// "use" and "remove" go through scripts/packages.sh, as in the Terminal; its
+// Turkish messages become the error the page shows.
+const packageCommand = (command, env, id) => {
+  if (!PACKAGE_ENVS.includes(env) || !PACKAGE_ID.test(id)) throw new HttpError(400, 'Geçersiz paket.');
+  if (!findPackage(env, id)) throw new HttpError(404, 'Paket kütüphanede yok.');
+  try {
+    execFileSync('/bin/bash', [path.join(ROOT, 'scripts', 'packages.sh'), command, env, id], {
+      cwd: ROOT,
+      env: CHILD_ENV,
+      encoding: 'utf8',
+      timeout: 20000,
+    });
+  } catch (error) {
+    throw new HttpError(400, String(error.stderr || error.message).trim().split('\n').at(-1));
+  }
+};
+
+// ── Test plans ───────────────────────────────────────────────────────────
+// Claude scans two packages of the library (/test-plan) and writes the plan
+// into docs/test-plans/<base8>-<target8>/ (scripts/lib/plans.mjs). The
+// dashboard asks for a plan, shows Claude's progress and the result, runs the
+// plan's flows on the package it tests and keeps the tester's manual results.
+
+const readPlanRecord = id => (PLAN_ID.test(id) ? readPlan(ROOT, id) : null);
+
+// A plan's flows: the ones Claude picked, those of its manual cases that were
+// automated since, and the known-bug flows that check its fixes.
+const planFlows = record => {
+  const byFile = new Map(listFlows().map(flow => [flow.file, flow]));
+  const cases = new Map(allCases().map(item => [item.id, item]));
+  const entries = [];
+  const add = (file, extra) => {
+    const flow = byFile.get(file);
+    if (flow && !entries.some(entry => entry.file === file)) entries.push({ ...flow, ...extra });
+  };
+  for (const item of record.plan?.automated ?? []) add(item.flow, { why: item.why, source: 'claude' });
+  for (const item of record.plan?.manual ?? []) {
+    const automation = cases.get(item.id)?.automation;
+    if (['Otomatik', 'Kısmen'].includes(automation?.status)) {
+      for (const file of automation.flows) add(file, { why: item.why, source: 'case', caseId: item.id });
+    }
+  }
+  for (const item of record.plan?.fixes ?? []) if (item.flow) add(item.flow, { why: item.check, source: 'fix', bug: item.bug });
+  return entries;
+};
+
+// The latest result of each test in the plan's runs on the package it tests.
+const planResults = record => {
+  const latest = new Map();
+  for (const run of record.runs) {
+    if (run.package !== record.status.target.id) continue;
+    for (const result of run.results) latest.set(result.name, { status: result.status, at: run.at, run: run.id, by: run.by });
+  }
+  return latest;
+};
+const latestManual = entries => new Map(entries.map(entry => [entry.case, entry]));
+
+// On a live test package only prod-safe flows run; known bugs run only as fix checks.
+const runnableOn = (flow, env) =>
+  env === 'prod' ? flow.tags.includes('prod-safe') : accountReady(flow) && (flow.source === 'fix' || !flow.tags.includes('known-bug'));
+
+const planView = record => {
+  const results = planResults(record);
+  const manual = latestManual(record.manual);
+  const cases = new Map(allCases().map(item => [item.id, item]));
+  const flows = record.plan ? planFlows(record) : [];
+  // A case automated since the scan moves to the automated side.
+  const open = (record.plan?.manual ?? []).filter(item => cases.get(item.id)?.automation.status !== 'Otomatik');
+  const count = result => open.filter(item => manual.get(item.id)?.result === result).length;
+  return {
+    ...record,
+    flows: flows.map(flow => ({ ...flow, runnable: runnableOn(flow, record.status.target.env), result: results.get(flow.name) ?? null })),
+    summary: {
+      automated: { total: flows.length, run: flows.filter(flow => results.has(flow.name)).length, pass: flows.filter(flow => results.get(flow.name)?.status === 'pass').length },
+      manual: { total: open.length, pass: count('pass'), fail: count('fail'), skip: count('skip') },
+      lastRunAt: record.runs.at(-1)?.at ?? null,
+    },
+  };
+};
+
+const planRow = record => {
+  const { flows, plan, report, runs, manual, ...row } = planView(record);
+  return row;
+};
+
+// The plan waiting for Claude or being scanned (stalled ones too), for every page.
+const activePlan = () => {
+  let ids = [];
+  try {
+    ids = fs.readdirSync(path.join(ROOT, 'docs', 'test-plans')).filter(id => PLAN_ID.test(id));
+  } catch {}
+  const status = ids
+    .map(id => readStatus(ROOT, id))
+    .filter(item => item?.state === 'requested' || item?.state === 'scanning')
+    .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0];
+  return status ? { ...status, stale: isStale(status) } : null;
+};
+
+const pickPackage = side => {
+  const pkg = PACKAGE_ENVS.includes(side?.env) && PACKAGE_ID.test(side?.id ?? '') ? findPackage(side.env, side.id) : null;
+  if (!pkg) throw new HttpError(400, 'İki paketi de kütüphaneden seç.');
+  return { env: pkg.env, id: pkg.id, full: pkg.full, version: pkg.version, commitDate: pkg.commitDate };
+};
+
+// A request Claude picks up with "/test-plan <base> <target>". The same two
+// commits are scanned once: their record answers instead.
+const requestPlan = body => {
+  const base = pickPackage(body.base);
+  const target = pickPackage(body.target);
+  if (base.id === target.id) throw new HttpError(400, 'İki farklı paket seç: kodları aynı.');
+  const id = planId(base.id, target.id);
+  const existing = readPlanRecord(id);
+  if (existing) throw new HttpError(409, 'Bu iki paket arasında zaten bir test planı var.', { existing: planRow(existing) });
+  const active = activePlan();
+  if (active && !active.stale) {
+    throw new HttpError(409, `Bir test planı sürüyor (${active.base.version ?? active.base.id} → ${active.target.version ?? active.target.id}); bitince yenisini iste.`);
+  }
+  setStatus(ROOT, id, { id, state: 'requested', base, target, requestedAt: new Date().toISOString(), by: 'panel' });
+  return planView(readPlanRecord(id));
+};
+
+// A request Claude has not started, or a scan that stalled or failed: a plan
+// that was never scanned goes away, a re-scan falls back to the earlier scan.
+const cancelPlan = id => {
+  const record = readPlanRecord(id);
+  if (!record) throw new HttpError(404, 'Test planı bulunamadı.');
+  const { state, stale } = record.status;
+  if (!(state === 'requested' || state === 'failed' || stale)) throw new HttpError(409, 'Claude şu an tarıyor; ancak bir süre yazmazsa iptal edilebilir.');
+  if (!record.plan) {
+    fs.rmSync(path.join(planDir(ROOT, id), 'status.json'));
+    fs.rmdirSync(planDir(ROOT, id));
+    return null;
+  }
+  setStatus(ROOT, id, { state: 'ready', step: null, error: null });
+  return planView(readPlanRecord(id));
+};
+
+const rescanPlan = id => {
+  const record = readPlanRecord(id);
+  if (!record?.plan) throw new HttpError(404, 'Taranmış bir test planı bulunamadı.');
+  const active = activePlan();
+  if (active && !active.stale) throw new HttpError(409, 'Bir test planı sürüyor; bitince yeniden taratabilirsin.');
+  setStatus(ROOT, id, { state: 'requested', rescanRequestedAt: new Date().toISOString(), step: null, error: null });
+  return planView(readPlanRecord(id));
+};
+
+const setManual = (id, body) => {
+  const record = readPlanRecord(id);
+  if (!record?.plan) throw new HttpError(404, 'Taranmış bir test planı bulunamadı.');
+  const caseId = String(body.case ?? '');
+  if (!record.plan.manual.some(item => item.id === caseId)) throw new HttpError(400, 'Bu senaryo planda yok.');
+  const result = body.result ?? null;
+  if (![null, 'pass', 'fail', 'skip'].includes(result)) throw new HttpError(400, 'Sonuç geçti, kaldı ya da atlandı olmalı.');
+  addManualResult(ROOT, id, { case: caseId, result, note: String(body.note ?? '').slice(0, 1000) || null });
+  return planView(readPlanRecord(id));
 };
 
 // Only whether a password is saved: `security` without -w never reads it.
@@ -477,13 +721,19 @@ const describeRun = (id, flows) => {
   const stem = kind.normalize('NFC');
   // A run of several areas is named after them ("messaging,profile").
   const areaList = kind.includes(',') && kind.split(',').every(areaName) ? `Alanlar: ${kind.split(',').map(areaName).join(', ')}` : null;
-  const named = KIND_LABELS[kind] ?? areaName(kind) ?? areaList;
+  const planRun = kind.match(/^plan-([0-9a-f]{8}-[0-9a-f]{8})$/)?.[1];
+  const planStatus = planRun ? readStatus(ROOT, planRun) : null;
+  const planLabel = planStatus ? `Test planı: ${planStatus.base.version ?? planStatus.base.id} → ${planStatus.target.version ?? planStatus.target.id}` : null;
+  const named = KIND_LABELS[kind] ?? areaName(kind) ?? areaList ?? planLabel;
   const flow = named ? null : flows.find(f => path.basename(f.file).replace(/\.ya?ml$/, '').normalize('NFC') === stem);
   const result = summaryResult(readText(path.join(REPORTS_DIR, id, 'summary.md')) ?? '');
+  // The package the run tested: run-ios-tests.sh copies its build-info.txt.
+  const info = readInfo(path.join(REPORTS_DIR, id));
   return {
     id,
     when: `${year}-${month}-${day}T${hour}:${minute}:00`,
     env,
+    package: info ? { version: info.version || null, id: (info.commit_full || info.commit || '').slice(0, 8) } : null,
     kind,
     label: named ?? flow?.name ?? kind.normalize('NFC'),
     single: !named,
@@ -505,35 +755,6 @@ const listRuns = limit => {
     .reverse()
     .slice(0, limit)
     .map(id => describeRun(id, flows));
-};
-
-// The tests in a run summary (scripts/summarize-run.sh): "Geçen testler" lists
-// "- <name> (<time>)", the failure section ("Kalan testler", or "Hâlâ var olan
-// hatalar" for known bugs) is a table "| <name> | <time> | <reason> |", and the
-// language tour has a row per language "| <code> | geçti or **KALDI** | <note> |".
-const parseTests = md => {
-  const tests = [];
-  let section = null;
-  for (const line of md.split('\n')) {
-    if (line.startsWith('#')) {
-      section = /Kalan testler|Hâlâ var olan/.test(line) ? 'fail' : /Geçen testler|Düzelmiş görünen/.test(line) ? 'pass' : null;
-      continue;
-    }
-    const language = line.match(/^\| ([a-z]{2}) \| (geçti|\*\*KALDI\*\*) \| (.*) \|$/);
-    if (language) {
-      tests.push({ name: language[1], status: language[2] === 'geçti' ? 'pass' : 'fail', reason: language[3] || null });
-    } else if (section === 'pass') {
-      const item = line.match(/^- (.+) \(([0-9hms ]+)\)$/);
-      if (item) tests.push({ name: item[1].normalize('NFC'), status: 'pass', duration: item[2] });
-    } else if (section === 'fail' && line.startsWith('|')) {
-      const cells = line.split('|').slice(1, -1).map(cell => cell.trim());
-      if (cells.length >= 3 && cells[0] !== 'Test' && !/^-+$/.test(cells[0])) {
-        // A reason that quotes a regex with "|" spans several cells.
-        tests.push({ name: cells[0].normalize('NFC'), status: 'fail', duration: cells[1], reason: cells.slice(2).join('|') });
-      }
-    }
-  }
-  return tests;
 };
 
 // The latest result of each test across recent runs, for the test list.
@@ -857,6 +1078,152 @@ const runDetail = id => {
   };
 };
 
+// The roles a written case is run as, read from its free-text "**Rol:**" line
+// ("Hasta (gönderen); hekim (alan)", "Oturumsuz → hasta", "Herkes").
+const CASE_ROLES = [
+  ['guest', /misafir|oturumsuz/],
+  ['patient', /hasta|başvuru sahibi/],
+  ['practitioner', /hekim/],
+  ['provider-admin', /kurum yöneticisi|kurum hesab/],
+  ['provider-member', /kurum üyesi/],
+];
+const caseRoles = line => {
+  const text = line.toLocaleLowerCase('tr');
+  if (text.includes('herkes')) return CASE_ROLES.map(([role]) => role);
+  return CASE_ROLES.filter(([, pattern]) => pattern.test(text)).map(([role]) => role);
+};
+// A case's "**Otomasyon:**" line in the vocabulary of docs/test-cases/README.md
+// ("Otomasyon durumu"): a status first, blockers after "Engel:". Lines older than
+// that vocabulary ("Elle. Engel: …") read as Engelli, or Yazılabilir without one.
+const AUTOMATION_STATES = ['Otomatik', 'Kısmen', 'Yazılabilir', 'Engelli', 'Elle kalır'];
+const BLOCKERS = ['erişilebilirlik düzeltmesi', 'gerçek cihaz', 'test hesabı', 'test verisi', 'e-posta kodu', 'onay gerekli'];
+const automationOf = line => {
+  const text = line.trim();
+  const after = text.split('Engel:')[1]?.trim() ?? '';
+  const blockers = after
+    .split(';')
+    .map(item => item.trim().replace(/\.$/, ''))
+    .filter(item => item && !/^yok\b/i.test(item))
+    .map(item => {
+      const kind = BLOCKERS.find(word => item.toLocaleLowerCase('tr').startsWith(word)) ?? null;
+      return { kind, note: item.match(/\((.*)\)/)?.[1] ?? (kind ? null : item) };
+    });
+  let status = AUTOMATION_STATES.find(state => text.startsWith(state)) ?? null;
+  if (!status && text.startsWith('Elle')) status = blockers.length ? 'Engelli' : 'Yazılabilir';
+  const writable = status === 'Yazılabilir' || (status === 'Kısmen' && /Kalanı yazılabilir/.test(text));
+  const flows = [...text.matchAll(/`maestro\/flows\/([^`]+\.yaml)`/g)].map(([, file]) => file);
+  return { status, writable, blockers, text, flows };
+};
+
+const CASE_ID = /^TC-[A-Z]+-\d+$/;
+// The cases of a case file: each starts with "### TC-<AREA>-<n> · <title>".
+const caseSections = md => md.split(/^(?=### TC-)/m).filter(part => part.startsWith('### TC-'));
+const manualCases = md =>
+  caseSections(md).map(part => ({
+    id: part.match(/^### (TC-[A-Z]+-\d+)/)?.[1] ?? null,
+    title: part.match(/^### TC-[A-Z]+-\d+\s*·\s*(.*)$/m)?.[1]?.trim() ?? '',
+    priority: part.match(/\*\*Öncelik:\*\*\s*(P\d)/)?.[1] ?? null,
+    roles: caseRoles(part.match(/\*\*Rol:\*\*([^·\n]*)/)?.[1] ?? ''),
+    automation: automationOf(part.match(/\*\*Otomasyon:\*\*(.*)/)?.[1] ?? ''),
+  }));
+
+// Every written case with its area, for the test plan and the automation queue.
+const allCases = () =>
+  AREAS.filter(area => area.cases).flatMap(area =>
+    manualCases(readText(path.join(CASES_DIR, area.cases)) ?? '').map(item => ({ ...item, area: area.key })),
+  );
+
+// One case taken apart for "how to test it": its fields, and each step with the
+// expected results that name it ("2:", or "3–4:" after step 4). Expected
+// results that name no step, and the rest of the section, stay as written.
+const writtenCase = id => {
+  if (!CASE_ID.test(id)) throw new HttpError(400, 'Geçersiz senaryo kimliği.');
+  for (const area of AREAS.filter(item => item.cases)) {
+    const section = caseSections(readText(path.join(CASES_DIR, area.cases)) ?? '').find(part => part.startsWith(`### ${id} `));
+    if (!section) continue;
+    const [summary] = manualCases(section);
+    const fields = [];
+    for (const line of section.split('\n')) {
+      if (!line.startsWith('- **')) continue;
+      for (const part of line.slice(2).split(/ · (?=\*\*)/)) {
+        const field = part.match(/^\*\*(.+?):\*\*\s*(.*)$/);
+        if (field) fields.push({ key: field[1], value: field[2] });
+      }
+    }
+    // A block is the list under a bold heading line ("**Adımlar**").
+    const block = name => {
+      const lines = section.split('\n');
+      const start = lines.findIndex(line => line.trim() === `**${name}**`);
+      if (start < 0) return [];
+      const rest = lines.slice(start + 1);
+      const end = rest.findIndex(line => /^\*\*[^*]+\*\*\s*$/.test(line.trim()));
+      return (end < 0 ? rest : rest.slice(0, end)).filter(line => line.trim());
+    };
+    const steps = [];
+    for (const line of block('Adımlar')) {
+      const step = line.match(/^(\d+)\.\s+(.*)$/);
+      if (step) steps.push({ n: Number(step[1]), text: step[2], more: [], expected: [] });
+      else if (steps.length) steps.at(-1).more.push(line.trim().replace(/^- /, ''));
+    }
+    const general = [];
+    let last = null;
+    for (const line of block('Beklenen sonuç')) {
+      if (/^\s+\S/.test(line) && last) {
+        last.more.push(line.trim().replace(/^- /, ''));
+        continue;
+      }
+      const entry = line.match(/^- ([^:]{1,24}):\s*(.*)$/);
+      const numbers = entry && /^[\d\s,–\-]+(ve\s+\d+|sonrası)?$/.test(entry[1].trim()) ? entry[1].match(/\d+/g).map(Number) : null;
+      last = { key: entry ? entry[1] : null, text: entry ? entry[2] : line.replace(/^- /, ''), more: [] };
+      const step = numbers && steps.find(item => item.n === Math.max(...numbers));
+      (step ? step.expected : general).push(last);
+    }
+    return { ...summary, area: area.key, areaName: area.name, file: `docs/test-cases/${area.cases}`, fields, steps, general, markdown: section };
+  }
+  throw new HttpError(404, 'Senaryo bulunamadı.');
+};
+
+// ── Automation queue ─────────────────────────────────────────────────────
+// Written cases the tester picked for automation. The page copies
+// "/automate-case <ids>" for Claude Code (.claude/skills/automate-case/), which
+// writes the flows and removes the ids it handled. A case that is no longer
+// writable (now automated, or found blocked) drops out of the queue by itself.
+const QUEUE_FILE = path.join(ROOT, 'build', 'automation-queue.json');
+
+const readQueue = () => {
+  try {
+    const queue = JSON.parse(fs.readFileSync(QUEUE_FILE, 'utf8'));
+    return Array.isArray(queue) ? queue.filter(item => CASE_ID.test(item?.id ?? '')) : [];
+  } catch {
+    return [];
+  }
+};
+
+const queueView = () => {
+  const cases = new Map(allCases().map(item => [item.id, item]));
+  return readQueue()
+    .filter(item => cases.get(item.id)?.automation.writable)
+    .map(item => {
+      const found = cases.get(item.id);
+      return { id: item.id, addedAt: item.addedAt ?? null, title: found.title, priority: found.priority, area: found.area };
+    });
+};
+
+const changeQueue = body => {
+  let queue = readQueue();
+  if (body.clear) queue = [];
+  if (body.add) {
+    const found = allCases().find(item => item.id === body.add);
+    if (!found) throw new HttpError(404, 'Senaryo bulunamadı.');
+    if (!found.automation.writable) throw new HttpError(400, 'Bu senaryo bugün otomatikleştirilemiyor; önce engeli kalkmalı.');
+    if (!queue.some(item => item.id === found.id)) queue.push({ id: found.id, addedAt: new Date().toISOString() });
+  }
+  if (body.remove) queue = queue.filter(item => item.id !== body.remove);
+  fs.mkdirSync(path.dirname(QUEUE_FILE), { recursive: true });
+  fs.writeFileSync(QUEUE_FILE, JSON.stringify(queue, null, 2));
+  return queueView();
+};
+
 // Each area with how many written manual cases it has. A folder in
 // maestro/flows that is not in AREAS (e.g. a tester's own tests) is an area too.
 const listAreas = () => {
@@ -866,8 +1233,8 @@ const listAreas = () => {
   } catch {}
   const extra = folders.filter(name => /^[a-z0-9-]+$/.test(name) && !AREA_NAMES[name]).map(key => ({ key, name: key, icon: 'list' }));
   return [...AREAS, ...extra].map(area => {
-    const md = area.cases ? readText(path.join(CASES_DIR, area.cases)) : null;
-    return { ...area, manual: md ? (md.match(/^### TC-/gm) ?? []).length : 0 };
+    const cases = manualCases((area.cases && readText(path.join(CASES_DIR, area.cases))) || '');
+    return { ...area, manual: cases.length };
   });
 };
 const areaName = key => AREA_NAMES[key] ?? (/^[a-z0-9-]+$/.test(key) && fs.existsSync(path.join(FLOWS_DIR, key)) ? key : null);
@@ -875,8 +1242,8 @@ const areaName = key => AREA_NAMES[key] ?? (/^[a-z0-9-]+$/.test(key) && fs.exist
 const areaCases = key => {
   const area = AREAS.find(item => item.key === key);
   const md = area?.cases ? readText(path.join(CASES_DIR, area.cases)) : null;
-  if (!md) throw new HttpError(404, 'Bu alanın elle senaryosu yok.');
-  return { area: area.key, name: area.name, file: `docs/test-cases/${area.cases}`, markdown: md };
+  if (!md) throw new HttpError(404, 'Bu alanın manuel senaryosu yok.');
+  return { area: area.key, name: area.name, file: `docs/test-cases/${area.cases}`, markdown: md, cases: manualCases(md) };
 };
 
 const listNightly = () => {
@@ -978,6 +1345,24 @@ const handle = async (req, res) => {
     if ((origin && !ALLOWED_ORIGINS.has(origin)) || req.headers['x-mf-panel'] !== '1') throw new HttpError(403, 'Forbidden');
     const body = await readJson(req);
     if (route === '/api/run') return sendJson(res, 200, { run: startRun(body) });
+    if (route === '/api/packages/use' || route === '/api/packages/remove') {
+      // A run may be installing the package this would delete.
+      if (route.endsWith('remove') && isActive()) throw new HttpError(409, 'Bir çalıştırma sürüyor; bitince sil.');
+      packageCommand(route.endsWith('use') ? 'use' : 'remove', String(body.env ?? ''), String(body.id ?? ''));
+      return sendJson(res, 200, { packages: listPackages() });
+    }
+    if (route === '/api/plans') return sendJson(res, 200, { plan: requestPlan(body) });
+    const planAction = route.match(/^\/api\/plans\/([0-9a-f]{8}-[0-9a-f]{8})\/(cancel|rescan|manual)$/);
+    if (planAction) {
+      const [, id, what] = planAction;
+      if (what === 'cancel') return sendJson(res, 200, { plan: cancelPlan(id) });
+      if (what === 'rescan') return sendJson(res, 200, { plan: rescanPlan(id) });
+      return sendJson(res, 200, { plan: setManual(id, body) });
+    }
+    if (route === '/api/queue') {
+      const id = value => (value == null ? null : String(value));
+      return sendJson(res, 200, { queue: changeQueue({ add: id(body.add), remove: id(body.remove), clear: Boolean(body.clear) }) });
+    }
     if (route === '/api/stop') {
       stopRun();
       return sendJson(res, 200, { ok: true });
@@ -1000,10 +1385,19 @@ const handle = async (req, res) => {
       run: runView(),
       busy: busyLocks(),
       builds: { test: buildInfo('test'), prod: buildInfo('prod') },
-      package: packageInfo(),
+      plan: activePlan(),
       accounts: savedAccounts(),
     });
   }
+  if (route === '/api/packages') return sendJson(res, 200, { packages: listPackages() });
+  if (route === '/api/plans') return sendJson(res, 200, { plans: listPlans(ROOT).map(planRow) });
+  if (route.startsWith('/api/plans/')) {
+    const record = readPlanRecord(decodeURIComponent(route.slice('/api/plans/'.length)));
+    if (!record) throw new HttpError(404, 'Test planı bulunamadı.');
+    return sendJson(res, 200, { plan: planView(record) });
+  }
+  if (route === '/api/test-cases') return sendJson(res, 200, { cases: allCases(), queue: queueView() });
+  if (route === '/api/test-case') return sendJson(res, 200, writtenCase(url.searchParams.get('id') ?? ''));
   if (route === '/api/flows') {
     const latest = lastResults();
     return sendJson(res, 200, {
@@ -1033,7 +1427,7 @@ const handle = async (req, res) => {
 const server = http.createServer((req, res) => {
   handle(req, res).catch(error => {
     if (res.headersSent) return res.end();
-    if (error instanceof HttpError) return sendJson(res, error.status, { error: error.message });
+    if (error instanceof HttpError) return sendJson(res, error.status, { error: error.message, ...(error.data ?? {}) });
     console.error(error);
     sendJson(res, 500, { error: `Sunucu hatası: ${error.message}` });
   });

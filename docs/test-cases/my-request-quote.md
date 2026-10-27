@@ -13,28 +13,28 @@ Kimlik öneki: `TC-TEKLIF`. Ana Sayfa'daki "Ücretsiz teklif al" formu (misafir 
 
 ## Senaryo listesi
 
-| Kimlik | Başlık | Öncelik | Otomasyon engeli |
+| Kimlik | Başlık | Öncelik | Otomasyon |
 |---|---|---|---|
-| TC-TEKLIF-001 | Misafir teklif formu, hesap açma işaretli | P0 | erişilebilirlik düzeltmesi |
-| TC-TEKLIF-002 | Teklif → hesap → giriş bağlantısı → Talebim | P0 | test hesabı, erişilebilirlik düzeltmesi |
-| TC-TEKLIF-003 | İletişim adımı doğrulamaları | P1 | erişilebilirlik düzeltmesi |
-| TC-TEKLIF-004 | Yer seçiminin sınırları | P1 | erişilebilirlik düzeltmesi |
-| TC-TEKLIF-005 | Servis adımı ve serbest metin | P2 | erişilebilirlik düzeltmesi |
-| TC-TEKLIF-006 | Form taslağı | P1 | erişilebilirlik düzeltmesi |
-| TC-TEKLIF-007 | Girişli teklif formu ve bütçe | P0 | test hesabı, erişilebilirlik düzeltmesi |
-| TC-TEKLIF-008 | Ön dolum davranışı | P2 | test hesabı, erişilebilirlik düzeltmesi |
-| TC-TEKLIF-009 | Hekim ya da kurum kimliğiyle teklif | P2 | test hesabı, erişilebilirlik düzeltmesi |
-| TC-TEKLIF-010 | "Yakınımda" ve konum izni | P1 | erişilebilirlik düzeltmesi |
-| TC-TEKLIF-011 | KVKK ve gizlilik bağlantıları | P1 | erişilebilirlik düzeltmesi |
-| TC-TEKLIF-012 | Gönderim hataları | P1 | test hesabı, erişilebilirlik düzeltmesi |
-| TC-TEKLIF-013 | "Teklif nasıl çalışır?" rehberi | P2 | erişilebilirlik düzeltmesi |
-| TC-TEKLIF-014 | Talebim: teklifler ve klinik seçimi | P0 | test hesabı |
-| TC-TEKLIF-015 | Talebim: yarış, yetki ve boş durumlar | P1 | test hesabı (misafir satırı kısmen otomatik) |
-| TC-TEKLIF-016 | Talebim durum metinleri | P2 | test hesabı |
-| TC-TEKLIF-017 | Profilden konsültasyon talebi | P0 | test hesabı |
-| TC-TEKLIF-018 | Arama sonuçlarından genel talep ve doğrulamalar | P1 | test hesabı |
-| TC-TEKLIF-019 | Misafirin korumasız konsültasyon girişleri | P1 | yok |
-| TC-TEKLIF-020 | Hastanın konsültasyon listesi ve iptal | P1 | test hesabı, erişilebilirlik düzeltmesi |
+| TC-TEKLIF-001 | Misafir teklif formu, hesap açma işaretli | P0 | kısmen otomatik; engel: erişilebilirlik düzeltmesi, onay gerekli, e-posta kodu |
+| TC-TEKLIF-002 | Teklif → hesap → giriş bağlantısı → Talebim | P0 | engelli: e-posta kodu, erişilebilirlik düzeltmesi, onay gerekli |
+| TC-TEKLIF-003 | İletişim adımı doğrulamaları | P1 | engelli: erişilebilirlik düzeltmesi |
+| TC-TEKLIF-004 | Yer seçiminin sınırları | P1 | engelli: erişilebilirlik düzeltmesi |
+| TC-TEKLIF-005 | Servis adımı ve serbest metin | P2 | engelli: erişilebilirlik düzeltmesi |
+| TC-TEKLIF-006 | Form taslağı | P1 | engelli: erişilebilirlik düzeltmesi, onay gerekli |
+| TC-TEKLIF-007 | Girişli teklif formu ve bütçe | P0 | engelli: erişilebilirlik düzeltmesi, onay gerekli |
+| TC-TEKLIF-008 | Ön dolum davranışı | P2 | engelli: erişilebilirlik düzeltmesi |
+| TC-TEKLIF-009 | Hekim ya da kurum kimliğiyle teklif | P2 | engelli: erişilebilirlik düzeltmesi, onay gerekli |
+| TC-TEKLIF-010 | "Yakınımda" ve konum izni | P1 | engelli: erişilebilirlik düzeltmesi |
+| TC-TEKLIF-011 | KVKK ve gizlilik bağlantıları | P1 | engelli: erişilebilirlik düzeltmesi |
+| TC-TEKLIF-012 | Gönderim hataları | P1 | engelli: erişilebilirlik düzeltmesi, onay gerekli, test verisi |
+| TC-TEKLIF-013 | "Teklif nasıl çalışır?" rehberi | P2 | engelli: erişilebilirlik düzeltmesi |
+| TC-TEKLIF-014 | Talebim: teklifler ve klinik seçimi | P0 | engelli: test verisi, erişilebilirlik düzeltmesi, onay gerekli |
+| TC-TEKLIF-015 | Talebim: yarış, yetki ve boş durumlar | P1 | kısmen otomatik; engel: gerçek cihaz, test verisi |
+| TC-TEKLIF-016 | Talebim durum metinleri | P2 | engelli: test verisi |
+| TC-TEKLIF-017 | Profilden konsültasyon talebi | P0 | engelli: erişilebilirlik düzeltmesi, onay gerekli |
+| TC-TEKLIF-018 | Arama sonuçlarından genel talep ve doğrulamalar | P1 | engelli: erişilebilirlik düzeltmesi, onay gerekli |
+| TC-TEKLIF-019 | Misafirin korumasız konsültasyon girişleri | P1 | yazılabilir |
+| TC-TEKLIF-020 | Hastanın konsültasyon listesi ve iptal | P1 | kısmen otomatik; engel: onay gerekli, erişilebilirlik düzeltmesi |
 
 ---
 
@@ -43,7 +43,7 @@ Kimlik öneki: `TC-TEKLIF`. Ana Sayfa'daki "Ücretsiz teklif al" formu (misafir 
 - **Öncelik:** P0 · **Rol:** Misafir · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Temiz kurulum → "Misafir olarak devam et"; konum izni verilmemiş; yeni e-posta; ekibin telefon numarası.
 - **Teknik:** Durum geçişi: adım 1 → 2 → 3 → 4 → sonuç.
-- **Otomasyon:** Kısmen: `quote/quote-sheet.yaml` formun açıldığını kontrol eder. Engel: erişilebilirlik düzeltmesi.
+- **Otomasyon:** Kısmen: `maestro/flows/quote/quote-sheet.yaml` formun açıldığını kontrol eder (1). Engel: erişilebilirlik düzeltmesi (2–7: form pencere içinde); onay gerekli (5: talep kliniklere gider ve hesap açar); e-posta kodu (8: giriş bağlantısı e-postaya ve WhatsApp'a gelir).
 
 **Adımlar**
 1. Ana Sayfa'da "Teklif al" bölümündeki "Ücretsiz teklif al"a dokun.
@@ -69,7 +69,7 @@ Kimlik öneki: `TC-TEKLIF`. Ana Sayfa'daki "Ücretsiz teklif al" formu (misafir 
 - **Öncelik:** P0 · **Rol:** Misafir → hasta · **İlgili risk:** #14, #2, #9
 - **Ön koşul ve test verisi:** TC-TEKLIF-001'de gelen giriş bağlantısı (kullanılmamış); bağlantı yalnız bir kez çalışır. Gerçek cihazda e-postadaki bağlantının uygulamayı açması TC-BILDIRIM-007'de ayrıca denenir.
 - **Teknik:** Durum geçişi: misafir → hesap açıldı → giriş bağlantısıyla oturum → Talebim.
-- **Otomasyon:** Elle. Engel: test hesabı (posta kutusu) ve erişilebilirlik düzeltmesi (1. halka teklif formu).
+- **Otomasyon:** Engelli. Engel: e-posta kodu (1: giriş bağlantısı e-postayla gelir); erişilebilirlik düzeltmesi (önceki halka TC-TEKLIF-001'in formu); onay gerekli (bağlantıyı üreten talep kliniklere gider).
 
 **Adımlar**
 1. Aynı cihazda, misafirken e-postadaki giriş bağlantısını aç (simülatörde şema biçimi: `medifinder://login-link/<kod>`).
@@ -91,7 +91,7 @@ Kimlik öneki: `TC-TEKLIF`. Ana Sayfa'daki "Ücretsiz teklif al" formu (misafir 
 - **Öncelik:** P1 · **Rol:** Misafir; hasta (e-posta satırları için) · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Formun 4. adımı açık; telefon ülkesi Türkiye.
 - **Teknik:** Denklik sınıfları (boş, geçersiz, geçerli) ve sınır değer analizi (not 500 karakter).
-- **Otomasyon:** Elle. Engel: erişilebilirlik düzeltmesi. Doğrulamalar istemcide çalışır, gönderilmeden denenir.
+- **Otomasyon:** Engelli: doğrulamalar istemcide çalışır, gönderilmeden denenir. Engel: erişilebilirlik düzeltmesi (form pencere içinde).
 
 **Adımlar**
 Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun.
@@ -121,7 +121,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Formun 3. adımı; şehir ya da eyalet listesi olan bir ülke (ör. Türkiye, Almanya; iki seviyeli ülke için ABD).
 - **Teknik:** Sınır değer analizi: ülke başına 4, 5 ve 6. yer.
-- **Otomasyon:** Elle. Engel: erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (form pencere içinde).
 
 **Adımlar**
 1. Hiçbir yer seçmeden "Devam →".
@@ -145,7 +145,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Formun 2. adımı; 255 ve 256 karakterlik hazır metin.
 - **Teknik:** Sınır değer analizi (serbest metin 255 karakter) ve denklik sınıfları (listede olan, olmayan işlem).
-- **Otomasyon:** Elle. Engel: erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (form pencere içinde).
 
 **Adımlar**
 1. "Servis ara · örn. DHI, PRP" alanına listede olmayan bir işlem yaz → "“{{name}}” işlem olarak ekle".
@@ -167,7 +167,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P1 · **Rol:** Misafir; hasta · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Temiz kurulum, misafir.
 - **Teknik:** Durum geçişi: taslak yok → var (adım n) → (başarı ya da çıkış) silindi.
-- **Otomasyon:** Elle. Engel: erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (form pencere içinde); onay gerekli (4: gönderim kliniklere gider).
 
 **Adımlar**
 1. Formu 3. adıma kadar doldur, aşağı çekerek kapat; yeniden aç.
@@ -189,7 +189,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P0 · **Rol:** Hasta · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Hasta test hesabı; ad, soyad, e-posta ve konum ülkesi dolu.
 - **Teknik:** Durum geçişi (bütçe: seçilmedi → kaydedildi ve kilitli) ve denklik sınıfları (bütçe seçenekleri).
-- **Otomasyon:** Elle. Engel: test hesabı ve erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (form pencere içinde); onay gerekli (talep kliniklere gider).
 
 **Adımlar**
 1. Ana Sayfa → "Ücretsiz teklif al" → 1–3. adımlar.
@@ -209,7 +209,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P2 · **Rol:** Hasta · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** TC-TEKLIF-007'deki hesap.
 - **Teknik:** Denklik sınıfları: hesaptan dolan alan elle değiştirildi, elle boşaltıldı.
-- **Otomasyon:** Elle. Engel: test hesabı ve erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli: form gönderilmez. Engel: erişilebilirlik düzeltmesi (form pencere içinde).
 
 **Adımlar**
 1. 4. adımda adı değiştir, soyadı tamamen sil.
@@ -224,7 +224,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P2 · **Rol:** Hekim; kurum yöneticisi · **İlgili risk:** #14, #4
 - **Ön koşul ve test verisi:** Hekim ve kurum yöneticisi test hesapları.
 - **Teknik:** Karar tablosu: aktif kimlik × talebin kimin adına açıldığı.
-- **Otomasyon:** Elle. Engel: test hesabı ve erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (form pencere içinde); onay gerekli (hekim ve kurum kimliğiyle talep gider).
 
 **Adımlar**
 1. Hekim kimliğiyle Ana Sayfa'da teklif kartını ara; formu gönder.
@@ -239,7 +239,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Konum izni hiç sorulmamış kurulum; simülatörde konum İstanbul. Ayrı bir koşuda simülatör konumu "None".
 - **Teknik:** Durum geçişi: izin bekleniyor → konum aranıyor → bulundu; izin reddedildi; konum bulunamadı.
-- **Otomasyon:** Elle. Engel: erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (form pencere içinde).
 
 **Adımlar**
 1. 3. adımda "Yakınımda" kartındaki "Konum izni ver" → sistem penceresinde izin ver.
@@ -258,7 +258,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Formun 4. adımı.
 - **Teknik:** Denklik sınıfları: iki bağlantı ve kutunun bağlantı dışı alanı.
-- **Otomasyon:** Elle. Engel: erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (form pencere içinde).
 
 **Adımlar**
 1. "KVKK Aydınlatma Metni'ni" bağlantısına dokun; açılan belgenin başlığını ve içeriğini oku; geri dön.
@@ -279,7 +279,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Kayıtlı bir hesabın e-postası (ör. hasta test hesabı); 60 karakterlik bir ad (sunucu sınırı geliştirici belgesine göre 50; doğrulanmalı).
 - **Teknik:** Denklik sınıfları: sunucunun alan hatası, kayıtlı e-posta, genel hata.
-- **Otomasyon:** Elle. Engel: test hesabı ve erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (form pencere içinde); onay gerekli (gönderimler kliniklere gider); test verisi (4: sunucu hatası için geliştirici desteği).
 
 **Adımlar**
 1. Misafirken kayıtlı e-postayla formu gönder.
@@ -298,7 +298,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #14, #6
 - **Ön koşul ve test verisi:** Ana Sayfa.
 - **Teknik:** Durum geçişi: rehber açık → kapandı → teklif formu açıldı.
-- **Otomasyon:** Elle. Engel: erişilebilirlik düzeltmesi.
+- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (rehber ve form pencere içinde).
 
 **Adımlar**
 1. "Teklif al" bölümünde "Nasıl çalışır?".
@@ -314,7 +314,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P0 · **Rol:** Hasta; iki kurum hesabı (teklif veren) · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Hastanın havuz talebi ve bu talebin lead'ini satın almış en az iki kurum (kliniğin "teklifi" lead'i satın almasıdır; fiyat alanları şimdilik boş gelebilir). Talep kimliği (`id`).
 - **Teknik:** Durum geçişi: teklifler açık → klinik seçildi (geri alınamaz).
-- **Otomasyon:** Elle. Engel: test hesabı (teklifli talep).
+- **Otomasyon:** Engelli. Engel: test verisi (iki kurumun lead'ini aldığı teklifli talep); erişilebilirlik düzeltmesi (5–6: seçim onay penceresi); onay gerekli (4, 6: kliniğe mesaj ve geri alınamaz klinik seçimi).
 
 **Adımlar**
 1. Hasta oturumu açıkken `medifinder://my-request/<id>` bağlantısını aç (uygulama içinde Talebim'e giden düğme yok; bağlantı, giriş bağlantısı ya da bildirim gerekir).
@@ -339,7 +339,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P1 · **Rol:** Hasta (iki cihaz); başka bir hasta; misafir · **İlgili risk:** #14, #9
 - **Ön koşul ve test verisi:** TC-TEKLIF-014'teki talep (henüz seçim yapılmamış bir kopyası), başka bir hastanın talep kimliği, teklifi olmayan bir talep.
 - **Teknik:** Denklik sınıfları (sahip, başka hesap, misafir) ve durum geçişi (iki cihazdan aynı anda seçim).
-- **Otomasyon:** Kısmen: 2 `quote/deeplink-my-request-other-patient.yaml` (hasta hesabıyla), 3 `quote/deeplink-my-request-guest.yaml` (bilinen hata, bugün kalır). 1 ve 4 elle.
+- **Otomasyon:** Kısmen: `maestro/flows/quote/deeplink-my-request-other-patient.yaml` (2, hasta hesabıyla), `maestro/flows/quote/deeplink-my-request-guest.yaml` (3, bilinen hata, bugün kalır). Engel: gerçek cihaz (1: iki cihaz aynı anda); test verisi (1, 4: hastanın teklifli ve teklifsiz talepleri, lead'i alan kurum).
 
 **Adımlar**
 1. Aynı hesap iki cihazda aynı talebi açar; ikisi de farklı klinikleri neredeyse aynı anda seçer.
@@ -359,7 +359,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P2 · **Rol:** Hasta · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Geliştiricinin talebin durumunu sırayla değiştirebilmesi.
 - **Teknik:** Durum geçişi: talep gönderildi → teklifler geliyor → 48 saatte teklif gelmedi → tamamlandı; ayrıca iptal.
-- **Otomasyon:** Elle. Engel: test hesabı (sunucu desteği).
+- **Otomasyon:** Engelli. Engel: test verisi (geliştiricinin sırayla değiştirdiği talep durumu).
 
 **Adımlar**
 1. Her durum değişikliğinden sonra Talebim'i yenile ve durum şeridini oku.
@@ -381,7 +381,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P0 · **Rol:** Hasta; hekim (karşı taraf) · **İlgili risk:** #14, #12
 - **Ön koşul ve test verisi:** Hizmet tanımlı bir hekim ya da klinik profili; hasta test hesabı; bu sağlayıcıya bekleyen talep yok.
 - **Teknik:** Durum geçişi: talep yok → beklemede (profil düğmesi pasif) → tekrar deneme reddedilir.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (2–3: servis ve ülke kodu seçicileri pencere içinde); onay gerekli (3–7: talep sağlayıcıya gider).
 
 **Adımlar**
 1. Profilde "Ücretsiz konsültasyon talep et".
@@ -405,7 +405,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Arama sonuçlarında teklif kartı (her 8 satırda bir); hasta test hesabı.
 - **Teknik:** Denklik sınıfları (ad soyad, e-posta, telefon) ve durum geçişi (3 adım → başarı).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli: 1–2 bugün yazılabilir. Engel: erişilebilirlik düzeltmesi (3–5: servis, ülke ve telefon kodu seçicileri pencere içinde); onay gerekli (6: talep kliniklere gider).
 
 **Adımlar**
 1. Arama sonuçlarındaki kartta "Talep bırak".
@@ -438,7 +438,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #14, #4
 - **Ön koşul ve test verisi:** Misafir; test ortamı (gönderim test verisi oluşturur).
 - **Teknik:** Karar tablosu: aynı amaçlı dört giriş × misafir (TC-ROL-001'in 8, 9, 11, 12. satırları).
-- **Otomasyon:** Elle. Engel yok: açılış kontrolü otomasyona alınabilir; gönderim yalnız test ortamında.
+- **Otomasyon:** Yazılabilir: misafirle 1–4, formun ya da giriş penceresinin açılması; 5 (gönderim) seçici pencerelerini ve onayı bekler.
 
 **Adımlar**
 1. Ana Sayfa "Yakınımdakiler" kartında "Konsültasyon al".
@@ -456,7 +456,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P1 · **Rol:** Hasta; hekim (karşı taraf) · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Biri "Beklemede", biri onaylanmış iki doğrudan talep; bir havuz talebi.
 - **Teknik:** Durum geçişi: Beklemede → (hasta iptali) İptal edildi.
-- **Otomasyon:** 1'in boş hali otomatik: `maestro/flows/account/patient-you-panel.yaml`. Kalanı elle; engel: talebi olan hesap ve erişilebilirlik düzeltmesi (ayrıntı penceresi).
+- **Otomasyon:** Kısmen: `maestro/flows/account/patient-you-panel.yaml` (1'in boş hâli). Engel: onay gerekli (talepleri hasta hesabıyla açmak gerekir); erişilebilirlik düzeltmesi (2–5: konsültasyon ayrıntı penceresi).
 
 **Adımlar**
 1. Sen → "Sağlığım" → "Konsültasyonlar": "Tümü (n)", "Yeni (n)", "Yanıtlandı (n)" çiplerini dene; satırları oku.

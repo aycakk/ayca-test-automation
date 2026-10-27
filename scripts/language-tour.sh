@@ -13,11 +13,13 @@ ENV_NAME="${1:-test}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SIM_NAME="MF QA iPhone 17"
 BUNDLE_ID="com.medifinder.dev"
-BUILD_DIR="$ROOT/build/ios-sim/$ENV_NAME"
+# The package in use, resolved once (see scripts/packages.sh).
+BUILD_DIR="$(cd "$ROOT/build/ios-sim/$ENV_NAME" 2>/dev/null && pwd -P)" || BUILD_DIR="$ROOT/build/ios-sim/$ENV_NAME"
 APP="$BUILD_DIR/MediFinder.app"
 SRC="$ROOT/build/app-src"
 [[ -d "$APP" ]] || { echo "No build at $APP; run scripts/build-ios-sim.sh $ENV_NAME first." >&2; exit 1; }
-COMMIT="$(sed -n 's/^requested=//p' "$BUILD_DIR/build-info.txt")"
+COMMIT="$(sed -n 's/^commit_full=//p' "$BUILD_DIR/build-info.txt")"
+[[ -n "$COMMIT" ]] || COMMIT="$(sed -n 's/^requested=//p' "$BUILD_DIR/build-info.txt")"
 
 source "$ROOT/scripts/lib/lock.sh"
 acquire_lock "$ROOT/build/.simulator.lock" 3600

@@ -6,26 +6,40 @@ Bu belge, MediFinder testlerinin bu Mac'te nasıl derlenip çalıştırıldığ�
 
 Uygulamalar klasöründeki **MF Test Paneli**'ni aç (Spotlight'ta "MF Test Paneli" yazmak yeterli). Panel tarayıcıda `http://localhost:4747` adresinde açılır. Terminal'den açmak için: `scripts/dashboard.sh`.
 
-- **İpuçları**: bir düğmenin, etiketin, sayının ya da simgenin üstüne gelince ne olduğu ve ne yaptığı hemen yazar. Basılamayan bir düğmede nedenini söyler (ör. "Canlı paketi zaten bu paketin commit'inde").
-- **Yerleşim**: solda menü (Genel bakış, Alanlar, Geçmiş), sağda seçili sayfa. Dar pencerede menü sayfanın üstüne geçer. Simülatörün durumu ve test paketinin commit'i menünün altındadır.
-- **Paket** (Genel bakış'ın en üstü): yeni bir paket geldiğinde commit'ini yazıp "Hazırla"ya bas. Kutunun başı hangi paketin hangisiyle karşılaştırıldığını söyler: önceki paket → bu paket, her biri sürüm ve build numarasıyla (ör. 1.6.5 (15) → 1.6.5 (19)), commit'i ve tarihiyle; önceki paketin neden o olduğu da yazar (önceki hazırlanan paket, o anki test paketi ya da elle verildi). Değişen alanları, değişikliğin büyüklüğünü ve önerilen planı gösterir, paketi derler, smoke'u çalıştırır; "Etkilenen alanları çalıştır" o alanların otomatik testlerini tek seferde koşar (ayrıntı: "Yeni bir paket geldiğinde").
-- **Test paketi ve canlı paketi** (Paket kutusunun altı): testlerin simülatöre kurduğu iki derleme. Test paketi test sunucusuna (apiv3) bağlıdır, TestFlight gibi; canlı paketi canlı sunucuya (api), App Store paketi gibi. Her birinin commit'i ve derlendiği zaman görünür. "Canlı için derle" canlı paketi kutudaki paketin commit'inden derler; mağazaya göndermeden önce bunu yapıp "Canlı kontrol"ü çalıştır. "Elle derle" herhangi bir commit'i iki paketten birine yalnızca derler (alan eşleme ve smoke yok), örneğin yarıda kalan bir derlemeyi tekrarlamak ya da eski bir sürümü denemek için.
-- **Test grupları** (Genel bakış, Paket kutusunun altı): her grup bir kart; adının altında hangi soruyu cevapladığı yazar, altta son sonucu (ör. ✓ 18/18) ve ne zaman koştuğu. ▶ grubu başlatır; karta tıklamak son sonucu açar. İki bölüm var:
+- **İpuçları**: bir düğmenin, etiketin, sayının ya da simgenin üstüne gelince ne olduğu ve ne yaptığı hemen yazar. Basılamayan bir düğmede nedenini söyler (ör. "Kullanımdaki paket silinemez; önce başka bir paketi kullan").
+- **Yerleşim**: solda menü (Genel bakış, Paketler, Test planı, Senaryolar, Geçmiş), sağda seçili sayfa. Dar pencerede menü sayfanın üstüne geçer. Simülatörün durumu ve kullanımdaki test paketi (sürümü ve commit'i) menünün altındadır; pakete tıklamak Paketler'i açar.
+- **Kullanımdaki paketler** (Genel bakış'ın en üstü): testlerin simülatöre kurduğu iki paket. Test paketi test sunucusuna (apiv3) bağlanır, TestFlight paketleri gibi; canlı test paketi canlı sunucuya (api), App Store'daki uygulama gibi. Açılır listeden kütüphanedeki başka bir paketi seçince Genel bakış'taki gruplar, Senaryolar ve gece turu o paketi kurar.
+- **Paketler**: paket kütüphanesi. Commit'i yaz, ortamı seç (Test paketi ya da Canlı test paketi), "Paketi hazırla"ya bas: paket derlenir (birkaç dakika, ilk derleme 15–25 dk) ve kütüphanede kalır. Aynı commit ve ortamla hazırlanmış paket yeniden derlenmez. İki grup var, Test paketleri ve Canlı test paketleri; her satırda sürüm ve build numarası (ör. 1.6.5 (19)), commit, kod tarihi, derlenme zamanı ve boyut. "Kullan" o paketi kullanıma alır, çöp kutusu siler (kullanımdaki silinemez). Yeni hazırlanan paket, kodu kullanımdakinden yeniyse kendiliğinden kullanıma geçer; karşılaştırma için hazırlanan eski bir paket kullanımdakini değiştirmez.
+- **Test planı**: iki paketin karşılaştırmasını Claude yapar; panel isteği kaydeder, ilerlemeyi ve sonucu gösterir. Her plan `docs/test-plans/<önceki>-<yeni>/` klasöründe kalır (biçimi `docs/test-plans/README.md`'de).
+  - **İstemek**: "Önceki paket" ile "Test edilecek paket"i seç, **Claude ile tara**'ya bas. Panel planı açar ve `/test-plan <önceki> <yeni>` satırını verir; satırı Claude Code'a yapıştır. Aynı iki paket için plan zaten varsa panel uyarır: **Kaydı aç** onu yeni sekmede açar, yeniden taratmana gerek kalmaz. Bir plan beklerken ya da taranırken yenisi istenemez; Claude başlamadan "İptal" isteği geri alır.
+  - **Tarama sürerken**: kartta "Claude tarıyor" ve Claude'un o anki adımı yazar (ör. "3/5 Otomatik senaryolar seçiliyor"); kenar çubuğunda da görünür. Claude 20 dakika yazmazsa kart "Claude bir süredir yazmadı" der; satırı yeniden yapıştırabilir ya da iptal edebilirsin.
+  - **Plan**: özet, değişikliğin büyüklüğü, etkilenen alanlar, riskler ve düzeldiği söylenen hatalar; "Raporun tamamı" Claude'un Türkçe raporunu açar. Her planın kendi adresi vardır (`/?plan=<önceki>-<yeni>`).
+  - **Otomatik senaryolar**: Claude'un seçtiği testler, nedenleriyle ve bu plandaki son sonuçlarıyla; planın manuel senaryolarından otomatikleştirilenler de buraya geçer. **Koşulmayanları çalıştır** yalnızca bu planda henüz koşulmamış testleri test edilecek pakette çalıştırır; **Kalanları yeniden çalıştır** son koşuda kalanları. Test edilecek paket canlı test paketiyse yalnızca veri yazmayan testler çalışır.
+  - **Manuel senaryolar**: öncelik gruplarında (P0 en üstte), her biri neden listede olduğuyla; Claude'un bu tarama için yazdıklarında "Yeni" etiketi var. Satırdaki ✓ ✗ – düğmeleri sonucu (Geçti, Kaldı, Atlandı) tarihiyle kaydeder; senaryoya tıklayınca nasıl test edileceği açılır, sonucu not ekleyerek oradan da yazarsın. Kalan bir senaryoda "Hata kaydı için Claude'a ver" satırı çıkar.
+  - **Otomasyon sırası**: otomatik testi bugün yazılabilen senaryoların yanında + var; sıranın komutunu (`/automate-case …`) Claude'a yapıştırınca testleri Claude yazar, bu pakette sınar ve senaryo planın otomatik tarafına geçer.
+  - **Koşular**: planın bütün koşuları, tarih, paket ve kimin başlattığıyla (panel ya da Claude). Geçmiş'te de "Test planı: 1.6.2 (1) → 1.6.3 (5)" gibi görünürler.
+  - **Test planları** listesi: bütün planlar, durumlarıyla, otomatik ve manuel ilerlemeleriyle.
+- **Test grupları** (Genel bakış, kullanımdaki paketlerin altı): her grup bir kart; adının altında hangi soruyu cevapladığı yazar, altta son sonucu (ör. ✓ 18/18) ve ne zaman koştuğu. ▶ grubu başlatır; karta tıklamak son sonucu açar. İki bölüm var:
   - **Paket kontrolü**, yeni bir pakette sırayla: Smoke testi ("Paket test edilmeye değer mi?"), Regresyon testi ("Eskiden çalışan bozuldu mu?"), Hesaplı testler (hasta, hekim, klinik hesaplarıyla), Bilinen hatalar ("Açık hatalar düzeldi mi?").
   - **Ek kontroller**, gerektiğinde: Dil kontrolü (16 dilde ekran metinleri), Sunucu kontrolü (API uçları test ve canlıda var mı?), Canlı kontrol (canlı sunucuda, veri yazmadan; mağazaya göndermeden önce).
-  - **Hepsini çalıştır** (Paket kontrolü başlığının yanında): gece turunun aynısı, bütün grupları sırayla çalıştırır (~30 dk). Yanında son turun sonucu durur.
+  - **Hepsini çalıştır** (Paket kontrolü başlığının yanında): gece turunun aynısı, bütün grupları kullanımdaki paketlerde sırayla çalıştırır (~30 dk). Yanında son turun sonucu durur.
 - **Çalışırken**: üstte bir kart açılır. Kartta aşama, geçen ve kalan test sayıları ile "Durdur" düğmesi vardır; konsol satırları katlanmış durur. Sekme başlığı da ilerlemeyi gösterir.
-- **Geçmiş**: Terminal'den ve gece turundan başlatılanlar dahil bütün çalıştırmalar, en yenisi üstte. Her gece turu (ya da "Hepsini çalıştır" ile başlatılan tur) tek satırdır: ay simgesi, saat ve grupların sonuçları. Satıra tıklayınca turun özeti açılır: grup koşuları tıklanabilir satırlar olarak ve hangi kodun test edildiği, paketlerin derlenip derlenmediği. Soldaki ok, turun grup koşularını satırın altında açar.
-- **Alanlar**: uygulamanın her alanı (Giriş, Arama, Topluluk, Ödeme…) bir kart. Karttaki her nokta bir otomatik test, rengi son sonucu; altında otomatik test ve elle senaryo sayısı. ▶ alanın testlerini çalıştırır. Karta tıklayınca alanın testleri, "Canlıda çalıştır" ve alanın elle senaryoları açılır.
-- **Test ara** (Alanlar'ın üstü): bir testin adından ya da dosya adından bir parça yaz. Kartların yerine eşleşen testler alanlarına göre liste olarak çıkar; arama silinince kartlar döner. Testin adına tıklamak son çalıştırmasındaki ayrıntısını açar. Mavi ▶ testi test ortamında, turuncu düğme canlıda çalıştırır (turuncu düğme yalnızca veri yazmayan testlerde görünür); alan başlığındaki ▶ o alanın bütün testlerini çalıştırır. `maestro/flows/` altına eklenen yeni test burada kendiliğinden görünür.
-- **Gece turu**: her gece 03:00'te kendiliğinden çalışır ve Geçmiş'te bir satır olarak görünür. Kod değiştiyse iki paketi de kendiliğinden yeniden derler.
-- **Test ayrıntısı** (bir çalıştırmanın içindeki teste ya da Alanlar'da bir testin adına tıklayınca): testin adımları Türkçe, her adımın süresi ve durumu; ekran görüntüleri çekildikleri adımda, kaldığı adım hata anıyla. Uygulamanın ağ istekleri (başarısız olanlar saat, kod ve ait oldukları adımla; adres bulunabildiyse adresiyle), varsa çökme izi, okunur Maestro kaydı ve ham günlükler (simülatör günlüğü sıkıştırılmış iner). Kanıt olarak hepsi `reports/<çalıştırma>/artifacts/` altında durur; "Klasörü aç" o testin klasörünü açar.
+- **Geçmiş**: Terminal'den ve gece turundan başlatılanlar dahil bütün çalıştırmalar, en yenisi üstte. Her gece turu (ya da "Hepsini çalıştır" ile başlatılan tur) tek satırdır: ay simgesi, saat ve grupların sonuçları. Satıra tıklayınca turun özeti açılır: grup koşuları tıklanabilir satırlar olarak ve hangi paketlerin test edildiği. Soldaki ok, turun grup koşularını satırın altında açar. Her çalıştırmanın satırında test ettiği paketin sürümü yazar.
+- **Senaryolar**: bütün senaryolar, otomatik ve manuel. Filtre ve arama boşken uygulamanın her alanı (Giriş, Arama, Topluluk, Ödeme…) bir karttır: karttaki her nokta bir otomatik test, rengi son sonucu; altında otomatik test ve manuel senaryo sayısı. ▶ alanın testlerini çalıştırır. Karta tıklayınca alanın otomatik testleri, "Canlıda çalıştır" ve alanın manuel senaryoları açılır; manuel senaryolarda her senaryo bir satırdır (öncelik, numara, başlık, otomasyon durumu), tıklayınca nasıl test edileceği açılır, dosyanın tamamı altta katlı durur.
+- **Filtreler** (Senaryolar'ın üstü): bir filtre ya da arama seçince kartların yerine senaryolar alanlara göre gruplu tek bir liste olarak çıkar; "Filtreleri temizle" kartları geri getirir. Seçimler panel yeniden açılınca da kalır.
+  - **Tür**: Tümü, Otomatik, Manuel; her birinin yanında kaç senaryo olduğu yazar.
+  - **Rol**: Tümü, Misafir, Hasta, Hekim, Kurum yöneticisi, Kurum üyesi. Misafir, giriş yapmayan testlerdir; bir testin rolü `as-<rol>` etiketinden, bir manuel senaryonun rolü "Rol:" satırından gelir (iki rollü bir senaryo iki çipte de görünür). Bir rolün bütün testleri etiketiyle de çalışır: `scripts/run-ios-tests.sh test as-practitioner`.
+  - **Öncelik** (P0, P1, P2) ve **Otomasyon** (Yazılabilir, Kısmen, Engelli, Manuel kalır, Otomatik): yalnız manuel senaryolarda vardır; biri seçiliyken otomatik testler listede görünmez. Örneğin "Yazılabilir" otomatik testi bugün yazılabilecek bütün senaryoları gösterir; + ile otomasyon sırasına eklenirler.
+  - **Senaryo ara**: bir testin adından ya da dosya adından, bir manuel senaryonun numarasından (ör. TC-MESAJ-002) ya da başlığından bir parça yaz.
+- Listede otomatik satırlarda son sonuç ve çalıştırma düğmeleri, manuel satırlarda öncelik, otomasyon durumu ve + vardır. Testin adına tıklamak son çalıştırmasındaki ayrıntısını açar; manuel senaryoya tıklamak nasıl test edileceğini. Mavi ▶ testi test ortamında, turuncu düğme canlıda çalıştırır (turuncu düğme yalnızca veri yazmayan testlerde görünür); grup başlığındaki ▶ o alanın bütün otomatik testlerini çalıştırır, filtreler bunu etkilemez. `maestro/flows/` altına eklenen yeni test ve `docs/test-cases/` altına yazılan yeni senaryo burada kendiliğinden görünür.
+- **Gece turu**: her gece 03:00'te kendiliğinden çalışır ve Geçmiş'te bir satır olarak görünür. Kullanımdaki iki paketi test eder; kendisi paket derlemez.
+- **Test ayrıntısı** (bir çalıştırmanın içindeki teste ya da Senaryolar'da bir testin adına tıklayınca): testin adımları Türkçe, her adımın süresi ve durumu; ekran görüntüleri çekildikleri adımda, kaldığı adım hata anıyla. Uygulamanın ağ istekleri (başarısız olanlar saat, kod ve ait oldukları adımla; adres bulunabildiyse adresiyle), varsa çökme izi, okunur Maestro kaydı ve ham günlükler (simülatör günlüğü sıkıştırılmış iner). Kanıt olarak hepsi `reports/<çalıştırma>/artifacts/` altında durur; "Klasörü aç" o testin klasörünü açar.
 - **Sonuç penceresi**: önce kalan testler, hata anının ekran görüntüsüyle ve "Hata kaydını kopyala" düğmesiyle (şablonu o testin adımları, paketi ve kanıtıyla doldurur; önemi ve sıklığı sen seçersin); sonra geçenler. Bütün ekran görüntüleri ve tüm özet katlanmış durur. "Adım adım rapor" Maestro'nun ayrıntılı raporunu, "Klasörü aç" dosyaları (hata kaydına eklemek için) açar.
 - Aynı anda tek çalıştırma olur. Simülatör başka bir işteyse (ör. gece turu) panel sorar; onaylarsan yeni çalıştırma sıraya girer.
 - MF Test Paneli açık kaldıkça panel çalışır; Dock'taki simgesine tıklamak sayfayı yeniden açar. Uygulamayı kapatınca panel de kapanır; o sırada bir test çalışıyorsa önce sorar.
 - İlk açılışta macOS, uygulamanın Masaüstü klasörüne erişmesine izin isteyebilir; "İzin Ver" demek yeterli. Yeniden kurmak ya da kaldırmak için: `scripts/install-dashboard.sh` ya da `scripts/install-dashboard.sh remove`.
 
-Geliştiricilere iletilecek hatalar `docs/bug-reports/` klasöründe, her biri ayrı dosyada (dizin `README.md`; şablon `docs/templates/bug-report.md`). Otomasyonun henüz ulaşamadığı akışlar için yazılı elle senaryolar `docs/test-cases/` klasöründe (nasıl okunacağı `README.md`'de); hangi ekranın nasıl test edildiği `docs/coverage.md` tablosunda.
+Geliştiricilere iletilecek hatalar `docs/bug-reports/` klasöründe, her biri ayrı dosyada (dizin `README.md`; şablon `docs/templates/bug-report.md`). Otomasyonun henüz ulaşamadığı akışlar için yazılı manuel senaryolar `docs/test-cases/` klasöründe (nasıl okunacağı `README.md`'de); hangi ekranın nasıl test edildiği `docs/coverage.md` tablosunda.
 
 ## Kurulu olanlar
 
@@ -44,7 +58,17 @@ scripts/build-ios-sim.sh test
 - `prod`: canlı ortam (api.medifinder.com). App Store paketleri bu ortamı kullanır.
 - İkinci olarak bir commit hash'i ya da dal adı verilirse o commit derlenir: `scripts/build-ios-sim.sh test 9992edf8`. Verilmezse uygulama reposunda o an hangi commit varsa o derlenir.
 
-Derleme uygulama reposunun ayrı bir kopyasında (`build/app-src`) yapılır, `mf-mobile` klasörüne dokunulmaz. İlk derleme 15–25 dakika sürer, sonrakiler daha kısa. Paket `build/ios-sim/<ortam>/` klasörüne çıkar. Yanındaki `build-info.txt` dosyası paketin hangi commit'ten, hangi Xcode ile, ne zaman derlendiğini gösterir.
+Derleme uygulama reposunun ayrı bir kopyasında (`build/app-src`) yapılır, `mf-mobile` klasörüne dokunulmaz. İlk derleme 15–25 dakika sürer, sonrakiler birkaç dakika. Her paket kütüphanede kendi klasöründe kalır: `build/packages/<ortam>/<commit>/`. Yanındaki `build-info.txt` dosyası paketin sürümünü, commit'ini, hangi Xcode ile ve ne zaman derlendiğini gösterir. Kütüphanede zaten olan paket yeniden derlenmez (`FORCE=1` ile derlenir).
+
+Testler kullanımdaki paketi kurar (`build/ios-sim/<ortam>` o pakete bir bağlantıdır). Yeni paket, kodu kullanımdakinden yeniyse kendiliğinden kullanıma geçer. Kütüphane Terminal'den de yönetilir:
+
+```bash
+scripts/packages.sh list
+```
+
+- `scripts/packages.sh use test a0c347b3`: o paketi kullanıma alır.
+- `scripts/packages.sh remove test a0c347b3`: siler (kullanımdaki silinemez).
+- Bir çalıştırma kullanımdaki yerine başka bir paketi kurabilir: `PACKAGE=a0c347b3 scripts/run-ios-tests.sh test onboarding`.
 
 Paketlerde mağazasız güncelleme (OTA) kapalıdır. Böylece test edilen kod her zaman derlenen commit'in kodudur.
 
@@ -84,9 +108,9 @@ Her çalıştırma `reports/<tarih>_<saat>-<ortam>-<etiket>/` klasörünü oluş
 
 ## Testler alanlara göre düzenli
 
-Her test, uygulamanın ilgili alanının klasöründe durur: `maestro/flows/<alan>/`. Testin grubu (smoke, regresyon, bilinen hata) klasörden değil etiketinden gelir; aynı test hem "Topluluk" alanında durur hem smoke grubunda çalışır. Alanların listesi, elle senaryo dosyaları ve uygulama kodundaki karşılıkları `docs/areas.md`'de.
+Her test, uygulamanın ilgili alanının klasöründe durur: `maestro/flows/<alan>/`. Testin grubu (smoke, regresyon, bilinen hata) klasörden değil etiketinden gelir; aynı test hem "Topluluk" alanında durur hem smoke grubunda çalışır. Alanların listesi, manuel senaryo dosyaları ve uygulama kodundaki karşılıkları `docs/areas.md`'de.
 
-Yeni test yazarken önce alanını seç (klasör), sonra etiketlerini ekle. Bir alanın testleri `scripts/run-ios-tests.sh test <alan>` ile ya da panelde Alanlar sayfasından birlikte çalışır.
+Yeni test yazarken önce alanını seç (klasör), sonra etiketlerini ekle. Bir alanın testleri `scripts/run-ios-tests.sh test <alan>` ile ya da panelde Senaryolar sayfasından birlikte çalışır.
 
 ### Açılış (`maestro/flows/onboarding/`)
 
@@ -183,7 +207,7 @@ Yeni test yazarken önce alanını seç (klasör), sonra etiketlerini ekle. Bir 
 | `patient-settings.yaml` | Hastanın Ayarlar menüsü ("Profesyonel bilgiler" yok), Hesap bilgileri, Bilgilerim ("Biyografi" yok), Uygulama ayarları; hiçbir şey değiştirilmez, "Hesabı sil"e dokunulmaz (hasta hesabı) | Girişli | Hayır |
 | `patient-you-panel.yaml` | Hastanın Sen panosu ("Ana" rozeti, profil tamamlama, boş Konsültasyonlar, İlaçlar ve Randevular), Sağlığım menüsü ve boş konsültasyon listesi (hasta hesabı) | Girişli | Hayır |
 
-Derin bağlantı testleri bağlantıyı simülatörde açar ve iOS'un "“MediFinder” ile Açılsın mı?" sorusuna "Aç" der (`maestro/subflows/open-deeplink.yaml`). Bildirimden ya da e-postadan gelen bağlantıların gerçek cihazda denenmesi elle senaryolarda kalır.
+Derin bağlantı testleri bağlantıyı simülatörde açar ve iOS'un "“MediFinder” ile Açılsın mı?" sorusuna "Aç" der (`maestro/subflows/open-deeplink.yaml`). Bildirimden ya da e-postadan gelen bağlantıların gerçek cihazda denenmesi manuel senaryolarda kalır.
 
 Alttan açılan pencerelerin (giriş, teklif, acil durum) içi şu an telefonun erişilebilirlik altyapısına kapalı. Bu yüzden testler yalnızca pencerenin açıldığını kontrol edebiliyor, içerik ekran görüntüsünde görülüyor. Ayrıntı ve geliştiricilerden istenen düzeltme: `docs/testid-request.md`.
 
@@ -224,7 +248,7 @@ Uygulamayı 16 dilin her birinde açar. Karşılama ekranının ve ana sayfa sek
 ## Gece çalıştırması
 
 - Her gün 03:00'te kendiliğinden çalışır. Mac o saatte kapalı ya da uykudaysa açıldığında çalışır. Mac çalışma boyunca uyumaz.
-- Sırası: GitHub'dan yeni kodu çekmeyi dener (bu Mac'in repo erişimi gelene kadar çekemez), kod değiştiyse iki paketi yeniden derler, ardından smoke, regresyon, bilinen hatalar, giriş gerektiren testler (test hesabı kayıtlıysa) ve dil turu (test ortamı), canlıda okuma testleri ve son olarak sunucu hazırlık kontrolünü çalıştırır.
+- Sırası: kullanımdaki test paketinde smoke, regresyon, bilinen hatalar, giriş gerektiren testler (test hesabı kayıtlıysa) ve dil turu; kullanımdaki canlı test paketinde okuma testleri; son olarak sunucu hazırlık kontrolü. Kendisi paket derlemez: yeni bir paketi Paketler'den hazırla ya da kullanıma al. Özetin başında hangi paketlerin test edildiği yazar.
 - Özetteki "Bilinen hatalar" satırı ters okunur: "2/2 hata hâlâ var" beklenen durumdur. "hata düzelmiş görünüyor" yazıyorsa ilgili testin `known-bug` etiketini `regression` yap.
 - Sonuç: `reports/nightly/latest.md` (her gecenin özeti ayrıca tarihli dosyada). Bittiğinde Mac'te bir bildirim çıkar.
 - Elle başlatmak için: `bash scripts/nightly.sh`. Başka bir çalıştırma sürüyorsa sırasını bekler.
@@ -235,20 +259,21 @@ Uygulamayı 16 dilin her birinde açar. Karşılama ekranının ve ana sayfa sek
 
 ## Yeni bir paket geldiğinde
 
-1. Geliştiriciden paketin commit hash'ini al. O kod bu Mac'teki uygulama deposunda olmalı (`~/Desktop/Projects/mf-mobile`; gerekirse orada `git pull`).
-2. Panelde Genel bakış'taki **Paket** kutusuna commit'i yaz ve **Hazırla**'ya bas (Terminal'den: `scripts/prepare-package.sh <commit>`). Sırayla şunlar olur:
-   - Değişen dosyalar `docs/areas.md` tablosuyla alanlara eşlenir. Kutuda etkilenen alanlar, ortak kod ve değişikliğin büyüklüğü (Küçük, Orta, Büyük) ile önerilen plan görünür. Değişiklikler bir önceki hazırlanan paketten bu yana sayılır; ilk seferde o anki test paketinden.
-   - Paket test sunucusu için derlenir (15–25 dk). Test paketi zaten bu commit'teyse derleme atlanır.
-   - Smoke çalışır. Smoke kalırsa dur: paket test edilmeye değmez, geliştiriciye geri gönder.
-3. **Etkilenen alanları çalıştır**'a bas: o alanların otomatik testleri tek çalıştırmada koşar. Büyüklük Orta ise Regresyon testini de çalıştır, Büyük ise "Hepsini çalıştır"a bas.
-4. Kutudaki `/release-report <eski> <yeni>` satırını kopyalayıp Claude'a yapıştır. Sürüm etki raporu `docs/releases/` altına yazılır. Raporda şunlar bulunur:
-   - koşulacak elle senaryolar, tek tek numaralarıyla,
-   - düzeltildiği söylenen hataların yeniden denenmesi,
-   - yeni senaryo taslakları. Taslaklar alan dosyalarına "Durum: Taslak" satırıyla yazılır; ilk koşuda gözden geçirilir.
+1. Geliştiriciden paketin commit hash'ini al. O kod bu Mac'teki uygulama deposunda olmalı (`~/Desktop/Projects/mf-mobile`); hazırlarken GitHub'dan çekmeyi dener.
+2. Panelde **Paketler**'de commit'i yaz, **Test paketi**'ni seç, **Paketi hazırla**'ya bas (Terminal'den: `scripts/build-ios-sim.sh test <commit>`). Paket derlenir ve kütüphanede kalır; kodu kullanımdakinden yeniyse kullanıma geçer.
+3. Genel bakış'ta **Smoke testi**'ni çalıştır. Smoke kalırsa dur: paket test edilmeye değmez, geliştiriciye geri gönder.
+4. **Test planı**'nda önceki paketi (en son test ettiğin) ve yeni paketi seç, **Claude ile tara**'ya bas ve verilen `/test-plan <eski> <yeni>` satırını Claude'a yapıştır. Claude iki paketin kod farkını okur, adımlarını panele yazar ve planı çıkarır:
+   - kodu değişen ekranlara dokunan otomatik testler, nedenleriyle,
+   - koşulacak manuel senaryolar, numaralarıyla, gerekçeleriyle ve öncelik sırasıyla,
+   - düzeltildiği söylenen hataların yeniden denenmesi, riskler ve canlıda eksik API uçları,
+   - hiçbir senaryonun kapsamadığı yeni davranışlar için yeni senaryolar ("Durum: Taslak" satırıyla; ilk koşuda gözden geçirilir).
 
-   Ham değişiklik listesini kendin görmek istersen: `scripts/release-diff.sh <eski> <yeni>`.
-5. `docs/release-checklist.md` listesini sırayla uygula: elle senaryolar, keşif testi, TestFlight paketini telefonda deneme.
-6. Sonucu `docs/templates/test-report.md` şablonuyla yaz ve `docs/test-reports/` klasörüne kaydet. Kararı kimin verdiği ve neyin test edilemediği raporda mutlaka yer alsın. Elle oturumların ekran görüntüleri `reports/manual/<tarih>-<konu>/` klasörüne gider.
+   Ham değişiklik listesini kendin görmek istersen: `scripts/release-diff.sh <eski> <yeni>`; kural tabanlı hızlı bir alan eşlemesi için `node scripts/affected-areas.mjs <eski> <yeni>`.
+5. Planda **Koşulmayanları çalıştır**'a bas: planın otomatik testleri yeni pakette tek çalıştırmada koşar ve sonuçları plana yazılır. Büyüklük Büyük ise Genel bakış'ta "Hepsini çalıştır"ı da çalıştır.
+6. Manuel senaryoları P0'dan başlayarak aç, uygula ve sonucunu (Geçti, Kaldı, Atlandı) işaretle. Otomatik testi yazılabilecek olanları + ile sıraya ekle; sıranın komutunu Claude'a yapıştırınca testleri Claude yazar ve plana ekler.
+8. Mağazaya göndermeden önce: Paketler'de aynı commit'i **Canlı test paketi** olarak hazırla ve Genel bakış'ta **Canlı kontrol**'ü çalıştır. Canlı test paketinde yalnızca veri yazmayan testler çalışır, çünkü canlı sunucuda gerçek kullanıcıların verisi var.
+9. `docs/release-checklist.md` listesini sırayla uygula: manuel senaryolar, keşif testi, TestFlight paketini telefonda deneme.
+10. Sonucu `docs/templates/test-report.md` şablonuyla yaz ve `docs/test-reports/` klasörüne kaydet. Kararı kimin verdiği ve neyin test edilemediği raporda mutlaka yer alsın. Elle oturumların ekran görüntüleri `reports/manual/<tarih>-<konu>/` klasörüne gider.
 
 ## Test yazarken
 

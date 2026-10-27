@@ -11,20 +11,20 @@ Kimlik öneki: `TC-LISTE`. Katalog, sıra ve paket seçimi, satın alma formu, 1
 
 ## Senaryo listesi
 
-| Kimlik | Başlık | Öncelik | Otomasyon engeli |
+| Kimlik | Başlık | Öncelik | Otomasyon |
 |---|---|---|---|
-| TC-LISTE-001 | Katalogdan sıra satın alma | P0 | test hesabı |
-| TC-LISTE-002 | Satın alma formu doğrulamaları | P1 | test hesabı |
-| TC-LISTE-003 | Rezervasyon: öde, bırak, süre dolumu | P0 | test hesabı |
-| TC-LISTE-004 | Aynı sıra için yarış ve aynı listede ikinci sıra | P1 | test hesabı |
-| TC-LISTE-005 | Kimliğe göre görünürlük | P1 | test hesabı |
-| TC-LISTE-006 | Otomatik yenileme ve paket değişikliği | P1 | test hesabı |
-| TC-LISTE-007 | Sonraki dönem cevapları | P2 | test hesabı |
-| TC-LISTE-008 | Hemen yükseltme | P1 | test hesabı |
-| TC-LISTE-009 | Firmaya özel liste talebi ve durumları | P1 | test hesabı |
-| TC-LISTE-010 | Hazır talepten satın alma | P1 | test hesabı |
-| TC-LISTE-011 | Satışın kapalı olması | P2 | test hesabı |
-| TC-LISTE-012 | Sona eren ve iade edilen satışlar | P2 | test hesabı |
+| TC-LISTE-001 | Katalogdan sıra satın alma | P0 | engelli: test verisi, onay gerekli |
+| TC-LISTE-002 | Satın alma formu doğrulamaları | P1 | engelli: test verisi |
+| TC-LISTE-003 | Rezervasyon: öde, bırak, süre dolumu | P0 | engelli: test verisi, onay gerekli |
+| TC-LISTE-004 | Aynı sıra için yarış ve aynı listede ikinci sıra | P1 | engelli: gerçek cihaz, test verisi, onay gerekli |
+| TC-LISTE-005 | Kimliğe göre görünürlük | P1 | kısmen otomatik; kalanı yazılabilir; engel: test hesabı |
+| TC-LISTE-006 | Otomatik yenileme ve paket değişikliği | P1 | engelli: test verisi, erişilebilirlik düzeltmesi |
+| TC-LISTE-007 | Sonraki dönem cevapları | P2 | engelli: test verisi |
+| TC-LISTE-008 | Hemen yükseltme | P1 | engelli: test verisi, onay gerekli |
+| TC-LISTE-009 | Firmaya özel liste talebi ve durumları | P1 | engelli: onay gerekli, test verisi |
+| TC-LISTE-010 | Hazır talepten satın alma | P1 | engelli: test verisi, onay gerekli |
+| TC-LISTE-011 | Satışın kapalı olması | P2 | engelli: test verisi |
+| TC-LISTE-012 | Sona eren ve iade edilen satışlar | P2 | engelli: test verisi |
 
 ---
 
@@ -33,7 +33,7 @@ Kimlik öneki: `TC-LISTE`. Katalog, sıra ve paket seçimi, satın alma formu, 1
 - **Öncelik:** P0 · **Rol:** Hekim; kurum yöneticisi (iki ayrı koşu) · **İlgili risk:** #3, #1
 - **Ön koşul ve test verisi:** Boş sırası olan bir liste; PDF sertifika; test kartı 4242.
 - **Teknik:** Durum geçişi: sıra boş → rezerve ("Ödeme bekleniyor") → "Aktif".
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (satışa açık liste ve boş sıra); onay gerekli (test kartıyla ödeme, alınan sıra listede herkese görünür).
 
 **Adımlar**
 1. Planım → "Liste sıralamaları" → "Listede sıra satın al".
@@ -59,7 +59,7 @@ Kimlik öneki: `TC-LISTE`. Katalog, sıra ve paket seçimi, satın alma formu, 1
 - **Öncelik:** P1 · **Rol:** Hekim · **İlgili risk:** #3
 - **Ön koşul ve test verisi:** TC-LISTE-001'in 4. adımına kadar; dosyalar: 9,9 MB PDF, 10,1 MB PDF, DOCX, HEIC. (Sınır 10 × 1024 × 1024 = 10.485.760 bayt; tam sınırda bir dosya hazırsa onu da dene.)
 - **Teknik:** Sınır değer analizi (uzunluklar, yıl, dosya boyutu) ve denklik sınıfları (dosya türleri, boş alanlar).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli: hatalı satırlar ödeme sayfası açılmadan denenir. Engel: test verisi (satışa açık liste ve boş sıra).
 
 **Adımlar**
 Her satırda alanı değiştir ve "{{amount}} öde"ye dokun.
@@ -94,7 +94,7 @@ Her satırda alanı değiştir ve "{{amount}} öde"ye dokun.
 - **Öncelik:** P0 · **Rol:** Hekim; ikinci bir hekim ya da kurum hesabı (gözlemci) · **İlgili risk:** #3, #1
 - **Ön koşul ve test verisi:** Boş sırası olan liste; test kartı 4242. Süre dolumu için sunucunun rezervasyon süresi (varsayılan 15 dk; geliştirici kısaltabilir).
 - **Teknik:** Durum geçişi (boş → rezerve → aktif | bırakıldı | süresi doldu) ve sınır değer analizi (rezervasyon süresinin son saniyeleri).
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (satışa açık liste ve boş sıra); onay gerekli (rezervasyon ve ödeme, rezerve sıra başkalarına dolu görünür).
 
 **Adımlar**
 1. TC-LISTE-001'in 5. adımına kadar git → "{{amount}} öde" → Stripe açılınca X.
@@ -118,7 +118,7 @@ Her satırda alanı değiştir ve "{{amount}} öde"ye dokun.
 - **Öncelik:** P1 · **Rol:** İki hekim ya da kurum hesabı, iki cihaz · **İlgili risk:** #3
 - **Ön koşul ve test verisi:** Aynı listede aynı boş sıra; iki cihazda formun son adımı açık.
 - **Teknik:** Denklik sınıfları: sırayı ilk alan, ikinci gelen; aynı listede ikinci alım.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: gerçek cihaz (iki cihaz aynı anda); test verisi (aynı boş sıra); onay gerekli (ödeme).
 
 **Adımlar**
 1. A ve B aynı sırayı seçip forma gelir.
@@ -135,7 +135,7 @@ Her satırda alanı değiştir ve "{{amount}} öde"ye dokun.
 - **Öncelik:** P1 · **Rol:** Hasta, hekim, kurum yöneticisi, kurum üyesi · **İlgili risk:** #3, #4
 - **Ön koşul ve test verisi:** Dört rol hesabı.
 - **Teknik:** Karar tablosu: kimlik × liste satışı yüzeyi.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Kısmen: `maestro/flows/roles/practitioner-business-menu.yaml` hekimin Planım'ında "Liste sıralamaları" bölümünü kontrol eder (hekim satırı). Kalanı yazılabilir (hasta ve kurum yöneticisi satırları, kataloğun açılması). Engel: test hesabı (kurum üyesi satırı).
 
 **Adımlar**
 
@@ -154,7 +154,7 @@ Her satırda alanı değiştir ve "{{amount}} öde"ye dokun.
 - **Öncelik:** P1 · **Rol:** Hekim · **İlgili risk:** #3
 - **Ön koşul ve test verisi:** TC-LISTE-001 ile alınmış aktif, yinelenen bir satış.
 - **Teknik:** Durum geçişi: otomatik yenileme açık ↔ kapalı; paket değişikliği yok → planlı → iptal.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (aktif, yinelenen liste satışı); erişilebilirlik düzeltmesi (4–5: paket değişikliği penceresi).
 
 **Adımlar**
 1. "Liste sıralamalarım" → satış → detay ("Liste sırası").
@@ -177,7 +177,7 @@ Her satırda alanı değiştir ve "{{amount}} öde"ye dokun.
 - **Öncelik:** P2 · **Rol:** Hekim · **İlgili risk:** #3
 - **Ön koşul ve test verisi:** Aktif satış; geliştirici yenileme dönemini yaklaştırabilmeli.
 - **Teknik:** Sınır değer analizi: güncelleme penceresinin dışı, içi, kapanış anı.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (aktif satış, geliştiricinin yaklaştırdığı yenileme dönemi).
 
 **Adımlar**
 1. Pencere dışında satış detayına bak.
@@ -194,7 +194,7 @@ Her satırda alanı değiştir ve "{{amount}} öde"ye dokun.
 - **Öncelik:** P1 · **Rol:** Hekim · **İlgili risk:** #3, #1
 - **Ön koşul ve test verisi:** Aktif, yinelenen satış; aynı listede daha üst boş sıra ya da daha büyük paket; test kartı 4242.
 - **Teknik:** Durum geçişi: eski satış aktif → (yükseltme ödendi) eski satış "Sona erdi", yeni satış "Aktif".
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi (aktif, yinelenen satış ve üst boş sıra ya da büyük paket); onay gerekli (yükseltme ödemesi).
 
 **Adımlar**
 1. Satış detayı → "Hemen yükselt (sıra ya da paket)".
@@ -214,7 +214,7 @@ Her satırda alanı değiştir ve "{{amount}} öde"ye dokun.
 - **Öncelik:** P1 · **Rol:** Hekim · **İlgili risk:** #3
 - **Ön koşul ve test verisi:** Panelden talep durumunu ilerletebilecek geliştirici desteği; iki ayrı talep (biri reddedilecek, biri tamamlanacak).
 - **Teknik:** Durum geçişi: "Yeni" → "İnceleniyor" → "Liste hazır" → "Ödemeye geçildi" → tamamlandı; ya da reddedildi.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: onay gerekli (talep MediFinder ekibine gider); test verisi (3–4: talep durumlarını geliştirici ilerletir).
 
 **Adımlar**
 1. Kataloğun sonundaki "Firmaya özel liste iste" → Kategori, Ülke, sıra (1–10); isteğe bağlı Şehir, Not, Liste dili → "Talep gönder".
@@ -235,7 +235,7 @@ Her satırda alanı değiştir ve "{{amount}} öde"ye dokun.
 - **Öncelik:** P1 · **Rol:** Hekim · **İlgili risk:** #3, #1
 - **Ön koşul ve test verisi:** "Liste hazır" durumunda bir talep (TC-LISTE-009); test kartı 4242.
 - **Teknik:** Durum geçişi: liste hazır (sıra 3 gün ayrılı) → ödendi; ayrılma süresi geçti → satın alınamaz.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli. Engel: test verisi ("Liste hazır" durumunda talep); onay gerekli (ödeme).
 
 **Adımlar**
 1. Talep detayından listeye geç.
@@ -254,7 +254,7 @@ Her satırda alanı değiştir ve "{{amount}} öde"ye dokun.
 - **Öncelik:** P2 · **Rol:** Hekim · **İlgili risk:** #3
 - **Ön koşul ve test verisi:** Geliştirici apiv3'te satışı kapatır (`checkout_enabled=false`), test sonunda açar.
 - **Teknik:** Denklik sınıfları: satış açık, kapalı.
-- **Otomasyon:** Elle. Engel: test hesabı (sunucu desteği).
+- **Otomasyon:** Engelli. Engel: test verisi (geliştiricinin apiv3'te satışı kapatması).
 
 **Adımlar**
 1. Kataloğu ve bir listenin "Sıra seç" ekranını aç.
@@ -270,7 +270,7 @@ Her satırda alanı değiştir ve "{{amount}} öde"ye dokun.
 - **Öncelik:** P2 · **Rol:** Hekim · **İlgili risk:** #3
 - **Ön koşul ve test verisi:** Sona ermiş, iptal edilmiş ve iade edilmiş birer satış (geliştirici desteği).
 - **Teknik:** Denklik sınıfları: satış durumu.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Engelli: 2 bugün yazılabilir. Engel: test verisi (sona ermiş, iptal edilmiş ve iade edilmiş satışlar).
 
 **Adımlar**
 1. "Liste sıralamalarım" → "Sona eren" sekmesi; her satışın detayını aç.
