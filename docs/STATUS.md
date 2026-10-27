@@ -30,9 +30,8 @@ Phases 0–2 are done. Phase 3 added the API readiness check, sign-in screen tes
 ## Next
 
 - The rest of TC-ROL-004 (each İşletmem row, the clinic inbox, business settings, billing) and TC-ROL-006 (identity switching from every place; Hesabım's sheet needs the accessibility fix).
-- A new account for the patient role: the first one is now a practitioner. Signed-in patient flows ("Talebim", messaging, profile and settings) wait for it.
+- Signed-in patient flows ("Talebim", messaging, profile and settings) with the new patient account.
 - The provider member role needs a practitioner account that the clinic invites (TC-ROL-005, 016, 017).
-- Rerun TC-ROL-014 with a personal location different from the clinic's, to show the change BUG-018 causes.
 - Stricter sheet assertions once the bottom sheet accessibility fix lands; switch selectors to testIDs as they arrive.
 - When a known-bug flow passes, change its tag to `regression`; it stays in its area folder (the nightly summary says when).
 - The quote form and other sheet-based flows, after the accessibility fix.
@@ -72,7 +71,7 @@ Phases 0–2 are done. Phase 3 added the API readiness check, sign-in screen tes
   - Every launch starts with a failed `/api/health/` call (connection error after about 1 ms, possibly cancelled) and a 401 (guest call to an endpoint that needs a session).
   - Our simulator builds still contact `ep2.facebook.com` (incl. `server_domain_infos`), the Crashlytics settings endpoint and Mixpanel (with the `qa-disabled` token, so no real project receives events). Whether the Facebook calls log app events to the production app is to be checked; until then a test run may count there.
 - From the professional applications (2026-10-27, BUG-018–023):
-  - The clinic form's "Devam" updates the personal account's location and website (`PATCH /user/update/`, seen in the network log) while the screen says the personal account is not affected (BUG-018, high).
+  - The clinic form's "Devam" updates the personal account's location and website (`PATCH /user/update/`) while the screen says the personal account is not affected (BUG-018, high). Shown at 17:37 with the patient account: its location went from İzmir to the form's İstanbul without any application being sent (TC-ROL-014), then was set back.
   - After a practitioner application the app shows the generic welcome with "Profesyonel sayfa ekle" instead of "under review", and "Başvurularım" lists only clinic applications (BUG-019).
   - Smaller: the name typed in the search is not carried into the form, gallery documents are uploaded as WebP, the practitioner's service screen describes category fields it does not have, and the keyboard hides the search results (BUG-020–023).
   - Before approval a pending clinic identity can be selected, but it only shows a preview ("Profiliniz onay sürecinde"), and İşletmem stays inactive.

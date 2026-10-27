@@ -400,7 +400,7 @@ Her satırı ilgili adımda uygula.
 - Kişisel konum ve web sitesi değişmemiş olmalı; ekran da "Kişisel hesabının bilgileri etkilenmez." diyor.
 - Olası hata: kod bu adımda kişisel hesabı güncelliyor (`PATCH /user/update/`, boş web sitesi `null`). Değer değiştiyse yüksek önemle hata kaydı aç.
 
-**Gözlenen (2026-10-27, `9992edf8`):** TC-ROL-009 sırasında "Devam"a basınca `PATCH /api/user/update/` gitti ve 200 döndü (BUG-018). Konumun önceki değeri not edilmediği için değişiklik ekranda gösterilmedi. Bu senaryo, kişisel konumdan farklı bir şehirle yeniden koşulmalı.
+**Gözlenen (2026-10-27 17:37, `9992edf8`, hasta test hesabı): Kaldı (BUG-018).** Kişisel konum "İzmir, Türkiye" idi. 2. adımda "Türkiye / İstanbul" seçilip "Devam"a basıldı; `PATCH /api/user/update/` gitti, 200 döndü. 3. adımda konum "İstanbul, Türkiye" oldu. Web sitesi bu hesapta görünmüyor, denenmedi. Konum sonra Hesap bilgileri > Konum'dan yeniden "İzmir" yapıldı.
 
 ### TC-ROL-015 · Başvuru durumları ve onay sonrası
 

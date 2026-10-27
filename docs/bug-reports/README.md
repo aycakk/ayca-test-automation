@@ -23,7 +23,7 @@ Toplam 25 kayıt: 7 yüksek, 7 orta, 11 düşük önemli. Engelleyici yok. BUG-0
 | [BUG-015](BUG-015-translation-defects.md) | Çeviri kusurları: Almanca hitap karışık, bazı metinler İngilizce kalmış | Düşük | Çeviri dosyaları ve dil turu | Açık |
 | [BUG-016](BUG-016-notification-prompt-on-first-launch.md) | Bildirim izni ilk açılışta, kullanıcı uygulamayı tanımadan isteniyor | Düşük | Simülatör | Açık (ürün önerisi) |
 | [BUG-017](BUG-017-empty-mixpanel-token-crash.md) | Mixpanel anahtarı boşsa uygulama açılışta çöküyor | Düşük | Simülatör ve kod | Açık |
-| [BUG-018](BUG-018-application-overwrites-personal-location.md) | Kurum başvurusu, kişisel hesabın konumunu ve web sitesini değiştiriyor; ekran tersini söylüyor | Yüksek | Simülatör (ağ kaydı) ve kod | Açık |
+| [BUG-018](BUG-018-application-overwrites-personal-location.md) | Kurum başvurusu, kişisel hesabın konumunu ve web sitesini değiştiriyor; ekran tersini söylüyor | Yüksek | Simülatör ve kod | Açık |
 | [BUG-019](BUG-019-practitioner-application-no-confirmation.md) | Hekim başvurusu gönderilince alındığı söylenmiyor, karşılama yeniden "Profesyonel sayfa ekle" öneriyor | Orta | Simülatör ve kod | Açık |
 | [BUG-020](BUG-020-search-name-not-carried-to-form.md) | "Şimdi ekleyin." ile yeni sayfaya geçince aramada yazılan ad formda boş geliyor | Düşük | Simülatör ve kod | Açık |
 | [BUG-021](BUG-021-gallery-document-uploaded-as-webp.md) | Başvuru belgesi galeriden seçilince WebP'ye çevrilip yükleniyor; ekran yalnız PDF, JPG ve PNG diyor | Düşük | Simülatör ve kod | Doğrulanmalı |

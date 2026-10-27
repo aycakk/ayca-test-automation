@@ -28,7 +28,7 @@ Hasta test hesabıyla iki başvuru yapıldı: "QA Test Kliniği" (Klinik / polik
 | TC-ROL-009 Yeni kurum sayfası başvurusu (P0) | Geçti, ek bulgularla | 6. adıma bakılmadı. BUG-020, 021, 023 |
 | TC-ROL-010 Bağımsız hekim başvurusu (P1) | Geçti, ek bulgularla | 2. adım kısmen; 5. adım onaydan sonra koşuldu. BUG-019, 022 |
 | TC-ROL-007 Bekleyen başvurulu kimlik (P2) | Kısmen | 2 ve 3 geçti, 1 koşulmadı |
-| TC-ROL-014 Başvuru kişisel hesabı değiştirmemeli (P1) | Kaldı (ağ kaydıyla) | BUG-018; farklı şehirle yeniden koşulmalı |
+| TC-ROL-014 Başvuru kişisel hesabı değiştirmemeli (P1) | Kaldı | BUG-018. 17:37'de hasta hesabıyla kanıtlandı: kişisel konum İzmir'den İstanbul'a değişti (başvuru gönderilmedi), sonra geri alındı |
 | `auth/patient-sign-in.yaml` (otomatik) | Kaldı, düzeltildi, geçti | iOS'un "parola sızıntısı" uyarısı akışı kesti; akış artık uyarıyı "Şimdi Değil" ile geçiyor |
 | TC-ROL-003 Hekim kimliği (P1) | Geçti, ek bulguyla | Onaydan sonra; BUG-024 |
 | TC-ROL-015 Başvuru durumları ve onay sonrası (P1) | Kısmen, ek bulguyla | Hekim ve kurum onayı ile bildirimleri görüldü (3. adım geçti); 1, 2 ve 4 panel desteği istiyor. BUG-025 |
