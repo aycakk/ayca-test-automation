@@ -21,15 +21,28 @@ if [[ "${1:-}" == "remove" ]]; then
   exit 0
 fi
 
-mkdir -p "$HOME/Applications" "$HOME/Library/LaunchAgents" "$ROOT/build/logs"
+mkdir -p "$HOME/Applications" "$HOME/Library/LaunchAgents" "$ROOT/build/logs" "$HOME/Library/Caches/ayca-test-automation"
+PID_FILE="$HOME/Library/Caches/ayca-test-automation/nightly.pid"
 
-# try: a failing run must not leave an error dialog on screen at night.
-osacompile -o "$APP" -e "
-try
-  with timeout of 10800 seconds
-    do shell script \"/bin/bash \" & quoted form of \"$ROOT/scripts/nightly.sh\"
-  end timeout
-end try"
+# A stay-open app: it starts nightly.sh in the background, checks every 30 s
+# whether it is still running and quits when it ends, so macOS never shows it
+# as "not responding". It stays open for the whole run because macOS grants
+# the Desktop access to the app, and the script runs on its behalf.
+# osacompile ignores -s when it writes over an existing app, so start fresh.
+rm -rf "$APP"
+osacompile -s -o "$APP" -e "
+on run
+  do shell script \"/bin/bash \" & quoted form of \"$ROOT/scripts/nightly.sh\" & \" >/dev/null 2>&1 & echo \$! > \" & quoted form of \"$PID_FILE\"
+end run
+on idle
+  try
+    do shell script \"kill -0 \$(cat \" & quoted form of \"$PID_FILE\" & \")\"
+    return 30
+  on error
+    quit
+    return 1
+  end try
+end idle"
 codesign --force --sign - "$APP"
 
 cat >"$PLIST" <<EOF

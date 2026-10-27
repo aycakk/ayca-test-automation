@@ -28,7 +28,7 @@ Black-box end-to-end (E2E) tests for the MediFinder mobile app, written in [Maes
 - CocoaPods needs a UTF-8 locale (`LANG=en_US.UTF-8`).
 - Scripts run under macOS's bash 3.2: no `head` in pipelines under `pipefail` (SIGPIPE), guard empty arrays under `set -u`.
 - Builds and simulator runs take turns through lock directories in `build/` (`.build.lock`, `.simulator.lock`), so a manual run and the nightly run never collide.
-- The nightly run is started at 03:00 by launchd through `~/Applications/MF Gece Testleri.app`: macOS blocks a bare launchd job from reading `~/Desktop`, and the app was granted Desktop access once.
+- The nightly run is started at 03:00 by launchd through `~/Applications/MF Gece Testleri.app`: macOS blocks a bare launchd job from reading `~/Desktop`, and the app was granted Desktop access once. It is a stay-open applet that must stay open for the whole run (the script's Desktop access goes through it); rebuilding it re-triggers the permission prompt.
 
 ## Environments
 

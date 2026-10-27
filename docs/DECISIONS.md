@@ -45,6 +45,8 @@ The content of every `@gorhom/bottom-sheet` is hidden from accessibility (librar
 ## 2026-10-27: Nightly run at 03:00 through a launcher app
 The user chose 03:00. macOS denies a bare launchd job access to `~/Desktop` (tested: "Operation not permitted"), and granting Full Disk Access to bash would be far broader than needed. A small AppleScript app (`~/Applications/MF Gece Testleri.app`) runs `scripts/nightly.sh`; the user allowed its Desktop access once, and launchd opens it daily. If the Mac is asleep at 03:00, the run starts when it wakes. Builds and simulator runs take turns through lock directories, so manual runs and the nightly run never collide.
 
+The first version waited inside `do shell script` for the whole run, so macOS marked it "Yanıt Vermiyor" and a force quit would have stopped the run. The app is now a stay-open applet: it starts `nightly.sh` in the background, checks every 30 s whether it still runs and quits when it ends; it must stay open, because the script's Desktop access is granted through it. Rebuilding the app changes its ad-hoc signature, so macOS asks for Desktop access again.
+
 ## 2026-10-27: Regression suite and language tour
 Regression flows cover the risky guest paths found in the app map: search tabs and empty state, Turkish dotted and dotless I, profile tabs and guest guards, explore categories, denied location. The language tour opens the app in all 16 languages through iOS launch arguments (`-AppleLanguages`), which is faster than switching the simulator's language and keeps the test simulator Turkish; expected texts come from the built commit's own translation files.
 
