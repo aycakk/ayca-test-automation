@@ -150,9 +150,26 @@ if (!touched.length && !shared.length) {
   else reasons = [`${touched.length} alan değişti`];
 }
 
+// The version as TestFlight and the App Store show it, "1.6.5 (19)": the app
+// target's MARKETING_VERSION (a helper target stays at 1.0) and the build number
+// the app's own build script bumps, both in the Xcode project.
+const versionAt = commit => {
+  let pbxproj;
+  try {
+    pbxproj = git('show', `${commit}:ios/MediFinder.xcodeproj/project.pbxproj`);
+  } catch {
+    return null;
+  }
+  const versions = [...pbxproj.matchAll(/\bMARKETING_VERSION = ([^;]+);/g)].map(([, value]) => value.trim());
+  const version = versions.sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))[0];
+  const build = pbxproj.match(/\bMEDIFINDER_BUILD_NUMBER = (\d+);/)?.[1];
+  if (!version) return null;
+  return build ? `${version} (${build})` : version;
+};
+
 const describe = commit => {
   const [date, subject] = git('log', '-1', '--date=format:%Y-%m-%d %H:%M', '--format=%ad%x09%s', commit).split('\t');
-  return { commit: commit.slice(0, 8), full: commit, date, subject };
+  return { commit: commit.slice(0, 8), full: commit, version: versionAt(commit), date, subject };
 };
 let ancestor = true;
 try {
@@ -178,7 +195,8 @@ if (asJson) {
   console.log(JSON.stringify(result, null, 2));
 } else {
   const list = items => items.map(item => `${item.name} (${item.files} dosya)`).join(', ') || '—';
-  console.log(`Değişiklik: ${result.previous.commit} → ${result.commit.commit} (${result.commits} commit, ${result.files} dosya)`);
+  const side = item => `${item.version ? `${item.version} ` : ''}${item.commit}`;
+  console.log(`Değişiklik: ${side(result.previous)} → ${side(result.commit)} (${result.commits} commit, ${result.files} dosya)`);
   if (!ancestor) console.log('Dikkat: önceki commit yenisinin geçmişinde yok; liste yalnızca iki kodun farkı.');
   console.log(`Etkilenen alanlar: ${list(touched)}`);
   console.log(`Ortak kod: ${list(shared)}`);

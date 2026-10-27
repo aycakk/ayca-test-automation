@@ -93,14 +93,14 @@ if [[ "$TEST_OK" -eq 1 ]]; then
   # Signed-in flows only once a test account is in the Keychain (scripts/accounts.sh);
   # the run leaves out the flows of roles without one.
   if [[ "$("$ROOT/scripts/accounts.sh" list)" == *": var"* ]]; then
-    add_step "Girişli" "$ROOT/scripts/run-ios-tests.sh" test signed-in
+    add_step "Hesaplı" "$ROOT/scripts/run-ios-tests.sh" test signed-in
   fi
-  add_step "Dil turu" "$ROOT/scripts/language-tour.sh" test
+  add_step "Dil" "$ROOT/scripts/language-tour.sh" test
 fi
 if [[ "$PROD_OK" -eq 1 ]]; then
   add_step "Canlı" "$ROOT/scripts/run-ios-tests.sh" prod
 fi
-add_step "API" "$ROOT/scripts/api-readiness.sh" "$COMMIT"
+add_step "Sunucu" "$ROOT/scripts/api-readiness.sh" "$COMMIT"
 
 {
   echo "# Gece testleri: $STAMP"

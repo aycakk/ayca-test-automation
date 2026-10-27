@@ -39,15 +39,23 @@ if ! GIT_TERMINAL_PROMPT=0 g fetch --quiet origin 2>/dev/null; then
 fi
 NEW="$(resolve "$1")" || { echo "$1 bu Mac'teki uygulama deposunda yok: önce $APP_REPO içine en son kodu çek (git pull), sonra yeniden hazırla." >&2; exit 1; }
 
+# Where the changes are counted from, and why (shown in the dashboard): given
+# here, the package prepared before, the current test build, or none at all.
 PREVIOUS="${2:-}"
+SOURCE=given
 if [[ -z "$PREVIOUS" && -f "$CURRENT" ]]; then
   # Preparing the same package again keeps what it was compared with.
-  PREVIOUS="$(node -e '
+  read -r PREVIOUS SOURCE <<<"$(node -e '
     const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-    console.log(p.commit.full === process.argv[2] ? p.previous.full : p.commit.full);
+    const same = p.commit.full === process.argv[2];
+    console.log(same ? `${p.previous.full} ${p.previousSource ?? "package"}` : `${p.commit.full} package`);
   ' "$CURRENT" "$NEW")"
 fi
-[[ -n "$PREVIOUS" ]] || PREVIOUS="$(sed -n 's/^requested=//p' "$ROOT/build/ios-sim/test/build-info.txt" 2>/dev/null)"
+if [[ -z "$PREVIOUS" ]]; then
+  PREVIOUS="$(sed -n 's/^requested=//p' "$ROOT/build/ios-sim/test/build-info.txt" 2>/dev/null)"
+  SOURCE=build
+fi
+[[ -n "$PREVIOUS" ]] || SOURCE=none
 BASE="${PREVIOUS:-$NEW}"
 PREVIOUS="$(resolve "$BASE")" || { echo "Önceki paket ($BASE) uygulama deposunda yok." >&2; exit 1; }
 
@@ -56,6 +64,7 @@ mv "$CURRENT.tmp" "$CURRENT"
 update requested "$(node -e 'console.log(JSON.stringify(process.argv[1]))' "$1")"
 # The dashboard tells a step still in progress from one a stopped run left behind by this pid.
 update pid "$$"
+update previousSource "\"$SOURCE\""
 update preparedAt "\"$(date '+%Y-%m-%d %H:%M')\""
 update build '{"status":"pending"}'
 update smoke '{"status":"pending"}'

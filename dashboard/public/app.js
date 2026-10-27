@@ -57,30 +57,36 @@ const ICONS = {
   clipboard: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
 };
 
-// The test groups shown as tiles. kind/env find their latest report.
+// The test groups on the overview, in two sections: what checks a package
+// (in the order it is usually run) and the extra checks. kind/env find their
+// latest report. "Hepsi" runs all of them like the nightly run, from the
+// first section's header.
 const SUITES = [
-  { key: 'smoke', kind: 'smoke', env: 'test', title: 'Smoke', icon: 'zap', minutes: 3, tip: 'Paket test edilmeye değer mi? Temel ekranlar.' },
-  { key: 'regression', kind: 'regression', env: 'test', title: 'Regresyon', icon: 'shield', minutes: 9, tip: 'Riskli alanlar: arama, profil, giriş, bağlantılar, topluluk.' },
-  { key: 'known-bug', kind: 'known-bug', env: 'test', title: 'Bilinen hatalar', icon: 'bug', minutes: 2, tip: 'Açık hatalar hâlâ var mı? Bu testlerin kalması beklenir.' },
-  { key: 'prod', kind: 'prod-safe', env: 'prod', title: 'Canlı okuma', icon: 'radio', minutes: 3, prod: true, tip: 'Veri yazmayan testler, canlı sunucuda.' },
-  { key: 'language-tour', kind: 'language-tour', env: 'test', title: 'Dil turu', icon: 'globe', minutes: 6, tip: '16 dilde karşılama ve ana sayfa.' },
-  { key: 'api-readiness', kind: 'api-readiness', env: null, title: 'Sunucu', icon: 'server', minutes: 2, tip: 'Uygulamanın çağırdığı API uçları test ve canlı sunucuda var mı?' },
-  { key: 'signed-in', kind: 'signed-in', env: 'test', title: 'Girişli', icon: 'user', minutes: 2, needsAccount: true, tip: 'Test hesabıyla giriş yapan testler.' },
-  { key: 'nightly', kind: 'nightly', env: null, title: 'Hepsi', icon: 'layers', minutes: 30, confirm: true, tip: 'Gece turunun aynısı: yeni kod, gerekirse derleme, bütün gruplar.' },
+  { key: 'smoke', kind: 'smoke', env: 'test', group: 'package', title: 'Smoke testi', desc: 'Paket test edilmeye değer mi?', icon: 'zap', minutes: 3, tip: 'Temel ekranlar açılıyor mu? Yeni bir pakette ilk koşulan test; kalırsa paket geliştiriciye geri gider.' },
+  { key: 'regression', kind: 'regression', env: 'test', group: 'package', title: 'Regresyon testi', desc: 'Eskiden çalışan bozuldu mu?', icon: 'shield', minutes: 9, tip: 'Riskli alanların derin kontrolü: arama, profil, giriş ekranları, bağlantılar, topluluk.' },
+  { key: 'signed-in', kind: 'signed-in', env: 'test', group: 'package', title: 'Hesaplı testler', desc: 'Hasta, hekim, klinik hesaplarıyla', icon: 'user', minutes: 15, needsAccount: true, tip: "Test hesaplarıyla giriş yapan testler: Sen paneli, ayarlar, mesajlar, roller. Hesaplar bu Mac'in Anahtar Zinciri'nde." },
+  { key: 'known-bug', kind: 'known-bug', env: 'test', group: 'package', title: 'Bilinen hatalar', desc: 'Açık hatalar düzeldi mi?', icon: 'bug', minutes: 2, tip: 'Bildirilen hataların doğru davranışını bekleyen testler: kalmaları beklenir, geçen hata düzelmiştir.' },
+  { key: 'language-tour', kind: 'language-tour', env: 'test', group: 'extra', title: 'Dil kontrolü', desc: '16 dilde ekran metinleri', icon: 'globe', minutes: 6, tip: 'Uygulama 16 dilde açılır; karşılama ve ana sayfa metinleri çeviri dosyalarıyla karşılaştırılır.' },
+  { key: 'api-readiness', kind: 'api-readiness', env: null, group: 'extra', title: 'Sunucu kontrolü', desc: 'API uçları test ve canlıda var mı?', icon: 'server', minutes: 2, tip: 'Uygulamanın çağırdığı API uçları test ve canlı sunucuda var mı? Canlıda eksik uç yayını durdurur.' },
+  { key: 'prod', kind: 'prod-safe', env: 'prod', group: 'extra', title: 'Canlı kontrol', desc: 'Canlı sunucuda, veri yazmadan', icon: 'radio', minutes: 3, prod: true, tip: 'Veri yazmayan testler canlı paketle canlı sunucuda: mağazaya göndermeden önceki son kontrol.' },
+  { key: 'nightly', kind: 'nightly', env: null, title: 'Hepsi', icon: 'layers', minutes: 30, confirm: true, tip: 'Gece turunun aynısı: yeni kod varsa önce derler, sonra bütün grupları sırayla çalıştırır.' },
+];
+const SUITE_GROUPS = [
+  { key: 'package', title: 'Paket kontrolü', tip: 'Yeni bir pakette sırayla koşulanlar: önce smoke, sonra regresyon, hesaplı testler ve bilinen hatalar.' },
+  { key: 'extra', title: 'Ek kontroller', tip: 'Gerektiğinde koşulanlar: dil metinleri, sunucu uçları ve mağaza öncesi canlı sunucu.' },
 ];
 // The pages in the sidebar; each shows the element #tab-<key>.
 const TABS = [
-  { key: 'overview', title: 'Genel bakış', icon: 'activity' },
-  { key: 'areas', title: 'Alanlar', icon: 'grid' },
-  { key: 'history', title: 'Geçmiş', icon: 'history' },
-  { key: 'nightly', title: 'Gece turu', icon: 'moon' },
+  { key: 'overview', title: 'Genel bakış', icon: 'activity', tip: 'Yeni paket ve test grupları: bir pakette ne değiştiği ve hangi testlerin nasıl geçtiği' },
+  { key: 'areas', title: 'Alanlar', icon: 'grid', tip: 'Uygulamanın her bölümü: otomatik testleri, elle senaryoları ve test arama' },
+  { key: 'history', title: 'Geçmiş', icon: 'history', tip: "Panelden, Terminal'den ve gece turundan başlatılan bütün çalıştırmalar" },
 ];
 // How a test's tags read in the area view.
 const TAG_NAMES = {
   smoke: 'Smoke',
   regression: 'Regresyon',
   'known-bug': 'Bilinen hata',
-  'signed-in': 'Girişli',
+  'signed-in': 'Hesaplı',
   'prod-safe': 'Canlıda da',
   deeplink: 'Bağlantı',
   'as-patient': 'Hasta hesabı',
@@ -91,7 +97,21 @@ const TAG_NAMES = {
 // The roles of the test accounts (scripts/accounts.sh), as a signed-in flow names them in its as-<role> tag.
 const ROLE_NAMES = { patient: 'hasta', practitioner: 'hekim', 'provider-admin': 'kurum yöneticisi', 'provider-member': 'kurum üyesi' };
 // Nightly summary lines name their groups like this.
-const NIGHTLY_KINDS = { Smoke: 'smoke', Regresyon: 'regression', 'Bilinen hatalar': 'known-bug', Girişli: 'signed-in', 'Dil turu': 'language-tour', Canlı: 'prod-safe', API: 'api-readiness' };
+// Older summaries name some groups differently (Girişli, Dil turu, API).
+const NIGHTLY_KINDS = {
+  Smoke: 'smoke',
+  Regresyon: 'regression',
+  'Bilinen hatalar': 'known-bug',
+  Hesaplı: 'signed-in',
+  Girişli: 'signed-in',
+  Dil: 'language-tour',
+  'Dil turu': 'language-tour',
+  Canlı: 'prod-safe',
+  Sunucu: 'api-readiness',
+  API: 'api-readiness',
+};
+// How a nightly group reads in its pill.
+const NIGHTLY_NAMES = { smoke: 'Smoke', regression: 'Regresyon', 'known-bug': 'Bilinen hatalar', 'signed-in': 'Hesaplı', 'language-tour': 'Dil', 'prod-safe': 'Canlı', 'api-readiness': 'Sunucu' };
 const LANGUAGE_NAMES = {
   ar: 'Arapça', de: 'Almanca', en: 'İngilizce', es: 'İspanyolca', fr: 'Fransızca', hi: 'Hintçe', it: 'İtalyanca', ja: 'Japonca',
   ko: 'Korece', pl: 'Lehçe', pt: 'Portekizce', ro: 'Romence', ru: 'Rusça', sr: 'Sırpça', tr: 'Türkçe', zh: 'Çince',
@@ -122,6 +142,7 @@ const state = {
   loaded: false,
   tab: TABS.some(tab => tab.key === storage.get('tab')) ? storage.get('tab') : 'overview',
   historyLimit: 12,
+  openNights: new Set(),
   filter: '',
   logOpen: false,
   dismissed: storage.get('dismissedRun'),
@@ -137,8 +158,14 @@ const el = (tag, props = {}, ...children) => {
   for (const [key, value] of Object.entries(props)) {
     if (value == null || value === false) continue;
     if (key === 'class') node.className = value;
-    else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
-    else node.setAttribute(key, value === true ? '' : value);
+    // Shown by the page's own tooltip (see Tooltips), not the browser's.
+    else if (key === 'title') node.dataset.tip = value;
+    // A disabled button must stay hoverable so its tooltip can say why, which
+    // the disabled attribute prevents: it gets aria-disabled and no click handler.
+    else if (key === 'disabled' && tag === 'button') node.setAttribute('aria-disabled', 'true');
+    else if (key.startsWith('on')) {
+      if (!(key === 'onclick' && tag === 'button' && props.disabled)) node.addEventListener(key.slice(2), value);
+    } else node.setAttribute(key, value === true ? '' : value);
   }
   for (const child of children.flat()) {
     if (child == null || child === false) continue;
@@ -163,7 +190,73 @@ const redraw = (name, key, draw) => {
   if (state.keys[name] === serial) return;
   state.keys[name] = serial;
   draw();
+  // A redraw may have replaced the element whose tooltip is showing.
+  if (tipTarget && !tipTarget.isConnected) hideTip();
 };
+
+// ── Tooltips ───────────────────────────────────────────────────────────────
+
+// One tooltip for the whole page: an element with data-tip shows it almost at
+// once on hover or keyboard focus, readable and on several lines, instead of
+// the browser's late and tiny title.
+const tooltip = el('div', { class: 'tip', id: 'tip', role: 'tooltip' });
+let tipTarget = null;
+let tipTimer = null;
+
+const showTip = target => {
+  // A modal dialog sits in the top layer: the tooltip has to be inside it to show over it.
+  const host = target.closest('dialog[open]') ?? document.body;
+  if (tooltip.parentElement !== host) host.append(tooltip);
+  tooltip.textContent = target.dataset.tip;
+  const box = target.getBoundingClientRect();
+  const size = tooltip.getBoundingClientRect();
+  const below = box.top - size.height - 10 < 4;
+  const left = Math.max(8, Math.min(box.left + box.width / 2 - size.width / 2, window.innerWidth - size.width - 8));
+  tooltip.style.top = `${below ? box.bottom + 10 : box.top - size.height - 10}px`;
+  tooltip.style.left = `${left}px`;
+  tooltip.style.setProperty('--arrow', `${Math.max(12, Math.min(box.left + box.width / 2 - left, size.width - 12))}px`);
+  tooltip.dataset.side = below ? 'below' : 'above';
+  tooltip.classList.add('on');
+  target.setAttribute('aria-describedby', 'tip');
+  tipTarget = target;
+};
+
+const hideTip = () => {
+  clearTimeout(tipTimer);
+  tipTarget?.removeAttribute('aria-describedby');
+  tipTarget = null;
+  tooltip.classList.remove('on');
+};
+
+const tipOwner = node => (node instanceof Element ? node.closest('[data-tip]') : null);
+
+document.addEventListener('pointerover', event => {
+  const target = tipOwner(event.target);
+  if (target === tipTarget) return;
+  hideTip();
+  if (target?.dataset.tip) tipTimer = setTimeout(() => showTip(target), 120);
+});
+document.addEventListener('pointerout', event => {
+  if (!event.relatedTarget) hideTip();
+});
+// On focus only for keyboard users: focus that returns to a button when a
+// dialog closes must not pop up its tooltip under the mouse.
+let keyboardUsed = false;
+document.addEventListener('focusin', event => {
+  const target = tipOwner(event.target);
+  if (keyboardUsed && target?.dataset.tip) showTip(target);
+});
+document.addEventListener('focusout', hideTip);
+document.addEventListener('pointerdown', () => {
+  keyboardUsed = false;
+  hideTip();
+});
+document.addEventListener('keydown', event => {
+  keyboardUsed = true;
+  if (event.key === 'Escape') hideTip();
+});
+window.addEventListener('scroll', hideTip, true);
+window.addEventListener('resize', hideTip);
 
 const api = async (path, body) => {
   const options = body === undefined
@@ -242,7 +335,7 @@ const nightlyParts = headline =>
     .filter(Boolean)
     .map(([, label, result]) => {
       const kind = NIGHTLY_KINDS[label] ?? label;
-      return { label, kind, result, status: statusOf(kind, result) };
+      return { label: NIGHTLY_NAMES[kind] ?? label, kind, result, status: statusOf(kind, result) };
     });
 
 const testStatus = flow => {
@@ -406,12 +499,12 @@ const renderTop = () => {
   const busy = server.busy.simulator || server.busy.nightly || server.busy.build;
   redraw('top', [isRunning(), busy, test?.commit], () => {
     const simulator = isRunning()
-      ? el('span', { class: 'top-chip running' }, icon('spinner', 'spin'), 'Test çalışıyor')
+      ? el('span', { class: 'top-chip running', title: 'Bir test çalışıyor; ilerlemesi sayfanın üstündeki kartta' }, icon('spinner', 'spin'), 'Test çalışıyor')
       : busy
-        ? el('span', { class: 'top-chip busy', title: 'Gece turu ya da Terminal\'den başlatılan bir çalıştırma sürüyor' }, icon('phone'), 'Simülatör meşgul')
-        : el('span', { class: 'top-chip' }, el('span', { class: 'dot' }), 'Hazır');
+        ? el('span', { class: 'top-chip busy', title: "Gece turu ya da Terminal'den başlatılan bir çalıştırma sürüyor. Panelden başlatılan yeni bir çalıştırma sıraya girer." }, icon('phone'), 'Simülatör meşgul')
+        : el('span', { class: 'top-chip', title: 'Simülatör boşta: bir test başlatılabilir' }, el('span', { class: 'dot' }), 'Hazır');
     const build = test
-      ? el('span', { class: 'top-chip', title: `Test paketi, kod tarihi ${formatTime(test.commitDate)}` }, icon('package'), el('code', {}, test.commit))
+      ? el('span', { class: 'top-chip', title: `Test paketinin commit'i: testler bu kodu çalıştırır.\nKod tarihi ${formatTime(test.commitDate)}` }, icon('package'), el('code', {}, test.commit))
       : null;
     $('#top-chips').replaceChildren(...[simulator, build].filter(Boolean));
   });
@@ -462,9 +555,9 @@ const renderLive = () => {
   const actions = el(
     'div',
     { class: 'live-actions' },
-    run.active ? el('button', { type: 'button', class: 'btn danger', onclick: stop }, icon('stop'), 'Durdur') : null,
-    !run.active && run.reportId ? el('button', { type: 'button', class: 'btn primary', onclick: () => openRun(run.reportId) }, 'Sonucu gör') : null,
-    !run.active && run.nightlyId ? el('button', { type: 'button', class: 'btn primary', onclick: () => openNightly(run.nightlyId) }, 'Özeti gör') : null,
+    run.active ? el('button', { type: 'button', class: 'btn danger', title: 'Çalıştırmayı durdurur; o ana kadarki sonuçlar raporda kalır', onclick: stop }, icon('stop'), 'Durdur') : null,
+    !run.active && run.reportId ? el('button', { type: 'button', class: 'btn primary', title: 'Özet, kalan testler hata anının görüntüsüyle ve adım adım rapor', onclick: () => openRun(run.reportId) }, 'Sonucu gör') : null,
+    !run.active && run.nightlyId ? el('button', { type: 'button', class: 'btn primary', title: 'Gece turunun grup grup özeti', onclick: () => openNightly(run.nightlyId) }, 'Özeti gör') : null,
     !run.active
       ? el(
           'button',
@@ -472,6 +565,7 @@ const renderLive = () => {
             type: 'button',
             class: 'icon-btn',
             'aria-label': 'Kapat',
+            title: 'Kartı kapatır; çalıştırma ve raporu etkilenmez',
             onclick: () => {
               state.dismissed = run.id;
               storage.set('dismissedRun', run.id);
@@ -486,7 +580,7 @@ const renderLive = () => {
   const consoleBox = el(
     'details',
     { class: 'console', open: state.logOpen, ontoggle: event => { state.logOpen = event.currentTarget.open; } },
-    el('summary', {}, icon('terminal'), 'Konsol'),
+    el('summary', { title: 'Çalışan betiğin Terminal çıktısının son satırları' }, icon('terminal'), 'Konsol'),
     el('pre', {}, run.log.join('\n') || '…'),
   );
 
@@ -515,50 +609,95 @@ const renderLive = () => {
 
 // ── Tiles ─────────────────────────────────────────────────────────────────
 
+// One suite: name, its question, the latest result and a run button.
+const suiteTile = (suite, last, runningKey) => {
+  const noAccount = suite.needsAccount && !hasAccount();
+  const running = runningKey === suite.key;
+  const status = running ? 'running' : noAccount ? 'none' : last?.status ?? 'none';
+  let statusText = 'henüz yok';
+  if (running) statusText = 'çalışıyor';
+  else if (noAccount) statusText = 'hesap yok';
+  else if (last) statusText = last.short;
+  const when = running ? 'şu an' : noAccount ? 'önce test hesabı gerekir' : last ? ago(last.when) : `yaklaşık ${suite.minutes} dk`;
+  return el(
+    'article',
+    { class: `tile ${status} ${running ? 'running' : ''} ${suite.prod ? 'prod' : ''}`, title: suite.tip },
+    el(
+      'button',
+      {
+        type: 'button',
+        class: 'tile-main',
+        title: last ? `${suite.tip}\nSon çalıştırma: ${formatTime(last.when)}, ${last.short}. Tıkla: ayrıntısı.` : `${suite.tip}\nHenüz çalışmadı.`,
+        disabled: !last,
+        onclick: () => openRun(last.id),
+      },
+      el('span', { class: 'tile-icon' }, icon(suite.icon)),
+      el(
+        'span',
+        { class: 'tile-head' },
+        el('span', { class: 'tile-title' }, suite.title, suite.prod ? el('span', { class: 'chip prod' }, 'CANLI') : null),
+        el('span', { class: 'tile-desc' }, suite.desc),
+      ),
+      el('span', { class: 'tile-status' }, statusIcon(status), statusText, el('span', { class: 'tile-when' }, when)),
+    ),
+    el(
+      'button',
+      {
+        type: 'button',
+        class: 'play',
+        'aria-label': `${suite.title} çalıştır`,
+        title: noAccount ? "Önce bir test hesabı gerekir: Terminal'de scripts/accounts.sh set patient (hekim için practitioner)" : `Çalıştır · yaklaşık ${suite.minutes} dk`,
+        disabled: !state.server || isRunning() || noAccount,
+        onclick: () => startSuite(suite),
+      },
+      icon('play'),
+    ),
+  );
+};
+
 const renderTiles = () => {
   const runningKey = isRunning() ? state.server.run.key : null;
   const latest = SUITES.map(latestFor);
   redraw('tiles', [latest, runningKey, hasAccount(), Boolean(state.server), Math.floor(Date.now() / 60000)], () => {
+    const all = SUITES.find(suite => suite.key === 'nightly');
+    const allLast = latest[SUITES.indexOf(all)];
+    const runAll = el(
+      'div',
+      { class: 'run-all' },
+      allLast
+        ? el(
+            'button',
+            { type: 'button', class: 'link-btn run-all-last', title: 'Son turun grup sonuçları. Tıkla: turun özeti.', onclick: () => openNightly(allLast.id) },
+            statusIcon(allLast.status),
+            `Son tur: ${allLast.short} · ${ago(allLast.when)}`,
+          )
+        : null,
+      el(
+        'button',
+        {
+          type: 'button',
+          class: 'btn',
+          title: runningKey === 'nightly' ? 'Bütün gruplar şu an çalışıyor' : `${all.tip} Yaklaşık ${all.minutes} dakika.`,
+          disabled: !state.server || isRunning(),
+          onclick: () => startSuite(all),
+        },
+        icon(runningKey === 'nightly' ? 'spinner' : 'play', runningKey === 'nightly' ? 'spin' : ''),
+        `Hepsini çalıştır · ~${all.minutes} dk`,
+      ),
+    );
     $('#tiles').replaceChildren(
-      ...SUITES.map((suite, index) => {
-        const last = latest[index];
-        const noAccount = suite.needsAccount && !hasAccount();
-        const running = runningKey === suite.key;
-        const status = running ? 'running' : noAccount ? 'none' : last?.status ?? 'none';
-        let statusText = 'henüz yok';
-        if (running) statusText = 'çalışıyor';
-        else if (noAccount) statusText = 'hesap yok';
-        else if (last) statusText = last.short;
-        return el(
-          'article',
-          { class: `tile ${status} ${running ? 'running' : ''} ${suite.prod ? 'prod' : ''}`, title: suite.tip },
+      ...SUITE_GROUPS.map(group =>
+        el(
+          'div',
+          { class: 'suite-group' },
+          el('div', { class: 'suite-head' }, el('span', { class: 'package-label', title: group.tip }, group.title), group.key === 'package' ? runAll : null),
           el(
-            'button',
-            {
-              type: 'button',
-              class: 'tile-main',
-              disabled: !last,
-              onclick: () => (last.nightly ? openNightly(last.id) : openRun(last.id)),
-            },
-            el('span', { class: 'tile-icon' }, icon(suite.icon)),
-            el('span', { class: 'tile-title' }, suite.title, suite.prod ? el('span', { class: 'chip prod' }, 'CANLI') : null),
-            el('span', { class: 'tile-status' }, statusIcon(status), statusText),
-            el('span', { class: 'tile-when' }, running ? 'şu an' : noAccount ? 'önce test hesabı gerekir' : last ? ago(last.when) : `yaklaşık ${suite.minutes} dk`),
+            'div',
+            { class: 'suite-tiles' },
+            SUITES.filter(suite => suite.group === group.key).map(suite => suiteTile(suite, latest[SUITES.indexOf(suite)], runningKey)),
           ),
-          el(
-            'button',
-            {
-              type: 'button',
-              class: 'play',
-              'aria-label': `${suite.title} çalıştır`,
-              title: noAccount ? 'Önce bir test hesabı gerekir: Terminal\'de scripts/accounts.sh set patient (hekim için practitioner)' : `Çalıştır · yaklaşık ${suite.minutes} dk`,
-              disabled: !state.server || isRunning() || noAccount,
-              onclick: () => startSuite(suite),
-            },
-            icon('play'),
-          ),
-        );
-      }),
+        ),
+      ),
     );
   });
 };
@@ -573,6 +712,7 @@ const renderTabs = () => {
         {
           type: 'button',
           'aria-current': state.tab === tab.key ? 'page' : null,
+          title: tab.tip,
           onclick: () => {
             state.tab = tab.key;
             storage.set('tab', tab.key);
@@ -589,30 +729,84 @@ const renderTabs = () => {
   for (const tab of TABS) $(`#tab-${tab.key}`).hidden = state.tab !== tab.key;
 };
 
+// One run in the history: its result; it opens the run's summary.
+const historyRow = run =>
+  el(
+    'button',
+    { type: 'button', class: 'row', title: 'Tıkla: çalıştırmanın özeti ve testleri', onclick: () => openRun(run.id) },
+    statusIcon(run.status),
+    el(
+      'span',
+      { class: 'row-main' },
+      el('span', { class: 'row-title' }, run.label),
+      run.env === 'prod' ? el('span', { class: 'chip prod' }, 'CANLI') : null,
+      run.single ? el('span', { class: 'chip' }, 'tek test') : null,
+    ),
+    el('span', { class: 'row-result', title: run.result }, shortResult(run.kind, run.result)),
+    el('span', { class: 'row-when', title: formatTime(run.when) }, ago(run.when)),
+  );
+
+// One night (or a "Hepsi" run from the dashboard) as a single row with its
+// groups' results: the row opens the night's summary, the arrow unfolds the
+// night's group runs below it.
+const nightRow = night => {
+  const open = state.openNights.has(night.id);
+  const runs = (night.runs ?? []).map(id => state.runs.find(run => run.id === id)).filter(Boolean);
+  return el(
+    'div',
+    { class: `night-entry ${open ? 'open' : ''}` },
+    el(
+      'div',
+      { class: 'night-head' },
+      el(
+        'button',
+        {
+          type: 'button',
+          class: 'icon-btn fold',
+          'aria-expanded': String(open),
+          'aria-label': open ? 'Grup koşularını gizle' : 'Grup koşularını göster',
+          title: runs.length ? (open ? 'Grup koşularını gizle' : `Bu turun ${runs.length} grup koşusunu göster`) : 'Bu turun koşuları listede yok',
+          disabled: !runs.length,
+          onclick: () => {
+            if (open) state.openNights.delete(night.id);
+            else state.openNights.add(night.id);
+            renderHistory();
+          },
+        },
+        icon('chevron'),
+      ),
+      el(
+        'button',
+        {
+          type: 'button',
+          class: 'row night',
+          title: "Gece turu: her gece 03:00'te kendiliğinden ya da \"Hepsi\" kutucuğuyla çalışır. Tıkla: turun özeti (hangi kod, derleme, her grubun sonucu).",
+          onclick: () => openNightly(night.id),
+        },
+        el('span', { class: 'row-icon' }, icon('moon')),
+        el('span', { class: 'nightly-main' }, el('span', { class: 'row-title' }, `Gece turu · ${formatTime(night.when)}`), nightlyPills(night.headline)),
+        el('span', { class: 'row-when', title: formatTime(night.when) }, ago(night.when)),
+      ),
+    ),
+    open ? el('div', { class: 'night-runs' }, runs.map(historyRow)) : null,
+  );
+};
+
+// Everything that ran, newest first: a night's group runs sit under the night.
 const renderHistory = () => {
-  redraw('history', [state.runs, state.historyLimit, state.loaded, Math.floor(Date.now() / 60000)], () => {
+  redraw('history', [state.runs, state.nightly, state.historyLimit, [...state.openNights], state.loaded, Math.floor(Date.now() / 60000)], () => {
     const box = $('#tab-history');
-    if (!state.runs.length) {
+    if (!state.runs.length && !state.nightly.length) {
       box.replaceChildren(el('p', { class: 'empty' }, state.loaded ? 'Henüz sonuç yok.' : 'Yükleniyor…'));
       return;
     }
-    const rows = state.runs.slice(0, state.historyLimit).map(run =>
-      el(
-        'button',
-        { type: 'button', class: 'row', onclick: () => openRun(run.id) },
-        statusIcon(run.status),
-        el(
-          'span',
-          { class: 'row-main' },
-          el('span', { class: 'row-title' }, run.label),
-          run.env === 'prod' ? el('span', { class: 'chip prod' }, 'CANLI') : null,
-          run.single ? el('span', { class: 'chip' }, 'tek test') : null,
-        ),
-        el('span', { class: 'row-result' }, shortResult(run.kind, run.result)),
-        el('span', { class: 'row-when', title: formatTime(run.when) }, ago(run.when)),
-      ),
-    );
-    const more = state.runs.length > state.historyLimit
+    const inNight = new Set(state.nightly.flatMap(night => night.runs ?? []));
+    const entries = [
+      ...state.nightly.map(night => ({ when: night.when, night })),
+      ...state.runs.filter(run => !inNight.has(run.id)).map(run => ({ when: run.when, run })),
+    ].sort((a, b) => b.when.localeCompare(a.when));
+    const rows = entries.slice(0, state.historyLimit).map(entry => (entry.night ? nightRow(entry.night) : historyRow(entry.run)));
+    const more = entries.length > state.historyLimit
       ? el('button', { type: 'button', class: 'btn more-btn', onclick: () => { state.historyLimit += 20; renderHistory(); } }, 'Daha fazla')
       : null;
     box.replaceChildren(...rows, ...(more ? [more] : []));
@@ -741,7 +935,7 @@ const renderAreas = () => {
         { class: `tile area ${flows.length ? status : 'empty-area'}` },
         el(
           'button',
-          { type: 'button', class: 'tile-main', onclick: () => openArea(area.key) },
+          { type: 'button', class: 'tile-main', title: `${area.name}: tıkla, alanın testleri ve elle senaryoları açılır`, onclick: () => openArea(area.key) },
           el('span', { class: 'tile-icon' }, icon(area.icon)),
           el('span', { class: 'tile-title' }, area.name),
           flows.length
@@ -750,12 +944,12 @@ const renderAreas = () => {
                 { class: 'dots' },
                 flows.map(flow => el('span', { class: `dot-test ${testStatus(flow)}`, title: `${flow.name}: ${STATUS_WORDS[testStatus(flow)]}` })),
               )
-            : el('span', { class: 'no-auto' }, icon('warn'), 'Otomatik test yok'),
+            : el('span', { class: 'no-auto', title: 'Bu alan şimdilik yalnızca elle senaryolarla test ediliyor' }, icon('warn'), 'Otomatik test yok'),
           el(
             'span',
             { class: 'area-meta' },
-            el('span', { title: 'Otomatik test' }, icon('steps'), flows.length),
-            el('span', { title: 'Elle senaryo' }, icon('doc'), area.manual),
+            el('span', { title: 'Otomatik test sayısı (maestro/flows)' }, icon('steps'), flows.length),
+            el('span', { title: 'Elle senaryo sayısı (docs/test-cases)' }, icon('doc'), area.manual),
           ),
         ),
         el(
@@ -785,29 +979,6 @@ const nightlyPills = headline =>
     ),
   );
 
-const renderNightly = () => {
-  redraw('nightly', [state.nightly, state.loaded, Math.floor(Date.now() / 60000)], () => {
-    const box = $('#tab-nightly');
-    const note = el('p', { class: 'note' }, icon('clock'), 'Her gece 03:00\'te kendiliğinden çalışır.');
-    if (!state.nightly.length) {
-      box.replaceChildren(note, el('p', { class: 'empty' }, state.loaded ? 'Henüz gece turu yok.' : 'Yükleniyor…'));
-      return;
-    }
-    box.replaceChildren(
-      note,
-      ...state.nightly.map(night =>
-        el(
-          'button',
-          { type: 'button', class: 'row', onclick: () => openNightly(night.id) },
-          el('span', { class: 'row-icon' }, icon('moon')),
-          el('span', { class: 'nightly-main' }, el('span', { class: 'row-title' }, formatTime(night.when)), nightlyPills(night.headline)),
-          el('span', { class: 'row-when' }, ago(night.when)),
-        ),
-      ),
-    );
-  });
-};
-
 // ── New package ─────────────────────────────────────────────────────────────
 
 // scripts/prepare-package.sh writes each step's state into the package.
@@ -817,6 +988,43 @@ const STEP_WORDS = {
 };
 const STEP_STATUS = { pending: 'none', running: 'running', done: 'pass', skipped: 'pass', passed: 'pass', failed: 'fail' };
 const SIZE_STATUS = { none: 'none', small: 'pass', medium: 'warn', large: 'fail' };
+const STEP_TIPS = {
+  build: {
+    pending: 'Derleme, alanlar eşlendikten sonra başlar',
+    running: 'Paket test sunucusu için derleniyor (15–25 dk)',
+    done: 'Paket test sunucusu için derlendi',
+    skipped: "Test paketi zaten bu commit'teydi; yeniden derlenmedi",
+    failed: "Derleme başarısız; nedeni Konsol'da",
+  },
+  smoke: {
+    pending: 'Smoke, derlemeden sonra çalışır',
+    running: 'Smoke çalışıyor: temel ekranlar açılıyor mu?',
+    passed: 'Smoke geçti: paket test edilmeye değer. Tıkla: rapor.',
+    failed: 'Smoke kaldı: paketi geliştiriciye geri gönder. Tıkla: rapor.',
+  },
+};
+// What each kind of shared code is, for its tooltip.
+const SHARED_TIPS = {
+  navigation: 'Gezinme: hangi ekranın nereden açıldığı, alt sekmeler. Bozulursa ekranlar açılmaz.',
+  components: 'Ortak bileşenler: düğme, kart gibi birçok ekranın kullandığı parçalar.',
+  data: 'API ve veri katmanı: sunucuyla konuşma, önbellek, uygulamanın durumu.',
+  assets: 'Görseller ve tema: simgeler, resimler, renkler. Yalnızca görünüş; büyüklüğü etkilemez.',
+  code: 'Yardımcı kod: birçok ekranın kullandığı küçük ortak işlevler.',
+  native: 'iOS, Android ve uygulama ayarları: yerel proje dosyaları, izinler, derleme ayarları.',
+  dependencies: 'Bağımlılıklar: uygulamanın kullandığı kütüphanelerin sürümleri.',
+};
+// Why the previous package is the one the changes were counted from (prepare-package.sh).
+const SOURCE_WORDS = { given: 'elle verildi', package: 'önceki hazırlanan paket', build: 'o anki test paketi' };
+
+// One side of "previous package → this package": version, commit and date.
+const compareSide = (label, item, note) =>
+  el(
+    'div',
+    { class: 'compare-side', title: item.subject },
+    el('span', { class: 'package-label', title: label === 'Önceki paket' ? 'Değişiklikler bu paketten bu yana sayıldı' : 'Test edilecek paket' }, label),
+    el('span', { class: 'compare-main' }, item.version ? el('strong', {}, item.version) : null, el('code', {}, item.commit)),
+    el('span', { class: 'package-sub' }, [formatTime(item.date), note].filter(Boolean).join(' · ')),
+  );
 
 const preparePackage = input => {
   const commit = input.value.trim();
@@ -853,7 +1061,17 @@ const packageBuilds = (server, pkg) => {
     return el(
       'div',
       { class: 'build-mini', title: info ? `Kod tarihi ${formatTime(info.commitDate)} · ${info.xcode ?? ''}` : null },
-      el('span', { class: 'build-mini-name' }, live ? 'Canlı paketi' : 'Test paketi', el('span', { class: `chip ${live ? 'prod' : ''}` }, live ? 'api' : 'apiv3')),
+      el(
+        'span',
+        {
+          class: 'build-mini-name',
+          title: live
+            ? "Canlı sunucuya (api) bağlı paket, App Store'daki gibi. Yalnızca veri yazmayan \"Canlı kontrol\" testleri bunu kullanır."
+            : 'Test sunucusuna (apiv3) bağlı paket, TestFlight gibi. Testlerin neredeyse hepsi bunu kullanır.',
+        },
+        live ? 'Canlı paketi' : 'Test paketi',
+        el('span', { class: `chip ${live ? 'prod' : ''}` }, live ? 'api' : 'apiv3'),
+      ),
       el('code', {}, info?.commit ?? '—'),
       el('span', { class: 'package-sub' }, info ? `derlendi ${formatTime(info.builtAt)}` : 'henüz derlenmedi'),
       live && target
@@ -865,11 +1083,11 @@ const packageBuilds = (server, pkg) => {
               disabled: isRunning() || current,
               title: current
                 ? "Canlı paketi zaten bu paketin commit'inde"
-                : 'Mağazaya göndermeden önce: bu paketi canlı sunucu için derler, sonra "Canlı okuma"yı çalıştır',
+                : 'Mağazaya göndermeden önce: bu paketi canlı sunucu için derler, sonra "Canlı kontrol"ü çalıştır',
               onclick: () =>
                 start(
                   { action: 'build-prod', commit: target },
-                  `Canlı paketi ${target.slice(0, 8)} için derlensin mi? Yaklaşık 15–25 dakika sürer; bitince "Canlı okuma"yı çalıştır.`,
+                  `Canlı paketi ${target.slice(0, 8)} için derlensin mi? Yaklaşık 15–25 dakika sürer; bitince "Canlı kontrol"ü çalıştır.`,
                 ),
             },
             icon(current ? 'check' : 'hammer'),
@@ -883,7 +1101,7 @@ const packageBuilds = (server, pkg) => {
   const manual = el(
     'details',
     { class: 'manual-build', open: state.manualBuildOpen, ontoggle: event => { state.manualBuildOpen = event.currentTarget.open; } },
-    el('summary', {}, icon('hammer'), 'Elle derle'),
+    el('summary', { title: "Bir commit'i iki paketten birine yalnızca derler: yarıda kalan bir derleme ya da eski bir sürüm için" }, icon('hammer'), 'Elle derle'),
     el(
       'div',
       { class: 'package-form' },
@@ -915,11 +1133,12 @@ const packageStep = (kind, info, preparing) => {
   const stale = !preparing && ['pending', 'running'].includes(info?.status);
   const status = stale ? 'warn' : STEP_STATUS[info?.status] ?? 'none';
   const label = stale ? `${kind === 'build' ? 'Derleme' : 'Smoke'} yarıda kaldı` : STEP_WORDS[kind][info?.status] ?? STEP_WORDS[kind].pending;
+  const tip = stale ? 'Hazırlık durduruldu ya da yarıda kesildi; paketi yeniden hazırla' : STEP_TIPS[kind][info?.status] ?? STEP_TIPS[kind].pending;
   const glyph = icon(status === 'running' ? 'spinner' : status === 'none' ? 'clock' : status, status === 'running' ? 'spin' : '');
   if (info?.report) {
-    return el('button', { type: 'button', class: `pill pill-btn ${status}`, title: 'Smoke raporunu aç', onclick: () => openRun(info.report) }, glyph, label);
+    return el('button', { type: 'button', class: `pill pill-btn ${status}`, title: tip, onclick: () => openRun(info.report) }, glyph, label);
   }
-  return el('span', { class: `pill ${status === 'running' ? 'info' : status}` }, glyph, label);
+  return el('span', { class: `pill ${status === 'running' ? 'info' : status}`, title: tip }, glyph, label);
 };
 
 const renderPackage = () => {
@@ -934,13 +1153,27 @@ const renderPackage = () => {
       type: 'text',
       placeholder: 'commit',
       'aria-label': "Yeni paketin commit'i",
+      title: "Geliştiricinin gönderdiği paketin commit'i (ör. 9992edf8) ya da dal adı",
       onkeydown: event => event.key === 'Enter' && preparePackage(input),
     });
     const form = el(
       'div',
       { class: 'package-form' },
       input,
-      el('button', { type: 'button', class: 'btn primary', disabled: isRunning(), onclick: () => preparePackage(input) }, icon('package'), 'Hazırla'),
+      el(
+        'button',
+        {
+          type: 'button',
+          class: 'btn primary',
+          title: isRunning()
+            ? 'Önce süren çalıştırmanın bitmesini bekle'
+            : 'Değişiklikleri alanlara eşler, paketi derler (zaten derliyse atlar), sonra smoke çalıştırır',
+          disabled: isRunning(),
+          onclick: () => preparePackage(input),
+        },
+        icon('package'),
+        'Hazırla',
+      ),
     );
     if (!pkg) {
       box.replaceChildren(
@@ -962,13 +1195,13 @@ const renderPackage = () => {
       const more = item.files > item.samples.length ? '\n…' : '';
       return el(
         'button',
-        { type: 'button', class: 'area-chip', title: `${item.files} dosya değişti:\n${item.samples.join('\n')}${more}`, onclick: () => area && openArea(item.key) },
+        { type: 'button', class: 'area-chip', title: `Tıkla: alanın testleri ve elle senaryoları.\n\n${item.files} dosya değişti:\n${item.samples.join('\n')}${more}`, onclick: () => area && openArea(item.key) },
         area ? icon(area.icon) : null,
         item.name,
         el('span', { class: 'count' }, item.files),
         auto
-          ? el('span', { class: 'mark auto', title: `${auto} otomatik test` }, icon('play'), auto)
-          : el('span', { class: 'mark', title: 'Otomatik testi yok: elle senaryolar' }, icon('doc')),
+          ? el('span', { class: 'mark auto', title: `${auto} otomatik test; "Etkilenen alanları çalıştır" bunları koşar` }, icon('play'), auto)
+          : el('span', { class: 'mark', title: 'Otomatik testi yok: bu alan elle senaryolarla test edilir' }, icon('doc')),
       );
     });
     const runnable = pkg.areas.reduce((sum, item) => {
@@ -976,7 +1209,11 @@ const renderPackage = () => {
       return sum + (area ? runnableIn(area, 'test').length : 0);
     }, 0);
     const shared = pkg.shared.map(item =>
-      el('span', { class: 'pill', title: `${item.files} dosya:\n${item.samples.join('\n')}${item.files > item.samples.length ? '\n…' : ''}` }, `${item.name} ${item.files}`),
+      el(
+        'span',
+        { class: 'pill', title: `${SHARED_TIPS[item.key] ?? item.name}\n\n${item.files} dosya:\n${item.samples.join('\n')}${item.files > item.samples.length ? '\n…' : ''}` },
+        `${item.name} ${item.files}`,
+      ),
     );
     const built = server.builds.test?.commit;
     const moved = ['done', 'skipped'].includes(pkg.build?.status) && built && !pkg.commit.full.startsWith(built);
@@ -995,22 +1232,44 @@ const renderPackage = () => {
             'span',
             { class: 'package-line' },
             el('strong', {}, 'Paket'),
-            el('code', { title: pkg.commit.subject }, pkg.commit.commit),
-            pkg.previous.commit !== pkg.commit.commit ? el('span', { class: 'package-prev', title: `Değişiklikler bu paketten bu yana sayıldı: ${pkg.previous.subject}` }, `← ${pkg.previous.commit}`) : null,
-            el('span', { class: `size ${SIZE_STATUS[pkg.size.level]}`, title: pkg.size.reasons.join(', ') }, pkg.size.name),
+            pkg.commit.version ? el('strong', { title: "Paketin sürümü ve build numarası, TestFlight'taki gibi" }, pkg.commit.version) : null,
+            el('code', { title: `Commit: ${pkg.commit.subject}` }, pkg.commit.commit),
+            el('span', { class: `size ${SIZE_STATUS[pkg.size.level]}`, title: `Değişikliğin büyüklüğü: ${pkg.size.reasons.join(', ')}.\nAşağıdaki test planı buna göre önerilir.` }, pkg.size.name),
           ),
-          el('span', { class: 'package-sub' }, `${pkg.commits} commit · ${pkg.files} dosya · hazırlandı ${formatTime(pkg.preparedAt)}`),
+          el('span', { class: 'package-sub' }, `hazırlandı ${formatTime(pkg.preparedAt)}`),
         ),
         form,
       ),
+      pkg.previous.full === pkg.commit.full
+        ? el('p', { class: 'package-sub' }, 'Karşılaştırılacak önceki paket yok; değişiklik sayılmadı.')
+        : el(
+            'div',
+            { class: 'compare', 'aria-label': 'Karşılaştırılan paketler' },
+            compareSide('Önceki paket', pkg.previous, SOURCE_WORDS[pkg.previousSource]),
+            el('span', { class: 'compare-arrow', 'aria-hidden': 'true' }, '→'),
+            compareSide('Bu paket', pkg.commit, null),
+            el('span', { class: 'compare-stats', title: 'İki paket arasındaki commit sayısı ve değişen dosya sayısı' }, `${pkg.commits} commit · ${pkg.files} dosya değişti`),
+          ),
       el('div', { class: 'pills' }, packageStep('build', pkg.build, preparing), packageStep('smoke', pkg.smoke, preparing)),
       moved ? el('p', { class: 'package-warn' }, icon('warn'), `Test paketi şimdi ${built} (gece turu yeniden derlemiş olabilir). Bu paketi test etmek için yeniden hazırla.`) : null,
       pkg.ancestor ? null : el('p', { class: 'package-warn' }, icon('warn'), 'Önceki commit yenisinin geçmişinde yok; liste yalnızca iki kodun farkı.'),
       areaChips.length
-        ? el('div', { class: 'package-areas' }, el('span', { class: 'package-label' }, 'Etkilenen alanlar'), el('div', { class: 'chips' }, areaChips))
+        ? el(
+            'div',
+            { class: 'package-areas' },
+            el('span', { class: 'package-label', title: 'Kodu değişen alanlar. Sayı: değişen dosya; ▷: otomatik test sayısı; belge simgesi: yalnızca elle senaryo var.' }, 'Etkilenen alanlar'),
+            el('div', { class: 'chips' }, areaChips),
+          )
         : el('p', { class: 'package-sub' }, 'Hiçbir alanın kodu değişmedi.'),
-      shared.length ? el('div', { class: 'package-areas' }, el('span', { class: 'package-label' }, 'Ortak kod'), el('div', { class: 'pills' }, shared)) : null,
-      el('p', { class: 'package-plan' }, icon('about'), pkg.size.plan),
+      shared.length
+        ? el(
+            'div',
+            { class: 'package-areas' },
+            el('span', { class: 'package-label', title: 'Hiçbir alana ait olmayan, her ekranı etkileyebilen değişen kod. Değişikliğin büyüklüğünü çoğunlukla bunlar belirler.' }, 'Ortak kod'),
+            el('div', { class: 'pills' }, shared),
+          )
+        : null,
+      el('p', { class: 'package-plan', title: 'Büyüklüğe göre önerilen test planı; sürüm raporu gerekirse değiştirir' }, icon('about'), pkg.size.plan),
       el(
         'div',
         { class: 'actions' },
@@ -1563,10 +1822,17 @@ const openNightly = async id => {
   const night = state.nightly.find(item => item.id === id);
   const parts = nightlyParts(night?.headline);
   const status = !parts.length ? 'none' : parts.some(part => part.status === 'fail') ? 'fail' : 'pass';
+  // The night's group runs, each opening its own report with its screenshots.
+  const runs = (night?.runs ?? []).map(runId => state.runs.find(run => run.id === runId)).filter(Boolean);
   showDialog(dialogHead(status, 'Gece turu', null, night ? formatTime(night.when) : id), [
     parts.length ? nightlyPills(night.headline) : null,
-    el('p', { class: 'note' }, icon('history'), 'Her grubun ekran görüntüleri Geçmiş sekmesinde, aynı saatteki satırlarda.'),
-    el('details', { class: 'more' }, el('summary', {}, icon('doc'), 'Tüm özet'), renderMarkdown(detail.summary)),
+    runs.length ? el('section', { class: 'section' }, el('h3', {}, icon('history'), 'Grup koşuları'), el('div', {}, runs.map(historyRow))) : null,
+    el(
+      'details',
+      { class: 'more' },
+      el('summary', { title: 'Turun tam özeti: hangi kod test edildi, paketler derlendi mi, her grubun sonucu' }, icon('doc'), 'Tüm özet'),
+      renderMarkdown(detail.summary),
+    ),
   ]);
 };
 
@@ -1579,7 +1845,6 @@ const renderAll = () => {
   renderTiles();
   renderHistory();
   renderAreas();
-  renderNightly();
 };
 
 const loadLists = async () => {
@@ -1620,6 +1885,7 @@ $('#flow-filter').addEventListener('input', event => {
   renderAreas();
 });
 $('#detail-close').addEventListener('click', () => $('#detail').close());
+$('#detail').addEventListener('close', hideTip);
 $('#detail').addEventListener('click', event => {
   if (event.target === event.currentTarget) event.currentTarget.close();
 });

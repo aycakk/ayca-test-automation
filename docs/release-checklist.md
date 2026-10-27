@@ -20,10 +20,10 @@ Her paket App Store'a gönderilmeden önce bu liste doldurulur ve test raporuna 
 
 - [ ] Test paketi derlendi ve smoke testleri yeşil (paket hazırlanırken kendiliğinden)
 - [ ] Etkilenen alanların testleri yeşil (Paket kutusunda "Etkilenen alanları çalıştır")
-- [ ] Büyüklüğe göre: Orta ise regresyon testleri yeşil (`scripts/run-ios-tests.sh test regression`), Büyük ise "Hepsi" çalıştırıldı
+- [ ] Büyüklüğe göre: Orta ise regresyon testleri yeşil (`scripts/run-ios-tests.sh test regression`), Büyük ise "Hepsini çalıştır" ile bütün gruplar çalıştırıldı
 - [ ] Bilinen hata testleri çalıştırıldı: `scripts/run-ios-tests.sh test known-bug`. Kalanlar hâlâ açık hatadır ve rapora yazılır; geçen varsa hata düzelmiştir, testin `known-bug` etiketi `regression` yapılır
 - [ ] Sürüm etki raporunun dokunduğu alanlar için elle senaryolar (`docs/test-cases/`) uygulandı
-- [ ] Canlı paket derlendi ve okuma testleri yeşil: Paket kutusunda "Canlı için derle", ardından "Canlı okuma" (Terminal'den: `scripts/build-ios-sim.sh prod <yeni-hash>`, `scripts/run-ios-tests.sh prod`)
+- [ ] Canlı paket derlendi ve okuma testleri yeşil: Paket kutusunda "Canlı için derle", ardından "Canlı kontrol" (Terminal'den: `scripts/build-ios-sim.sh prod <yeni-hash>`, `scripts/run-ios-tests.sh prod`)
 
 ## 4. Elle keşif testi
 

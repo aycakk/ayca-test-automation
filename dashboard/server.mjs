@@ -36,13 +36,13 @@ const ALLOWED_ORIGINS = new Set([...ALLOWED_HOSTS].map(host => `http://${host}`)
 // Everything the dashboard can start. Requests name one of these (or a flow
 // file from maestro/flows), never a command.
 const ACTIONS = {
-  smoke: { label: 'Smoke', script: 'run-ios-tests.sh', args: ['test', 'smoke'], tag: 'smoke' },
-  regression: { label: 'Regresyon', script: 'run-ios-tests.sh', args: ['test', 'regression'], tag: 'regression' },
+  smoke: { label: 'Smoke testi', script: 'run-ios-tests.sh', args: ['test', 'smoke'], tag: 'smoke' },
+  regression: { label: 'Regresyon testi', script: 'run-ios-tests.sh', args: ['test', 'regression'], tag: 'regression' },
   'known-bug': { label: 'Bilinen hatalar', script: 'run-ios-tests.sh', args: ['test', 'known-bug'], tag: 'known-bug' },
-  'signed-in': { label: 'Girişli testler', script: 'run-ios-tests.sh', args: ['test', 'signed-in'], tag: 'signed-in' },
-  prod: { label: 'Canlı okuma testleri', script: 'run-ios-tests.sh', args: ['prod'], tag: 'prod-safe' },
-  'language-tour': { label: 'Dil turu', script: 'language-tour.sh', args: ['test'] },
-  'api-readiness': { label: 'Sunucu hazırlık kontrolü', script: 'api-readiness.sh', args: [] },
+  'signed-in': { label: 'Hesaplı testler', script: 'run-ios-tests.sh', args: ['test', 'signed-in'], tag: 'signed-in' },
+  prod: { label: 'Canlı kontrol', script: 'run-ios-tests.sh', args: ['prod'], tag: 'prod-safe' },
+  'language-tour': { label: 'Dil kontrolü', script: 'language-tour.sh', args: ['test'] },
+  'api-readiness': { label: 'Sunucu kontrolü', script: 'api-readiness.sh', args: [] },
   nightly: { label: 'Hepsi (gece turu)', script: 'nightly.sh', args: [] },
   // A new package from the developers: maps its changes to areas, builds it, runs smoke.
   package: { label: 'Yeni paket', script: 'prepare-package.sh', args: [], takesCommit: true, needsCommit: true, tag: 'smoke' },
@@ -75,14 +75,14 @@ const CASES_DIR = path.join(ROOT, 'docs', 'test-cases');
 
 // Report folder suffixes (reports/<date>_<time>-[<env>-]<kind>) and their names.
 const KIND_LABELS = {
-  smoke: 'Smoke',
-  regression: 'Regresyon',
+  smoke: 'Smoke testi',
+  regression: 'Regresyon testi',
   'known-bug': 'Bilinen hatalar',
-  'signed-in': 'Girişli testler',
-  'prod-safe': 'Canlı okuma testleri',
+  'signed-in': 'Hesaplı testler',
+  'prod-safe': 'Canlı kontrol',
   all: 'Tüm testler',
-  'language-tour': 'Dil turu',
-  'api-readiness': 'Sunucu hazırlık kontrolü',
+  'language-tour': 'Dil kontrolü',
+  'api-readiness': 'Sunucu kontrolü',
 };
 // The suffix may hold any flow file name (Turkish letters, spaces), never a path.
 const RUN_ID = /^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})-([^/\\\0]+)$/;
@@ -893,7 +893,13 @@ const listNightly = () => {
       const id = name.slice(0, -3);
       const [, year, month, day, hour, minute] = id.match(NIGHTLY_ID);
       const md = readText(path.join(NIGHTLY_DIR, name)) ?? '';
-      return { id, when: `${year}-${month}-${day}T${hour}:${minute}:00`, headline: md.match(/^\| Özet \|(.*)\|$/m)?.[1].trim() ?? null };
+      return {
+        id,
+        when: `${year}-${month}-${day}T${hour}:${minute}:00`,
+        headline: md.match(/^\| Özet \|(.*)\|$/m)?.[1].trim() ?? null,
+        // Each group's summary starts with "## <kind>: <run id>"; the history shows those runs under the night.
+        runs: [...md.matchAll(/^## [^:\n]+: (\S+)\s*$/gm)].map(([, run]) => run).filter(run => RUN_ID.test(run)),
+      };
     });
 };
 

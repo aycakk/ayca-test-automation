@@ -18,7 +18,7 @@ Turn the code diff between the package tested before and the new one into a Turk
 
 ## Steps
 
-1. Start from the dashboard's analysis. If `build/package/current.json` is for these two commits (`previous.full`, `commit.full`), read its areas, shared code, new screen files and suggested size; otherwise run `node scripts/affected-areas.mjs <old> <new>`. Both map changed files to areas with the table in `docs/areas.md`, the longest matching path winning; code outside the table counts as shared.
+1. Start from the dashboard's analysis. If `build/package/current.json` is for these two commits (`previous.full`, `commit.full`), read both versions ("1.6.5 (19)", for the report's header), its areas, shared code, new screen files and suggested size; otherwise run `node scripts/affected-areas.mjs <old> <new>`. Both map changed files to areas with the table in `docs/areas.md`, the longest matching path winning; code outside the table counts as shared.
 2. Run `scripts/release-diff.sh <old> <new> > build/release-diffs/<old8>-<new8>.md` and read it. It lists commits, changed areas, added and removed screens, routes, API paths, Turkish UI texts, dependencies, native files, Info.plist keys and env variable names.
 3. Read the real diffs of the risky areas (payments, sign-in and session, roles and identities, messaging, push and deep links, anything new) with `git -C ~/Desktop/Projects/mf-mobile diff <old> <new> -- <path>`. Use `docs/app-map.md` to turn files and routes into screens, roles and user flows.
 4. Copy `docs/templates/change-report.md` to `docs/releases/<version>-<new8>.md` and fill it in Turkish: plain sentences, tables, the reader is a new tester.
