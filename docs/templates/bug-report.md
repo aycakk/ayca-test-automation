@@ -12,6 +12,7 @@
 | Dil ve hesap | Türkçe; misafir / hasta / hekim / kurum yöneticisi / kurum üyesi |
 | Sıklık | Her seferinde / Bazen (x denemede y) / Bir kez görüldü |
 | İlgili test | `maestro/flows/<dosya>.yaml` ya da `TC-<ALAN>-<no>` |
+| Linear | — (kayıt Linear'a gönderilince işin numarası buraya yazılır; bkz. `docs/linear.md`) |
 
 ## Adımlar
 

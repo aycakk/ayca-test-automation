@@ -8,39 +8,42 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <header class="top">
-    <div class="brand">
-      <span class="logo" data-icon="activity"></span>
-      <div>
-        <h1>Test Paneli</h1>
-        <p>MediFinder iOS</p>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="logo" data-icon="activity"></span>
+        <div>
+          <h1>Test Paneli</h1>
+          <p>MediFinder iOS</p>
+        </div>
       </div>
-    </div>
-    <div class="top-chips" id="top-chips"></div>
-  </header>
+      <nav class="nav" id="nav" aria-label="Bölümler"></nav>
+      <div class="side-status" id="top-chips"></div>
+    </aside>
 
-  <main>
-    <p class="banner" id="offline" hidden>Panel sunucusuna ulaşılamıyor. "MF Test Paneli" uygulamasını yeniden aç.</p>
+    <main>
+      <h2 class="page-title" id="page-title"></h2>
+      <p class="banner" id="offline" hidden>Panel sunucusuna ulaşılamıyor. "MF Test Paneli" uygulamasını yeniden aç.</p>
 
-    <section class="live" id="live" hidden aria-live="polite"></section>
+      <section class="live" id="live" hidden aria-live="polite"></section>
 
-    <section class="tiles" id="tiles" aria-label="Test grupları"></section>
-
-    <section class="panel">
-      <nav class="tabs" id="tabs" role="tablist" aria-label="Bölümler"></nav>
-      <div class="tab" id="tab-history" role="tabpanel"></div>
-      <div class="tab" id="tab-areas" role="tabpanel" hidden></div>
-      <div class="tab" id="tab-tests" role="tabpanel" hidden>
+      <div class="page" id="tab-overview">
+        <section class="package" id="package" aria-label="Paket"></section>
+        <section class="tiles" id="tiles" aria-label="Test grupları"></section>
+      </div>
+      <div class="page" id="tab-areas" hidden></div>
+      <div class="page card" id="tab-tests" hidden>
         <label class="search">
           <span data-icon="search"></span>
           <input id="flow-filter" type="search" placeholder="Test ara" aria-label="Test ara">
         </label>
         <div id="flows"></div>
       </div>
-      <div class="tab" id="tab-nightly" role="tabpanel" hidden></div>
-      <div class="tab" id="tab-builds" role="tabpanel" hidden></div>
-    </section>
-  </main>
+      <div class="page card" id="tab-history" hidden></div>
+      <div class="page card" id="tab-nightly" hidden></div>
+      <div class="page card" id="tab-builds" hidden></div>
+    </main>
+  </div>
 
   <dialog id="detail" aria-labelledby="detail-title">
     <div class="d-head">

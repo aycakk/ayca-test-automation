@@ -39,6 +39,6 @@ Toplam 30 kayıt: 8 yüksek, 10 orta, 12 düşük önemli. Engelleyici yok. BUG-
 
 **Kaynak:** Simülatör (cihazda görüldü), Kod ya da Çeviri dosyası (kaynak kodda doğrulandı, cihazda denenemedi), Sunucu, Yapılandırma, Repo.
 
-**Durum:** Açık · Doğrulanmalı (koddan bulundu, test hesabıyla ya da gerçek cihazda görülmeli) · İletildi · Düzeldi. Bir kaydı ekibe ilettiğinde durumunu "İletildi", düzeltme gelince "Düzeldi" yap; düzeldiğini doğrulayan testi de yaz.
+**Durum:** Açık · Doğrulanmalı (koddan bulundu, test hesabıyla ya da gerçek cihazda görülmeli) · İletildi · Düzeldi. Linear'a gönderilen kaydın durumu "İletildi" olur ve yanına işin numarası yazılır (`docs/linear.md`). Kaydı başka yoldan ilettiğinde durumunu sen "İletildi", düzeltme gelince "Düzeldi" yap; düzeldiğini doğrulayan testi de yaz.
 
 **Önerilen iletme sırası:** önce yüksek önemliler (BUG-003, 006, 008, 009, 010, 013, 018, 027), sonra ortalar. Güvenlik ve kişisel veri kayıtlarını (BUG-011, 012, 013, 027) herkese açık bir kanala değil, doğrudan sorumlu geliştiriciye ilet.

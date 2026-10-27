@@ -33,19 +33,47 @@ Kaldırılan her şey için: bir yerden hâlâ açılabiliyor mu (bildirim, deri
 
 ## 6. Test planı
 
-### 6.1 Otomatik testler (Maestro)
+### 6.1 Büyüklük ve koşu planı
 
-Çalıştırılacak gruplar ve akışlar; bu sürüm için yazılması gereken yeni akışlar.
+| | |
+|---|---|
+| Büyüklük | Küçük / Orta / Büyük: <gerekçe> |
+| Panelin önerisi | <paneldeki Paket kutusunun dediği; farklıysa neden> |
+| Otomatik | Önce smoke, sonra: <etkilenen alanlar / Regresyon / Hepsi> |
+| Elle | <n> senaryo (P0 <a>, P1 <b>, P2 <c>), <x> düzeltme onayı, <y> yeni taslak |
 
-### 6.2 Elle keşif testi
+### 6.2 Otomatik testler (Maestro)
+
+Çalıştırılacak alanlar ve gruplar; bu sürüm için yazılması gereken yeni akışlar (hangi alan klasörüne, neyi doğrulayacak).
+
+### 6.3 Elle senaryolar
+
+| Kimlik | Başlık | Öncelik | Neden |
+|---|---|---|---|
+
+Beklenen sonucu değişen metinlere dayanan senaryolar "Neden" sütununda "beklenen sonuç güncellenmeli" diye işaretlenir.
+
+### 6.4 Düzeltme onayları
+
+| Kayıt | Yeniden denenecek | Otomatik test |
+|---|---|---|
+
+### 6.5 Yeni senaryo taslakları
+
+| Kimlik | Başlık | Dosya |
+|---|---|---|
+
+Taslaklar `docs/test-cases/` içindeki alan dosyasına "Durum: Taslak" satırıyla yazıldı; ilk koşuda gözden geçirilir.
+
+### 6.6 Elle keşif testi
 
 20–40 dakikalık görev kartları. Her kartta: hedef, başlangıç noktası, denenecekler, dikkat edilecek veri ve kenar durumları.
 
-### 6.3 Gerçek cihazda (TestFlight)
+### 6.7 Gerçek cihazda (TestFlight)
 
 Yalnızca gerçek cihazda görülebilenler: bildirimler, kamera, gerçek performans, eski sürümden güncelleme.
 
-### 6.4 Sunucu ve yapılandırma hazırlığı
+### 6.8 Sunucu ve yapılandırma hazırlığı
 
 Yeni ya da kaldırılan API uçları canlıda hazır mı? OTA runtime sürümü değişti mi? Yeni izinler, env değişiklikleri.
 

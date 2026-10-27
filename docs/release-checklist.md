@@ -11,15 +11,16 @@ Her paket App Store'a gönderilmeden önce bu liste doldurulur ve test raporuna 
 
 ## 2. Değişiklik analizi
 
-- [ ] `/release-report <eski-hash> <yeni-hash>` ile sürüm etki raporu çıkarıldı (`docs/releases/`)
-- [ ] Yeni ve değişen özellikler için test senaryoları yazıldı ya da güncellendi
+- [ ] Paket panelde hazırlandı (Paket kutusu ya da `scripts/prepare-package.sh <yeni-hash>`): etkilenen alanlar ve büyüklük görüldü
+- [ ] Kutudaki `/release-report <eski-hash> <yeni-hash>` satırıyla sürüm etki raporu çıkarıldı (`docs/releases/`)
+- [ ] Raporun yazdığı yeni senaryo taslakları gözden geçirildi; değişen metinlere dayanan senaryolar güncellendi
 - [ ] Raporun "Geliştiriciye sorular" bölümü soruldu, cevaplar rapora eklendi
 
 ## 3. Otomatik testler (simülatör)
 
-- [ ] Test paketi derlendi: `scripts/build-ios-sim.sh test <yeni-hash>`
-- [ ] Smoke testleri yeşil: `scripts/run-ios-tests.sh test smoke`
-- [ ] Regresyon testleri yeşil: `scripts/run-ios-tests.sh test regression`
+- [ ] Test paketi derlendi ve smoke testleri yeşil (paket hazırlanırken kendiliğinden)
+- [ ] Etkilenen alanların testleri yeşil (Paket kutusunda "Etkilenen alanları çalıştır")
+- [ ] Büyüklüğe göre: Orta ise regresyon testleri yeşil (`scripts/run-ios-tests.sh test regression`), Büyük ise "Hepsi" çalıştırıldı
 - [ ] Bilinen hata testleri çalıştırıldı: `scripts/run-ios-tests.sh test known-bug`. Kalanlar hâlâ açık hatadır ve rapora yazılır; geçen varsa hata düzelmiştir, testin `known-bug` etiketi `regression` yapılır
 - [ ] Sürüm etki raporunun dokunduğu alanlar için elle senaryolar (`docs/test-cases/`) uygulandı
 - [ ] Canlı paket derlendi ve okuma testleri yeşil: `scripts/build-ios-sim.sh prod <yeni-hash>`, ardından `scripts/run-ios-tests.sh prod`

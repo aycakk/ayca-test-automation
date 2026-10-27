@@ -10,6 +10,7 @@
 | Dil ve hesap | Türkçe; hasta (gönderen) ve hekim (alan) test hesapları |
 | Sıklık | Her seferinde |
 | İlgili test | `maestro/flows/messaging/patient-practitioner-message.yaml` (bu yüzden rakamsız bir metin gönderiyor), `TC-MESAJ-001` |
+| Linear | [AYC-5](https://linear.app/ayca-test-automation/issue/AYC-5) (deneme alanı; ekibe henüz gitmedi) |
 
 ## Adımlar
 

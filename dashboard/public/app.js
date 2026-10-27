@@ -68,10 +68,12 @@ const SUITES = [
   { key: 'signed-in', kind: 'signed-in', env: 'test', title: 'Girişli', icon: 'user', minutes: 2, needsAccount: true, tip: 'Test hesabıyla giriş yapan testler.' },
   { key: 'nightly', kind: 'nightly', env: null, title: 'Hepsi', icon: 'layers', minutes: 30, confirm: true, tip: 'Gece turunun aynısı: yeni kod, gerekirse derleme, bütün gruplar.' },
 ];
+// The pages in the sidebar; each shows the element #tab-<key>.
 const TABS = [
-  { key: 'history', title: 'Geçmiş', icon: 'history' },
+  { key: 'overview', title: 'Genel bakış', icon: 'activity' },
   { key: 'areas', title: 'Alanlar', icon: 'grid' },
   { key: 'tests', title: 'Testler', icon: 'list' },
+  { key: 'history', title: 'Geçmiş', icon: 'history' },
   { key: 'nightly', title: 'Gece turu', icon: 'moon' },
   { key: 'builds', title: 'Paketler', icon: 'package' },
 ];
@@ -120,7 +122,7 @@ const state = {
   runs: [],
   nightly: [],
   loaded: false,
-  tab: TABS.some(tab => tab.key === storage.get('tab')) ? storage.get('tab') : 'history',
+  tab: TABS.some(tab => tab.key === storage.get('tab')) ? storage.get('tab') : 'overview',
   historyLimit: 12,
   filter: '',
   openGroups: new Set(),
@@ -444,6 +446,8 @@ const renderLive = () => {
   if (run.active) sub = `${phase} · ${elapsed}`;
   else if (run.stopped) sub = `Durduruldu · ${elapsed}`;
   else if (report) sub = `${shortResult(report.kind, report.result)} · ${elapsed}`;
+  // Without a report, a script that stopped early says why on its last line.
+  else if (status === 'fail' && run.log.length) sub = `Hatayla bitti · ${run.log.at(-1)}`;
   else sub = `${status === 'pass' ? 'Bitti' : 'Hatayla bitti'} · ${elapsed}`;
 
   const fill = el('span');
@@ -565,18 +569,18 @@ const renderTiles = () => {
 // ── Tabs ──────────────────────────────────────────────────────────────────
 
 const renderTabs = () => {
-  $('#tabs').replaceChildren(
+  $('#nav').replaceChildren(
     ...TABS.map(tab =>
       el(
         'button',
         {
           type: 'button',
-          role: 'tab',
-          'aria-selected': String(state.tab === tab.key),
+          'aria-current': state.tab === tab.key ? 'page' : null,
           onclick: () => {
             state.tab = tab.key;
             storage.set('tab', tab.key);
             renderTabs();
+            window.scrollTo({ top: 0 });
           },
         },
         icon(tab.icon),
@@ -584,6 +588,7 @@ const renderTabs = () => {
       ),
     ),
   );
+  $('#page-title').textContent = TABS.find(tab => tab.key === state.tab)?.title ?? '';
   for (const tab of TABS) $(`#tab-${tab.key}`).hidden = state.tab !== tab.key;
 };
 
@@ -821,6 +826,174 @@ const renderNightly = () => {
   });
 };
 
+// ── New package ─────────────────────────────────────────────────────────────
+
+// scripts/prepare-package.sh writes each step's state into the package.
+const STEP_WORDS = {
+  build: { pending: 'Derleme sırada', running: 'Derleniyor', done: 'Derlendi', skipped: 'Zaten derliydi', failed: 'Derlenemedi' },
+  smoke: { pending: 'Smoke sırada', running: 'Smoke çalışıyor', passed: 'Smoke geçti', failed: 'Smoke kaldı' },
+};
+const STEP_STATUS = { pending: 'none', running: 'running', done: 'pass', skipped: 'pass', passed: 'pass', failed: 'fail' };
+const SIZE_STATUS = { none: 'none', small: 'pass', medium: 'warn', large: 'fail' };
+
+const preparePackage = input => {
+  const commit = input.value.trim();
+  if (!commit) {
+    input.focus();
+    return;
+  }
+  const question = simulatorBusy()
+    ? BUSY_QUESTION
+    : `${commit} için paket hazırlansın mı? Önce değişen alanlar bulunur, sonra paket derlenir (15–25 dk) ve smoke çalışır.`;
+  start({ action: 'package', commit }, question);
+};
+
+const copyLine = async (button, text) => {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    window.prompt('Kopyalanamadı; satırı buradan al:', text);
+    return;
+  }
+  button.replaceChildren(icon('check'), 'Kopyalandı');
+  setTimeout(() => button.replaceChildren(icon('clipboard'), el('code', {}, text)), 2000);
+};
+
+const packageStep = (kind, info, preparing) => {
+  // A step left "running" by a stopped preparation never finishes.
+  const stale = !preparing && ['pending', 'running'].includes(info?.status);
+  const status = stale ? 'warn' : STEP_STATUS[info?.status] ?? 'none';
+  const label = stale ? `${kind === 'build' ? 'Derleme' : 'Smoke'} yarıda kaldı` : STEP_WORDS[kind][info?.status] ?? STEP_WORDS[kind].pending;
+  const glyph = icon(status === 'running' ? 'spinner' : status === 'none' ? 'clock' : status, status === 'running' ? 'spin' : '');
+  if (info?.report) {
+    return el('button', { type: 'button', class: `pill pill-btn ${status}`, title: 'Smoke raporunu aç', onclick: () => openRun(info.report) }, glyph, label);
+  }
+  return el('span', { class: `pill ${status === 'running' ? 'info' : status}` }, glyph, label);
+};
+
+const renderPackage = () => {
+  const box = $('#package');
+  const server = state.server;
+  // Keep a half-typed commit while the page refreshes.
+  if (!server || (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) return;
+  const pkg = server.package;
+  const preparing = Boolean(pkg?.active);
+  redraw('package', [pkg, server.builds.test?.commit, isRunning(), preparing, state.flows, state.areas, String(server.accounts ?? '')], () => {
+    const input = el('input', {
+      type: 'text',
+      placeholder: 'commit',
+      'aria-label': "Yeni paketin commit'i",
+      onkeydown: event => event.key === 'Enter' && preparePackage(input),
+    });
+    const form = el(
+      'div',
+      { class: 'package-form' },
+      input,
+      el('button', { type: 'button', class: 'btn primary', disabled: isRunning(), onclick: () => preparePackage(input) }, icon('package'), 'Hazırla'),
+    );
+    if (!pkg) {
+      box.replaceChildren(
+        el(
+          'div',
+          { class: 'package-head' },
+          el('span', { class: 'row-icon' }, icon('package')),
+          el('div', { class: 'package-title' }, el('strong', {}, 'Yeni paket'), el('span', { class: 'package-sub' }, "Geliştiricinin gönderdiği commit'i yaz: değişen alanlar bulunur, paket derlenir, smoke çalışır.")),
+          form,
+        ),
+      );
+      return;
+    }
+
+    const areaChips = pkg.areas.map(item => {
+      const area = state.areas.find(entry => entry.key === item.key);
+      const auto = area ? runnableIn(area, 'test').length : 0;
+      const more = item.files > item.samples.length ? '\n…' : '';
+      return el(
+        'button',
+        { type: 'button', class: 'area-chip', title: `${item.files} dosya değişti:\n${item.samples.join('\n')}${more}`, onclick: () => area && openArea(item.key) },
+        area ? icon(area.icon) : null,
+        item.name,
+        el('span', { class: 'count' }, item.files),
+        auto
+          ? el('span', { class: 'mark auto', title: `${auto} otomatik test` }, icon('play'), auto)
+          : el('span', { class: 'mark', title: 'Otomatik testi yok: elle senaryolar' }, icon('doc')),
+      );
+    });
+    const runnable = pkg.areas.reduce((sum, item) => {
+      const area = state.areas.find(entry => entry.key === item.key);
+      return sum + (area ? runnableIn(area, 'test').length : 0);
+    }, 0);
+    const shared = pkg.shared.map(item =>
+      el('span', { class: 'pill', title: `${item.files} dosya:\n${item.samples.join('\n')}${item.files > item.samples.length ? '\n…' : ''}` }, `${item.name} ${item.files}`),
+    );
+    const built = server.builds.test?.commit;
+    const moved = ['done', 'skipped'].includes(pkg.build?.status) && built && !pkg.commit.full.startsWith(built);
+    const line = `/release-report ${pkg.previous.commit} ${pkg.commit.commit}`;
+
+    // replaceChildren would write a null as the text "null".
+    const parts = [
+      el(
+        'div',
+        { class: 'package-head' },
+        el('span', { class: 'row-icon' }, icon('package')),
+        el(
+          'div',
+          { class: 'package-title' },
+          el(
+            'span',
+            { class: 'package-line' },
+            el('strong', {}, 'Paket'),
+            el('code', { title: pkg.commit.subject }, pkg.commit.commit),
+            pkg.previous.commit !== pkg.commit.commit ? el('span', { class: 'package-prev', title: `Değişiklikler bu paketten bu yana sayıldı: ${pkg.previous.subject}` }, `← ${pkg.previous.commit}`) : null,
+            el('span', { class: `size ${SIZE_STATUS[pkg.size.level]}`, title: pkg.size.reasons.join(', ') }, pkg.size.name),
+          ),
+          el('span', { class: 'package-sub' }, `${pkg.commits} commit · ${pkg.files} dosya · hazırlandı ${formatTime(pkg.preparedAt)}`),
+        ),
+        form,
+      ),
+      el('div', { class: 'pills' }, packageStep('build', pkg.build, preparing), packageStep('smoke', pkg.smoke, preparing)),
+      moved ? el('p', { class: 'package-warn' }, icon('warn'), `Test paketi şimdi ${built} (gece turu yeniden derlemiş olabilir). Bu paketi test etmek için yeniden hazırla.`) : null,
+      pkg.ancestor ? null : el('p', { class: 'package-warn' }, icon('warn'), 'Önceki commit yenisinin geçmişinde yok; liste yalnızca iki kodun farkı.'),
+      areaChips.length
+        ? el('div', { class: 'package-areas' }, el('span', { class: 'package-label' }, 'Etkilenen alanlar'), el('div', { class: 'chips' }, areaChips))
+        : el('p', { class: 'package-sub' }, 'Hiçbir alanın kodu değişmedi.'),
+      shared.length ? el('div', { class: 'package-areas' }, el('span', { class: 'package-label' }, 'Ortak kod'), el('div', { class: 'pills' }, shared)) : null,
+      el('p', { class: 'package-plan' }, icon('about'), pkg.size.plan),
+      el(
+        'div',
+        { class: 'actions' },
+        el(
+          'button',
+          {
+            type: 'button',
+            class: 'btn primary',
+            disabled: isRunning() || !runnable,
+            title: runnable ? 'Etkilenen alanların otomatik testleri, tek çalıştırmada' : 'Etkilenen alanlarda otomatik test yok',
+            onclick: () => start({ action: 'package-areas' }, simulatorBusy() ? BUSY_QUESTION : null),
+          },
+          icon('play'),
+          `Etkilenen alanları çalıştır · ${runnable} test`,
+        ),
+        // The first package has nothing to be compared with.
+        pkg.previous.commit === pkg.commit.commit
+          ? null
+          : el(
+              'button',
+              {
+                type: 'button',
+                class: 'btn copy-line',
+                title: "Claude'a yapıştır: elle koşulacak senaryoları ve yeni senaryo taslaklarını çıkarır",
+                onclick: event => copyLine(event.currentTarget, line),
+              },
+              icon('clipboard'),
+              el('code', {}, line),
+            ),
+      ),
+    ];
+    box.replaceChildren(...parts.filter(Boolean));
+  });
+};
+
 const renderBuilds = () => {
   const box = $('#tab-builds');
   const server = state.server;
@@ -865,7 +1038,7 @@ const renderBuilds = () => {
       );
     });
     box.replaceChildren(
-      el('p', { class: 'note' }, icon('package'), 'Yeni paket gelince geliştiriciden commit hash\'ini al, buradan derle.'),
+      el('p', { class: 'note' }, icon('package'), "Yeni paket için üstteki Paket kutusunu kullan; burada yalnızca derlenir."),
       el('div', { class: 'builds' }, cards),
     );
   });
@@ -932,6 +1105,7 @@ const bugReport = ({ commit, env, report, test, moment }) => {
     `| Dil ve hesap | Türkçe; ${test.tags?.includes('signed-in') ? `${roleNames(accountRoles(test)) || 'hasta'} (test ${accountRoles(test).length > 1 ? 'hesapları' : 'hesabı'})` : 'misafir'} |`,
     '| Sıklık | Her seferinde / Bazen / Bir kez görüldü |',
     `| İlgili test | ${test.file ? `\`maestro/flows/${test.file}\`` : '—'} |`,
+    '| Linear | — |',
     '',
     '## Adımlar',
     '',
@@ -1398,6 +1572,7 @@ const openNightly = async id => {
 const renderAll = () => {
   renderTop();
   renderLive();
+  renderPackage();
   renderTiles();
   renderHistory();
   renderAreas();

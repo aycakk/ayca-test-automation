@@ -44,6 +44,8 @@ const ACTIONS = {
   'language-tour': { label: 'Dil turu', script: 'language-tour.sh', args: ['test'] },
   'api-readiness': { label: 'Sunucu hazırlık kontrolü', script: 'api-readiness.sh', args: [] },
   nightly: { label: 'Hepsi (gece turu)', script: 'nightly.sh', args: [] },
+  // A new package from the developers: maps its changes to areas, builds it, runs smoke.
+  package: { label: 'Yeni paket', script: 'prepare-package.sh', args: [], takesCommit: true, needsCommit: true, tag: 'smoke' },
   'build-test': { label: 'Test paketini derle', script: 'build-ios-sim.sh', args: ['test'], takesCommit: true },
   'build-prod': { label: 'Canlı paketini derle', script: 'build-ios-sim.sh', args: ['prod'], takesCommit: true },
 };
@@ -251,13 +253,29 @@ const startRun = ({ action, env, file, commit, area: areaKey }) => {
       throw new HttpError(400, `Bu test için önce test hesabı gerekir: Terminal'de ${commands}`);
     }
     spec = { label: flow.name, script: 'run-ios-tests.sh', args: [env, `maestro/flows/${flow.file}`], total: 1 };
+  } else if (action === 'package-areas') {
+    // The automated flows of the areas the current package changed, in one run.
+    const pkg = packageInfo();
+    if (!pkg) throw new HttpError(400, 'Önce bir paket hazırla.');
+    const runnable = listFlows().filter(flow => !flow.tags.includes('known-bug') && accountReady(flow));
+    const keys = pkg.areas.map(area => area.key).filter(key => runnable.some(flow => flow.folder === key));
+    if (!keys.length) throw new HttpError(400, 'Etkilenen alanlarda otomatik test yok; elle senaryolara bak.');
+    spec = {
+      label: 'Paketten etkilenen alanlar',
+      script: 'run-ios-tests.sh',
+      args: ['test', keys.join(',')],
+      total: runnable.filter(flow => keys.includes(flow.folder)).length,
+    };
+    env = 'test';
   } else {
     const known = ACTIONS[action];
     if (!known) throw new HttpError(400, 'Bilinmeyen işlem.');
     spec = { ...known, args: [...known.args] };
+    if (known.needsCommit && !commit) throw new HttpError(400, "Geliştiricinin gönderdiği paketin commit'ini yaz.");
     if (known.takesCommit && commit) {
       if (!/^[0-9A-Za-z][0-9A-Za-z._/-]{0,79}$/.test(commit)) throw new HttpError(400, 'Geçersiz commit ya da dal adı.');
       spec.args.push(commit);
+      if (known.needsCommit) spec.label = `Paket ${commit.slice(0, 8)}`;
     }
     if (known.tag) {
       // As in run-ios-tests.sh: known bugs run only in their own suite.
@@ -334,6 +352,12 @@ const phaseOf = (run, text, active) => {
     return 'Sırada: başka bir çalıştırmanın (ör. gece turu) bitmesi bekleniyor';
   }
   if (run.script === 'build-ios-sim.sh') return 'Derleniyor';
+  if (run.script === 'prepare-package.sh' && !testsStarted) {
+    const step = [...text.matchAll(/^== (\d)\/3/gm)].at(-1)?.[1];
+    if (step === '1') return 'Değişiklikler alanlara eşleniyor';
+    if (step === '2') return 'Paket derleniyor';
+    return 'Smoke hazırlanıyor: simülatör yeniden başlatılıyor, uygulama kuruluyor';
+  }
   if (!testsStarted && (run.script === 'run-ios-tests.sh' || run.script === 'language-tour.sh')) {
     return 'Hazırlanıyor: simülatör yeniden başlatılıyor, uygulama kuruluyor';
   }
@@ -378,6 +402,17 @@ const buildInfo = env => {
     if (at > 0) info[line.slice(0, at)] = line.slice(at + 1);
   }
   return { commit: info.commit, commitDate: info.commit_date, builtAt: info.built_at, xcode: info.xcode };
+};
+
+// The package prepared last (scripts/prepare-package.sh): its changes by area and its
+// progress. It may be preparing from the Terminal too, hence its own pid.
+const packageInfo = () => {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'package', 'current.json'), 'utf8'));
+    return { ...pkg, active: Boolean(pkg.pid) && alive(pkg.pid) };
+  } catch {
+    return null;
+  }
 };
 
 // Only whether a password is saved: `security` without -w never reads it.
@@ -440,7 +475,9 @@ const describeRun = (id, flows) => {
   const env = envMatch ? envMatch[1] : null;
   const kind = envMatch ? envMatch[2] : rest;
   const stem = kind.normalize('NFC');
-  const named = KIND_LABELS[kind] ?? areaName(kind);
+  // A run of several areas is named after them ("messaging,profile").
+  const areaList = kind.includes(',') && kind.split(',').every(areaName) ? `Alanlar: ${kind.split(',').map(areaName).join(', ')}` : null;
+  const named = KIND_LABELS[kind] ?? areaName(kind) ?? areaList;
   const flow = named ? null : flows.find(f => path.basename(f.file).replace(/\.ya?ml$/, '').normalize('NFC') === stem);
   const result = summaryResult(readText(path.join(REPORTS_DIR, id, 'summary.md')) ?? '');
   return {
@@ -957,6 +994,7 @@ const handle = async (req, res) => {
       run: runView(),
       busy: busyLocks(),
       builds: { test: buildInfo('test'), prod: buildInfo('prod') },
+      package: packageInfo(),
       accounts: savedAccounts(),
     });
   }

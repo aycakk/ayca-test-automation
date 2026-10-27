@@ -6,6 +6,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["dashboard/server.mjs"],
       "port": 4747
+    },
+    {
+      "name": "test-paneli-deneme",
+      "runtimeExecutable": "/usr/bin/env",
+      "runtimeArgs": ["PANEL_PORT=4848", "node", "dashboard/server.mjs"],
+      "port": 4848
     }
   ]
 }

@@ -6,22 +6,22 @@ Ekranlar bir gruplama değildir; bir test genellikle birkaç ekrandan geçer. Ha
 
 Bu liste her yerde aynı adlarla kullanılır: test klasörleri, elle senaryolar, kapsam tablosu, hata kayıtları, test paneli (`AREAS`, `dashboard/server.mjs`) ve sürüm etki raporu.
 
-| Alan | Klasör | Elle senaryolar | Uygulama kodu (`src/app/screens/…`) |
+| Alan | Klasör | Elle senaryolar | Uygulama kodu (`src/` ile başlamayanlar `src/app/screens/` altında) |
 |---|---|---|---|
 | Açılış | `onboarding` | — | `onboarding/`, `src/i18n/` (dil) |
-| Giriş ve oturum | `auth` | `auth-session.md` | `auth/`, `src/store/authStore.ts`, `src/app/utils/validations/` |
-| Ana sayfa | `home` | — | `home/`, `home_legacy/` |
-| Arama ve keşif | `search` | — | `search/`, `directory/` |
-| Uzman profili | `profile` | — | `profile/`, `provider/`, `you/review/` |
-| Topluluk | `community` | — | `community/`, `community_legacy/`, `bookmarks/`, `you/posts/` |
-| Teklif ve Talebim | `quote` | `my-request-quote.md` | `quote/`, `consultation/`, `you/myRequest/` |
-| Mesajlar | `messaging` | `messaging.md` | `inbox/`, `you/business/messages/` |
-| Bildirim ve bağlantılar | `notifications` | `notifications-deeplinks.md` | `src/utils/deeplink.ts`, bildirim servisleri |
-| Ödeme ve abonelik | `payments` | `payments-subscription.md` | `subscription/`, `you/plan/` |
-| Liste satışı | `list-sales` | `list-sales.md` | `listSales/` |
+| Giriş ve oturum | `auth` | `auth-session.md` | `auth/`, `src/store/authStore.ts`, `src/app/utils/validations/`, `src/services/api/auth/`, `src/services/auth/` |
+| Ana sayfa | `home` | — | `home/`, `home_legacy/`, `src/services/api/explore/` |
+| Arama ve keşif | `search` | — | `search/`, `directory/`, `src/services/api/search/` |
+| Uzman profili | `profile` | — | `profile/`, `provider/`, `you/review/`, `src/services/api/profile/`, `src/services/api/practitioner/`, `src/services/api/review/`, `src/services/api/rating/`, `src/services/api/social/` |
+| Topluluk | `community` | — | `community/`, `community_legacy/`, `bookmarks/`, `you/posts/`, `src/services/api/community/`, `src/services/api/feed/`, `src/services/api/moderation/` |
+| Teklif ve Talebim | `quote` | `my-request-quote.md` | `quote/`, `consultation/`, `you/myRequest/`, `src/services/api/consultation/` |
+| Mesajlar | `messaging` | `messaging.md` | `inbox/`, `you/business/messages/`, `src/services/api/message/`, `src/app/realtime/` |
+| Bildirim ve bağlantılar | `notifications` | `notifications-deeplinks.md` | `src/utils/deeplink.ts`, `src/constants/share.ts`, `src/services/api/notification/` |
+| Ödeme ve abonelik | `payments` | `payments-subscription.md` | `subscription/`, `you/plan/`, `src/services/api/payment/`, `src/services/api/subscription/`, `src/services/api/wallet/` |
+| Liste satışı | `list-sales` | `list-sales.md` | `listSales/`, `src/services/api/listSales/` |
 | Lead havuzu | `leads` | `lead-pool.md` | `you/business/leads/` |
-| Roller ve ekip | `roles` | `roles-permissions.md` | `you/business/` (ekip, medya, değerlendirme, konsültasyon), `you/applications/`, `you/provider/`, `accountMenu/` |
-| Hesap ve ayarlar | `account` | `profile-settings.md` | `you/settings/`, `you/user/`, `you/health/` |
+| Roller ve ekip | `roles` | `roles-permissions.md` | `you/business/` (ekip, medya, değerlendirme, konsültasyon), `you/applications/`, `you/provider/`, `accountMenu/`, `src/services/api/team/`, `src/services/api/affiliation/`, `src/services/api/claim/`, `src/services/api/article/` |
+| Hesap ve ayarlar | `account` | `profile-settings.md` | `you/settings/`, `you/user/`, `you/health/`, `src/services/api/medication/`, `src/services/api/appointment/`, `src/services/api/support/`, `src/services/api/suggestion/` |
 | Acil durum | `emergency` | `emergency.md` | `emergency/` |
 
 Otomatik testi henüz olmayan alanların klasörü yoktur; ilk testleri yazılınca açılır. Panel, burada olmayan yeni bir klasörü de (ör. kendi denemelerin) alan olarak gösterir.
@@ -29,6 +29,7 @@ Otomatik testi henüz olmayan alanların klasörü yoktur; ilk testleri yazılı
 ## Nasıl kullanılır
 
 - **Yeni test yazarken:** önce alanını seç ve dosyayı o klasöre koy, sonra etiketlerini ekle. Birden çok alana dokunan bir test, en çok ilgili olduğu alanda durur.
-- **Yeni bir paket geldiğinde:** sürüm etki raporu değişen dosyaları bu tablodaki kod yollarıyla alanlara çevirir. Önce o alanları çalıştır: panelde Alanlar sekmesinden ya da `scripts/run-ios-tests.sh test <klasör>` ile. Ardından o alanların elle senaryolarına bak.
+- **Yeni bir paket geldiğinde:** paneldeki "Paket" kutusu (`scripts/prepare-package.sh`) değişen dosyaları bu tablodaki kod yollarıyla alanlara çevirir. Bir dosya en uzun eşleşen yolun alanına sayılır (ör. `you/business/leads/` Lead havuzu, `you/business/` geri kalanı Roller ve ekip). Tabloda olmayan kod "ortak kod" sayılır. Önce o alanları çalıştır: kutudaki "Etkilenen alanları çalıştır" düğmesiyle ya da `scripts/run-ios-tests.sh test <klasör1,klasör2>` ile. Ardından sürüm etki raporunun saydığı elle senaryolara bak.
+- **Kod yolu eklerken:** yolu ters tırnak içinde yaz; `src/` ile başlamayan yollar `src/app/screens/` altında sayılır. Panel tabloyu doğrudan okur.
 - **Bilinen hata düzelince:** test yer değiştirmez, `known-bug` etiketi `regression` olur.
 - **Yeni alan eklemek gerekirse:** bu tabloya, `dashboard/server.mjs` içindeki `AREAS` listesine ve gerekiyorsa `docs/test-cases/`'e ekle.

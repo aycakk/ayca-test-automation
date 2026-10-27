@@ -8,8 +8,20 @@ set -euo pipefail
 RUN_DIR="$1"
 ENV_NAME="$2"
 TAG="$3"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LOG="$RUN_DIR/maestro.log"
 info() { sed -n "s/^$1=//p" "$RUN_DIR/build-info.txt"; }
+# "messaging,profile" -> "Mesajlar, Uzman profili" from the table in docs/areas.md;
+# fails unless every part is an area.
+area_names() {
+  local key name names=""
+  for key in ${1//,/ }; do
+    name="$(sed -n "s/^| \([^|]*\) | \`$key\` |.*/\1/p" "$ROOT/docs/areas.md")"
+    [[ -n "$name" ]] || return 1
+    names="${names:+$names, }$name"
+  done
+  printf '%s' "$names"
+}
 
 case "$ENV_NAME" in
   test) ENV_LABEL="test (apiv3.medifinder.com)" ;;
@@ -58,7 +70,13 @@ translate() {
   echo "|---|---|"
   echo "| Sonuç | **$RESULT** |"
   echo "| Ortam | $ENV_LABEL |"
-  if [[ "$TAG" == *.yaml ]]; then echo "| Test | \`$TAG\` |"; else echo "| Test grubu | $TAG |"; fi
+  if [[ "$TAG" == *.yaml ]]; then
+    echo "| Test | \`$TAG\` |"
+  elif names="$(area_names "$TAG")"; then
+    echo "| Alanlar | $names |"
+  else
+    echo "| Test grubu | $TAG |"
+  fi
   echo "| Paket | commit \`$(info commit)\` ($(info commit_date)), $(info xcode) |"
   echo "| Rapor | \`report.html\`; ekran görüntüleri \`artifacts/\` klasöründe |"
   if [[ "$FAILED" -gt 0 ]]; then

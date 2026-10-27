@@ -2,12 +2,13 @@
 # Installs a simulator build of MediFinder and runs Maestro flows on the
 # dedicated test simulator.
 #
-# Usage: scripts/run-ios-tests.sh [test|prod] [tag|area|flow.yaml]
+# Usage: scripts/run-ios-tests.sh [test|prod] [tag|area[,area…]|flow.yaml]
 #   test (default): runs the flows with the given tag (default: smoke; "all" runs
-#     every flow except known-bug ones), the flows of an area (a folder in
-#     maestro/flows, e.g. community; its known bugs left out), or one flow file
+#     every flow except known-bug ones), the flows of one or more areas (folders
+#     in maestro/flows, e.g. community or messaging,profile; known bugs left
+#     out), or one flow file
 #   prod: runs only flows tagged "prod-safe" (read-only): all of them, those of
-#     the area given, or the one flow given if it carries that tag
+#     the areas given, or the one flow given if it carries that tag
 # Signed-in flows also carry the role of the account they use (as-patient,
 # as-practitioner, as-provider-admin, as-provider-member); runs leave out the
 # flows whose account is not saved (scripts/accounts.sh).
@@ -24,9 +25,15 @@ if [[ "$TAG" == *.yaml ]]; then
   [[ -f "$TAG" ]] || { echo "No flow at $TAG" >&2; exit 1; }
   FLOW="$(cd "$(dirname "$TAG")" && pwd)/$(basename "$TAG")"
   TAG="$(basename "$FLOW" .yaml)"
-elif [[ "$TAG" =~ ^[a-z0-9-]+$ && -d "$ROOT/maestro/flows/$TAG" ]]; then
+elif [[ "$TAG" =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]]; then
+  # Areas when every part names a folder in maestro/flows, a tag otherwise.
   AREA="$TAG"
+  for area in ${TAG//,/ }; do
+    [[ -d "$ROOT/maestro/flows/$area" ]] || AREA=""
+  done
 fi
+AREA_DIRS=()
+for area in ${AREA//,/ }; do AREA_DIRS+=("$ROOT/maestro/flows/$area"); done
 has_tag() { grep -qE "^[[:space:]]*-[[:space:]]*$2[[:space:]]*\$" "$1"; }
 flow_has_tag() { has_tag "$FLOW" "$1"; }
 case "$ENV_NAME" in
@@ -37,7 +44,7 @@ case "$ENV_NAME" in
       exit 1
     fi
     [[ -n "$FLOW" || -n "$AREA" ]] || TAG="prod-safe" ;;
-  *) echo "Usage: $0 [test|prod] [tag|area|flow.yaml]" >&2; exit 1 ;;
+  *) echo "Usage: $0 [test|prod] [tag|area[,area…]|flow.yaml]" >&2; exit 1 ;;
 esac
 
 SIM_NAME="MF QA iPhone 17"
@@ -52,7 +59,7 @@ signs_in() {
   local file
   if [[ -n "$FLOW" ]]; then flow_has_tag signed-in; return; fi
   for file in "$ROOT"/maestro/flows/*/*.yaml; do
-    [[ -z "$AREA" || "$(basename "$(dirname "$file")")" == "$AREA" ]] || continue
+    [[ -z "$AREA" || ",$AREA," == *",$(basename "$(dirname "$file")"),"* ]] || continue
     has_tag "$file" signed-in || continue
     [[ -n "$AREA" || "$TAG" == "all" ]] && return 0
     has_tag "$file" "$TAG" && return 0
@@ -114,9 +121,9 @@ SKIP="known-bug${MISSING:+,$MISSING}"
 if [[ -n "$FLOW" ]]; then
   TARGET=("$FLOW")
 elif [[ -n "$AREA" && "$ENV_NAME" == prod ]]; then
-  TARGET=("$ROOT/maestro/flows/$AREA" --include-tags prod-safe)
+  TARGET=("${AREA_DIRS[@]}" --include-tags prod-safe)
 elif [[ -n "$AREA" ]]; then
-  TARGET=("$ROOT/maestro/flows/$AREA" --exclude-tags "$SKIP")
+  TARGET=("${AREA_DIRS[@]}" --exclude-tags "$SKIP")
 elif [[ "$TAG" == "all" ]]; then
   TARGET=("$ROOT/maestro" --exclude-tags "$SKIP")
 else
