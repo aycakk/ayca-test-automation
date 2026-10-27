@@ -39,6 +39,20 @@ const ICONS = {
   phone: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
   back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
   about: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  grid: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+  key: '<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>',
+  home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  idCard: '<path d="M16 10h2"/><path d="M16 14h2"/><path d="M6.17 15a3 3 0 0 1 5.66 0"/><circle cx="9" cy="11" r="2"/><rect x="2" y="5" width="20" height="14" rx="2"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  quote: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
+  mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  card: '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
+  listSales: '<path d="M10 12h11"/><path d="M10 18h11"/><path d="M10 6h11"/><path d="M4 10h2"/><path d="M4 6h1v4"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>',
+  leads: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  team: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
+  settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  emergency: '<path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/><path d="M21 12h1"/><path d="M18.5 4.5 18 5"/><path d="M2 12h1"/><path d="M12 2v1"/><path d="m4.929 4.929.707.707"/><path d="M12 12v6"/>',
   steps: '<path d="M9 5h11"/><path d="M9 12h11"/><path d="M9 19h11"/><path d="m3 5 1.5 1.5L7 4"/><path d="m3 12 1.5 1.5L7 11"/><path d="m3 19 1.5 1.5L7 18"/>',
   clipboard: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
 };
@@ -56,12 +70,13 @@ const SUITES = [
 ];
 const TABS = [
   { key: 'history', title: 'Geçmiş', icon: 'history' },
+  { key: 'areas', title: 'Alanlar', icon: 'grid' },
   { key: 'tests', title: 'Testler', icon: 'list' },
   { key: 'nightly', title: 'Gece turu', icon: 'moon' },
   { key: 'builds', title: 'Paketler', icon: 'package' },
 ];
-const FOLDER_ORDER = ['smoke', 'regression', 'known-bugs', 'signed-in'];
-const FOLDER_NAMES = { smoke: 'Smoke', regression: 'Regresyon', 'known-bugs': 'Bilinen hatalar', 'signed-in': 'Girişli', '': 'Diğer' };
+// How a test's tags read in the area view.
+const TAG_NAMES = { smoke: 'Smoke', regression: 'Regresyon', 'known-bug': 'Bilinen hata', 'signed-in': 'Girişli', 'prod-safe': 'Canlıda da', deeplink: 'Bağlantı' };
 // Nightly summary lines name their groups like this.
 const NIGHTLY_KINDS = { Smoke: 'smoke', Regresyon: 'regression', 'Bilinen hatalar': 'known-bug', Girişli: 'signed-in', 'Dil turu': 'language-tour', Canlı: 'prod-safe', API: 'api-readiness' };
 const LANGUAGE_NAMES = {
@@ -88,6 +103,7 @@ const storage = {
 const state = {
   server: null,
   flows: [],
+  areas: [],
   runs: [],
   nightly: [],
   loaded: false,
@@ -312,6 +328,7 @@ const renderMarkdown = markdown => {
 
 const start = async (body, question) => {
   if (question && !window.confirm(question)) return;
+  if ($('#detail').open) $('#detail').close();
   try {
     await api('/api/run', body);
     await refreshState();
@@ -322,10 +339,28 @@ const start = async (body, question) => {
 };
 
 const startSuite = suite => {
-  const busy = state.server?.busy.simulator || state.server?.busy.nightly || state.server?.busy.build;
   let question = suite.confirm ? `${suite.title} yaklaşık ${suite.minutes} dakika sürer. Başlatılsın mı?` : null;
-  if (busy) question = 'Simülatör şu an başka bir çalıştırmada (gece turu ya da Terminal). Sıraya girip o bitince başlasın mı?';
+  if (simulatorBusy()) question = BUSY_QUESTION;
   start({ action: suite.key }, question);
+};
+
+const simulatorBusy = () => Boolean(state.server?.busy.simulator || state.server?.busy.nightly || state.server?.busy.build);
+const BUSY_QUESTION = 'Simülatör şu an başka bir çalıştırmada (gece turu ya da Terminal). Sıraya girip o bitince başlasın mı?';
+
+// The flows an area run includes: known bugs never, signed-in ones only with an account.
+const runnableIn = (area, env) =>
+  state.flows.filter(
+    flow =>
+      flow.folder === area.key &&
+      (env === 'prod'
+        ? flow.tags.includes('prod-safe')
+        : !flow.tags.includes('known-bug') && (hasAccount() || !flow.tags.includes('signed-in'))),
+  );
+
+const startArea = (area, env) => {
+  const count = runnableIn(area, env).length;
+  const question = simulatorBusy() ? BUSY_QUESTION : env === 'prod' ? `${area.name}: ${count} test canlı sunucuda (yalnızca veri yazmayanlar) çalışsın mı?` : null;
+  start({ action: 'area', area: area.key, env }, question);
 };
 
 const stop = async () => {
@@ -557,93 +592,173 @@ const renderHistory = () => {
   });
 };
 
+// One automated test: its latest result, its name (opens that result) and
+// buttons to run it on test and, when it is read-only, on prod.
+const testRow = (flow, back) => {
+  const prodSafe = flow.tags.includes('prod-safe');
+  const needsAccount = flow.tags.includes('signed-in');
+  const status = testStatus(flow);
+  const lastText = flow.last ? `Son sonuç: ${STATUS_WORDS[status]}, ${ago(flow.last.when)}` : 'Henüz çalışmadı';
+  return el(
+    'div',
+    { class: 'row test' },
+    el('span', { class: 'st-wrap', title: lastText }, statusIcon(status)),
+    el(
+      'span',
+      { class: 'row-main', title: flow.file },
+      flow.last
+        ? el('button', { type: 'button', class: 'row-title link-btn', title: 'Son çalıştırmadaki adımlar, görüntüler ve günlükler', onclick: () => openCase(flow.last.runId, flow.name, back) }, flow.name)
+        : el('span', { class: 'row-title' }, flow.name),
+    ),
+    flow.tags.includes('known-bug') ? el('span', { class: 'mini', title: 'Bilinen hata: düzelene kadar kalması beklenir' }, icon('bug')) : null,
+    needsAccount ? el('span', { class: 'mini', title: 'Test hesabı gerekir' }, icon('user')) : null,
+    prodSafe
+      ? el(
+          'button',
+          {
+            type: 'button',
+            class: 'icon-btn prod',
+            title: 'Canlıda çalıştır (veri yazmaz)',
+            'aria-label': `${flow.name}: canlıda çalıştır`,
+            disabled: isRunning(),
+            onclick: () => start({ action: 'flow', env: 'prod', file: flow.file }),
+          },
+          icon('radio'),
+        )
+      : null,
+    el(
+      'button',
+      {
+        type: 'button',
+        class: 'icon-btn go',
+        title: needsAccount && !hasAccount() ? 'Önce test hesabı gerekir' : 'Çalıştır (test ortamı)',
+        'aria-label': `${flow.name}: çalıştır`,
+        disabled: isRunning() || (needsAccount && !hasAccount()),
+        onclick: () => start({ action: 'flow', env: 'test', file: flow.file }),
+      },
+      icon('play'),
+    ),
+  );
+};
+
+const areaStatus = flows => {
+  const statuses = flows.map(testStatus);
+  if (statuses.includes('fail')) return 'fail';
+  if (statuses.length && statuses.every(status => status !== 'none')) return 'pass';
+  return 'none';
+};
+
 const renderFlows = () => {
-  redraw('flows', [state.flows, state.filter, isRunning(), hasAccount(), state.loaded], () => {
+  redraw('flows', [state.flows, state.areas, state.filter, isRunning(), hasAccount(), state.loaded], () => {
     const box = $('#flows');
     const query = state.filter.toLocaleLowerCase('tr');
-    const groups = new Map();
-    for (const flow of state.flows) {
-      if (query && !`${flow.name} ${flow.file}`.toLocaleLowerCase('tr').includes(query)) continue;
-      if (!groups.has(flow.folder)) groups.set(flow.folder, []);
-      groups.get(flow.folder).push(flow);
-    }
-    const rank = folder => (FOLDER_ORDER.includes(folder) ? FOLDER_ORDER.indexOf(folder) : FOLDER_ORDER.length);
-    const folders = [...groups.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-    if (!folders.length) {
+    const shown = state.flows.filter(flow => !query || `${flow.name} ${flow.file}`.toLocaleLowerCase('tr').includes(query));
+    const areas = state.areas.filter(area => shown.some(flow => flow.folder === area.key));
+    if (!areas.length) {
       box.replaceChildren(el('p', { class: 'empty' }, state.loaded ? 'Aramaya uyan test yok.' : 'Yükleniyor…'));
       return;
     }
     box.replaceChildren(
-      ...folders.map(folder => {
-        const flows = groups.get(folder);
+      ...areas.map(area => {
+        const flows = shown.filter(flow => flow.folder === area.key);
         const failing = flows.filter(flow => testStatus(flow) === 'fail').length;
+        const runnable = runnableIn(area, 'test').length;
         return el(
           'details',
           {
             class: 'group',
-            open: Boolean(query) || state.openGroups.has(folder),
+            open: Boolean(query) || state.openGroups.has(area.key),
             ontoggle: event => {
               if (query) return;
-              if (event.currentTarget.open) state.openGroups.add(folder);
-              else state.openGroups.delete(folder);
+              if (event.currentTarget.open) state.openGroups.add(area.key);
+              else state.openGroups.delete(area.key);
             },
           },
           el(
             'summary',
             {},
             icon('chevron', 'chev'),
-            FOLDER_NAMES[folder] ?? folder,
+            el('span', { class: 'group-icon' }, icon(area.icon)),
+            area.name,
             el('span', { class: 'group-count' }, flows.length),
             failing ? el('span', { class: 'group-fail', title: 'Son çalıştırmada kalan test' }, icon('x'), failing) : null,
-          ),
-          flows.map(flow => {
-            const prodSafe = flow.tags.includes('prod-safe');
-            const needsAccount = flow.tags.includes('signed-in');
-            const status = testStatus(flow);
-            const lastText = flow.last ? `Son sonuç: ${STATUS_WORDS[status]}, ${ago(flow.last.when)}` : 'Henüz çalışmadı';
-            return el(
-              'div',
-              { class: 'row test' },
-              el('span', { class: 'st-wrap', title: lastText }, statusIcon(status)),
-              el(
-                'span',
-                { class: 'row-main', title: flow.file },
-                flow.last
-                  ? el('button', { type: 'button', class: 'row-title link-btn', title: 'Son çalıştırmadaki adımlar, görüntüler ve günlükler', onclick: () => openCase(flow.last.runId, flow.name) }, flow.name)
-                  : el('span', { class: 'row-title' }, flow.name),
-              ),
-              needsAccount ? el('span', { class: 'mini', title: 'Test hesabı gerekir' }, icon('user')) : null,
-              prodSafe
-                ? el(
-                    'button',
-                    {
-                      type: 'button',
-                      class: 'icon-btn prod',
-                      title: 'Canlıda çalıştır (veri yazmaz)',
-                      'aria-label': `${flow.name}: canlıda çalıştır`,
-                      disabled: isRunning(),
-                      onclick: () => start({ action: 'flow', env: 'prod', file: flow.file }),
+            el('span', { class: 'group-space' }),
+            runnable
+              ? el(
+                  'button',
+                  {
+                    type: 'button',
+                    class: 'icon-btn go',
+                    title: `${area.name}: ${runnable} testi çalıştır`,
+                    'aria-label': `${area.name} testlerini çalıştır`,
+                    disabled: isRunning(),
+                    onclick: event => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      startArea(area, 'test');
                     },
-                    icon('radio'),
-                  )
-                : null,
-              el(
-                'button',
-                {
-                  type: 'button',
-                  class: 'icon-btn go',
-                  title: needsAccount && !hasAccount() ? 'Önce test hesabı gerekir' : 'Çalıştır (test ortamı)',
-                  'aria-label': `${flow.name}: çalıştır`,
-                  disabled: isRunning() || (needsAccount && !hasAccount()),
-                  onclick: () => start({ action: 'flow', env: 'test', file: flow.file }),
-                },
-                icon('play'),
-              ),
-            );
-          }),
+                  },
+                  icon('play'),
+                )
+              : null,
+          ),
+          flows.map(flow => testRow(flow)),
         );
       }),
     );
+  });
+};
+
+// One card per area: the latest result of each of its tests as a dot, how
+// many automated tests and written manual cases it has, and a run button.
+const renderAreas = () => {
+  redraw('areas', [state.flows, state.areas, isRunning(), hasAccount(), state.loaded, state.server?.run?.key], () => {
+    const box = $('#tab-areas');
+    if (!state.areas.length) {
+      box.replaceChildren(el('p', { class: 'empty' }, state.loaded ? 'Alan yok.' : 'Yükleniyor…'));
+      return;
+    }
+    const cards = state.areas.map(area => {
+      const flows = state.flows.filter(flow => flow.folder === area.key);
+      const runnable = runnableIn(area, 'test').length;
+      const status = areaStatus(flows);
+      return el(
+        'article',
+        { class: `tile area ${flows.length ? status : 'empty-area'}` },
+        el(
+          'button',
+          { type: 'button', class: 'tile-main', onclick: () => openArea(area.key) },
+          el('span', { class: 'tile-icon' }, icon(area.icon)),
+          el('span', { class: 'tile-title' }, area.name),
+          flows.length
+            ? el(
+                'span',
+                { class: 'dots' },
+                flows.map(flow => el('span', { class: `dot-test ${testStatus(flow)}`, title: `${flow.name}: ${STATUS_WORDS[testStatus(flow)]}` })),
+              )
+            : el('span', { class: 'no-auto' }, icon('warn'), 'Otomatik test yok'),
+          el(
+            'span',
+            { class: 'area-meta' },
+            el('span', { title: 'Otomatik test' }, icon('steps'), flows.length),
+            el('span', { title: 'Elle senaryo' }, icon('doc'), area.manual),
+          ),
+        ),
+        el(
+          'button',
+          {
+            type: 'button',
+            class: 'play',
+            'aria-label': `${area.name} testlerini çalıştır`,
+            title: runnable ? `${runnable} testi çalıştır` : 'Bu alanda çalıştırılacak otomatik test yok',
+            disabled: !state.server || isRunning() || !runnable,
+            onclick: () => startArea(area, 'test'),
+          },
+          icon('play'),
+        ),
+      );
+    });
+    box.replaceChildren(el('p', { class: 'note' }, icon('about'), 'Her nokta bir otomatik test, rengi son sonucu. Karta tıkla: testler ve elle senaryolar.'), el('div', { class: 'tiles areas' }, cards));
   });
 };
 
@@ -1182,6 +1297,57 @@ const openCase = async (runId, name, back) => {
   showDialog(head, [stats, actions, failure, crashes, stepList, network, maestro, rawLogs]);
 };
 
+const openArea = key => {
+  const area = state.areas.find(item => item.key === key);
+  if (!area) return;
+  const flows = state.flows.filter(flow => flow.folder === key);
+  const back = () => openArea(key);
+  const runnable = runnableIn(area, 'test').length;
+  const readOnly = runnableIn(area, 'prod').length;
+  const status = flows.length ? areaStatus(flows) : 'none';
+  const levels = Object.entries(TAG_NAMES)
+    .map(([tag, name]) => [name, flows.filter(flow => flow.tags.includes(tag)).length])
+    .filter(([, count]) => count);
+  showDialog(
+    [
+      el('span', { class: `d-icon ${status}` }, icon(area.icon)),
+      el('div', {}, el('div', { class: 'd-title' }, area.name), el('div', { class: 'd-sub' }, `${flows.length} otomatik test · ${area.manual} elle senaryo`)),
+    ],
+    [
+      levels.length ? el('div', { class: 'pills' }, levels.map(([name, count]) => el('span', { class: 'pill' }, `${name} ${count}`))) : null,
+      el(
+        'div',
+        { class: 'actions' },
+        runnable ? el('button', { type: 'button', class: 'btn primary', disabled: isRunning(), onclick: () => startArea(area, 'test') }, icon('play'), `${runnable} testi çalıştır`) : null,
+        readOnly ? el('button', { type: 'button', class: 'btn', disabled: isRunning(), onclick: () => startArea(area, 'prod') }, icon('radio'), `Canlıda çalıştır (${readOnly})`) : null,
+        area.manual ? el('button', { type: 'button', class: 'btn', onclick: () => openCases(key, back) }, icon('doc'), `Elle senaryolar (${area.manual})`) : null,
+      ),
+      flows.length
+        ? el('section', { class: 'section' }, el('h3', {}, icon('steps'), 'Otomatik testler'), el('div', {}, flows.map(flow => testRow(flow, back))))
+        : el('p', { class: 'empty' }, 'Bu alanın otomatik testi yok; şimdilik elle senaryolarla test ediliyor.'),
+    ],
+  );
+};
+
+const openCases = async (key, back) => {
+  let detail;
+  try {
+    detail = await api(`/api/cases?area=${encodeURIComponent(key)}`);
+  } catch (error) {
+    window.alert(error.message);
+    return;
+  }
+  const area = state.areas.find(item => item.key === key);
+  showDialog(
+    [
+      back ? el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Alana dön', title: 'Alana dön', onclick: back }, icon('back')) : null,
+      el('span', { class: 'd-icon none' }, icon('doc')),
+      el('div', {}, el('div', { class: 'd-title' }, `Elle senaryolar: ${detail.name}`), el('div', { class: 'd-sub' }, `${area?.manual ?? ''} senaryo · ${detail.file}`)),
+    ].filter(Boolean),
+    [renderMarkdown(detail.markdown)],
+  );
+};
+
 const openNightly = async id => {
   let detail;
   try {
@@ -1207,6 +1373,7 @@ const renderAll = () => {
   renderLive();
   renderTiles();
   renderHistory();
+  renderAreas();
   renderFlows();
   renderNightly();
   renderBuilds();
@@ -1216,6 +1383,7 @@ const loadLists = async () => {
   try {
     const [flows, runs, nightly] = await Promise.all([api('/api/flows'), api('/api/runs?limit=100'), api('/api/nightly')]);
     state.flows = flows.flows;
+    state.areas = flows.areas;
     state.runs = runs.runs;
     state.nightly = nightly.runs;
     state.loaded = true;

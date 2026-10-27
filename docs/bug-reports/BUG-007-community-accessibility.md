@@ -9,7 +9,7 @@
 | Cihaz | Simülatör "MF QA iPhone 17" (iOS 26.3) |
 | Dil ve hesap | Türkçe; misafir |
 | Sıklık | Her seferinde |
-| İlgili test | `maestro/flows/regression/community-create-guard.yaml` ("+" düğmesine konumuyla dokunmak zorunda) |
+| İlgili test | `maestro/flows/community/community-create-guard.yaml` ("+" düğmesine konumuyla dokunmak zorunda) |
 
 ## Adımlar
 

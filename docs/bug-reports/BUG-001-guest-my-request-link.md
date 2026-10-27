@@ -9,7 +9,7 @@
 | Cihaz | Simülatör "MF QA iPhone 17" (iOS 26.3) |
 | Dil ve hesap | Türkçe; misafir |
 | Sıklık | Her seferinde |
-| İlgili test | `maestro/flows/known-bugs/deeplink-my-request-guest.yaml` |
+| İlgili test | `maestro/flows/quote/deeplink-my-request-guest.yaml` |
 
 ## Adımlar
 

@@ -27,9 +27,9 @@ if [[ "$TOTAL" -eq 0 ]]; then
   RESULT="Hiçbir test çalışmadı; ayrıntı maestro.log dosyasında"
 elif [[ "$TAG" == "known-bug" ]]; then
   # Known-bug flows check the correct behaviour: a failure means the bug is
-  # still there, a pass that it looks fixed and the flow belongs in regression/.
+  # still there, a pass that it looks fixed: its tag becomes regression.
   FAILED_TITLE="Hâlâ var olan hatalar"
-  PASSED_TITLE="Düzelmiş görünen hatalar (testi regression/ klasörüne taşıyın)"
+  PASSED_TITLE="Düzelmiş görünen hatalar (testin known-bug etiketini regression yapın)"
   if [[ "$PASSED" -eq 0 ]]; then
     RESULT="$FAILED/$TOTAL hata hâlâ var"
   else

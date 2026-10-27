@@ -9,7 +9,7 @@
 | Cihaz | Simülatör "MF QA iPhone 17" (iOS 26.3) |
 | Dil ve hesap | Türkçe; oturumsuz |
 | Sıklık | Her seferinde |
-| İlgili test | `maestro/flows/known-bugs/signin-username-length-message.yaml`, TC-GIRIS-002 |
+| İlgili test | `maestro/flows/auth/signin-username-length-message.yaml`, TC-GIRIS-002 |
 
 ## Adımlar
 

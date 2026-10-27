@@ -36,7 +36,7 @@ Kimlik öneki: `TC-PROFIL`. Sen panosu (hasta), Ayarlar menüsü ve bölümleri,
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #13
 - **Ön koşul ve test verisi:** Profili %100 olmayan bir hasta hesabı (ör. fotoğrafı yok); hiç ilacı, konsültasyonu ve randevusu olmayan ikinci bir hesap.
 - **Teknik:** Denklik sınıfları: dolu ve boş bölümler.
-- **Otomasyon:** Kısmen: `signed-in/patient-sign-in.yaml` Sen sekmesinin açıldığını kontrol edecek (henüz koşmadı). Engel: test hesabı.
+- **Otomasyon:** Kısmen: `auth/patient-sign-in.yaml` Sen sekmesinin açıldığını kontrol edecek (henüz koşmadı). Engel: test hesabı.
 
 **Adımlar**
 1. Sen sekmesini aç; yukarıdan aşağı oku.

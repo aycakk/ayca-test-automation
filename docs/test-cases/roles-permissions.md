@@ -14,15 +14,15 @@ Kaynak: `openAuthModal` çağrıları ve korumasız girişler (`src/store/ui/aut
 | # | Yer | İşlem | Misafirde beklenen | Otomatik |
 |---|---|---|---|---|
 | 1 | Alt sekme | "Mesajlar" | Giriş penceresi | — |
-| 2 | Alt sekme | "Sen" | Giriş penceresi | `smoke/guest-auth-guard.yaml` |
+| 2 | Alt sekme | "Sen" | Giriş penceresi | `auth/guest-auth-guard.yaml` |
 | 3 | Alt sekme | "Sen"e uzun basış | Tepki yok | — |
 | 4 | Ana Sayfa | Üstteki "Giriş yap" | Giriş penceresi | — |
 | 5 | Ana Sayfa > "Hızlı erişim" | "Mesajlar" | Giriş penceresi | — |
-| 6 | Ana Sayfa | "Ücretsiz teklif al" | Form açılır (misafire açık) | `smoke/quote-sheet.yaml` |
-| 7 | Ana Sayfa > "Hızlı erişim" | "Acil durum" | Pencere açılır (misafire açık) | `smoke/emergency-sheet.yaml` |
+| 6 | Ana Sayfa | "Ücretsiz teklif al" | Form açılır (misafire açık) | `quote/quote-sheet.yaml` |
+| 7 | Ana Sayfa > "Hızlı erişim" | "Acil durum" | Pencere açılır (misafire açık) | `emergency/emergency-sheet.yaml` |
 | 8 | Ana Sayfa > "Yakınımdakiler" kartı | "Konsültasyon al" | Konsültasyon formu açılır (korumasız, bkz. TC-TEKLIF-019) | — |
 | 9 | Arama sonuçları | Teklif kartı "Talep bırak" | Konsültasyon formu açılır (korumasız) | — |
-| 10 | Uzman ya da kurum profili | "Takip et" | Giriş penceresi | `regression/profile-tabs-and-guard.yaml` |
+| 10 | Uzman ya da kurum profili | "Takip et" | Giriş penceresi | `profile/profile-tabs-and-guard.yaml` |
 | 11 | Profil kartı | "Ücretsiz konsültasyon talep et" | Giriş penceresi | — |
 | 12 | Profil > "Genel Bakış" > hizmet satırı | "Teklif al" | Konsültasyon formu açılır (korumasız; 11. satırla tutarsız) | — |
 | 13 | Profil > "İletişim" | "Direkt mesaj gönder" | Giriş penceresi | — |
@@ -33,12 +33,12 @@ Kaynak: `openAuthModal` çağrıları ve korumasız girişler (`src/store/ui/aut
 | 18 | Profil | "Değerlendirme yaz" | Giriş penceresi | — |
 | 19 | Kurum profili | Sahiplenme şeridi "Sahiplen" | Giriş penceresi | — |
 | 20 | Kullanıcı profili | "Takip et", "Mesaj" | Giriş penceresi | — |
-| 21 | Topluluk | "+" (gönderi oluştur) | Giriş penceresi | `regression/community-create-guard.yaml` |
+| 21 | Topluluk | "+" (gönderi oluştur) | Giriş penceresi | `community/community-create-guard.yaml` |
 | 22 | Topluluk kartı | Tepki (dokunma ve basılı tutma), kaydet | Giriş penceresi | — |
 | 23 | Topluluk kartı | ⋯ | Giriş penceresi; menü açılmaz | — |
-| 24 | Gönderi detayı | "Yorumunu yaz…", yazarı takip, yorum tepkisi | Giriş penceresi | `regression/community-post-detail.yaml` (yorum kutusu) |
+| 24 | Gönderi detayı | "Yorumunu yaz…", yazarı takip, yorum tepkisi | Giriş penceresi | `community/community-post-detail.yaml` (yorum kutusu) |
 | 25 | Topluluk > Reels | "+" | Giriş penceresi | — |
-| 26 | Bağlantı | `medifinder://my-request/1` | Giriş penceresi beklenir; bugün yalnız başlığı olan boş "Talebim" ekranı (bilinen hata) | `known-bugs/deeplink-my-request-guest.yaml` |
+| 26 | Bağlantı | `medifinder://my-request/1` | Giriş penceresi beklenir; bugün yalnız başlığı olan boş "Talebim" ekranı (bilinen hata) | `quote/deeplink-my-request-guest.yaml` |
 
 Not: Uygulama haritası (§2.13, §8) misafirde gönderi ⋯ menüsünün açıldığını ve "Engelle"nin korumasız istek attığını yazıyor; 9992edf8'de menü misafirde açılmıyor, giriş penceresi açılıyor (`src/store/ui/postOptionsStore.ts`). 23. satır bunu doğrular.
 
@@ -426,7 +426,7 @@ Her satırı ilgili adımda uygula.
 - **Öncelik:** P1 · **Rol:** Kurum yöneticisi; hekim; misafir · **İlgili risk:** #4, #9
 - **Ön koşul ve test verisi:** Bekleyen en az bir daveti olan kurum (bağlantı penceresine yalnız oradan girilir); kuruma üye olmayan hekim hesabı.
 - **Teknik:** Denklik sınıfları: geçerli, iptal edilmiş, zaten ekipte, koltuk dolu, misafir.
-- **Otomasyon:** Kısmen: `regression/deeplink-team-invite-invalid.yaml` uydurma bağlantının "Bu davet linki geçerli değil." uyarısını kontrol eder. Engel: test hesabı. Gerçek cihazda https bağlantısı: TC-BILDIRIM-007.
+- **Otomasyon:** Kısmen: `roles/deeplink-team-invite-invalid.yaml` uydurma bağlantının "Bu davet linki geçerli değil." uyarısını kontrol eder. Engel: test hesabı. Gerçek cihazda https bağlantısı: TC-BILDIRIM-007.
 
 **Adımlar**
 1. Yönetici: Ekip → bekleyen davetin ⋯ → "Davet linkini kopyala" → pencerede "Kopyala".

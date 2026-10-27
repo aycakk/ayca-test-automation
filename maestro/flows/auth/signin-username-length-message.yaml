@@ -2,7 +2,7 @@ appId: com.medifinder.dev
 name: "Bilinen hata: uzun kullanıcı adı uyarısı doğru sınırı (50) söylemeli"
 # Fails today: the app accepts at most 50 characters (USERNAME_MAX_LENGTH) but
 # the message says "en fazla 150 karakter" (BUG-004, seen on 9992edf8,
-# 2026-10-27). When this passes, move it to regression/. The check runs in
+# 2026-10-27). When this passes, change its known-bug tag to regression. The check runs in
 # the app; nothing is sent to the backend.
 tags:
   - known-bug

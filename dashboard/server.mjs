@@ -48,6 +48,29 @@ const ACTIONS = {
   'build-prod': { label: 'Canlı paketini derle', script: 'build-ios-sim.sh', args: ['prod'], takesCommit: true },
 };
 
+// The app's areas, in the order the dashboard shows them. An area's automated
+// flows live in maestro/flows/<key>/ and its written manual cases in
+// docs/test-cases/<cases>; docs/areas.md maps each to the app's code.
+const AREAS = [
+  { key: 'onboarding', name: 'Açılış', icon: 'phone' },
+  { key: 'auth', name: 'Giriş ve oturum', icon: 'key', cases: 'auth-session.md' },
+  { key: 'home', name: 'Ana sayfa', icon: 'home' },
+  { key: 'search', name: 'Arama ve keşif', icon: 'search' },
+  { key: 'profile', name: 'Uzman profili', icon: 'idCard' },
+  { key: 'community', name: 'Topluluk', icon: 'users' },
+  { key: 'quote', name: 'Teklif ve Talebim', icon: 'quote', cases: 'my-request-quote.md' },
+  { key: 'messaging', name: 'Mesajlar', icon: 'mail', cases: 'messaging.md' },
+  { key: 'notifications', name: 'Bildirim ve bağlantılar', icon: 'bell', cases: 'notifications-deeplinks.md' },
+  { key: 'payments', name: 'Ödeme ve abonelik', icon: 'card', cases: 'payments-subscription.md' },
+  { key: 'list-sales', name: 'Liste satışı', icon: 'listSales', cases: 'list-sales.md' },
+  { key: 'leads', name: 'Lead havuzu', icon: 'leads', cases: 'lead-pool.md' },
+  { key: 'roles', name: 'Roller ve ekip', icon: 'team', cases: 'roles-permissions.md' },
+  { key: 'account', name: 'Hesap ve ayarlar', icon: 'settings', cases: 'profile-settings.md' },
+  { key: 'emergency', name: 'Acil durum', icon: 'emergency', cases: 'emergency.md' },
+];
+const AREA_NAMES = Object.fromEntries(AREAS.map(area => [area.key, area.name]));
+const CASES_DIR = path.join(ROOT, 'docs', 'test-cases');
+
 // Report folder suffixes (reports/<date>_<time>-[<env>-]<kind>) and their names.
 const KIND_LABELS = {
   smoke: 'Smoke',
@@ -203,10 +226,23 @@ const isActive = () => {
   return Boolean(current && !current.finishedAt);
 };
 
-const startRun = ({ action, env, file, commit }) => {
+const startRun = ({ action, env, file, commit, area: areaKey }) => {
   if (isActive()) throw new HttpError(409, 'Başka bir çalıştırma sürüyor; bitmesini bekle ya da durdur.');
   let spec;
-  if (action === 'flow') {
+  if (action === 'area') {
+    const area = listAreas().find(item => item.key === areaKey);
+    if (!area) throw new HttpError(400, 'Bilinmeyen alan.');
+    if (env !== 'test' && env !== 'prod') throw new HttpError(400, 'Ortam test ya da prod olmalı.');
+    const flows = listFlows().filter(flow => flow.folder === area.key);
+    const hasAccount = savedAccounts().length > 0;
+    const runnable = flows.filter(flow =>
+      env === 'prod'
+        ? flow.tags.includes('prod-safe')
+        : !flow.tags.includes('known-bug') && (hasAccount || !flow.tags.includes('signed-in')),
+    );
+    if (!runnable.length) throw new HttpError(400, `${area.name} alanında ${env === 'prod' ? 'canlıda çalışabilecek' : 'çalıştırılacak'} test yok.`);
+    spec = { label: env === 'prod' ? `${area.name} (canlı)` : area.name, script: 'run-ios-tests.sh', args: [env, area.key], total: runnable.length };
+  } else if (action === 'flow') {
     const flow = listFlows().find(f => f.file === file);
     if (!flow) throw new HttpError(400, 'Test bulunamadı.');
     if (env !== 'test' && env !== 'prod') throw new HttpError(400, 'Ortam test ya da prod olmalı.');
@@ -386,15 +422,17 @@ const describeRun = (id, flows) => {
   const env = envMatch ? envMatch[1] : null;
   const kind = envMatch ? envMatch[2] : rest;
   const stem = kind.normalize('NFC');
-  const flow = KIND_LABELS[kind] ? null : flows.find(f => path.basename(f.file).replace(/\.ya?ml$/, '').normalize('NFC') === stem);
+  const named = KIND_LABELS[kind] ?? areaName(kind);
+  const flow = named ? null : flows.find(f => path.basename(f.file).replace(/\.ya?ml$/, '').normalize('NFC') === stem);
   const result = summaryResult(readText(path.join(REPORTS_DIR, id, 'summary.md')) ?? '');
   return {
     id,
     when: `${year}-${month}-${day}T${hour}:${minute}:00`,
     env,
     kind,
-    label: KIND_LABELS[kind] ?? flow?.name ?? kind.normalize('NFC'),
-    single: !KIND_LABELS[kind],
+    label: named ?? flow?.name ?? kind.normalize('NFC'),
+    single: !named,
+    area: areaName(kind) ? kind : null,
     result,
     status: statusOf(kind, result),
   };
@@ -758,6 +796,28 @@ const runDetail = id => {
   };
 };
 
+// Each area with how many written manual cases it has. A folder in
+// maestro/flows that is not in AREAS (e.g. a tester's own tests) is an area too.
+const listAreas = () => {
+  let folders = [];
+  try {
+    folders = fs.readdirSync(FLOWS_DIR, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name);
+  } catch {}
+  const extra = folders.filter(name => /^[a-z0-9-]+$/.test(name) && !AREA_NAMES[name]).map(key => ({ key, name: key, icon: 'list' }));
+  return [...AREAS, ...extra].map(area => {
+    const md = area.cases ? readText(path.join(CASES_DIR, area.cases)) : null;
+    return { ...area, manual: md ? (md.match(/^### TC-/gm) ?? []).length : 0 };
+  });
+};
+const areaName = key => AREA_NAMES[key] ?? (/^[a-z0-9-]+$/.test(key) && fs.existsSync(path.join(FLOWS_DIR, key)) ? key : null);
+
+const areaCases = key => {
+  const area = AREAS.find(item => item.key === key);
+  const md = area?.cases ? readText(path.join(CASES_DIR, area.cases)) : null;
+  if (!md) throw new HttpError(404, 'Bu alanın elle senaryosu yok.');
+  return { area: area.key, name: area.name, file: `docs/test-cases/${area.cases}`, markdown: md };
+};
+
 const listNightly = () => {
   let names = [];
   try {
@@ -878,10 +938,14 @@ const handle = async (req, res) => {
   }
   if (route === '/api/flows') {
     const latest = lastResults();
-    return sendJson(res, 200, { flows: listFlows().map(flow => ({ ...flow, last: latest.get(flow.name.normalize('NFC')) ?? null })) });
+    return sendJson(res, 200, {
+      areas: listAreas(),
+      flows: listFlows().map(flow => ({ ...flow, last: latest.get(flow.name.normalize('NFC')) ?? null })),
+    });
   }
   if (route === '/api/runs') return sendJson(res, 200, { runs: listRuns(Number(url.searchParams.get('limit')) || 40) });
   if (route.startsWith('/api/runs/')) return sendJson(res, 200, runDetail(decodeURIComponent(route.slice('/api/runs/'.length))));
+  if (route === '/api/cases') return sendJson(res, 200, areaCases(url.searchParams.get('area') ?? ''));
   if (route === '/api/case') {
     return sendJson(res, 200, caseDetail(url.searchParams.get('run') ?? '', (url.searchParams.get('name') ?? '').normalize('NFC')));
   }

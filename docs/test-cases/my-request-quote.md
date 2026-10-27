@@ -5,7 +5,7 @@ Kimlik öneki: `TC-TEKLIF`. Ana Sayfa'daki "Ücretsiz teklif al" formu (misafir 
 **Ortak ön koşullar**
 - Test ortamı (apiv3). Teklif formu gerçek bir talep, "hesap açma" kutusu işaretliyse gerçek bir hesap oluşturur; canlıda asla gönderilmez.
 - Her gönderimde yeni bir e-posta adresi (ekibin test posta kutusunun takma adı) ve telefon olarak ekibin kendi numarası: sunucu giriş bilgisini e-postayla ve WhatsApp'la gönderiyor.
-- Form alttan açılan bir pencerededir (`QuoteSheetHost`); içeriği Maestro'ya kapalı (erişilebilirlik düzeltmesi). `smoke/quote-sheet.yaml` yalnız açıldığını kontrol eder.
+- Form alttan açılan bir pencerededir (`QuoteSheetHost`); içeriği Maestro'ya kapalı (erişilebilirlik düzeltmesi). `quote/quote-sheet.yaml` yalnız açıldığını kontrol eder.
 - Form taslağı cihazda saklanır (`quote-sheet-draft`): başarıda ve çıkışta silinir. Senaryo başında temiz durum gerekiyorsa uygulamayı silip kur.
 - Telefon alanı seçili ülkeye göre doğrulanır (Türkiye için `532 123 45 67` geçerli, `532 123` geçersiz).
 
@@ -43,7 +43,7 @@ Kimlik öneki: `TC-TEKLIF`. Ana Sayfa'daki "Ücretsiz teklif al" formu (misafir 
 - **Öncelik:** P0 · **Rol:** Misafir · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Temiz kurulum → "Misafir olarak devam et"; konum izni verilmemiş; yeni e-posta; ekibin telefon numarası.
 - **Teknik:** Durum geçişi: adım 1 → 2 → 3 → 4 → sonuç.
-- **Otomasyon:** Kısmen: `smoke/quote-sheet.yaml` formun açıldığını kontrol eder. Engel: erişilebilirlik düzeltmesi.
+- **Otomasyon:** Kısmen: `quote/quote-sheet.yaml` formun açıldığını kontrol eder. Engel: erişilebilirlik düzeltmesi.
 
 **Adımlar**
 1. Ana Sayfa'da "Teklif al" bölümündeki "Ücretsiz teklif al"a dokun.
@@ -339,7 +339,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P1 · **Rol:** Hasta (iki cihaz); başka bir hasta; misafir · **İlgili risk:** #14, #9
 - **Ön koşul ve test verisi:** TC-TEKLIF-014'teki talep (henüz seçim yapılmamış bir kopyası), başka bir hastanın talep kimliği, teklifi olmayan bir talep.
 - **Teknik:** Denklik sınıfları (sahip, başka hesap, misafir) ve durum geçişi (iki cihazdan aynı anda seçim).
-- **Otomasyon:** Kısmen: misafir satırı `known-bugs/deeplink-my-request-guest.yaml` (bugün kalır). Diğerleri için engel: test hesabı.
+- **Otomasyon:** Kısmen: misafir satırı `quote/deeplink-my-request-guest.yaml` (bugün kalır). Diğerleri için engel: test hesabı.
 
 **Adımlar**
 1. Aynı hesap iki cihazda aynı talebi açar; ikisi de farklı klinikleri neredeyse aynı anda seçer.

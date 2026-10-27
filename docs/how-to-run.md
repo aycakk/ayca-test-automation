@@ -9,7 +9,8 @@ Uygulamalar klasöründeki **MF Test Paneli**'ni aç (Spotlight'ta "MF Test Pane
 - **Kutucuklar**: her test grubu bir kutucuk. Son sonucu (ör. ✓ 18/18) ve ne zaman koştuğunu gösterir. ▶ grubu başlatır; kutucuğa tıklamak son sonucu açar. "Canlı okuma" canlı sunucuda yalnızca veri yazmayan testleri çalıştırır, "Hepsi" gece turunun aynısıdır.
 - **Çalışırken**: üstte bir kart açılır. Kartta aşama, geçen ve kalan test sayıları ile "Durdur" düğmesi vardır; konsol satırları katlanmış durur. Sekme başlığı da ilerlemeyi gösterir.
 - **Geçmiş**: Terminal'den ve gece turundan başlatılanlar dahil bütün çalıştırmalar.
-- **Testler**: `maestro/flows/` altındaki her test; yanında son sonucu. Testin adına tıklamak, son çalıştırmasındaki ayrıntısını açar. Mavi ▶ testi test ortamında, turuncu düğme canlıda çalıştırır (turuncu düğme yalnızca veri yazmayan testlerde görünür). Bu klasöre eklenen yeni test burada kendiliğinden görünür.
+- **Alanlar**: uygulamanın her alanı (Giriş, Arama, Topluluk, Ödeme…) bir kart. Karttaki her nokta bir otomatik test, rengi son sonucu; altında otomatik test ve elle senaryo sayısı. ▶ alanın testlerini çalıştırır. Karta tıklayınca alanın testleri, "Canlıda çalıştır" ve alanın elle senaryoları açılır.
+- **Testler**: `maestro/flows/` altındaki her test, alanlarına göre gruplu; yanında son sonucu. Grup başlığındaki ▶ o alanı çalıştırır. Testin adına tıklamak, son çalıştırmasındaki ayrıntısını açar. Mavi ▶ testi test ortamında, turuncu düğme canlıda çalıştırır (turuncu düğme yalnızca veri yazmayan testlerde görünür). Bu klasöre eklenen yeni test burada kendiliğinden görünür.
 - **Gece turu** ve **Paketler**: son gece özetleri, test ve canlı paketlerinin commit'i. Yeni paket geldiğinde commit hash'ini yazıp "Derle"ye bas.
 - **Test ayrıntısı** (bir çalıştırmanın içindeki teste ya da Testler sekmesindeki ada tıklayınca): testin adımları Türkçe, her adımın süresi ve durumu; ekran görüntüleri çekildikleri adımda, kaldığı adım hata anıyla. Uygulamanın ağ istekleri (başarısız olanlar saat, kod ve ait oldukları adımla; adres bulunabildiyse adresiyle), varsa çökme izi, okunur Maestro kaydı ve ham günlükler (simülatör günlüğü sıkıştırılmış iner). Kanıt olarak hepsi `reports/<çalıştırma>/artifacts/` altında durur; "Klasörü aç" o testin klasörünü açar.
 - **Sonuç penceresi**: önce kalan testler, hata anının ekran görüntüsüyle ve "Hata kaydını kopyala" düğmesiyle (şablonu o testin adımları, paketi ve kanıtıyla doldurur; önemi ve sıklığı sen seçersin); sonra geçenler. Bütün ekran görüntüleri ve tüm özet katlanmış durur. "Adım adım rapor" Maestro'nun ayrıntılı raporunu, "Klasörü aç" dosyaları (hata kaydına eklemek için) açar.
@@ -46,9 +47,12 @@ Paketlerde mağazasız güncelleme (OTA) kapalıdır. Böylece test edilen kod h
 scripts/run-ios-tests.sh test smoke
 ```
 
-- İlk kelime ortamdır (`test` ya da `prod`), ikincisi test grubudur (etiket). `all` yazılırsa bilinen hata testleri dışındaki bütün testler çalışır.
-- İkinci kelime bir test dosyası da olabilir; o zaman yalnızca o test çalışır: `scripts/run-ios-tests.sh test maestro/flows/regression/deeplink-post.yaml`. Canlıda tek test ancak `prod-safe` etiketliyse çalışır.
-- `prod` ile her zaman yalnızca `prod-safe` etiketli, veri yazmayan testler çalışır. Canlıda mesaj, talep, gönderi ya da ödeme oluşturan test çalışmaz.
+- İlk kelime ortamdır (`test` ya da `prod`). İkincisi neyin çalışacağıdır:
+  - bir test grubu (etiket): `smoke`, `regression`, `known-bug`, `deeplink`; `all` bilinen hata testleri dışındaki bütün testler,
+  - bir alan: `scripts/run-ios-tests.sh test community` o alanın testlerini çalıştırır (bilinen hatalar hariç),
+  - ya da tek bir test dosyası: `scripts/run-ios-tests.sh test maestro/flows/community/deeplink-post.yaml`.
+- Test hesabı kayıtlı değilse `all` ve alan çalıştırmaları giriş gerektiren testleri atlar.
+- `prod` ile her zaman yalnızca `prod-safe` etiketli, veri yazmayan testler çalışır (alan verilirse o alanınkiler; tek test verilirse o test ancak bu etiketi taşıyorsa). Canlıda mesaj, talep, gönderi ya da ödeme oluşturan test çalışmaz.
 - Her çalıştırmada simülatör yeniden başlatılır, uygulama silinip yeniden kurulur. Testler temiz bir başlangıçla, önceki çalıştırmadan kalan oturum, izin ya da sistem penceresi olmadan başlar.
 - Simülatörün konumu İstanbul'a ayarlanır, böylece "Yakınımdakiler" listeleri dolu gelir.
 
@@ -67,52 +71,90 @@ Her çalıştırma `reports/<tarih>_<saat>-<ortam>-<etiket>/` klasörünü oluş
 | `smoke` | Paketin test edilmeye değer olup olmadığını gösteren hızlı temel kontrol |
 | `regression` | Riskli alanlara daha derin bakan testler; yalnızca test ortamında çalışır |
 | `prod-safe` | Canlı ortamda da çalışabilir. Sunucunun kaydettiği hiçbir şeyi tetiklemez: mesaj, talep, gönderi ve ödemenin yanında arama da yapmaz (popüler aramaları etkiler), profil de açmaz (profil görüntülenme sayısını artırır) |
-| `known-bug` | Bilinen hatalar. Test doğru davranışı bekler, bu yüzden hata düzelene kadar kalır. Geçerse hata düzelmiş görünüyordur: test `regression/` klasörüne taşınır |
+| `known-bug` | Bilinen hatalar. Test doğru davranışı bekler, bu yüzden hata düzelene kadar kalır. Geçerse hata düzelmiş görünüyordur: testin etiketi `regression` yapılır, test kendi alan klasöründe kalır |
 | `signed-in` | Test hesabı gerektirir; Anahtar Zinciri'nde hesap yoksa çalışmaz |
+| `deeplink` | Derin bağlantı testleri. Farklı alanlarda dururlar; hepsi birlikte `scripts/run-ios-tests.sh test deeplink` ile çalışır |
 
-## Şu anki testler
+## Testler alanlara göre düzenli
 
-| Dosya (`maestro/flows/smoke/`) | Ne kontrol ediyor | Canlıda |
-|---|---|---|
-| `app-launch.yaml` | Uygulama açılıyor, karşılama ekranı görünüyor | Evet |
-| `guest-home.yaml` | Misafir ana sayfası: arama kutusu, hızlı erişim, yakınımdakiler, alt sekmeler, önerilen uzmanlar | Evet |
-| `sign-in-screen.yaml` | Giriş ve kayıt ekranı açılıyor | Evet |
-| `guest-auth-guard.yaml` | Misafir "Sen" sekmesine dokununca giriş penceresi açılıyor | Evet |
-| `explore-tab.yaml` | Keşfet: kategoriler, popüler aramalar, ülkeler | Evet |
-| `emergency-sheet.yaml` | Acil durum penceresi açılıyor (112'ye asla dokunulmaz) | Evet |
-| `quote-sheet.yaml` | "Ücretsiz teklif al" formu açılıyor, gönderilmiyor | Evet |
-| `search-to-profile.yaml` | "diş" araması sonuç veriyor, ilk uzmanın profili açılıyor | Hayır |
-| `community-tab.yaml` | Topluluk akışı misafire açılıyor | Hayır |
+Her test, uygulamanın ilgili alanının klasöründe durur: `maestro/flows/<alan>/`. Testin grubu (smoke, regresyon, bilinen hata) klasörden değil etiketinden gelir; aynı test hem "Topluluk" alanında durur hem smoke grubunda çalışır. Alanların listesi, elle senaryo dosyaları ve uygulama kodundaki karşılıkları `docs/areas.md`'de.
 
-Regresyon testleri (`maestro/flows/regression/`, komut: `scripts/run-ios-tests.sh test regression`):
+Yeni test yazarken önce alanını seç (klasör), sonra etiketlerini ekle. Bir alanın testleri `scripts/run-ios-tests.sh test <alan>` ile ya da panelde Alanlar sekmesinden birlikte çalışır.
 
-| Dosya | Ne kontrol ediyor |
-|---|---|
-| `search-turkish-i.yaml` | "İstanbul", "istanbul" ve "ISTANBUL" aramaları aynı sayıda sonuç veriyor (Türkçedeki İ/ı sorunu) |
-| `search-empty-state.yaml` | Sonuç olmayan aramada "Sonuç bulunamadı" mesajı çıkıyor |
-| `search-result-tabs.yaml` | Uzmanlar, Kuruluşlar ve Gönderiler sekmeleri dolu geliyor |
-| `profile-tabs-and-guard.yaml` | Profilin Hakkında, Medya ve Akış sekmeleri açılıyor; misafir "Takip et"e basınca giriş penceresi çıkıyor |
-| `explore-category.yaml` | Keşfet'te Doktor kategorisi en yakın uzmanları listeliyor |
-| `location-denied.yaml` | Konum izni verilmeyince ana sayfa izin istiyor ve yine de liste gösteriyor |
-| `signin-empty-form.yaml` | Boş formla giriş denenince zorunlu alan uyarısı çıkıyor (canlıda da çalışır) |
-| `signin-wrong-password.yaml` | Hatalı şifreyle giriş yapılamıyor, hata mesajı çıkıyor (`example.com` adresiyle, yalnızca test ortamında) |
-| `forgot-password-screen.yaml` | "Şifreni mi unuttun?" ekranı açılıyor ve yazılan e-postayı taşıyor; bağlantı istenmez (canlıda da çalışır) |
-| `register-tab.yaml` | Kayıt Ol sekmesi e-postayla hesap oluşturma formunu gösteriyor; form gönderilmez (canlıda da çalışır) |
-| `deeplink-reset-password.yaml` | Şifre sıfırlama bağlantısı "Şifre Sıfırla" ekranını açıyor (uydurma kodla; form gönderilmez) |
-| `deeplink-login-link-invalid.yaml` | Geçersiz giriş bağlantısı "Giriş yapılamadı" uyarısı ve giriş ekranına dönüş düğmesi gösteriyor |
-| `deeplink-team-invite-invalid.yaml` | Geçersiz ekip daveti bağlantısı "Bu davet linki geçerli değil." uyarısı gösteriyor |
-| `deeplink-post.yaml` | Paylaşılan gönderi bağlantısı gönderiyi açıyor. Gönderiyi test sunucusundan o an seçer (tek fotoğraflı, sade başlıklı) |
-| `deeplink-post-mixed-media.yaml` | Fotoğraf ve video karışık bir gönderi de bağlantıyla açılıyor (bir kez "Bu gönderi artık mevcut değil" hatası görüldü, sonra tekrarlanmadı) |
-| `community-feed-filters.yaml` | Topluluk filtreleri (Soru-Cevap, Deneyimler, Öncesi & Sonrası) yalnızca kendi türündeki gönderileri gösteriyor |
-| `community-create-guard.yaml` | Misafir toplulukta "+" ile gönderi eklemek isteyince giriş penceresi açılıyor |
-| `community-post-detail.yaml` | Akıştaki gönderinin ayrıntısı açılıyor; misafir yorum kutusuna dokununca giriş penceresi açılıyor |
+### Açılış (`maestro/flows/onboarding/`)
 
-Bilinen hata testleri (`maestro/flows/known-bugs/`, komut: `scripts/run-ios-tests.sh test known-bug`). Bunlar bugün kalır; kaldıkları sürece hata hâlâ vardır:
+| Dosya | Ne kontrol ediyor | Grup | Canlıda |
+|---|---|---|---|
+| `app-launch.yaml` | Uygulama açılıyor, karşılama ekranı görünüyor | Smoke | Evet |
 
-| Dosya | Beklenen doğru davranış |
-|---|---|
-| `deeplink-my-request-guest.yaml` | Misafir "Talebim" bağlantısını açınca giriş penceresi çıkmalı (bugün yalnızca başlığı olan boş bir ekran açılıyor) |
-| `signin-username-length-message.yaml` | 50 karakteri aşan kullanıcı adında uyarı "en fazla 50 karakter" demeli (bugün "150" diyor) |
+### Giriş ve oturum (`maestro/flows/auth/`)
+
+| Dosya | Ne kontrol ediyor | Grup | Canlıda |
+|---|---|---|---|
+| `deeplink-login-link-invalid.yaml` | Geçersiz giriş bağlantısı "Giriş yapılamadı" uyarısı ve giriş ekranına dönüş düğmesi gösteriyor | Regresyon | Hayır |
+| `deeplink-reset-password.yaml` | Şifre sıfırlama bağlantısı "Şifre Sıfırla" ekranını açıyor (uydurma kodla; form gönderilmez) | Regresyon | Hayır |
+| `forgot-password-screen.yaml` | "Şifreni mi unuttun?" ekranı açılıyor ve yazılan e-postayı taşıyor; bağlantı istenmez | Regresyon | Evet |
+| `guest-auth-guard.yaml` | Misafir "Sen" sekmesine dokununca giriş penceresi açılıyor | Smoke | Evet |
+| `patient-sign-in.yaml` | Hasta hesabıyla giriş yapılıyor (test hesabı gerekir; hesap gelince ilk kez çalışacak) | Girişli | Hayır |
+| `register-tab.yaml` | Kayıt Ol sekmesi e-postayla hesap oluşturma formunu gösteriyor; form gönderilmez | Regresyon | Evet |
+| `sign-in-screen.yaml` | Giriş ve kayıt ekranı açılıyor | Smoke | Evet |
+| `signin-empty-form.yaml` | Boş formla giriş denenince zorunlu alan uyarısı çıkıyor | Regresyon | Evet |
+| `signin-username-length-message.yaml` | 50 karakteri aşan kullanıcı adında uyarı "en fazla 50 karakter" demeli (bugün "150" diyor) | Bilinen hata | Hayır |
+| `signin-wrong-password.yaml` | Hatalı şifreyle giriş yapılamıyor, hata mesajı çıkıyor (`example.com` adresiyle, yalnızca test ortamında) | Regresyon | Hayır |
+
+### Ana sayfa (`maestro/flows/home/`)
+
+| Dosya | Ne kontrol ediyor | Grup | Canlıda |
+|---|---|---|---|
+| `guest-home.yaml` | Misafir ana sayfası: arama kutusu, hızlı erişim, yakınımdakiler, alt sekmeler, önerilen uzmanlar | Smoke | Evet |
+| `location-denied.yaml` | Konum izni verilmeyince ana sayfa izin istiyor ve yine de liste gösteriyor | Regresyon | Hayır |
+
+### Arama ve keşif (`maestro/flows/search/`)
+
+| Dosya | Ne kontrol ediyor | Grup | Canlıda |
+|---|---|---|---|
+| `explore-category.yaml` | Keşfet'te Doktor kategorisi en yakın uzmanları listeliyor | Regresyon | Hayır |
+| `explore-tab.yaml` | Keşfet: kategoriler, popüler aramalar, ülkeler | Smoke | Evet |
+| `search-empty-state.yaml` | Sonuç olmayan aramada "Sonuç bulunamadı" mesajı çıkıyor | Regresyon | Hayır |
+| `search-result-tabs.yaml` | Uzmanlar, Kuruluşlar ve Gönderiler sekmeleri dolu geliyor | Regresyon | Hayır |
+| `search-to-profile.yaml` | "diş" araması sonuç veriyor, ilk uzmanın profili açılıyor | Smoke | Hayır |
+| `search-turkish-i.yaml` | "İstanbul", "istanbul" ve "ISTANBUL" aramaları aynı sayıda sonuç veriyor (Türkçedeki İ/ı sorunu) | Regresyon | Hayır |
+
+### Uzman profili (`maestro/flows/profile/`)
+
+| Dosya | Ne kontrol ediyor | Grup | Canlıda |
+|---|---|---|---|
+| `profile-tabs-and-guard.yaml` | Profilin Hakkında, Medya ve Akış sekmeleri açılıyor; misafir "Takip et"e basınca giriş penceresi çıkıyor | Regresyon | Hayır |
+
+### Topluluk (`maestro/flows/community/`)
+
+| Dosya | Ne kontrol ediyor | Grup | Canlıda |
+|---|---|---|---|
+| `community-create-guard.yaml` | Misafir toplulukta "+" ile gönderi eklemek isteyince giriş penceresi açılıyor | Regresyon | Hayır |
+| `community-feed-filters.yaml` | Topluluk filtreleri (Soru-Cevap, Deneyimler, Öncesi & Sonrası) yalnızca kendi türündeki gönderileri gösteriyor | Regresyon | Hayır |
+| `community-post-detail.yaml` | Akıştaki gönderinin ayrıntısı açılıyor; misafir yorum kutusuna dokununca giriş penceresi açılıyor | Regresyon | Hayır |
+| `community-tab.yaml` | Topluluk akışı misafire açılıyor | Smoke | Hayır |
+| `deeplink-post-mixed-media.yaml` | Fotoğraf ve video karışık bir gönderi de bağlantıyla açılıyor (bir kez "Bu gönderi artık mevcut değil" hatası görüldü, sonra tekrarlanmadı) | Regresyon | Hayır |
+| `deeplink-post.yaml` | Paylaşılan gönderi bağlantısı gönderiyi açıyor. Gönderiyi test sunucusundan o an seçer (tek fotoğraflı, sade başlıklı) | Regresyon | Hayır |
+
+### Teklif ve Talebim (`maestro/flows/quote/`)
+
+| Dosya | Ne kontrol ediyor | Grup | Canlıda |
+|---|---|---|---|
+| `deeplink-my-request-guest.yaml` | Misafir "Talebim" bağlantısını açınca giriş penceresi çıkmalı (bugün yalnızca başlığı olan boş bir ekran açılıyor) | Bilinen hata | Hayır |
+| `quote-sheet.yaml` | "Ücretsiz teklif al" formu açılıyor, gönderilmiyor | Smoke | Evet |
+
+### Acil durum (`maestro/flows/emergency/`)
+
+| Dosya | Ne kontrol ediyor | Grup | Canlıda |
+|---|---|---|---|
+| `emergency-sheet.yaml` | Acil durum penceresi açılıyor (112'ye asla dokunulmaz) | Smoke | Evet |
+
+### Roller ve ekip (`maestro/flows/roles/`)
+
+| Dosya | Ne kontrol ediyor | Grup | Canlıda |
+|---|---|---|---|
+| `deeplink-team-invite-invalid.yaml` | Geçersiz ekip daveti bağlantısı "Bu davet linki geçerli değil." uyarısı gösteriyor | Regresyon | Hayır |
 
 Derin bağlantı testleri bağlantıyı simülatörde açar ve iOS'un "“MediFinder” ile Açılsın mı?" sorusuna "Aç" der (`maestro/subflows/open-deeplink.yaml`). Bildirimden ya da e-postadan gelen bağlantıların gerçek cihazda denenmesi elle senaryolarda kalır.
 
@@ -150,7 +192,7 @@ Uygulamayı 16 dilin her birinde açar. Karşılama ekranının ve ana sayfa sek
 
 - Her gün 03:00'te kendiliğinden çalışır. Mac o saatte kapalı ya da uykudaysa açıldığında çalışır. Mac çalışma boyunca uyumaz.
 - Sırası: GitHub'dan yeni kodu çekmeyi dener (bu Mac'in repo erişimi gelene kadar çekemez), kod değiştiyse iki paketi yeniden derler, ardından smoke, regresyon, bilinen hatalar, giriş gerektiren testler (test hesabı kayıtlıysa) ve dil turu (test ortamı), canlıda okuma testleri ve son olarak sunucu hazırlık kontrolünü çalıştırır.
-- Özetteki "Bilinen hatalar" satırı ters okunur: "2/2 hata hâlâ var" beklenen durumdur. "hata düzelmiş görünüyor" yazıyorsa ilgili testi `regression/` klasörüne taşı.
+- Özetteki "Bilinen hatalar" satırı ters okunur: "2/2 hata hâlâ var" beklenen durumdur. "hata düzelmiş görünüyor" yazıyorsa ilgili testin `known-bug` etiketini `regression` yap.
 - Sonuç: `reports/nightly/latest.md` (her gecenin özeti ayrıca tarihli dosyada). Bittiğinde Mac'te bir bildirim çıkar.
 - Elle başlatmak için: `bash scripts/nightly.sh`. Başka bir çalıştırma sürüyorsa sırasını bekler.
 - Kaldırmak için: `scripts/install-nightly.sh remove`. Yeniden kurmak için: `scripts/install-nightly.sh`.

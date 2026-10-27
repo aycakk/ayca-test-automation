@@ -9,7 +9,7 @@
 | Cihaz | Simülatör "MF QA iPhone 17" (iOS 26.3); VoiceOver ile gerçek cihazda doğrulanmalı |
 | Dil ve hesap | Türkçe; misafir |
 | Sıklık | Her seferinde |
-| İlgili test | `maestro/flows/smoke/guest-auth-guard.yaml` (yalnızca pencerenin açıldığını görebiliyor) |
+| İlgili test | `maestro/flows/auth/guest-auth-guard.yaml` (yalnızca pencerenin açıldığını görebiliyor) |
 
 ## Adımlar
 

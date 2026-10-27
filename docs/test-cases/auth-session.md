@@ -50,7 +50,7 @@ Kimlik öneki: `TC-GIRIS`. Karşılama ekranı, e-posta ve şifreyle giriş, kay
 - **Öncelik:** P0 · **Rol:** Hasta · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** Hasta test hesabı (`patient`); e-postası ve kullanıcı adı biliniyor, hesap dili Türkçe, profili tam. Temiz kurulum.
 - **Teknik:** Denklik sınıfları: kimlik türü e-posta ya da kullanıcı adı (telefonla giriş uygulamada kapalı).
-- **Otomasyon:** Kısmen: `flows/signed-in/patient-sign-in.yaml` yazıldı, test hesabı olmadığı için hiç koşmadı. Engel: test hesabı.
+- **Otomasyon:** Kısmen: `flows/auth/patient-sign-in.yaml` yazıldı, test hesabı olmadığı için hiç koşmadı. Engel: test hesabı.
 
 **Adımlar**
 1. Uygulamayı aç. Karşılama ekranında "Giriş / Kayıt"a dokun.
@@ -73,7 +73,7 @@ Kimlik öneki: `TC-GIRIS`. Karşılama ekranı, e-posta ve şifreyle giriş, kay
 - **Öncelik:** P1 · **Rol:** Oturumsuz · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** Giriş ekranı açık. Var olmayan hesaplar için yalnız `example.com` adresleri (bu alan adı hiçbir kullanıcıya ait olamaz).
 - **Teknik:** Sınır değer analizi (kullanıcı adı 3–50 karakter) ve denklik sınıfları (boş, e-posta biçimi, kullanıcı adı biçimi).
-- **Otomasyon:** Kısmen: 1. satır `regression/signin-empty-form.yaml`, 9. satır `regression/signin-wrong-password.yaml`. Kalan satırlar için engel yok.
+- **Otomasyon:** Kısmen: 1. satır `auth/signin-empty-form.yaml`, 9. satır `auth/signin-wrong-password.yaml`. Kalan satırlar için engel yok.
 
 **Adımlar**
 Her satırda alanları doldur ve "Giriş Yap" düğmesine (sekmeye değil) dokun.
@@ -190,7 +190,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P1 · **Rol:** Oturumsuz · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** Hasta test hesabının e-postası.
 - **Teknik:** Denklik sınıfları: kayıtlı ve kayıtsız e-posta.
-- **Otomasyon:** Elle. Engel: test hesabı (kayıtlı bir adres gerekiyor; `regression/register-tab.yaml` formu göndermiyor).
+- **Otomasyon:** Elle. Engel: test hesabı (kayıtlı bir adres gerekiyor; `auth/register-tab.yaml` formu göndermiyor).
 
 **Adımlar**
 1. "Kayıt Ol" sekmesinde "E-posta adresiniz" alanına kayıtlı adresi yaz, "Hesap oluştur".
@@ -258,7 +258,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P1 · **Rol:** Oturumsuz; hasta · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** Hasta test hesabının e-postası; e-postanın geldiği kutuya erişim.
 - **Teknik:** Denklik sınıfları: kimlik dolu, boş, kayıtsız.
-- **Otomasyon:** Kısmen: `regression/forgot-password-screen.yaml` ekranın açılmasını ve e-postanın taşınmasını kontrol eder, bağlantı istemez. Engel: test hesabı (posta kutusu).
+- **Otomasyon:** Kısmen: `auth/forgot-password-screen.yaml` ekranın açılmasını ve e-postanın taşınmasını kontrol eder, bağlantı istemez. Engel: test hesabı (posta kutusu).
 
 **Adımlar**
 1. Giriş ekranında hesabın e-postasını yaz, "Şifreni mi unuttun?"a dokun.
@@ -279,7 +279,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #2, #9
 - **Ön koşul ve test verisi:** TC-GIRIS-010 ile gelen sıfırlama e-postası. Gerçek cihazda e-postadaki bağlantının uygulamayı açması ayrıca TC-BILDIRIM-007'de denenir.
 - **Teknik:** Durum geçişi (bağlantı: geçerli → kullanıldı) ve sınır değer analizi (şifre 7 / 8 karakter).
-- **Otomasyon:** Kısmen: `regression/deeplink-reset-password.yaml` uydurma kodla ekranın açıldığını kontrol eder, form gönderilmez. Engel: test hesabı (posta kutusu).
+- **Otomasyon:** Kısmen: `auth/deeplink-reset-password.yaml` uydurma kodla ekranın açıldığını kontrol eder, form gönderilmez. Engel: test hesabı (posta kutusu).
 
 **Adımlar**
 1. E-postadaki bağlantıyı aç. Gerçek cihazda Mail'den dokun. Simülatörde bağlantıyı şema biçimine çevirerek aç: `https://www.medifinder.com/tr/reset-password/<kod>?uidb64=<uid>` → `medifinder://auth/reset-password?token=<kod>&uidb64=<uid>`.
@@ -304,7 +304,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P1 · **Rol:** Misafir → hasta · **İlgili risk:** #2, #14
 - **Ön koşul ve test verisi:** Geçerli bir giriş bağlantısı: misafir teklif formunda hesap açtırınca (TC-TEKLIF-001) e-postaya ve WhatsApp'a gelir.
 - **Teknik:** Durum geçişi: geçerli → harcanmış → yeni bağlantı istendi → geçerli.
-- **Otomasyon:** Kısmen: `regression/deeplink-login-link-invalid.yaml` geçersiz bağlantının hata ekranını kontrol eder. Engel: test hesabı (posta kutusu).
+- **Otomasyon:** Kısmen: `auth/deeplink-login-link-invalid.yaml` geçersiz bağlantının hata ekranını kontrol eder. Engel: test hesabı (posta kutusu).
 
 **Adımlar**
 1. Misafirken bağlantıyı aç.
@@ -348,7 +348,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P1 · **Rol:** Misafir → hasta · **İlgili risk:** #2
 - **Ön koşul ve test verisi:** Misafir; hasta test hesabı.
 - **Teknik:** Durum geçişi: misafir → giriş penceresi → oturumlu (aynı ekranda).
-- **Otomasyon:** Kısmen: pencerenin açıldığını `smoke/guest-auth-guard.yaml`, `regression/profile-tabs-and-guard.yaml`, `regression/community-create-guard.yaml`, `regression/community-post-detail.yaml` kontrol eder. Engel: erişilebilirlik düzeltmesi ve test hesabı.
+- **Otomasyon:** Kısmen: pencerenin açıldığını `auth/guest-auth-guard.yaml`, `profile/profile-tabs-and-guard.yaml`, `community/community-create-guard.yaml`, `community/community-post-detail.yaml` kontrol eder. Engel: erişilebilirlik düzeltmesi ve test hesabı.
 
 **Adımlar**
 1. Ana Sayfa'da "diş" ara, ilk uzmanın profilini aç, "Takip et"e dokun.

@@ -9,7 +9,7 @@
 | Cihaz | Simülatör "MF QA iPhone 17" (iOS 26.3) |
 | Dil ve hesap | Türkçe; oturumsuz |
 | Sıklık | Görüldü; sıklığı denenmedi |
-| İlgili test | `maestro/flows/regression/signin-wrong-password.yaml` (bildirimin çıktığını kontrol eder) |
+| İlgili test | `maestro/flows/auth/signin-wrong-password.yaml` (bildirimin çıktığını kontrol eder) |
 
 ## Adımlar
 

@@ -9,7 +9,7 @@
 | Cihaz | Simülatör "MF QA iPhone 17" (iOS 26.3) |
 | Dil ve hesap | Türkçe; misafir |
 | Sıklık | Görüldü; her açılışta mı denenmedi |
-| İlgili test | `maestro/flows/smoke/guest-home.yaml` (son hali kontrol ediyor, ilk anı değil) |
+| İlgili test | `maestro/flows/home/guest-home.yaml` (son hali kontrol ediyor, ilk anı değil) |
 
 ## Adımlar
 

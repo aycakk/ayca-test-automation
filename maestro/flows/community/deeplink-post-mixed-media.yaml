@@ -5,6 +5,7 @@ name: Fotoğraf ve video karışık gönderi bağlantıyla açılıyor
 # be reproduced later that day. This flow watches for it again.
 tags:
   - regression
+  - deeplink
 ---
 - runScript:
     file: ../../scripts/find-test-post.js

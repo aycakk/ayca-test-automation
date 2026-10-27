@@ -36,7 +36,7 @@ Her dosya kısa bir kapsam, ortak ön koşullar ve bir senaryo listesiyle başla
 İşaretler:
 - Tırnak içindeki metin ekranda birebir görünmelidir; `{{…}}` yerine gerçek değer gelir.
 - "(doğrulanmalı)": koddan kesinleşmeyen davranış. İlk koşuda gözlenen sonuç senaryoya işlenir.
-- "Bilinen hata": `docs/STATUS.md`'de kayıtlı ya da `known-bugs/` testiyle izlenen sorun; düzelene kadar o adım kalır.
+- "Bilinen hata": `docs/STATUS.md`'de kayıtlı ya da `known-bug` etiketli testle izlenen sorun; düzelene kadar o adım kalır.
 - "Olası hata": kod okunurken görülen, cihazda henüz teyit edilmemiş sorun. Beklenen sonuç doğru davranışı yazar; uygulama farklı davranırsa hata kaydı açılır.
 
 ## Öncelikler

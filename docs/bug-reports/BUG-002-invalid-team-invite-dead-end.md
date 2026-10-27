@@ -9,7 +9,7 @@
 | Cihaz | Simülatör "MF QA iPhone 17" (iOS 26.3) |
 | Dil ve hesap | Türkçe; misafir |
 | Sıklık | Her seferinde |
-| İlgili test | `maestro/flows/regression/deeplink-team-invite-invalid.yaml` (uyarıyı kontrol eder, çıkış yolunu kontrol etmez) |
+| İlgili test | `maestro/flows/roles/deeplink-team-invite-invalid.yaml` (uyarıyı kontrol eder, çıkış yolunu kontrol etmez) |
 
 ## Adımlar
 

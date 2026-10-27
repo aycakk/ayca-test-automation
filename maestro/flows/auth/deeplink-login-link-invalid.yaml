@@ -2,6 +2,7 @@ appId: com.medifinder.dev
 name: Geçersiz giriş bağlantısı anlaşılır bir hata gösteriyor
 tags:
   - regression
+  - deeplink
 ---
 - runFlow: ../../subflows/enter-as-guest.yaml
 - runFlow:

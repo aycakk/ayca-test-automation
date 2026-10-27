@@ -10,7 +10,7 @@ Kimlik öneki: `TC-ACIL`. Ana Sayfa > "Hızlı erişim" > "Acil durum" ile açı
 
 **Ortak ön koşullar**
 - Pencere misafir dahil herkese açıktır. Simülatörde konum Features > Location menüsünden ayarlanır; test koşuları İstanbul'la başlar.
-- Pencere içeriği erişilebilirlik ağacında görünmüyor: `smoke/emergency-sheet.yaml` yalnız pencerenin açıldığını görür, VoiceOver kullanıcıları içeriğe ulaşamıyor (`docs/testid-request.md` §1).
+- Pencere içeriği erişilebilirlik ağacında görünmüyor: `emergency/emergency-sheet.yaml` yalnız pencerenin açıldığını görür, VoiceOver kullanıcıları içeriğe ulaşamıyor (`docs/testid-request.md` §1).
 - Ülke tespiti: son 15 dakikadaki başarılı tespit → konum izni varsa GPS ve Google ile ülke kodu → hiçbiri yoksa 112. Cihaz bölgesi ve hesabın ülkesi kullanılmaz (`src/app/screens/emergency/hooks/useEmergencyActions.ts`, `src/hooks/useCurrentCountry.ts`).
 
 ## Senaryo listesi
@@ -32,7 +32,7 @@ Kimlik öneki: `TC-ACIL`. Ana Sayfa > "Hızlı erişim" > "Acil durum" ile açı
 - **Öncelik:** P0 · **Rol:** Misafir; hasta · **İlgili risk:** #6, #11
 - **Ön koşul ve test verisi:** Konum izni verilmiş, simülatör konumu İstanbul.
 - **Teknik:** Denklik sınıfları: misafir ve girişli kullanıcı.
-- **Otomasyon:** Kısmen: `smoke/emergency-sheet.yaml` (açılış ve ekran görüntüsü). Engel: erişilebilirlik düzeltmesi.
+- **Otomasyon:** Kısmen: `emergency/emergency-sheet.yaml` (açılış ve ekran görüntüsü). Engel: erişilebilirlik düzeltmesi.
 
 **Adımlar**
 1. Ana Sayfa → "Hızlı erişim" → "Acil durum".

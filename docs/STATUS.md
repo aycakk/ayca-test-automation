@@ -18,6 +18,7 @@ Phases 0–2 are done. Phase 3 added the API readiness check, sign-in screen tes
   - API readiness: 158 endpoints from the service code; none missing on prod that test has (about 2 min)
   - signed-in: one flow written (patient sign-in), not run yet: no test account
 - Nightly run every day at 03:00 (or when the Mac wakes), summary in `reports/nightly/latest.md` and a macOS notification. A full run started from the dashboard on 2026-10-27 12:06 was green everywhere (smoke 9/9, regression 18/18, language tour 16/16, prod 10/10, known bugs still there, no endpoint missing on prod) in 28 minutes; a night now keeps about 120 MB of reports instead of half a gigabyte.
+- Tests are grouped by area of the app (`maestro/flows/<area>/`, 15 areas in `docs/areas.md`; 9 have automated flows), with smoke, regression and the other groups as tags. Areas with manual cases only: messaging, notifications, payments, list sales, leads, account.
 - Test dashboard: the "MF Test Paneli" app in ~/Applications (or `scripts/dashboard.sh`) opens http://localhost:4747, which starts suites or single flows, shows live progress, stops runs and shows every report; a test's detail shows its steps with their screenshots, the app's failed network calls by step, crash traces and the logs.
 - Bug reports ready to send: 17 in `docs/bug-reports/` (6 high, 5 medium, 6 low), each from the template in `docs/templates/bug-report.md`; the dashboard copies a filled-in report for any failed test.
 - Release impact reports: `scripts/release-diff.sh` and the `/release-report` skill; first sample for 1.6.2 → 1.6.5 in `docs/releases/`.
@@ -26,9 +27,9 @@ Phases 0–2 are done. Phase 3 added the API readiness check, sign-in screen tes
 
 ## Next
 
-- Signed-in flows (sign-in, messaging, "Talebim", profile editing) as soon as test accounts exist on apiv3: `scripts/accounts.sh set patient`, then check `flows/signed-in/patient-sign-in.yaml` on its first run.
+- Signed-in flows (sign-in, messaging, "Talebim", profile editing) as soon as test accounts exist on apiv3: `scripts/accounts.sh set patient`, then check `flows/auth/patient-sign-in.yaml` on its first run.
 - Stricter sheet assertions once the bottom sheet accessibility fix lands; switch selectors to testIDs as they arrive.
-- Move each known-bug flow to `regression/` once it passes (the nightly summary says so).
+- When a known-bug flow passes, change its tag to `regression`; it stays in its area folder (the nightly summary says when).
 - The quote form and other sheet-based flows, after the accessibility fix.
 - Android: emulator, build script and the same flows.
 
@@ -49,10 +50,10 @@ Phases 0–2 are done. Phase 3 added the API readiness check, sign-in screen tes
 
 - The app calls endpoints that neither backend serves (404 on test and prod, 2026-10-27): `/community/stories/`, `/community/stories/me/`, `/user/appointments/`, `/user/me/image/` (POST, profile photo upload), `/user/community/actions/v2/`, and the list endpoints `/practitioner/` and `/provider/`. Five paths with ids also answer 404 (to be confirmed). `/atlas/articles` is called without its trailing slash and gets redirected.
 - After a failed sign-in, the error toast stays on screen on the next screen ("Şifreni mi unuttun?") and covers its title.
-- A guest who opens a "Talebim" link (`medifinder://my-request/<id>`) gets an empty screen with only its title; the app's other guest guards open the sign-in sheet instead (flow `known-bugs/deeplink-my-request-guest.yaml`, 2026-10-27).
+- A guest who opens a "Talebim" link (`medifinder://my-request/<id>`) gets an empty screen with only its title; the app's other guest guards open the sign-in sheet instead (flow `quote/deeplink-my-request-guest.yaml`, 2026-10-27).
 - An invalid or expired team invite link leaves the user on a screen without any button or header: `TeamInviteJoinScreen` has `headerShown: false`, and its error state (`QueryStateView` without `onRetry`) shows only the title and "Bu davet linki geçerli değil." Whether the iOS edge swipe still goes back was not checked.
 - Community accessibility: the "+" (create post) button has no label, each feed card is one accessibility element (its like, comment, bookmark and "…" buttons cannot be reached separately), and a two-photo before/after card was missing from the accessibility tree altogether (2026-10-27; details in `docs/testid-request.md` §2).
-- Seen once: on the morning of 2026-10-27, post 1699 (images and a video) opened through its link showed "Bu gönderi artık mevcut değil" while `GET /community/posts/1699/` answered 200 to us; later that day it opened normally. The app shows that message only when the same request returns 404, so the backend answered 404 to the app at that moment. `regression/deeplink-post-mixed-media.yaml` watches for it.
+- Seen once: on the morning of 2026-10-27, post 1699 (images and a video) opened through its link showed "Bu gönderi artık mevcut değil" while `GET /community/posts/1699/` answered 200 to us; later that day it opened normally. The app shows that message only when the same request returns 404, so the backend answered 404 to the app at that moment. `community/deeplink-post-mixed-media.yaml` watches for it.
 - From reading the code of `9992edf8` (the manual cases mark each one; to be confirmed on a device with a test account):
   - The list request statuses are swapped in the translations: `screens.listSales.requests.status.rejected` is "Tamamlandı" (hint "Sıranız aktif.") and `completed` is "Reddedildi" (hint "Bu talep kabul edilmedi."), so a rejected request reads as completed (TC-LISTE-009; the translation file confirms it).
   - Sign-in rejects usernames over 50 characters (`USERNAME_MAX_LENGTH = 50`) with the message "en fazla 150 karakter", in every language (BUG-004; seen on the simulator, now a known-bug flow).

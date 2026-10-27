@@ -6,7 +6,7 @@ Kimlik öneki: `TC-BILDIRIM`. Gerçek cihaz isteyen kontroller: push bildirimler
 - **Push yalnız TestFlight paketiyle denenir.** Simülatör test paketlerinde push (OneSignal) kapalıdır. TestFlight paketleri bugün canlıyla aynı push projesini kullanıyor (`docs/STATUS.md`); test bildirimleri yalnız test hesaplarına gönderilir.
 - Test bildirimi göndermek için geliştirici desteği gerekir (olay anahtarı ve parametreleriyle). Bildirimdeki olay anahtarları ve hedefleri: `src/utils/notificationRouting.ts` (67 anahtar), `mf-mobile/docs/bildirim-event-katalogu.md`.
 - Universal link denemeleri için bağlantılar telefondaki Notlar'a, Mail'e ya da Mesajlar'a yazılır ve oradan dokunulur. Safari'nin adres çubuğuna yazılan ya da aynı sitedeki bir sayfadan açılan bağlantı uygulamayı açmaz; bu bir hata sayılmaz.
-- Şema bağlantıları (`medifinder://…`) simülatörde de açılabilir: Maestro'nun derin bağlantı testleri (`regression/deeplink-*.yaml`, `known-bugs/deeplink-*.yaml`) bunları otomatik dener.
+- Şema bağlantıları (`medifinder://…`) simülatörde de açılabilir: Maestro'nun derin bağlantı testleri (`deeplink` etiketli akışlar; hepsi `scripts/run-ios-tests.sh test deeplink` ile çalışır) bunları otomatik dener.
 - "Soğuk açılış": uygulama, uygulama değiştiriciden tamamen kapatılmışken açılış.
 
 ## Senaryo listesi
@@ -232,7 +232,7 @@ Her bağlantıya Notlar'dan dokun; e-postayla gelenlere ayrıca Mail'den, WhatsA
 - **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #9, #4
 - **Ön koşul ve test verisi:** Misafir; simülatörde şema bağlantıları.
 - **Teknik:** Denklik sınıfları: herkese açık hedef, giriş isteyen hedef.
-- **Otomasyon:** Kısmen: `known-bugs/deeplink-my-request-guest.yaml` (bugün kalır), `regression/deeplink-team-invite-invalid.yaml`, `regression/deeplink-post.yaml`, `regression/deeplink-login-link-invalid.yaml`. Kalan satırlar için engel yok.
+- **Otomasyon:** Kısmen: `quote/deeplink-my-request-guest.yaml` (bugün kalır), `roles/deeplink-team-invite-invalid.yaml`, `community/deeplink-post.yaml`, `auth/deeplink-login-link-invalid.yaml`. Kalan satırlar için engel yok.
 
 **Adımlar**
 

@@ -589,3 +589,24 @@ pre.log {
 .crash { padding: 14px; border-radius: 14px; background: var(--fail-soft); color: var(--fail); }
 .crash h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
 
+/* ── Areas ───────────────────────────────────────────────── */
+
+.tiles.areas { padding: 4px 0 6px; }
+.area .tile-main { row-gap: 2px; }
+.dots { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 5px; margin-top: 14px; min-height: 12px; }
+.dot-test { width: 11px; height: 11px; border-radius: 50%; background: var(--none); }
+.dot-test.pass { background: var(--pass); }
+.dot-test.fail { background: var(--fail); }
+.dot-test.warn { background: var(--warn); }
+.dot-test.info { background: var(--info); }
+.no-auto { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin-top: 12px; color: var(--warn); font-size: 13px; }
+.no-auto .icon { width: 15px; height: 15px; }
+.area-meta { grid-column: 1 / -1; display: flex; gap: 14px; margin-top: 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.area-meta span { display: inline-flex; align-items: center; gap: 4px; }
+.area-meta .icon { width: 14px; height: 14px; }
+.tile.empty-area .tile-icon { background: var(--none-soft); color: var(--muted); }
+.group-icon { display: inline-grid; color: var(--accent); }
+.group-icon .icon { width: 16px; height: 16px; }
+.group-space { flex: 1; }
+.group > summary .icon-btn { width: 30px; height: 30px; }
+

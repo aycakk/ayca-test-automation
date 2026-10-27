@@ -2,6 +2,7 @@ appId: com.medifinder.dev
 name: Paylaşılan gönderi bağlantısı gönderiyi açıyor (tek fotoğraflı gönderi)
 tags:
   - regression
+  - deeplink
 ---
 - runScript:
     file: ../../scripts/find-test-post.js

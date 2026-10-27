@@ -2,6 +2,7 @@ appId: com.medifinder.dev
 name: Geçersiz ekip daveti bağlantısı uyarı gösteriyor
 tags:
   - regression
+  - deeplink
 ---
 - runFlow: ../../subflows/enter-as-guest.yaml
 - runFlow:
