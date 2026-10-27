@@ -40,7 +40,12 @@ MediFinder bir sağlık hizmeti keşif ve iletişim uygulaması.
 | Profili eksik kullanıcı | `useProfileCompletionGate()` true | Yalnız `CompleteProfile` ekranı | Ana sekmelere giremez |
 
 Notlar:
-- Bir hesapta birden çok kimlik olabilir. Geçiş iki yerden yapılır: Sen sekmesine uzun basış (`IdentitySwitchModal`) ve ana sayfadaki kimlik çipi (`AccountMenuSheetHost`).
+- Bir hesapta birden çok kimlik olabilir. Geçiş üç yerden yapılır:
+  - Sen sekmesine uzun basış (`IdentitySwitchModal`).
+  - Ana sayfadaki kimlik çipi (`AccountMenuSheetHost`): Hesabım > "Profil değiştir". Bekleyen başvurular "Doğrulama bekleniyor" diye görünür ve "Başvurularım"ı açar.
+  - Sen sekmesinin başlığındaki isim menüsü (`YouHeader`): bekleyen kimlikler "İncelemede" rozetiyle listelenir, seçilince önizleme açılır. "Profesyonel profil ekle" de buradadır.
+  
+  Gözlem tarihi: 2026-10-27, simülatör. Uygulamanın notuna göre mesajlar ve teklifler her kimlikte ayrı tutulur.
 - `RoleEnum` (`ADMIN`, `DOCTOR`, `PATIENT`, `CLINIC_MANAGER`) eski sözleşme. Yalnız Mixpanel köprüsünde sabit `PATIENT` olarak kullanılıyor.
 - Topluluk belgelerinde üçlü ad geçiyor: `guest`, `user`, `medical` (hekim ya da kurum kimliği).
 

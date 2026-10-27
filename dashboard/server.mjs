@@ -643,7 +643,11 @@ const readSteps = testDir => {
       steps.push({ ...base, text: `Test verisini hazırla (${path.basename(body.sourceDescription ?? 'betik')})` });
       continue;
     }
-    const text = describeCommand(command);
+    // A value from a test account (MAESTRO_<ROLE>_EMAIL, …) is named, not shown.
+    const accountValue = type === 'inputTextCommand' && entry.command?.inputTextCommand?.text?.match(/\$\{MAESTRO_([A-Z_]+)_(EMAIL|PASSWORD)\}/);
+    const text = accountValue
+      ? body.label ?? `Test hesabının ${accountValue[2] === 'EMAIL' ? 'e-postası' : 'şifresi'} yazılıyor`
+      : describeCommand(command);
     if (!text) continue;
     const step = { ...base, text, optional: Boolean(body.optional) };
     if (meta.status === 'FAILED') {

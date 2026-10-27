@@ -230,6 +230,8 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - 3: "Profiliniz onay sürecinde" bandı, kısayollar pasif. Sahiplenme başvurusunda "Başvuru önizlemesi" açılır; yeni kurum başvurusunda düğme gizlidir.
 - Üç seçicinin farklı davranması ürün sorusu olarak raporda yer alır.
 
+**Gözlenen (2026-10-27, `9992edf8`, hasta test hesabı):** 2 ve 3 beklendiği gibi. Hekim başvurusunun "Doğrulama bekleniyor" satırı da "Başvurularım"ı açıyor, ama orada hekim başvurusu yok (BUG-019). 1 koşulmadı.
+
 ### TC-ROL-008 · Kurum üyesi olarak yazma işlemleri
 
 - **Öncelik:** P1 · **Rol:** Kurum üyesi · **İlgili risk:** #4, #8
@@ -275,6 +277,14 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - 9: Listede "Doğrulama bekleniyor" satırı; "Başvurularım"da "Beklemede" rozetli satır, rol satırında "Diğer" (uygulama başvuruda rol göndermiyor).
 - Başvuru reddedilene ya da onaylanana kadar kurum kimliği seçilemez (TC-ROL-015).
 
+**Gözlenen (2026-10-27, `9992edf8`, hasta test hesabı):** Başvuru gitti; 2, 4, 7, 8 ve 9 beklendiği gibi. Bekleyen kurum kimliği seçilebiliyor ama yalnız önizleme açıyor: "Profiliniz onay sürecinde", İşletmem pasif. Ayrıca:
+- 4'te "Kurum adı" 2'de yazılan adla gelmiyor (BUG-020).
+- 4'te "Devam" kişisel hesabı güncelliyor (BUG-018, TC-ROL-014).
+- Galeriden seçilen belge WebP olarak yükleniyor (BUG-021).
+- Klavye açıkken sonuçlar örtülüyor (BUG-023).
+
+6'ya (belgeden önce "Gönder"in pasifliği) bakılmadı.
+
 ### TC-ROL-010 · Bağımsız hekim başvurusu
 
 - **Öncelik:** P1 · **Rol:** Hasta → hekim başvurusu · **İlgili risk:** #10
@@ -297,6 +307,13 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - 5: Kart kilitli: "Zaten bağımsız hekim profiliniz var."
 - 6: Hekim başvurusu listelenmez ("Bekleyen başvuru yok."). Bilinen davranış; kullanıcıyı buraya yönlendiren kart ve bildirimler varken ürün sorusu.
 - Uzmanlık listeleri yüklenemezse alanlar zorunlu olmaktan çıkıyor ve başvuru eksik veriyle ilerliyor (olası hata; geliştirici desteğiyle denenebilir).
+
+**Gözlenen (2026-10-27, `9992edf8`, hasta test hesabı):** Başvuru gitti (sunucu 201). 3, 4 ve 6 beklendiği gibi. 2'de zorunluluk denenmedi, üç alan doldurulup geçildi. Ayrıca:
+- Kod girilince başvurunun alındığı söylenmiyor, genel karşılama çıkıyor (BUG-019).
+- Hizmet ekranının açıklaması kategoriden söz ediyor (BUG-022).
+- Hekim sayfası hesabın adıyla açılıyor; akış ad sormuyor.
+
+5 koşulmadı (onaylı hekim hesabı yok).
 
 ### TC-ROL-011 · Başvuru formu sınırları
 
@@ -378,6 +395,8 @@ Her satırı ilgili adımda uygula.
 **Beklenen sonuç**
 - Kişisel konum ve web sitesi değişmemiş olmalı; ekran da "Kişisel hesabının bilgileri etkilenmez." diyor.
 - Olası hata: kod bu adımda kişisel hesabı güncelliyor (`PATCH /user/update/`, boş web sitesi `null`). Değer değiştiyse yüksek önemle hata kaydı aç.
+
+**Gözlenen (2026-10-27, `9992edf8`):** TC-ROL-009 sırasında "Devam"a basınca `PATCH /api/user/update/` gitti ve 200 döndü (BUG-018). Konumun önceki değeri not edilmediği için değişiklik ekranda gösterilmedi. Bu senaryo, kişisel konumdan farklı bir şehirle yeniden koşulmalı.
 
 ### TC-ROL-015 · Başvuru durumları ve onay sonrası
 

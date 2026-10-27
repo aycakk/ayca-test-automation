@@ -25,6 +25,8 @@ Başlık, e-posta ve şifre alanları, düğmeler tek tek okunmalı ve seçilebi
 
 Ekran okuyucu pencerenin tamamını tek öğe olarak "Bottom Sheet" diye okuyor; alanlara ve düğmelere ulaşılamıyor. "Ücretsiz teklif al" formu ve acil durum (112) penceresi de aynı.
 
+Profesyonel sayfa başvurusunda da aynı (2026-10-27): ülke ve şehir seçimi, uzmanlık türü, profesyonel unvan, ana uzmanlık ve e-posta doğrulama kodu pencereleri. Ekran okuyucu kullanan bir hekim ya da kurum başvuruyu tamamlayamaz. Hesabım ve "Profil değiştir" pencereleri de aynı.
+
 ## Kanıt
 
 - Simülatörde erişilebilirlik ağacında pencere için yalnızca `Bottom sheet backdrop`, `Bottom sheet handle` ve `Bottom Sheet` var

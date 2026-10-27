@@ -205,7 +205,7 @@ Uygulamayı 16 dilin her birinde açar. Karşılama ekranının ve ana sayfa sek
 1. Geliştiriciden paketin commit hash'ini al.
 2. Claude'a `/release-report <canlıdaki-hash> <yeni-hash>` yaz. Sürüm etki raporu `docs/releases/` altına yazılır. Ham değişiklik listesini kendin görmek istersen: `scripts/release-diff.sh <eski> <yeni>`.
 3. `docs/release-checklist.md` listesini sırayla uygula: derle, otomatik testleri çalıştır, raporun önerdiği elle testleri yap, TestFlight paketini telefonda dene.
-4. Sonucu `docs/templates/test-report.md` şablonuyla yaz. Kararı kimin verdiği ve neyin test edilemediği raporda mutlaka yer alsın.
+4. Sonucu `docs/templates/test-report.md` şablonuyla yaz ve `docs/test-reports/` klasörüne kaydet. Kararı kimin verdiği ve neyin test edilemediği raporda mutlaka yer alsın. Elle oturumların ekran görüntüleri `reports/manual/<tarih>-<konu>/` klasörüne gider.
 
 ## Test yazarken
 

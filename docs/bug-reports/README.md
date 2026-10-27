@@ -2,7 +2,7 @@
 
 Geliştirici ekibine iletilecek hatalar, `docs/templates/bug-report.md` biçiminde. Her dosya tek hata ve olduğu gibi iletilebilir. Kayıtlar `9992edf8` (1.6.5, build 19) üzerinde, 2026-10-27'de yazıldı.
 
-Toplam 17 kayıt: 6 yüksek, 5 orta, 6 düşük önemli. Engelleyici yok.
+Toplam 23 kayıt: 7 yüksek, 6 orta, 10 düşük önemli. Engelleyici yok. BUG-018–023, test hesabıyla yapılan profesyonel sayfa başvurularından (TC-ROL-009, TC-ROL-010) çıktı.
 
 | No | Başlık | Önem | Kaynak | Durum |
 |---|---|---|---|---|
@@ -23,9 +23,15 @@ Toplam 17 kayıt: 6 yüksek, 5 orta, 6 düşük önemli. Engelleyici yok.
 | [BUG-015](BUG-015-translation-defects.md) | Çeviri kusurları: Almanca hitap karışık, bazı metinler İngilizce kalmış | Düşük | Çeviri dosyaları ve dil turu | Açık |
 | [BUG-016](BUG-016-notification-prompt-on-first-launch.md) | Bildirim izni ilk açılışta, kullanıcı uygulamayı tanımadan isteniyor | Düşük | Simülatör | Açık (ürün önerisi) |
 | [BUG-017](BUG-017-empty-mixpanel-token-crash.md) | Mixpanel anahtarı boşsa uygulama açılışta çöküyor | Düşük | Simülatör ve kod | Açık |
+| [BUG-018](BUG-018-application-overwrites-personal-location.md) | Kurum başvurusu, kişisel hesabın konumunu ve web sitesini değiştiriyor; ekran tersini söylüyor | Yüksek | Simülatör (ağ kaydı) ve kod | Açık |
+| [BUG-019](BUG-019-practitioner-application-no-confirmation.md) | Hekim başvurusu gönderilince alındığı söylenmiyor, karşılama yeniden "Profesyonel sayfa ekle" öneriyor | Orta | Simülatör ve kod | Açık |
+| [BUG-020](BUG-020-search-name-not-carried-to-form.md) | "Şimdi ekleyin." ile yeni sayfaya geçince aramada yazılan ad formda boş geliyor | Düşük | Simülatör ve kod | Açık |
+| [BUG-021](BUG-021-gallery-document-uploaded-as-webp.md) | Başvuru belgesi galeriden seçilince WebP'ye çevrilip yükleniyor; ekran yalnız PDF, JPG ve PNG diyor | Düşük | Simülatör ve kod | Doğrulanmalı |
+| [BUG-022](BUG-022-practitioner-services-copy-mentions-categories.md) | Hekim başvurusunun hizmet ekranı, hekimde olmayan kategori alanlarını anlatıyor | Düşük | Simülatör | Açık |
+| [BUG-023](BUG-023-keyboard-hides-page-search-results.md) | "Sayfanı bulalım"da klavye açıkken alt düğmeler sonuçları ve "Şimdi ekleyin." bağlantısını örtüyor | Düşük | Simülatör | Açık |
 
 **Kaynak:** Simülatör (cihazda görüldü), Kod ya da Çeviri dosyası (kaynak kodda doğrulandı, cihazda denenemedi), Sunucu, Yapılandırma, Repo.
 
 **Durum:** Açık · Doğrulanmalı (koddan bulundu, test hesabıyla ya da gerçek cihazda görülmeli) · İletildi · Düzeldi. Bir kaydı ekibe ilettiğinde durumunu "İletildi", düzeltme gelince "Düzeldi" yap; düzeldiğini doğrulayan testi de yaz.
 
-**Önerilen iletme sırası:** önce yüksek önemliler (BUG-003, 006, 008, 009, 010, 013), sonra ortalar. Güvenlik kayıtlarını (BUG-011, 012, 013) herkese açık bir kanala değil, doğrudan sorumlu geliştiriciye ilet.
+**Önerilen iletme sırası:** önce yüksek önemliler (BUG-003, 006, 008, 009, 010, 013, 018), sonra ortalar. Güvenlik kayıtlarını (BUG-011, 012, 013) herkese açık bir kanala değil, doğrudan sorumlu geliştiriciye ilet.
