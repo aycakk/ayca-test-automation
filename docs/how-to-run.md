@@ -74,8 +74,32 @@ Regresyon testleri (`maestro/flows/regression/`, komut: `scripts/run-ios-tests.s
 | `profile-tabs-and-guard.yaml` | Profilin Hakkında, Medya ve Akış sekmeleri açılıyor; misafir "Takip et"e basınca giriş penceresi çıkıyor |
 | `explore-category.yaml` | Keşfet'te Doktor kategorisi en yakın uzmanları listeliyor |
 | `location-denied.yaml` | Konum izni verilmeyince ana sayfa izin istiyor ve yine de liste gösteriyor |
+| `signin-empty-form.yaml` | Boş formla giriş denenince zorunlu alan uyarısı çıkıyor (canlıda da çalışır) |
+| `signin-wrong-password.yaml` | Hatalı şifreyle giriş yapılamıyor, hata mesajı çıkıyor (`example.com` adresiyle, yalnızca test ortamında) |
+| `forgot-password-screen.yaml` | "Şifreni mi unuttun?" ekranı açılıyor ve yazılan e-postayı taşıyor; bağlantı istenmez (canlıda da çalışır) |
+| `register-tab.yaml` | Kayıt Ol sekmesi e-postayla hesap oluşturma formunu gösteriyor; form gönderilmez (canlıda da çalışır) |
 
 Alttan açılan pencerelerin (giriş, teklif, acil durum) içi şu an telefonun erişilebilirlik altyapısına kapalı. Bu yüzden testler yalnızca pencerenin açıldığını kontrol edebiliyor, içerik ekran görüntüsünde görülüyor. Ayrıntı ve geliştiricilerden istenen düzeltme: `docs/testid-request.md`.
+
+## Sunucu hazırlık kontrolü
+
+```bash
+scripts/api-readiness.sh
+```
+
+Uygulamanın kodundaki API uçlarını çıkarır ve her birinin test ve canlı sunucuda var olup olmadığına bakar. Her uca token'sız bir OPTIONS isteği gönderir; ucun kodu çalışmaz, hiçbir şey kaydedilmez. Varsayılan olarak test paketinin commit'ini kullanır; başka bir commit için: `scripts/api-readiness.sh <hash>`.
+
+Raporda en önemli bölüm **"Canlıda olmayan uçlar"**: o commit canlıya çıkarsa çağrısı boşa gidecek uçlar. Yayından önce bu liste boş olmalı ya da geliştiriciler sunucu güncellemesini teyit etmeli. Sonuç: `reports/<tarih>_<saat>-api-readiness/summary.md`.
+
+## Test hesapları (giriş gerektiren testler)
+
+Ekip apiv3'te test hesabı verdiğinde, hesabı bu Mac'in Anahtar Zinciri'ne kaydet:
+
+```bash
+scripts/accounts.sh set patient
+```
+
+E-posta ve şifre sorulur; şifre yazılırken görünmez. Hesap repoya, rapora ya da sohbete girmez. Roller: `patient`, `practitioner`, `provider-admin`, `provider-member`. Kayıtlı hesapları görmek için `scripts/accounts.sh list`. Hesap kaydedildikten sonra `scripts/run-ios-tests.sh test signed-in` giriş gerektiren testleri çalıştırır; gece turu da onları kendiliğinden ekler.
 
 ## Dil turu
 
@@ -88,7 +112,7 @@ Uygulamayı 16 dilin her birinde açar. Karşılama ekranının ve ana sayfa sek
 ## Gece çalıştırması
 
 - Her gün 03:00'te kendiliğinden çalışır. Mac o saatte kapalı ya da uykudaysa açıldığında çalışır. Mac çalışma boyunca uyumaz.
-- Sırası: GitHub'dan yeni kodu çekmeyi dener (bu Mac'in repo erişimi gelene kadar çekemez), kod değiştiyse iki paketi yeniden derler, ardından smoke, regresyon ve dil turu (test ortamı) ile canlıda okuma testlerini çalıştırır.
+- Sırası: GitHub'dan yeni kodu çekmeyi dener (bu Mac'in repo erişimi gelene kadar çekemez), kod değiştiyse iki paketi yeniden derler, ardından smoke, regresyon, giriş gerektiren testler (test hesabı kayıtlıysa) ve dil turu (test ortamı), canlıda okuma testleri ve son olarak sunucu hazırlık kontrolünü çalıştırır.
 - Sonuç: `reports/nightly/latest.md` (her gecenin özeti ayrıca tarihli dosyada). Bittiğinde Mac'te bir bildirim çıkar.
 - Elle başlatmak için: `bash scripts/nightly.sh`. Başka bir çalıştırma sürüyorsa sırasını bekler.
 - Kaldırmak için: `scripts/install-nightly.sh remove`. Yeniden kurmak için: `scripts/install-nightly.sh`.

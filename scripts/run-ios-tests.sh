@@ -24,6 +24,13 @@ BUILD_DIR="$ROOT/build/ios-sim/$ENV_NAME"
 APP="$BUILD_DIR/MediFinder.app"
 [[ -d "$APP" ]] || { echo "No build at $APP; run scripts/build-ios-sim.sh $ENV_NAME first." >&2; exit 1; }
 
+# Test accounts from the Keychain (scripts/accounts.sh); Maestro reads MAESTRO_* variables.
+eval "$("$ROOT/scripts/accounts.sh" export)"
+if [[ "$TAG" == "signed-in" && -z "${MAESTRO_PATIENT_PASSWORD:-}" ]]; then
+  echo "No test accounts yet; add one with: scripts/accounts.sh set patient" >&2
+  exit 1
+fi
+
 # Runs share the test simulator: one at a time.
 source "$ROOT/scripts/lib/lock.sh"
 acquire_lock "$ROOT/build/.simulator.lock" 3600

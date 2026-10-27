@@ -1,0 +1,14 @@
+appId: com.medifinder.dev
+name: Boş formla giriş denenince zorunlu alan uyarısı çıkıyor
+# The check runs in the app; nothing is sent to the backend.
+tags:
+  - regression
+  - prod-safe
+---
+- runFlow: ../../subflows/open-sign-in.yaml
+# The first "Giriş Yap" is the tab, the second the button.
+- tapOn:
+    text: "Giriş Yap"
+    index: 1
+- assertVisible: "E-posta, kullanıcı adı veya telefon zorunludur"
+- takeScreenshot: bos-giris-formu

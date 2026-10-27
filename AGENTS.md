@@ -8,11 +8,13 @@ Black-box end-to-end (E2E) tests for the MediFinder mobile app, written in [Maes
 - `scripts/build-ios-sim.sh [test|prod] [commit]`: builds the app for the iOS Simulator into `build/ios-sim/<env>/`, with `build-info.txt` recording commit, Xcode and time.
 - `scripts/run-ios-tests.sh [test|prod] [tag]`: installs that build on the test simulator and runs the tagged flows; results go to `reports/<date>_<time>-<env>-<tag>/` (`report.html`, `summary.md` in Turkish, `maestro.log`, `artifacts/`, `build-info.txt`).
 - `scripts/language-tour.sh [test|prod]`: opens the app in each of its 16 languages and checks the welcome screen and home tab texts against the app's translation files; screenshots for a human look.
-- `scripts/nightly.sh`: the nightly run (smoke, regression, language tour on test; prod-safe on prod), summary in `reports/nightly/` and a macOS notification. `scripts/install-nightly.sh [remove]` installs or removes it.
+- `scripts/nightly.sh`: the nightly run (smoke, regression, signed-in once an account exists and the language tour on test; prod-safe on prod; API readiness on both), summary in `reports/nightly/` and a macOS notification. `scripts/install-nightly.sh [remove]` installs or removes it.
+- `scripts/api-readiness.sh [commit]`: probes every endpoint the app's service code calls on the test and prod backends (OPTIONS, no token) and reports the ones missing on either side.
+- `scripts/accounts.sh set|list|remove <role>`: test accounts for signed-in flows, kept in the macOS Keychain; run scripts pass them to Maestro as `MAESTRO_<ROLE>_EMAIL` / `MAESTRO_<ROLE>_PASSWORD`.
 - `scripts/release-diff.sh <old> <new>`: raw facts about what changed in mf-mobile between two commits.
 - `.claude/skills/release-report/`: the `/release-report` skill that turns that diff into a Turkish release impact report in `docs/releases/`, from `docs/templates/change-report.md`.
 - `scripts/maestro.sh`: the Maestro CLI with this project's environment, e.g. `scripts/maestro.sh studio`. `scripts/summarize-run.sh` writes a run's `summary.md`. `scripts/lib/lock.sh` makes runs take turns.
-- `maestro/`: the Maestro workspace. `flows/smoke/` and `flows/regression/` hold the tests, `subflows/` reusable steps, `language/` the language tour step (outside `flows/` on purpose), `config.yaml` the workspace settings.
+- `maestro/`: the Maestro workspace. `flows/smoke/`, `flows/regression/` and `flows/signed-in/` hold the tests, `subflows/` reusable steps, `language/` the language tour step (outside `flows/` on purpose), `config.yaml` the workspace settings.
 - `docs/how-to-run.md`: how testers build and run everything (Turkish).
 - `docs/app-map.md`: screens, roles, API endpoints, permissions and risks, derived from the app's code (Turkish).
 - `docs/release-checklist.md` and `docs/templates/test-report.md`: what is checked before each App Store submission and how the result is written down (Turkish).
@@ -42,7 +44,8 @@ Tests run against test by default. Against prod only flows tagged `prod-safe` ru
 ## Conventions
 
 - Test-facing documents (app map, test cases, test reports, run summaries) and Maestro flow `name:` fields are in Turkish. Code, file names, comments and project docs such as this file are in English.
-- Tags: `smoke` (quick check that a build is worth testing), `regression` (deeper guest checks of risky areas, test backend only), `prod-safe` (allowed against prod). A flow is `prod-safe` only if it causes nothing the backend records: no messages, requests, posts or payments, and also no searches (they feed "popular searches") and no profile opens (they count as profile views).
+- Tags: `smoke` (quick check that a build is worth testing), `regression` (deeper checks of risky areas on the test backend), `signed-in` (needs a test account; skipped until one is in the Keychain), `prod-safe` (allowed against prod).
+- Test account credentials live only in the Keychain. Type passwords with `inputText` plus a `label`, so reports show the label instead of the password. A flow is `prod-safe` only if it causes nothing the backend records: no messages, requests, posts or payments, and also no searches (they feed "popular searches") and no profile opens (they count as profile views).
 - Each run reinstalls the app and sets the simulator location to Istanbul. Flows start through `subflows/enter-as-guest.yaml` or `subflows/allow-notifications.yaml`.
 - Simulator builds disable expo-updates (OTA) and switch off Mixpanel, AppsFlyer, Firebase Analytics, Crashlytics, Facebook app events and OneSignal push (a QA env file plus Info.plist flags), so a run exercises exactly the built commit and never counts as a real user.
 - The app has no `testID`s yet, so flows select elements by their Turkish text; the test simulator "MF QA iPhone 17" (iOS 26.3) stays in Turkish, and other languages come in through launch arguments.

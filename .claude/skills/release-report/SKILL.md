@@ -23,7 +23,7 @@ Turn the code diff between the build users have and the new candidate into a Tur
 3. Copy `docs/templates/change-report.md` to `docs/releases/<version>-<new8>.md` and fill it in Turkish: plain sentences, tables, the reader is a new tester.
 4. Back every claim with evidence (commit hash, file or route). Mark guesses "(doğrulanmalı)".
 5. Test plan: name the existing Maestro flows and tags to run (`maestro/flows/`), list the new flows worth writing, give exploratory charters, and the checks that need a real device.
-6. List added and removed API paths and ask whether production already serves them: an app that ships before its backend is a classic production failure.
+6. Run `scripts/api-readiness.sh <new>`: it probes every endpoint the new commit calls on the test and prod backends (OPTIONS without a token). Put its "Canlıda olmayan uçlar" in section 6.4 as release blockers, list the other gaps it reports, and ask the devs about the added API paths from the diff: an app that ships before its backend is a classic production failure.
 7. OTA: check `runtimeVersion` in app.json and `EXUpdatesRuntimeVersion` in Expo.plist. If it did not change, JS-only changes may already have reached users through an OTA update; say so.
 8. Finish with a short Turkish summary in chat and the report's path.
 

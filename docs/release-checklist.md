@@ -41,6 +41,7 @@ Her paket App Store'a gönderilmeden önce bu liste doldurulur ve test raporuna 
 
 ## 6. Sunucu ve yapılandırma
 
+- [ ] `scripts/api-readiness.sh <yeni-hash>` raporunda "Canlıda olmayan uçlar" bölümü yok ya da her biri için geliştiriciden sunucu güncellemesi teyidi var
 - [ ] Uygulamanın yeni çağırdığı API uçları canlı sunucuda hazır (geliştiriciden teyit)
 - [ ] Bir önceki sürüm, yeni sunucuyla çalışmaya devam ediyor
 - [ ] OTA: `runtimeVersion` değişti mi? Değişmediyse JS değişiklikleri mağaza onayı beklemeden OTA ile kullanıcılara gidebilir

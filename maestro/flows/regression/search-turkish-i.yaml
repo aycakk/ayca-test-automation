@@ -23,5 +23,7 @@ tags:
     env:
       QUERY: "ISTANBUL"
 - evalScript: ${output.upper = output.count}
+# (no ": " inside the text: YAML would read it as a key)
+- evalScript: ${console.log('Sonuç sayıları İstanbul=' + output.dotted + ', istanbul=' + output.lower + ', ISTANBUL=' + output.upper)}
 - assertTrue: ${output.dotted > 0 && output.dotted == output.lower && output.lower == output.upper}
 - takeScreenshot: istanbul-buyuk-harf

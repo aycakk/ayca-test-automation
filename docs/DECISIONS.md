@@ -50,5 +50,11 @@ The first version waited inside `do shell script` for the whole run, so macOS ma
 ## 2026-10-27: Regression suite and language tour
 Regression flows cover the risky guest paths found in the app map: search tabs and empty state, Turkish dotted and dotless I, profile tabs and guest guards, explore categories, denied location. The language tour opens the app in all 16 languages through iOS launch arguments (`-AppleLanguages`), which is faster than switching the simulator's language and keeps the test simulator Turkish; expected texts come from the built commit's own translation files.
 
+## 2026-10-27: API readiness through OPTIONS requests
+The endpoints come from the app's service code at a commit, so the list follows each release. Each one gets an OPTIONS request without a token: Django REST answers it from routing and permissions without running the endpoint, so nothing is created or changed, and 404 means the route is missing. Requests carry the user agent `MediFinder-QA-readiness-check` so the backend team can recognize them. Paths with ids are probed with 0, so a 404 there is reported separately as uncertain. Android was postponed by the user (it needs the Android SDK licenses and a 6–8 GB download).
+
+## 2026-10-27: Test accounts in the Keychain
+Signed-in flows need real test accounts on apiv3, which the dev team has not provided yet. The credentials go into the macOS Keychain through `scripts/accounts.sh` (the user types them; they never enter the repo, the chat or a command line) and reach Maestro as `MAESTRO_*` variables. Password steps carry a `label`, so reports never show the password. Until an account exists, signed-in runs stop early and the nightly run skips them.
+
 ## 2026-10-27: Clean, predictable test runs
 Each run reinstalls the app, sets the simulator location to Istanbul (the default Cupertino location leaves the "near me" lists empty), and allows the notification prompt the app shows on first launch. Flows carry tags; production runs use an allowlist (`prod-safe`) rather than a blocklist, so a new flow that writes data cannot reach production by mistake.

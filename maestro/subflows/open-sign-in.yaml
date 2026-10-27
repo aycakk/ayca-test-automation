@@ -1,0 +1,11 @@
+# Fresh start on the sign-in screen: clean install state, welcome screen,
+# "Giriş / Kayıt", then waits for the sign-in form.
+appId: com.medifinder.dev
+---
+- launchApp:
+    clearState: true
+- runFlow: allow-notifications.yaml
+- tapOn: "Giriş / Kayıt"
+- extendedWaitUntil:
+    visible: "E-posta veya kullanıcı adı"
+    timeout: 15000

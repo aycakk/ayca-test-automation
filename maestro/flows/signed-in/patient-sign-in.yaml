@@ -1,0 +1,31 @@
+appId: com.medifinder.dev
+name: Hasta hesabıyla giriş yapılıyor ve profil sekmesi açılıyor
+# Needs the patient test account (scripts/accounts.sh set patient). Not yet run
+# against a real account: check it on its first run and adjust.
+tags:
+  - signed-in
+---
+- runFlow: ../../subflows/open-sign-in.yaml
+- tapOn: "E-posta veya kullanıcı adı"
+- inputText: ${MAESTRO_PATIENT_EMAIL}
+- tapOn: "Şifre"
+- inputText:
+    text: ${MAESTRO_PATIENT_PASSWORD}
+    label: "Şifre yazılıyor"
+- hideKeyboard
+- tapOn:
+    text: "Giriş Yap"
+    index: 1
+# The app may ask for tracking permission (ATT) right after sign-in; decline it.
+- runFlow:
+    when:
+      visible: "Uygulamadan Takip Etmemesini İste"
+    commands:
+      - tapOn: "Uygulamadan Takip Etmemesini İste"
+- extendedWaitUntil:
+    visible: "Ana Sayfa"
+    timeout: 20000
+# Signed in: "Sen" opens the profile instead of the sign-in sheet.
+- tapOn: "Sen"
+- assertNotVisible: "Bottom Sheet"
+- takeScreenshot: hasta-girisi
