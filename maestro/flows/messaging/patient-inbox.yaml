@@ -1,0 +1,42 @@
+appId: com.medifinder.dev
+name: Hastanın gelen kutusu ve yeni sohbet ekranı açılıyor
+# TC-MESAJ-008 (empty inbox) and TC-MESAJ-012 steps 1, 3 and 4. Needs the
+# patient test account, which has no conversations. Sends nothing: it searches
+# for a user that does not exist. The back arrow has no label, so a point.
+tags:
+  - signed-in
+  - as-patient
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+# "Mesajlar" is also a quick-access tile on the home screen; on the Sen tab only
+# the tab bar has it.
+- tapOn: "Sen"
+- extendedWaitUntil:
+    visible: "Gönderilerim"
+    timeout: 15000
+- tapOn: "Mesajlar"
+- extendedWaitUntil:
+    visible: "Gelen Kutusu"
+    timeout: 15000
+- assertVisible: "Bildirimler"
+- assertVisible: "Henüz mesaj yok"
+- assertVisible: "Sohbet başlatmak için \\+ simgesine dokun"
+- tapOn: "Yeni sohbet başlat"
+- extendedWaitUntil:
+    visible: "Yeni mesaj gönder"
+    timeout: 15000
+- tapOn: "Kullanıcı ara"
+- inputText: "qxzqxzyok"
+- extendedWaitUntil:
+    visible: "Kullanıcı bulunamadı"
+    timeout: 15000
+- takeScreenshot: yeni-sohbet-bulunamadi
+- tapOn:
+    point: "7%,10%"
+- extendedWaitUntil:
+    visible: "Gelen Kutusu"
+    timeout: 10000

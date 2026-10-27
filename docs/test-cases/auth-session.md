@@ -325,7 +325,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P0 · **Rol:** Hasta · **İlgili risk:** #2, #13
 - **Ön koşul ve test verisi:** Hasta test hesabıyla oturum açık. "Ücretsiz teklif al" formu 2. adıma kadar doldurulup kapatılmış (taslak var).
 - **Teknik:** Durum geçişi: oturumlu → misafir → (yeniden açılış) misafir.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** 1–3 ve 5 otomatik: `maestro/flows/auth/patient-sign-out.yaml`. 4 (taslağın silinmesi) ve 6 (Hesabım penceresinden çıkış) elle; engel: erişilebilirlik düzeltmesi.
 
 **Adımlar**
 1. Sen → ayar simgesi → "Ayarlar" → "Çıkış yap". Açılan pencerede "Vazgeç".
@@ -421,7 +421,7 @@ Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
 - **Öncelik:** P1 · **Rol:** Hasta; kurum yöneticisi · **İlgili risk:** #2, #8
 - **Ön koşul ve test verisi:** Kurum yöneticisi test hesabı (kişisel ve kurum kimliği var). 4. adım için geliştirici desteği: hesabın oturumunu sunucuda sonlandırmak.
 - **Teknik:** Durum geçişi: oturumlu → (yeniden açılış) oturumlu; oturumlu → (oturum düştü) oturumsuz → (yeniden açılış) misafir.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** 2 otomatik (hasta hesabıyla): `maestro/flows/auth/patient-sign-in.yaml`. Kalanı elle; 4 için geliştirici desteği gerekir.
 
 **Adımlar**
 1. Giriş yap, kurum kimliğine geç (TC-ROL-006).

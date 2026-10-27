@@ -20,3 +20,13 @@ tags:
     timeout: 15000
 - assertNotVisible: "İşletmem"
 - takeScreenshot: hasta-girisi
+# TC-GIRIS-018 step 2: a relaunch keeps the session.
+- launchApp
+- extendedWaitUntil:
+    visible: "Ana Sayfa"
+    timeout: 30000
+- tapOn: "Sen"
+- extendedWaitUntil:
+    visible: "Gönderilerim"
+    timeout: 15000
+- assertNotVisible: "Bottom Sheet"

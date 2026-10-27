@@ -1,0 +1,27 @@
+appId: com.medifinder.dev
+name: Hasta başkasının Talebim bağlantısını açınca "Talep bulunamadı" görüyor
+# TC-TEKLIF-015 step 2. Needs the patient test account. Request 1 is old and
+# belongs to someone else (or no longer exists); either way the app must not
+# show it. Reads only.
+tags:
+  - signed-in
+  - as-patient
+  - deeplink
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+- runFlow:
+    file: ../../subflows/open-deeplink.yaml
+    env:
+      LINK: "medifinder://my-request/1"
+- extendedWaitUntil:
+    visible: "Talep bulunamadı"
+    timeout: 15000
+- assertVisible: "Talebim"
+- assertVisible: "Bu talep bu hesaba ait değil ya da artık yok\\."
+# Unlike other loading errors, this one offers no retry.
+- assertNotVisible: "Tekrar dene"
+- takeScreenshot: talebim-baskasinin-talebi

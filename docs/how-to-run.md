@@ -95,7 +95,8 @@ Yeni test yazarken önce alanını seç (klasör), sonra etiketlerini ekle. Bir 
 | `deeplink-reset-password.yaml` | Şifre sıfırlama bağlantısı "Şifre Sıfırla" ekranını açıyor (uydurma kodla; form gönderilmez) | Regresyon | Hayır |
 | `forgot-password-screen.yaml` | "Şifreni mi unuttun?" ekranı açılıyor ve yazılan e-postayı taşıyor; bağlantı istenmez | Regresyon | Evet |
 | `guest-auth-guard.yaml` | Misafir "Sen" sekmesine dokununca giriş penceresi açılıyor | Smoke | Evet |
-| `patient-sign-in.yaml` | Hasta hesabıyla giriş yapılıyor; Sen sekmesi kişisel paneli açıyor, İşletmem yok (hasta hesabı) | Girişli | Hayır |
+| `patient-sign-in.yaml` | Hasta hesabıyla giriş yapılıyor; Sen sekmesi kişisel paneli açıyor, İşletmem yok; uygulama yeniden açılınca oturum sürüyor (hasta hesabı) | Girişli | Hayır |
+| `patient-sign-out.yaml` | "Çıkış yap" penceresinde "Vazgeç" oturumu koruyor; "Çıkış yap" misafire döndürüyor (üstte "Giriş yap", Sen giriş istiyor); uygulama yeniden açılınca da misafir (hasta hesabı) | Girişli | Hayır |
 | `register-tab.yaml` | Kayıt Ol sekmesi e-postayla hesap oluşturma formunu gösteriyor; form gönderilmez | Regresyon | Evet |
 | `sign-in-screen.yaml` | Giriş ve kayıt ekranı açılıyor | Smoke | Evet |
 | `signin-empty-form.yaml` | Boş formla giriş denenince zorunlu alan uyarısı çıkıyor | Regresyon | Evet |
@@ -141,8 +142,15 @@ Yeni test yazarken önce alanını seç (klasör), sonra etiketlerini ekle. Bir 
 
 | Dosya | Ne kontrol ediyor | Grup | Canlıda |
 |---|---|---|---|
+| `deeplink-my-request-other-patient.yaml` | Hasta başkasının talep bağlantısını açınca "Talep bulunamadı – Bu talep bu hesaba ait değil ya da artık yok." görüyor, "Tekrar dene" yok (hasta hesabı) | Girişli, bağlantı | Hayır |
 | `deeplink-my-request-guest.yaml` | Misafir "Talebim" bağlantısını açınca giriş penceresi çıkmalı (bugün yalnızca başlığı olan boş bir ekran açılıyor) | Bilinen hata | Hayır |
 | `quote-sheet.yaml` | "Ücretsiz teklif al" formu açılıyor, gönderilmiyor | Smoke | Evet |
+
+### Mesajlar (`maestro/flows/messaging/`)
+
+| Dosya | Ne kontrol ediyor | Grup | Canlıda |
+|---|---|---|---|
+| `patient-inbox.yaml` | Hastanın gelen kutusu ("Henüz mesaj yok"), "+" ile yeni sohbet ekranı, olmayan bir kişi için "Kullanıcı bulunamadı" ve geri dönüş; mesaj gönderilmez (hasta hesabı) | Girişli | Hayır |
 
 ### Acil durum (`maestro/flows/emergency/`)
 
@@ -159,6 +167,13 @@ Yeni test yazarken önce alanını seç (klasör), sonra etiketlerini ekle. Bir 
 | `practitioner-cannot-reapply.yaml` | Onaylı hekim yeniden "Bağımsız hekim" seçemiyor: kart "Zaten bağımsız hekim profiliniz var." diyor; hiçbir şey gönderilmez (hekim hesabı) | Girişli | Hayır |
 | `provider-admin-business-menu.yaml` | Kurum yöneticisi klinik kimliğine geçiyor: onay yazısı yok; İşletmem'de "Ekip" var, "Gönderilerim" ve "Gelen davetler" yok; Ekip ekranında koltuk bilgisi, "Üye davet et" ve "Üyeleri yönet" var. Davet gönderilmez (TC-ROL-004; kurum yöneticisi hesabı) | Girişli | Hayır |
 | `practitioner-atlas-articles-message.yaml` | İşletmem'de "Atlas Makaleleri" kredi mesajı göstermemeli (bugün "Kredi satın alma çok yakında" diyor, BUG-024; hekim hesabı) | Bilinen hata | Hayır |
+
+### Hesap ve ayarlar (`maestro/flows/account/`)
+
+| Dosya | Ne kontrol ediyor | Grup | Canlıda |
+|---|---|---|---|
+| `patient-settings.yaml` | Hastanın Ayarlar menüsü ("Profesyonel bilgiler" yok), Hesap bilgileri, Bilgilerim ("Biyografi" yok), Uygulama ayarları; hiçbir şey değiştirilmez, "Hesabı sil"e dokunulmaz (hasta hesabı) | Girişli | Hayır |
+| `patient-you-panel.yaml` | Hastanın Sen panosu ("Ana" rozeti, profil tamamlama, boş Konsültasyonlar, İlaçlar ve Randevular), Sağlığım menüsü ve boş konsültasyon listesi (hasta hesabı) | Girişli | Hayır |
 
 Derin bağlantı testleri bağlantıyı simülatörde açar ve iOS'un "“MediFinder” ile Açılsın mı?" sorusuna "Aç" der (`maestro/subflows/open-deeplink.yaml`). Bildirimden ya da e-postadan gelen bağlantıların gerçek cihazda denenmesi elle senaryolarda kalır.
 

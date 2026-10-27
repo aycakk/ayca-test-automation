@@ -339,7 +339,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P1 · **Rol:** Hasta (iki cihaz); başka bir hasta; misafir · **İlgili risk:** #14, #9
 - **Ön koşul ve test verisi:** TC-TEKLIF-014'teki talep (henüz seçim yapılmamış bir kopyası), başka bir hastanın talep kimliği, teklifi olmayan bir talep.
 - **Teknik:** Denklik sınıfları (sahip, başka hesap, misafir) ve durum geçişi (iki cihazdan aynı anda seçim).
-- **Otomasyon:** Kısmen: misafir satırı `quote/deeplink-my-request-guest.yaml` (bugün kalır). Diğerleri için engel: test hesabı.
+- **Otomasyon:** Kısmen: 2 `quote/deeplink-my-request-other-patient.yaml` (hasta hesabıyla), 3 `quote/deeplink-my-request-guest.yaml` (bilinen hata, bugün kalır). 1 ve 4 elle.
 
 **Adımlar**
 1. Aynı hesap iki cihazda aynı talebi açar; ikisi de farklı klinikleri neredeyse aynı anda seçer.
@@ -456,7 +456,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 - **Öncelik:** P1 · **Rol:** Hasta; hekim (karşı taraf) · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Biri "Beklemede", biri onaylanmış iki doğrudan talep; bir havuz talebi.
 - **Teknik:** Durum geçişi: Beklemede → (hasta iptali) İptal edildi.
-- **Otomasyon:** Elle. Engel: test hesabı ve erişilebilirlik düzeltmesi (ayrıntı penceresi).
+- **Otomasyon:** 1'in boş hali otomatik: `maestro/flows/account/patient-you-panel.yaml`. Kalanı elle; engel: talebi olan hesap ve erişilebilirlik düzeltmesi (ayrıntı penceresi).
 
 **Adımlar**
 1. Sen → "Sağlığım" → "Konsültasyonlar": "Tümü (n)", "Yeni (n)", "Yanıtlandı (n)" çiplerini dene; satırları oku.

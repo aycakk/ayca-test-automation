@@ -192,7 +192,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P1 · **Rol:** Hekim · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** En az üç sohbet; ikisi okunmamış.
 - **Teknik:** Durum geçişi: okunmamış → okundu; sohbet var → silindi.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Yalnız boş gelen kutusu otomatik: `maestro/flows/messaging/patient-inbox.yaml`. Kalanı elle; engel: sohbeti olan bir hesap.
 
 **Adımlar**
 1. "Gelen Kutusu" → "Mesajlar" sekmesinde okunmamış bir satırı sağa kaydır ("Okundu").
@@ -261,7 +261,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** Arama ile bulunabilecek bir test kullanıcısı.
 - **Teknik:** Denklik sınıfları: bulunan, bulunmayan kullanıcı; ağ hatası.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** 1, 3 ve 4 otomatik: `maestro/flows/messaging/patient-inbox.yaml`. 2 ve 5 elle.
 
 **Adımlar**
 1. Gelen Kutusu → "+" → "Yeni mesaj gönder".

@@ -36,7 +36,7 @@ Kimlik öneki: `TC-PROFIL`. Sen panosu (hasta), Ayarlar menüsü ve bölümleri,
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #13
 - **Ön koşul ve test verisi:** Profili %100 olmayan bir hasta hesabı (ör. fotoğrafı yok); hiç ilacı, konsültasyonu ve randevusu olmayan ikinci bir hesap.
 - **Teknik:** Denklik sınıfları: dolu ve boş bölümler.
-- **Otomasyon:** Kısmen: `auth/patient-sign-in.yaml` Sen sekmesinin açıldığını kontrol edecek (henüz koşmadı). Engel: test hesabı.
+- **Otomasyon:** 1 ve 4 otomatik (boş hesapla): `maestro/flows/account/patient-you-panel.yaml`. 2–3 elle.
 
 **Adımlar**
 1. Sen sekmesini aç; yukarıdan aşağı oku.
@@ -56,7 +56,7 @@ Kimlik öneki: `TC-PROFIL`. Sen panosu (hasta), Ayarlar menüsü ve bölümleri,
 - **Öncelik:** P1 · **Rol:** Hasta; hekim; kurum yöneticisi · **İlgili risk:** #13, #4
 - **Ön koşul ve test verisi:** Üç rol hesabı.
 - **Teknik:** Karar tablosu: kimlik × Ayarlar bölümleri.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Hasta satırı otomatik: `maestro/flows/account/patient-settings.yaml`; hekimin menüsü `roles/practitioner-business-menu.yaml`. Kurum satırı elle.
 
 **Adımlar**
 Her kimlikle Ayarlar'ı aç, bölümleri ve her bölümün satırlarını oku.

@@ -23,6 +23,13 @@ Bu belge, iOS otomasyon testlerini kalıcı ve dilden bağımsız hâle getirmek
 
 **Önerilen düzeltme:** "+" düğmesine `accessibilityLabel` ("Gönderi oluştur") ve `testID="community.create"`; kartın kapsayıcısına `accessible={false}`, içteki düğmelere `accessibilityRole="button"` ve birer etiket.
 
+### Ayarlar ve geri düğmeleri, çıkış penceresi (2026-10-27, BUG-026)
+
+- Sen başlığındaki dişli (Ayarlar) ve "Hesap bilgileri", "Bilgilerim", "Yeni mesaj gönder" gibi ekranların geri okları adsız. Testler bunlara ekrandaki konumuyla dokunuyor.
+- "Çıkış yap" penceresi tek bir erişilebilir öğe; "Vazgeç" ve "Çıkış yap" ayrı seçilemiyor.
+
+**Önerilen düzeltme:** dişliye `accessibilityLabel="Ayarlar"` ve `testID="you.settings"`, geri düğmelerine `accessibilityLabel="Geri"`; pencerenin kapsayıcısına `accessible={false}`, düğmelerine birer `testID` (`signout.confirm`, `signout.cancel`).
+
 ## 3. Ortak bileşenlere testID desteği
 
 `Button`, `TextField`, `PasswordInput` ve `PressableCard` dokunma ve girdi prop'larını alt bileşene zaten iletiyor; `testID`'yi de iletmeleri tek satırlık iş.
