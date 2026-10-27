@@ -30,6 +30,8 @@ Başvuru aslında gidiyor: sunucu 201 döndü, isim menüsünde "İncelemede, Ai
 
 Durum sonradan da bulunamıyor: Hesabım > "Profil değiştir"de hekim satırına ("Doğrulama bekleniyor") dokununca "Başvurularım" açılıyor, ama orada yalnız kurum başvurusu var. Hekim başvurusunun durumu yalnız isim menüsündeki "İncelemede" rozetinden anlaşılıyor.
 
+Bildirim de gelmiyor: kurum başvurusu için "Başvurunuz alındı – QA Test Kliniği başvurunuz ekibimize ulaştı. Sonucu size bildireceğiz." bildirimi geldi, hekim başvurusu için gelmedi. Onaydan sonra ise "Doğrulanmış rozetiniz aktif" bildirimi geldi.
+
 ## Kanıt
 
 - Ekran görüntüsü: `reports/manual/2026-10-27-pro-applications/bug-019-hekim-basvurusu-sonrasi-genel-karsilama.png` (yerel)

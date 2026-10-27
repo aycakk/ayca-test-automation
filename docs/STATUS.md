@@ -12,24 +12,26 @@ Phases 0–2 are done. Phase 3 added the API readiness check, sign-in screen tes
 - Suites (results of 2026-10-27):
   - smoke: 9 guest flows on test, green (about 3 min)
   - regression: 18 flows on test, green: search, profile, explore, location, the sign-in screen, five deep links (reset password, invalid login link, invalid team invite, a one-image post, a post with images and a video) and three community flows (feed filters, guest "+" and comment guards, post detail) (about 8 min)
-  - known-bug: 2 flows, failing as expected (guest "Talebim" link, username length message); see "Findings" and `docs/bug-reports/`
+  - known-bug: 3 flows, all still failing as expected on 2026-10-27 16:02 (guest "Talebim" link, username length message, and the practitioner's Atlas message, BUG-024, which signs in with the practitioner account); see "Findings" and `docs/bug-reports/`
   - prod-safe: 10 flows on prod, green (about 3 min)
   - language tour: 16/16 languages, welcome screen and home tab (about 6 min)
   - API readiness: 158 endpoints from the service code; none missing on prod that test has (about 2 min)
-  - signed-in: 1 flow, green (patient sign-in). The patient test account was registered by the tester through the app's sign-up on 2026-10-27 (which also ran manual case TC-GIRIS-003) and is in the Keychain. A real run confirmed that the password shows as `********` in every report and log. On a later run iOS warned after sign-in that the password appeared in a data leak and the flow failed; it now dismisses that warning too and is green again (14:44).
-- Professional roles (2026-10-27): from the patient account the tester applied for a clinic page ("QA Test Kliniği", Diş Kliniği) and an independent practitioner page (Doktor, MD, Aile Hekimliği); both are "İncelemede" on apiv3. After approval the same account switches between patient, clinic admin and practitioner from the Sen tab's name menu or Hesabım > "Profil değiştir" (DECISIONS.md). Manual cases TC-ROL-009 and 010 passed with extra findings, TC-ROL-014 failed (`docs/test-reports/2026-10-27-pro-applications.md`).
+  - signed-in: 3 flows plus 1 known bug, each tagged with the role of its account, all green on 2026-10-27 (15:42–15:52). Patient (new patient account): sign-in, personal Sen panel without İşletmem. Practitioner: TC-ROL-003 (Sen panel, İşletmem rows, settings, Planım) and the re-apply lock (TC-ROL-010 step 5). Sign-in goes through `maestro/subflows/sign-in.yaml`, which also dismisses iOS's late "Parola Kaydedilsin mi?" prompt (its title has a no-break space, which made the first runs fail).
+- Test accounts (Keychain, `scripts/accounts.sh list`): `practitioner` is the first account, registered by the tester through the app's sign-up on 2026-10-27 (which also ran TC-GIRIS-003) and moved from `patient` after its practitioner approval. `patient` is a second account the tester is registering the same day. Every report and log shows the passwords as `********`. iOS once warned after sign-in that the first account's password appeared in a data leak; the sign-in subflow dismisses that warning.
+- Professional roles (2026-10-27): from the patient account the tester applied for a clinic page ("QA Test Kliniği", Diş Kliniği) and an independent practitioner page (Doktor, MD, Aile Hekimliği). The team approved the practitioner page around 15:00; the clinic is still "Beklemede". The approval turned the account itself into the practitioner: its main identity is now "Ana · Aile Hekimliği" with the professional Sen panel (plan, credits, İşletmem), and it no longer has a separate patient identity. The clinic will be a second identity, switched from the Sen tab's name menu or Hesabım > "Profil değiştir" (DECISIONS.md). Manual cases TC-ROL-009, 010 and 003 passed with extra findings, TC-ROL-014 failed (`docs/test-reports/2026-10-27-pro-applications.md`).
 - Nightly run every day at 03:00 (or when the Mac wakes), summary in `reports/nightly/latest.md` and a macOS notification. A full run started from the dashboard on 2026-10-27 12:06 was green everywhere (smoke 9/9, regression 18/18, language tour 16/16, prod 10/10, known bugs still there, no endpoint missing on prod) in 28 minutes; a night now keeps about 120 MB of reports instead of half a gigabyte.
 - Tests are grouped by area of the app (`maestro/flows/<area>/`, 15 areas in `docs/areas.md`; 9 have automated flows), with smoke, regression and the other groups as tags. Areas with manual cases only: messaging, notifications, payments, list sales, leads, account.
 - Test dashboard: the "MF Test Paneli" app in ~/Applications (or `scripts/dashboard.sh`) opens http://localhost:4747, which starts suites or single flows, shows live progress, stops runs and shows every report; a test's detail shows its steps with their screenshots, the app's failed network calls by step, crash traces and the logs.
-- Bug reports ready to send: 23 in `docs/bug-reports/` (7 high, 6 medium, 10 low), each from the template in `docs/templates/bug-report.md`; the dashboard copies a filled-in report for any failed test. Filled-in test reports go to `docs/test-reports/`.
+- Bug reports ready to send: 24 in `docs/bug-reports/` (7 high, 6 medium, 11 low), each from the template in `docs/templates/bug-report.md`; the dashboard copies a filled-in report for any failed test. Filled-in test reports go to `docs/test-reports/`.
 - Release impact reports: `scripts/release-diff.sh` and the `/release-report` skill; first sample for 1.6.2 → 1.6.5 in `docs/releases/`.
 - Release checklist, test report template, the request to the dev team (`docs/testid-request.md`) and the app map.
 - Manual test cases for the flows automation cannot reach yet: 151 in `docs/test-cases/` (P0 31, P1 84, P2 36), written from the code of `9992edf8`, none run yet. Coverage table in `docs/coverage.md`: of 94 screens 14 automated, 55 manual only, 10 dead routes, 15 gaps (reviews, medications, community writing, `SearchFocus`, `FindProviders`, `AtlasMyArticles`).
 
 ## Next
 
-- Signed-in patient flows ("Talebim", messaging, profile and settings) with the patient account.
-- Once the team approves the two applications: clinic admin and practitioner flows with the same account, each picking its identity first (TC-ROL-003, 004, 006, 015). The provider member role needs a second account that the clinic invites (TC-ROL-005, 016, 017).
+- Practitioner flows with the approved account (TC-ROL-003 as an automated flow first); clinic admin flows once the clinic is approved (TC-ROL-004, 006, 015).
+- A new account for the patient role: the first one is now a practitioner. Signed-in patient flows ("Talebim", messaging, profile and settings) wait for it.
+- The provider member role needs a practitioner account that the clinic invites (TC-ROL-005, 016, 017).
 - Rerun TC-ROL-014 with a personal location different from the clinic's, to show the change BUG-018 causes.
 - Stricter sheet assertions once the bottom sheet accessibility fix lands; switch selectors to testIDs as they arrive.
 - When a known-bug flow passes, change its tag to `regression`; it stays in its area folder (the nightly summary says when).
@@ -42,7 +44,7 @@ Phases 0–2 are done. Phase 3 added the API readiness check, sign-in screen tes
 - Read access to lokaldehub/mf-mobile for this Mac's GitHub account. Until then the nightly run cannot fetch new code and keeps testing the last pulled commit.
 - Which Xcode version they build with.
 - Whether they publish OTA updates to the "production" channel, which TestFlight builds also listen to.
-- Approval of the two applications from the patient test account on apiv3 (clinic "QA Test Kliniği" and the practitioner page, 2026-10-27), and a second account for the provider member role.
+- Approval of the clinic application ("QA Test Kliniği", 2026-10-27) on apiv3; the practitioner page was approved the same day.
 - The test backend accepts a fixed e-mail verification code. Confirm that production never does.
 - A separate OneSignal app for test builds (ours now switch push off instead).
 - Crashlytics and Firebase read access for QA.
@@ -92,4 +94,4 @@ Phases 0–2 are done. Phase 3 added the API readiness check, sign-in screen tes
 ## Known issues
 
 - The Claude desktop app's simulator panel cannot list simulators since Xcode 27.1 updated CoreSimulator. Maestro and `simctl` work; the Simulator window shows the device instead.
-- iOS says the patient test account's password appeared in a data leak. The sign-in flow dismisses the warning; a unique password would end it (change it in the app, then `scripts/accounts.sh set patient`).
+- iOS says the first test account's password (now the `practitioner` account) appeared in a data leak. The sign-in subflow dismisses the warning; a unique password would end it (change it in the app, then `scripts/accounts.sh set practitioner`).

@@ -90,8 +90,9 @@ if [[ "$TEST_OK" -eq 1 ]]; then
   add_step "Regresyon" "$ROOT/scripts/run-ios-tests.sh" test regression
   # Known bugs: these flows fail until the bug is fixed (see summarize-run.sh).
   add_step "Bilinen hatalar" "$ROOT/scripts/run-ios-tests.sh" test known-bug
-  # Signed-in flows only once a test account is in the Keychain (scripts/accounts.sh).
-  if security find-generic-password -s ayca-test-automation -a patient-password >/dev/null 2>&1; then
+  # Signed-in flows only once a test account is in the Keychain (scripts/accounts.sh);
+  # the run leaves out the flows of roles without one.
+  if [[ "$("$ROOT/scripts/accounts.sh" list)" == *": var"* ]]; then
     add_step "Girişli" "$ROOT/scripts/run-ios-tests.sh" test signed-in
   fi
   add_step "Dil turu" "$ROOT/scripts/language-tour.sh" test

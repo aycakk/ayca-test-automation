@@ -46,6 +46,7 @@ translate() {
   sed -E \
     -e 's/^Assertion is false: (.*) is visible$/Ekranda beklenen öğe yok: \1/' \
     -e 's/^Assertion is false: (.*) is not visible$/Ekranda olmaması gereken öğe var: \1/' \
+    -e 's/^Assertion is false: false is true$/Testin hata koşulu görüldü (adımı panelde, testin ayrıntısında)/' \
     -e 's/^Element not found: Text matching regex: (.*)$/Dokunulacak öğe bulunamadı: "\1"/' \
     -e 's/^Element not found: (.*)$/Öğe bulunamadı: \1/'
 }

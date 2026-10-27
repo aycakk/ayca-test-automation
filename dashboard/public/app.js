@@ -76,7 +76,20 @@ const TABS = [
   { key: 'builds', title: 'Paketler', icon: 'package' },
 ];
 // How a test's tags read in the area view.
-const TAG_NAMES = { smoke: 'Smoke', regression: 'Regresyon', 'known-bug': 'Bilinen hata', 'signed-in': 'Girişli', 'prod-safe': 'Canlıda da', deeplink: 'Bağlantı' };
+const TAG_NAMES = {
+  smoke: 'Smoke',
+  regression: 'Regresyon',
+  'known-bug': 'Bilinen hata',
+  'signed-in': 'Girişli',
+  'prod-safe': 'Canlıda da',
+  deeplink: 'Bağlantı',
+  'as-patient': 'Hasta hesabı',
+  'as-practitioner': 'Hekim hesabı',
+  'as-provider-admin': 'Kurum yöneticisi hesabı',
+  'as-provider-member': 'Kurum üyesi hesabı',
+};
+// The roles of the test accounts (scripts/accounts.sh), as a signed-in flow names them in its as-<role> tag.
+const ROLE_NAMES = { patient: 'hasta', practitioner: 'hekim', 'provider-admin': 'kurum yöneticisi', 'provider-member': 'kurum üyesi' };
 // Nightly summary lines name their groups like this.
 const NIGHTLY_KINDS = { Smoke: 'smoke', Regresyon: 'regression', 'Bilinen hatalar': 'known-bug', Girişli: 'signed-in', 'Dil turu': 'language-tour', Canlı: 'prod-safe', API: 'api-readiness' };
 const LANGUAGE_NAMES = {
@@ -242,6 +255,14 @@ const testStatus = flow => {
 
 const isRunning = () => Boolean(state.server?.run?.active);
 const hasAccount = () => Boolean(state.server?.accounts?.length);
+const accountRole = flow => flow.tags?.find(tag => tag.startsWith('as-'))?.slice(3) ?? null;
+// Whether a flow can run: guest flows always, signed-in ones once their role's account is saved.
+const accountReady = flow => {
+  if (!flow.tags.includes('signed-in')) return true;
+  const role = accountRole(flow);
+  return role ? Boolean(state.server?.accounts?.includes(role)) : hasAccount();
+};
+const accountHint = flow => `Önce ${ROLE_NAMES[accountRole(flow)] ?? 'bir'} test hesabı gerekir: Terminal'de scripts/accounts.sh set ${accountRole(flow) ?? 'patient'}`;
 
 const latestFor = suite => {
   if (suite.kind === 'nightly') {
@@ -354,7 +375,7 @@ const runnableIn = (area, env) =>
       flow.folder === area.key &&
       (env === 'prod'
         ? flow.tags.includes('prod-safe')
-        : !flow.tags.includes('known-bug') && (hasAccount() || !flow.tags.includes('signed-in'))),
+        : !flow.tags.includes('known-bug') && accountReady(flow)),
   );
 
 const startArea = (area, env) => {
@@ -525,7 +546,7 @@ const renderTiles = () => {
               type: 'button',
               class: 'play',
               'aria-label': `${suite.title} çalıştır`,
-              title: noAccount ? 'Önce test hesabı gerekir: Terminal\'de scripts/accounts.sh set patient' : `Çalıştır · yaklaşık ${suite.minutes} dk`,
+              title: noAccount ? 'Önce bir test hesabı gerekir: Terminal\'de scripts/accounts.sh set patient (hekim için practitioner)' : `Çalıştır · yaklaşık ${suite.minutes} dk`,
               disabled: !state.server || isRunning() || noAccount,
               onclick: () => startSuite(suite),
             },
@@ -611,7 +632,7 @@ const testRow = (flow, back) => {
         : el('span', { class: 'row-title' }, flow.name),
     ),
     flow.tags.includes('known-bug') ? el('span', { class: 'mini', title: 'Bilinen hata: düzelene kadar kalması beklenir' }, icon('bug')) : null,
-    needsAccount ? el('span', { class: 'mini', title: 'Test hesabı gerekir' }, icon('user')) : null,
+    needsAccount ? el('span', { class: 'mini', title: `Test hesabıyla çalışır (${ROLE_NAMES[accountRole(flow)] ?? 'hasta'})` }, icon('user')) : null,
     prodSafe
       ? el(
           'button',
@@ -631,9 +652,9 @@ const testRow = (flow, back) => {
       {
         type: 'button',
         class: 'icon-btn go',
-        title: needsAccount && !hasAccount() ? 'Önce test hesabı gerekir' : 'Çalıştır (test ortamı)',
+        title: accountReady(flow) ? 'Çalıştır (test ortamı)' : accountHint(flow),
         'aria-label': `${flow.name}: çalıştır`,
-        disabled: isRunning() || (needsAccount && !hasAccount()),
+        disabled: isRunning() || !accountReady(flow),
         onclick: () => start({ action: 'flow', env: 'test', file: flow.file }),
       },
       icon('play'),
@@ -649,7 +670,7 @@ const areaStatus = flows => {
 };
 
 const renderFlows = () => {
-  redraw('flows', [state.flows, state.areas, state.filter, isRunning(), hasAccount(), state.loaded], () => {
+  redraw('flows', [state.flows, state.areas, state.filter, isRunning(), String(state.server?.accounts ?? ''), state.loaded], () => {
     const box = $('#flows');
     const query = state.filter.toLocaleLowerCase('tr');
     const shown = state.flows.filter(flow => !query || `${flow.name} ${flow.file}`.toLocaleLowerCase('tr').includes(query));
@@ -712,7 +733,7 @@ const renderFlows = () => {
 // One card per area: the latest result of each of its tests as a dot, how
 // many automated tests and written manual cases it has, and a run button.
 const renderAreas = () => {
-  redraw('areas', [state.flows, state.areas, isRunning(), hasAccount(), state.loaded, state.server?.run?.key], () => {
+  redraw('areas', [state.flows, state.areas, isRunning(), String(state.server?.accounts ?? ''), state.loaded, state.server?.run?.key], () => {
     const box = $('#tab-areas');
     if (!state.areas.length) {
       box.replaceChildren(el('p', { class: 'empty' }, state.loaded ? 'Alan yok.' : 'Yükleniyor…'));
@@ -902,7 +923,7 @@ const bugReport = ({ commit, env, report, test, moment }) => {
     `| Paket | commit \`${commit ?? '<hash>'}\` |`,
     `| Ortam | ${env === 'prod' ? 'Canlı (api)' : 'Test (apiv3)'} |`,
     '| Cihaz | Simülatör "MF QA iPhone 17" (iOS 26.3) |',
-    `| Dil ve hesap | Türkçe; ${test.tags?.includes('signed-in') ? 'hasta (test hesabı)' : 'misafir'} |`,
+    `| Dil ve hesap | Türkçe; ${test.tags?.includes('signed-in') ? `${ROLE_NAMES[accountRole(test)] ?? 'hasta'} (test hesabı)` : 'misafir'} |`,
     '| Sıklık | Her seferinde / Bazen / Bir kez görüldü |',
     `| İlgili test | ${test.file ? `\`maestro/flows/${test.file}\`` : '—'} |`,
     '',

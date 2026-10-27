@@ -2,7 +2,7 @@
 
 Geliştirici ekibine iletilecek hatalar, `docs/templates/bug-report.md` biçiminde. Her dosya tek hata ve olduğu gibi iletilebilir. Kayıtlar `9992edf8` (1.6.5, build 19) üzerinde, 2026-10-27'de yazıldı.
 
-Toplam 23 kayıt: 7 yüksek, 6 orta, 10 düşük önemli. Engelleyici yok. BUG-018–023, test hesabıyla yapılan profesyonel sayfa başvurularından (TC-ROL-009, TC-ROL-010) çıktı.
+Toplam 24 kayıt: 7 yüksek, 6 orta, 11 düşük önemli. Engelleyici yok. BUG-018–023, test hesabıyla yapılan profesyonel sayfa başvurularından (TC-ROL-009, TC-ROL-010), BUG-024 onaylı hekim kimliğinden (TC-ROL-003) çıktı.
 
 | No | Başlık | Önem | Kaynak | Durum |
 |---|---|---|---|---|
@@ -29,6 +29,7 @@ Toplam 23 kayıt: 7 yüksek, 6 orta, 10 düşük önemli. Engelleyici yok. BUG-0
 | [BUG-021](BUG-021-gallery-document-uploaded-as-webp.md) | Başvuru belgesi galeriden seçilince WebP'ye çevrilip yükleniyor; ekran yalnız PDF, JPG ve PNG diyor | Düşük | Simülatör ve kod | Doğrulanmalı |
 | [BUG-022](BUG-022-practitioner-services-copy-mentions-categories.md) | Hekim başvurusunun hizmet ekranı, hekimde olmayan kategori alanlarını anlatıyor | Düşük | Simülatör | Açık |
 | [BUG-023](BUG-023-keyboard-hides-page-search-results.md) | "Sayfanı bulalım"da klavye açıkken alt düğmeler sonuçları ve "Şimdi ekleyin." bağlantısını örtüyor | Düşük | Simülatör | Açık |
+| [BUG-024](BUG-024-atlas-articles-credit-toast.md) | İşletmem'de "Atlas Makaleleri"ne dokununca "Kredi satın alma çok yakında" yazıyor | Düşük | Simülatör ve kod | Açık |
 
 **Kaynak:** Simülatör (cihazda görüldü), Kod ya da Çeviri dosyası (kaynak kodda doğrulandı, cihazda denenemedi), Sunucu, Yapılandırma, Repo.
 

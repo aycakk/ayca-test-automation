@@ -51,7 +51,7 @@ scripts/run-ios-tests.sh test smoke
   - bir test grubu (etiket): `smoke`, `regression`, `known-bug`, `deeplink`; `all` bilinen hata testleri dışındaki bütün testler,
   - bir alan: `scripts/run-ios-tests.sh test community` o alanın testlerini çalıştırır (bilinen hatalar hariç),
   - ya da tek bir test dosyası: `scripts/run-ios-tests.sh test maestro/flows/community/deeplink-post.yaml`.
-- Test hesabı kayıtlı değilse `all` ve alan çalıştırmaları giriş gerektiren testleri atlar.
+- Giriş gerektiren her test, hangi rolün hesabıyla çalıştığını etiketle söyler (`as-patient`, `as-practitioner` …). O rolün hesabı kayıtlı değilse çalıştırmalar o testi atlar; tek başına çalıştırılırsa hangi hesabın gerektiğini söyleyip durur.
 - `prod` ile her zaman yalnızca `prod-safe` etiketli, veri yazmayan testler çalışır (alan verilirse o alanınkiler; tek test verilirse o test ancak bu etiketi taşıyorsa). Canlıda mesaj, talep, gönderi ya da ödeme oluşturan test çalışmaz.
 - Her çalıştırmada simülatör yeniden başlatılır, uygulama silinip yeniden kurulur. Testler temiz bir başlangıçla, önceki çalıştırmadan kalan oturum, izin ya da sistem penceresi olmadan başlar.
 - Simülatörün konumu İstanbul'a ayarlanır, böylece "Yakınımdakiler" listeleri dolu gelir.
@@ -71,9 +71,9 @@ Her çalıştırma `reports/<tarih>_<saat>-<ortam>-<etiket>/` klasörünü oluş
 | `smoke` | Paketin test edilmeye değer olup olmadığını gösteren hızlı temel kontrol |
 | `regression` | Riskli alanlara daha derin bakan testler; yalnızca test ortamında çalışır |
 | `prod-safe` | Canlı ortamda da çalışabilir. Sunucunun kaydettiği hiçbir şeyi tetiklemez: mesaj, talep, gönderi ve ödemenin yanında arama da yapmaz (popüler aramaları etkiler), profil de açmaz (profil görüntülenme sayısını artırır) |
-| `known-bug` | Bilinen hatalar. Test doğru davranışı bekler, bu yüzden hata düzelene kadar kalır. Geçerse hata düzelmiş görünüyordur: testin etiketi `regression` yapılır, test kendi alan klasöründe kalır |
-| `signed-in` | Test hesabı gerektirir; Anahtar Zinciri'nde hesap yoksa çalışmaz |
-| `deeplink` | Derin bağlantı testleri. Farklı alanlarda dururlar; hepsi birlikte `scripts/run-ios-tests.sh test deeplink` ile çalışır |
+| `known-bug` | Bilinen hatalar. Test doğru davranışı bekler, bu yüzden hata düzelene kadar kalır. Geçerse hata düzelmiş görünüyordur: testin etiketi `regression` yapılır, test kendi alan klasöründe kalır. Başka etiketleri de olsa (ör. `signed-in`, `deeplink`) yalnızca bu grupta çalışır |
+| `signed-in` | Test hesabıyla giriş yapar. Yanında hesabın rolü de yazar: `as-patient` (hasta), `as-practitioner` (hekim), `as-provider-admin` (kurum yöneticisi), `as-provider-member` (kurum üyesi). O rolün hesabı Anahtar Zinciri'nde yoksa çalışmaz |
+| `deeplink` | Derin bağlantı testleri. Farklı alanlarda dururlar; hepsi birlikte `scripts/run-ios-tests.sh test deeplink` ile çalışır (bilinen hata olan bağlantı testi hariç) |
 
 ## Testler alanlara göre düzenli
 
@@ -95,7 +95,7 @@ Yeni test yazarken önce alanını seç (klasör), sonra etiketlerini ekle. Bir 
 | `deeplink-reset-password.yaml` | Şifre sıfırlama bağlantısı "Şifre Sıfırla" ekranını açıyor (uydurma kodla; form gönderilmez) | Regresyon | Hayır |
 | `forgot-password-screen.yaml` | "Şifreni mi unuttun?" ekranı açılıyor ve yazılan e-postayı taşıyor; bağlantı istenmez | Regresyon | Evet |
 | `guest-auth-guard.yaml` | Misafir "Sen" sekmesine dokununca giriş penceresi açılıyor | Smoke | Evet |
-| `patient-sign-in.yaml` | Hasta hesabıyla giriş yapılıyor (test hesabı gerekir; hesap gelince ilk kez çalışacak) | Girişli | Hayır |
+| `patient-sign-in.yaml` | Hasta hesabıyla giriş yapılıyor; Sen sekmesi kişisel paneli açıyor, İşletmem yok (hasta hesabı) | Girişli | Hayır |
 | `register-tab.yaml` | Kayıt Ol sekmesi e-postayla hesap oluşturma formunu gösteriyor; form gönderilmez | Regresyon | Evet |
 | `sign-in-screen.yaml` | Giriş ve kayıt ekranı açılıyor | Smoke | Evet |
 | `signin-empty-form.yaml` | Boş formla giriş denenince zorunlu alan uyarısı çıkıyor | Regresyon | Evet |
@@ -155,6 +155,9 @@ Yeni test yazarken önce alanını seç (klasör), sonra etiketlerini ekle. Bir 
 | Dosya | Ne kontrol ediyor | Grup | Canlıda |
 |---|---|---|---|
 | `deeplink-team-invite-invalid.yaml` | Geçersiz ekip daveti bağlantısı "Bu davet linki geçerli değil." uyarısı gösteriyor | Regresyon | Hayır |
+| `practitioner-business-menu.yaml` | Hekimin Sen sekmesi plan ve kredi gösteriyor; İşletmem satırları, ayarlar ve Planım'daki "Liste sıralamaları" doğru (TC-ROL-003; hekim hesabı) | Girişli | Hayır |
+| `practitioner-cannot-reapply.yaml` | Onaylı hekim yeniden "Bağımsız hekim" seçemiyor: kart "Zaten bağımsız hekim profiliniz var." diyor; hiçbir şey gönderilmez (hekim hesabı) | Girişli | Hayır |
+| `practitioner-atlas-articles-message.yaml` | İşletmem'de "Atlas Makaleleri" kredi mesajı göstermemeli (bugün "Kredi satın alma çok yakında" diyor, BUG-024; hekim hesabı) | Bilinen hata | Hayır |
 
 Derin bağlantı testleri bağlantıyı simülatörde açar ve iOS'un "“MediFinder” ile Açılsın mı?" sorusuna "Aç" der (`maestro/subflows/open-deeplink.yaml`). Bildirimden ya da e-postadan gelen bağlantıların gerçek cihazda denenmesi elle senaryolarda kalır.
 
@@ -172,13 +175,17 @@ Raporda en önemli bölüm **"Canlıda olmayan uçlar"**: o commit canlıya çı
 
 ## Test hesapları (giriş gerektiren testler)
 
-Ekip apiv3'te test hesabı verdiğinde, hesabı bu Mac'in Anahtar Zinciri'ne kaydet:
+Test hesabı açtığında (uygulamanın Kayıt Ol ekranından ya da ekipten), hesabı bu Mac'in Anahtar Zinciri'ne rolüyle kaydet:
 
 ```bash
 scripts/accounts.sh set patient
 ```
 
-E-posta ve şifre sorulur; şifre yazılırken görünmez. Hesap repoya, rapora ya da sohbete girmez. Roller: `patient`, `practitioner`, `provider-admin`, `provider-member`. Kayıtlı hesapları görmek için `scripts/accounts.sh list`. Hesap kaydedildikten sonra `scripts/run-ios-tests.sh test signed-in` giriş gerektiren testleri çalıştırır; gece turu da onları kendiliğinden ekler.
+E-posta ve şifre sorulur; şifre yazılırken görünmez. Hesap repoya, rapora ya da sohbete girmez. Roller: `patient` (hasta), `practitioner` (onaylı hekim), `provider-admin` (kurum yöneticisi), `provider-member` (kurum üyesi). Kayıtlı hesapları görmek için `scripts/accounts.sh list`.
+
+Bir hesabın rolü değişirse (ör. hasta hesabının hekim başvurusu onaylandı) şifreyi yeniden yazmadan taşı: `scripts/accounts.sh move patient practitioner`. Hekim onayı hesabın kendisini hekim yapar, hasta görünümü kalmaz; hasta testleri için ayrı bir hesap gerekir.
+
+Hesap kaydedildikten sonra `scripts/run-ios-tests.sh test signed-in` giriş gerektiren testleri çalıştırır: yalnızca hesabı kayıtlı rollerinkini. Gece turu da onları kendiliğinden ekler.
 
 ## Dil turu
 

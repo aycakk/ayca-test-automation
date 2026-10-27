@@ -234,11 +234,8 @@ const startRun = ({ action, env, file, commit, area: areaKey }) => {
     if (!area) throw new HttpError(400, 'Bilinmeyen alan.');
     if (env !== 'test' && env !== 'prod') throw new HttpError(400, 'Ortam test ya da prod olmalı.');
     const flows = listFlows().filter(flow => flow.folder === area.key);
-    const hasAccount = savedAccounts().length > 0;
     const runnable = flows.filter(flow =>
-      env === 'prod'
-        ? flow.tags.includes('prod-safe')
-        : !flow.tags.includes('known-bug') && (hasAccount || !flow.tags.includes('signed-in')),
+      env === 'prod' ? flow.tags.includes('prod-safe') : !flow.tags.includes('known-bug') && accountReady(flow),
     );
     if (!runnable.length) throw new HttpError(400, `${area.name} alanında ${env === 'prod' ? 'canlıda çalışabilecek' : 'çalıştırılacak'} test yok.`);
     spec = { label: env === 'prod' ? `${area.name} (canlı)` : area.name, script: 'run-ios-tests.sh', args: [env, area.key], total: runnable.length };
@@ -249,6 +246,9 @@ const startRun = ({ action, env, file, commit, area: areaKey }) => {
     if (env === 'prod' && !flow.tags.includes('prod-safe')) {
       throw new HttpError(400, 'Bu test canlıda çalışamaz: canlıda yalnızca prod-safe etiketli testler çalışır.');
     }
+    if (env === 'test' && !accountReady(flow)) {
+      throw new HttpError(400, `Bu test için önce test hesabı gerekir: Terminal'de scripts/accounts.sh set ${accountRole(flow) ?? 'patient'}`);
+    }
     spec = { label: flow.name, script: 'run-ios-tests.sh', args: [env, `maestro/flows/${flow.file}`], total: 1 };
   } else {
     const known = ACTIONS[action];
@@ -258,7 +258,12 @@ const startRun = ({ action, env, file, commit, area: areaKey }) => {
       if (!/^[0-9A-Za-z][0-9A-Za-z._/-]{0,79}$/.test(commit)) throw new HttpError(400, 'Geçersiz commit ya da dal adı.');
       spec.args.push(commit);
     }
-    if (known.tag) spec.total = listFlows().filter(f => f.tags.includes(known.tag)).length;
+    if (known.tag) {
+      // As in run-ios-tests.sh: known bugs run only in their own suite.
+      spec.total = listFlows().filter(
+        f => f.tags.includes(known.tag) && accountReady(f) && (known.tag === 'known-bug' || !f.tags.includes('known-bug')),
+      ).length;
+    }
     env = ['test', 'prod'].includes(known.args[0]) ? known.args[0] : null;
   }
 
@@ -391,6 +396,15 @@ const savedAccounts = () => {
   });
   accountsCache = { at: Date.now(), roles };
   return roles;
+};
+
+// A signed-in flow names the role of its account in an as-<role> tag; it can
+// run only once that role's account is saved (run-ios-tests.sh leaves it out).
+const accountRole = flow => flow.tags.find(tag => tag.startsWith('as-'))?.slice(3) ?? null;
+const accountReady = flow => {
+  if (!flow.tags.includes('signed-in')) return true;
+  const role = accountRole(flow);
+  return role ? savedAccounts().includes(role) : savedAccounts().length > 0;
 };
 
 const busyLocks = () =>
@@ -574,6 +588,8 @@ const describeCommand = command => {
       return 'Ekranı kaydır';
     case 'assertConditionCommand': {
       const condition = body.condition ?? {};
+      // A flow's own wording for a step, e.g. assertTrue with a label in a known-bug flow.
+      if (body.label) return body.label;
       if (condition.visible) return `${readableRegex(condition.visible.textRegex ?? condition.visible.idRegex)} görünmeli`;
       if (condition.notVisible) return `${readableRegex(condition.notVisible.textRegex ?? condition.notVisible.idRegex)} görünmemeli`;
       return null;

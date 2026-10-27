@@ -8,8 +8,9 @@
 #     maestro/flows, e.g. community; its known bugs left out), or one flow file
 #   prod: runs only flows tagged "prod-safe" (read-only): all of them, those of
 #     the area given, or the one flow given if it carries that tag
-# Flows tagged signed-in are left out of "all" and area runs while no test
-# account is saved (scripts/accounts.sh).
+# Signed-in flows also carry the role of the account they use (as-patient,
+# as-practitioner, as-provider-admin, as-provider-member); runs leave out the
+# flows whose account is not saved (scripts/accounts.sh).
 # Output: reports/<date>_<time>-<env>-<tag, area or flow name>/ with the HTML
 # report, screenshots, logs and the build info of the app that was tested.
 set -euo pipefail
@@ -26,7 +27,8 @@ if [[ "$TAG" == *.yaml ]]; then
 elif [[ "$TAG" =~ ^[a-z0-9-]+$ && -d "$ROOT/maestro/flows/$TAG" ]]; then
   AREA="$TAG"
 fi
-flow_has_tag() { grep -qE "^[[:space:]]*-[[:space:]]*$1[[:space:]]*\$" "$FLOW"; }
+has_tag() { grep -qE "^[[:space:]]*-[[:space:]]*$2[[:space:]]*\$" "$1"; }
+flow_has_tag() { has_tag "$FLOW" "$1"; }
 case "$ENV_NAME" in
   test) ;;
   prod) # never run flows that write data against production
@@ -44,20 +46,40 @@ BUILD_DIR="$ROOT/build/ios-sim/$ENV_NAME"
 APP="$BUILD_DIR/MediFinder.app"
 [[ -d "$APP" ]] || { echo "No build at $APP; run scripts/build-ios-sim.sh $ENV_NAME first." >&2; exit 1; }
 
-# Test accounts from the Keychain (scripts/accounts.sh), only for runs that sign
-# in: Maestro reads MAESTRO_* variables and copies them into its files.
-NEEDS_ACCOUNT=false
-if [[ "$TAG" == "signed-in" || "$TAG" == "all" ]] ||
-  { [[ -n "$FLOW" ]] && flow_has_tag signed-in; } ||
-  { [[ -n "$AREA" ]] && grep -lqE '^[[:space:]]*-[[:space:]]*signed-in[[:space:]]*$' "$ROOT/maestro/flows/$AREA"/*.yaml; }; then
-  NEEDS_ACCOUNT=true
-fi
-if [[ "$NEEDS_ACCOUNT" == true ]]; then
-  eval "$("$ROOT/scripts/accounts.sh" export)"
-  if [[ "$TAG" != "all" && -z "$AREA" && -z "${MAESTRO_PATIENT_PASSWORD:-}" ]]; then
-    echo "No test accounts yet; add one with: scripts/accounts.sh set patient" >&2
+# Test accounts from the Keychain (scripts/accounts.sh), only for runs whose
+# flows sign in: Maestro reads MAESTRO_* variables and copies them into its files.
+signs_in() {
+  local file
+  if [[ -n "$FLOW" ]]; then flow_has_tag signed-in; return; fi
+  for file in "$ROOT"/maestro/flows/*/*.yaml; do
+    [[ -z "$AREA" || "$(basename "$(dirname "$file")")" == "$AREA" ]] || continue
+    has_tag "$file" signed-in || continue
+    [[ -n "$AREA" || "$TAG" == "all" ]] && return 0
+    has_tag "$file" "$TAG" && return 0
+  done
+  return 1
+}
+if signs_in; then eval "$("$ROOT/scripts/accounts.sh" export)"; fi
+
+# The roles without a saved account: their flows are left out, and a run of
+# one such flow stops here.
+MISSING=""
+for role in patient practitioner provider-admin provider-member; do
+  password_var="MAESTRO_$(printf '%s' "$role" | tr 'a-z-' 'A-Z_')_PASSWORD"
+  [[ -z "${!password_var:-}" ]] || continue
+  MISSING="$MISSING,as-$role"
+  if [[ -n "$FLOW" ]] && flow_has_tag "as-$role"; then
+    echo "No $role test account yet; add one with: scripts/accounts.sh set $role" >&2
     exit 1
   fi
+done
+MISSING="${MISSING#,}"
+if [[ "$MISSING" == "as-patient,as-practitioner,as-provider-admin,as-provider-member" ]]; then
+  if [[ "$TAG" == "signed-in" ]]; then
+    echo "No test accounts yet; add one with: scripts/accounts.sh set <role>" >&2
+    exit 1
+  fi
+  MISSING="$MISSING,signed-in"
 fi
 
 # Runs share the test simulator: one at a time.
@@ -86,10 +108,9 @@ RUN_DIR="$ROOT/reports/$(date '+%Y-%m-%d_%H%M')-$ENV_NAME-$TAG"
 mkdir -p "$RUN_DIR"
 cp "$BUILD_DIR/build-info.txt" "$RUN_DIR/"
 
-# Left out of "all" and area runs: known bugs (they fail until fixed) and,
-# without a test account, signed-in flows.
-SKIP="known-bug"
-[[ -n "${MAESTRO_PATIENT_PASSWORD:-}" ]] || SKIP="$SKIP,signed-in"
+# Left out of "all" and area runs: known bugs (they fail until fixed) and the
+# signed-in flows whose account is not saved.
+SKIP="known-bug${MISSING:+,$MISSING}"
 if [[ -n "$FLOW" ]]; then
   TARGET=("$FLOW")
 elif [[ -n "$AREA" && "$ENV_NAME" == prod ]]; then
@@ -99,7 +120,11 @@ elif [[ -n "$AREA" ]]; then
 elif [[ "$TAG" == "all" ]]; then
   TARGET=("$ROOT/maestro" --exclude-tags "$SKIP")
 else
-  TARGET=("$ROOT/maestro" --include-tags "$TAG")
+  # A known bug can carry other tags too (signed-in, deeplink); it runs only
+  # with the known-bug tag.
+  EXCLUDE="$MISSING"
+  [[ "$TAG" == "known-bug" ]] || EXCLUDE="known-bug${EXCLUDE:+,$EXCLUDE}"
+  TARGET=("$ROOT/maestro" --include-tags "$TAG" --exclude-tags "$EXCLUDE")
 fi
 
 # Marks the start, to find Maestro's own logs of this run in ~/.maestro/tests.

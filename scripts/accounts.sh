@@ -5,6 +5,7 @@
 #
 # Usage: scripts/accounts.sh set <role>      asks for the e-mail and the password (typed, not shown)
 #        scripts/accounts.sh list            shows which roles have an account
+#        scripts/accounts.sh move <from> <to>  moves an account to another role
 #        scripts/accounts.sh remove <role>
 # Roles: patient, practitioner, provider-admin, provider-member
 set -euo pipefail
@@ -33,6 +34,28 @@ case "${1:-}" in
         echo "$role: yok"
       fi
     done
+    ;;
+  move)
+    # For an account whose role changed, e.g. a patient whose practitioner page
+    # was approved. The password never appears in a command line: it goes
+    # through a pipe, which security reads once setsid has taken away its
+    # terminal (with a terminal it would ask for the password instead).
+    from="${2:?role missing}"
+    to="${3:?role missing}"
+    valid_role "$from"
+    valid_role "$to"
+    password="$(security find-generic-password -s "$SERVICE" -a "$from-password" -w 2>/dev/null)" ||
+      { echo "No account for $from" >&2; exit 1; }
+    email="$(security find-generic-password -s "$SERVICE" -a "$from-email" -w)"
+    security add-generic-password -U -s "$SERVICE" -a "$to-email" -l "MediFinder test hesabı ($to, e-posta)" -w "$email"
+    printf '%s\n%s\n' "$password" "$password" |
+      python3 -c 'import os, sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])' \
+        security add-generic-password -U -s "$SERVICE" -a "$to-password" -l "MediFinder test hesabı ($to, şifre)" -w >/dev/null 2>&1
+    [[ "$(security find-generic-password -s "$SERVICE" -a "$to-password" -w 2>/dev/null)" == "$password" ]] ||
+      { echo "Could not copy the password to $to; $from is kept." >&2; exit 1; }
+    security delete-generic-password -s "$SERVICE" -a "$from-email" >/dev/null 2>&1 || true
+    security delete-generic-password -s "$SERVICE" -a "$from-password" >/dev/null 2>&1 || true
+    echo "Taşındı: $from → $to"
     ;;
   remove)
     role="${2:?role missing}"

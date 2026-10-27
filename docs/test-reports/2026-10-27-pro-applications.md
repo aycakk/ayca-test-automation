@@ -17,15 +17,22 @@ Hasta test hesabıyla iki başvuru yapıldı: "QA Test Kliniği" (Klinik / polik
 
 6 yeni hata bulundu: 1 yüksek, 1 orta, 4 düşük.
 
+**Güncelleme (15:00):** ekip hekim başvurusunu onayladı, klinik hâlâ beklemede. Onaydan sonra hekim profili kişisel hesapla birleşti: hesabın ayrı bir hasta kimliği kalmadı, ana kimlik "Ana · Aile Hekimliği". Onaylı hekimle TC-ROL-003 koşuldu, 1 düşük hata daha bulundu (BUG-024).
+
 ## 2. Kapsam
 
 | Senaryo | Sonuç | Not |
 |---|---|---|
 | TC-ROL-009 Yeni kurum sayfası başvurusu (P0) | Geçti, ek bulgularla | 6. adıma bakılmadı. BUG-020, 021, 023 |
-| TC-ROL-010 Bağımsız hekim başvurusu (P1) | Geçti, ek bulgularla | 2. adım kısmen, 5. adım koşulamadı. BUG-019, 022 |
+| TC-ROL-010 Bağımsız hekim başvurusu (P1) | Geçti, ek bulgularla | 2. adım kısmen; 5. adım onaydan sonra koşuldu. BUG-019, 022 |
 | TC-ROL-007 Bekleyen başvurulu kimlik (P2) | Kısmen | 2 ve 3 geçti, 1 koşulmadı |
 | TC-ROL-014 Başvuru kişisel hesabı değiştirmemeli (P1) | Kaldı (ağ kaydıyla) | BUG-018; farklı şehirle yeniden koşulmalı |
 | `auth/patient-sign-in.yaml` (otomatik) | Kaldı, düzeltildi, geçti | iOS'un "parola sızıntısı" uyarısı akışı kesti; akış artık uyarıyı "Şimdi Değil" ile geçiyor |
+| TC-ROL-003 Hekim kimliği (P1) | Geçti, ek bulguyla | Onaydan sonra; BUG-024 |
+| TC-ROL-015 Başvuru durumları ve onay sonrası (P1) | Kısmen | Hekim onayı ve bildirimi görüldü; kurum onayı bekleniyor |
+| Otomatik: `roles/practitioner-business-menu.yaml`, `roles/practitioner-cannot-reapply.yaml` | Geçti | TC-ROL-003 ve TC-ROL-010'un 5. adımı artık her girişli çalıştırmada koşuyor (hekim hesabı) |
+| Otomatik: `auth/patient-sign-in.yaml` (yeni hasta hesabı) | Geçti | Hasta panosu, "İşletmem" yok |
+| Otomatik: `roles/practitioner-atlas-articles-message.yaml` | Kaldı (beklenen) | BUG-024'ü izleyen bilinen hata testi |
 
 Kanıt ekran görüntüleri yerelde: `reports/manual/2026-10-27-pro-applications/`.
 
@@ -39,14 +46,15 @@ Kanıt ekran görüntüleri yerelde: `reports/manual/2026-10-27-pro-applications
 | BUG-021 | Galeriden seçilen belge WebP olarak yükleniyor | Düşük | Doğrulanmalı | Simülatör, kod |
 | BUG-022 | Hekimin hizmet ekranı olmayan kategori alanlarını anlatıyor | Düşük | Açık | Simülatör |
 | BUG-023 | Klavye açıkken alt düğmeler arama sonuçlarını örtüyor | Düşük | Açık | Ekran görüntüsü |
+| BUG-024 | İşletmem'de "Atlas Makaleleri" kredi mesajı gösteriyor | Düşük | Açık | Ekran görüntüsü, kod |
 
 BUG-006'ya (alttan açılan pencereler ekran okuyucuya kapalı) başvuru pencereleri eklendi: ülke, şehir, uzmanlık ve doğrulama kodu.
 
 ## 4. Test edilemeyenler ve nedenleri
 
-- **Onay sonrası (TC-ROL-015) ve kurum yöneticisi, hekim rolleri (TC-ROL-003, 004):** başvurular ekibin onayını bekliyor.
+- **Kurum yöneticisi rolü (TC-ROL-004) ve kurum onayı (TC-ROL-015 adım 3):** klinik başvurusu hâlâ ekibin onayını bekliyor.
+- **Hasta rolü:** hekim onayından sonra bu hesapta yok. Hasta senaryoları için ayrı bir hesap gerekiyor.
 - **Kurum üyesi rolü (TC-ROL-005, 016, 017):** başvuruyla alınmıyor. Kliniğin bir hekim hesabını davet etmesi gerekiyor, bunun için ikinci bir hesap lazım.
-- **TC-ROL-010 adım 5:** onaylı hekim hesabı yok.
 - **TC-ROL-007 adım 1 (Sen sekmesine uzun basma):** koşulmadı.
 - **Başvuru formu sınırları (TC-ROL-011):** koşulmadı.
 

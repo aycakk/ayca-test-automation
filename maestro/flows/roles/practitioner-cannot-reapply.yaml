@@ -1,0 +1,32 @@
+appId: com.medifinder.dev
+name: Onaylı hekim ikinci bir bağımsız hekim sayfası açamıyor
+# TC-ROL-010, step 5. Needs the practitioner test account. Sends nothing: it
+# stops at the page type screen (the search does run on the test backend).
+tags:
+  - signed-in
+  - as-practitioner
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PRACTITIONER_EMAIL}
+      PASSWORD: ${MAESTRO_PRACTITIONER_PASSWORD}
+- tapOn: "Sen"
+- tapOn: ".*, Ana, .*"
+- tapOn: "Profesyonel profil ekle"
+- extendedWaitUntil:
+    visible: "Sayfanı bulalım"
+    timeout: 15000
+- tapOn: "Kurum Adı"
+- inputText: "QA Test"
+- extendedWaitUntil:
+    visible: "Profil/kurumunuzu bulamadınız mı\\?.*"
+    timeout: 15000
+# With the keyboard open the buttons cover the link (BUG-023).
+- pressKey: Enter
+- tapOn: "Şimdi ekleyin\\."
+- extendedWaitUntil:
+    visible: "Ne tür bir sayfa oluşturuyorsun\\?"
+    timeout: 15000
+- assertVisible: "Bağımsız hekim, Zaten bağımsız hekim profiliniz var\\."
+- takeScreenshot: hekim-karti-kilitli

@@ -1,0 +1,75 @@
+appId: com.medifinder.dev
+name: Hekim hesabında İşletmem, ayarlar ve plan doğru görünüyor
+# TC-ROL-003. Needs the practitioner test account (scripts/accounts.sh set
+# practitioner): an approved independent practitioner on the Free plan, not a
+# member of any clinic. Reads only.
+tags:
+  - signed-in
+  - as-practitioner
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PRACTITIONER_EMAIL}
+      PASSWORD: ${MAESTRO_PRACTITIONER_PASSWORD}
+# A practitioner's Sen tab is the professional panel: plan, credits, İşletmem.
+- tapOn: "Sen"
+- extendedWaitUntil:
+    visible: ".*, Aktif plan"
+    timeout: 15000
+- assertVisible: ".*, M kredi"
+- tapOn: "İşletmem"
+- extendedWaitUntil:
+    visible: "Genel özellikler"
+    timeout: 15000
+- assertVisible: "Gönderilerim"
+- assertVisible: "Lead havuzu"
+- assertVisible: "Konsültasyonlar"
+- assertVisible: "Açık sorular"
+- assertVisible: "Mesajlar"
+- assertVisible: "Medya"
+- assertVisible: "Değerlendirmeler"
+- assertVisible: "Gelen davetler"
+# The team belongs to clinics; a practitioner gets "Gelen davetler" in its place.
+- assertNotVisible: "Ekip"
+- scrollUntilVisible:
+    element: "Öne Çık, Yakında"
+    direction: DOWN
+- assertVisible: "Kaydedilenler"
+- assertVisible: "Abonelikler"
+- assertVisible: "Faturalama"
+- assertVisible: "Atlas Makaleleri, Pro"
+- assertVisible: "Web siteleri, Yakında"
+- assertVisible: "Reklamlar, Yakında"
+- takeScreenshot: hekim-isletmem
+# Settings: the gear at the top right of the Sen tab has no label, so a point.
+- launchApp
+- extendedWaitUntil:
+    visible: "Ana Sayfa"
+    timeout: 30000
+- tapOn: "Sen"
+- extendedWaitUntil:
+    visible: ".*, Aktif plan"
+    timeout: 15000
+- tapOn:
+    point: "90%,11%"
+- extendedWaitUntil:
+    visible: "Profesyonel bilgiler"
+    timeout: 15000
+- assertVisible: "Hesap bilgileri"
+- assertVisible: "Bilgilerim"
+- assertVisible: "Uygulama ayarları"
+- assertVisible: "Çıkış yap"
+# Planım shows the list rankings to practitioners.
+- launchApp
+- extendedWaitUntil:
+    visible: "Ana Sayfa"
+    timeout: 30000
+- tapOn: "Sen"
+- tapOn: ".*, Aktif plan"
+- extendedWaitUntil:
+    visible: "Planım"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Liste sıralamaları"
+    direction: DOWN

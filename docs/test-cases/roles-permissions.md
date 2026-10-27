@@ -132,7 +132,7 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - **Öncelik:** P1 · **Rol:** Hekim · **İlgili risk:** #4, #5
 - **Ön koşul ve test verisi:** Hekim test hesabı (onaylı bağımsız hekim; hiçbir kuruma üye değil).
 - **Teknik:** Karar tablosu: rol × işlem, "Hekim" sütunu.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** Otomatik: `maestro/flows/roles/practitioner-business-menu.yaml` (1–4). 2'deki Atlas bildirimi ayrı bir bilinen hata testinde: `practitioner-atlas-articles-message.yaml` (BUG-024).
 
 **Adımlar**
 1. Giriş yap → Sen → "İşletmem".
@@ -145,6 +145,8 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - "Atlas Makaleleri"ne dokununca çıkan bildirim "Kredi satın alma çok yakında" / "Bu özellik kısa süre içinde hizmetinizde olacak." diyor (olası metin hatası: Atlas için kredi metni).
 - 3: "Hesap bilgileri", "Bilgilerim", "Profesyonel bilgiler", "Uygulama ayarları", "Çıkış yap".
 - 4: "Planım"da "Liste sıralamaları" bölümü var.
+
+**Gözlenen (2026-10-27, `9992edf8`, onaylanan hekim başvurusunun hesabı):** 1–4 beklendiği gibi. "Atlas Makaleleri"nin bildirimi gerçekten kredi metni (BUG-024). Hekim onayından sonra hesabın ayrı bir hasta kimliği kalmıyor: ana kimlik "Ana · Aile Hekimliği" oluyor ve Sen panosu profesyonel panoya dönüyor; "Sağlığım" yerinde duruyor.
 
 ### TC-ROL-004 · Kurum yöneticisi
 
@@ -290,7 +292,7 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - **Öncelik:** P1 · **Rol:** Hasta → hekim başvurusu · **İlgili risk:** #10
 - **Ön koşul ve test verisi:** Tek kullanımlık kişisel hesap; kurumsal e-posta; PDF belge. İkinci denemede aynı hesap (başvurusu bekleyen).
 - **Teknik:** Denklik sınıfları: başvurusu olmayan, başvurusu bekleyen, zaten hekim olan hesap.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** 5. adım otomatik: `maestro/flows/roles/practitioner-cannot-reapply.yaml`. Kalan adımlar elle; engel: e-posta kodu (başvuru gönderimi).
 
 **Adımlar**
 1. "Profesyonel profil ekle" → "Şimdi ekleyin." → "Bağımsız hekim".
@@ -313,7 +315,7 @@ Kaynak: `src/constants/capabilities.ts`, `src/hooks/useManagedActionGate.ts`, `s
 - Hizmet ekranının açıklaması kategoriden söz ediyor (BUG-022).
 - Hekim sayfası hesabın adıyla açılıyor; akış ad sormuyor.
 
-5 koşulmadı (onaylı hekim hesabı yok).
+5, aynı gün başvuru onaylandıktan sonra koşuldu: arama ekranında ve "Bağımsız hekim" kartında "Zaten bağımsız hekim profiliniz var." yazıyor, kart kilitli.
 
 ### TC-ROL-011 · Başvuru formu sınırları
 
@@ -416,6 +418,11 @@ Her satırı ilgili adımda uygula.
 - 2: Kart incelemede kalır; panelin notu hiçbir ekranda gösterilmiyor (doğrulanmalı: kullanıcı neyi düzelteceğini nereden öğreniyor).
 - 3: Kurum kimliği seçilebilir hâle gelir; Sen > İşletmem açılır. Bildirim dokununca "Başvurularım"ı açar (TC-BILDIRIM-005).
 - 4: Bekleyen kart kaybolur.
+
+**Gözlenen (2026-10-27, `9992edf8`, hekim başvurusu onaylandı):**
+- Bildirim geldi: "Doğrulanmış rozetiniz aktif. Profilinizi tamamlayarak öne çıkın."
+- Uygulama yeniden açılınca ana kimlik hekim oldu: avatarda yeşil onay rozeti, "Free, Aktif plan" ve "İşletmem" var. Hekim ayrı bir kimlik olarak kalmadı.
+- Kurum başvurusu aynı saatte hâlâ "Beklemede"; 3. adım onu bekliyor.
 
 ### TC-ROL-016 · Ekibe hekim daveti ve kabul
 
