@@ -39,15 +39,18 @@ BUILD_DIR="$ROOT/build/ios-sim/$ENV_NAME"
 APP="$BUILD_DIR/MediFinder.app"
 [[ -d "$APP" ]] || { echo "No build at $APP; run scripts/build-ios-sim.sh $ENV_NAME first." >&2; exit 1; }
 
-# Test accounts from the Keychain (scripts/accounts.sh); Maestro reads MAESTRO_* variables.
-eval "$("$ROOT/scripts/accounts.sh" export)"
+# Test accounts from the Keychain (scripts/accounts.sh), only for runs that sign
+# in: Maestro reads MAESTRO_* variables and copies them into its files.
 NEEDS_ACCOUNT=false
-if [[ "$TAG" == "signed-in" ]] || { [[ -n "$FLOW" ]] && flow_has_tag signed-in; }; then
+if [[ "$TAG" == "signed-in" || "$TAG" == "all" ]] || { [[ -n "$FLOW" ]] && flow_has_tag signed-in; }; then
   NEEDS_ACCOUNT=true
 fi
-if [[ "$NEEDS_ACCOUNT" == true && -z "${MAESTRO_PATIENT_PASSWORD:-}" ]]; then
-  echo "No test accounts yet; add one with: scripts/accounts.sh set patient" >&2
-  exit 1
+if [[ "$NEEDS_ACCOUNT" == true ]]; then
+  eval "$("$ROOT/scripts/accounts.sh" export)"
+  if [[ "$TAG" != "all" && -z "${MAESTRO_PATIENT_PASSWORD:-}" ]]; then
+    echo "No test accounts yet; add one with: scripts/accounts.sh set patient" >&2
+    exit 1
+  fi
 fi
 
 # Runs share the test simulator: one at a time.
@@ -85,12 +88,20 @@ else
   TARGET=("$ROOT/maestro" --include-tags "$TAG")
 fi
 
+# Marks the start, to find Maestro's own logs of this run in ~/.maestro/tests.
+STARTED="$(mktemp)"
 status=0
 "$ROOT/scripts/maestro.sh" --device "$UDID" test "${TARGET[@]}" \
   --format HTML-DETAILED --output "$RUN_DIR/report.html" \
   --test-suite-name "MediFinder iOS ($ENV_NAME, $TAG)" \
   --test-output-dir "$RUN_DIR/artifacts" \
   -e APP_ENV="$ENV_NAME" 2>&1 | tee "$RUN_DIR/maestro.log" || status=$?
+
+source "$ROOT/scripts/lib/artifacts.sh"
+# shellcheck disable=SC2046 # Maestro's run folders are timestamps without spaces.
+scrub_passwords "$RUN_DIR" $(find "$HOME/.maestro/tests" -mindepth 1 -maxdepth 1 -newer "$STARTED" 2>/dev/null)
+rm -f "$STARTED"
+compress_device_logs "$RUN_DIR/artifacts"
 
 WHAT="$TAG"
 [[ -z "$FLOW" ]] || WHAT="$(basename "$FLOW")"

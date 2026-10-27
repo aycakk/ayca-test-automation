@@ -87,6 +87,8 @@ while IFS=$'\t' read -r lang locale apple signin guest home note; do
   echo "$lang: $result"
   ROWS="$ROWS| $lang | $result | ${note:-} |"$'\n'
 done <"$TMP/plan.tsv"
+source "$ROOT/scripts/lib/artifacts.sh"
+compress_device_logs "$RUN_DIR/artifacts"
 
 {
   echo "# Dil turu: $(basename "$RUN_DIR")"

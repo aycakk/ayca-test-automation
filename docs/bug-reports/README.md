@@ -1,0 +1,31 @@
+# Hata kayıtları
+
+Geliştirici ekibine iletilecek hatalar, `docs/templates/bug-report.md` biçiminde. Her dosya tek hata ve olduğu gibi iletilebilir. Kayıtlar `9992edf8` (1.6.5, build 19) üzerinde, 2026-10-27'de yazıldı.
+
+Toplam 17 kayıt: 6 yüksek, 5 orta, 6 düşük önemli. Engelleyici yok.
+
+| No | Başlık | Önem | Kaynak | Durum |
+|---|---|---|---|---|
+| [BUG-001](BUG-001-guest-my-request-link.md) | Misafir, "Talebim" bağlantısını açınca boş bir ekran görüyor | Orta | Simülatör ve otomatik test | Açık |
+| [BUG-002](BUG-002-invalid-team-invite-dead-end.md) | Geçersiz ya da süresi dolmuş ekip daveti bağlantısı, kullanıcıyı çıkışı olmayan bir ekranda bırakıyor | Orta | Simülatör ve kod | Açık |
+| [BUG-003](BUG-003-list-request-status-swapped.md) | Liste talebinde "Reddedildi" ile "Tamamlandı" durumları ters gösteriliyor | Yüksek | Kod (çeviri dosyası) | Doğrulanmalı |
+| [BUG-004](BUG-004-username-length-message.md) | Kullanıcı adı 50 karakteri geçince hata metni "en fazla 150 karakter" diyor | Düşük | Simülatör ve kod | Açık |
+| [BUG-005](BUG-005-error-toast-persists.md) | Hatalı girişten sonra hata bildirimi sonraki ekranda da kalıp başlığı örtüyor | Düşük | Simülatör | Açık |
+| [BUG-006](BUG-006-bottom-sheets-inaccessible.md) | Alttan açılan pencerelerin içeriği VoiceOver'a kapalı: giriş, teklif ve acil durum pencereleri kullanılamıyor | Yüksek | Simülatör (erişilebilirlik ağacı) ve kod | Açık |
+| [BUG-007](BUG-007-community-accessibility.md) | Toplulukta "+" düğmesinin adı yok, gönderi kartlarındaki düğmelere ekran okuyucuyla ulaşılamıyor | Orta | Simülatör (erişilebilirlik ağacı) | Açık |
+| [BUG-008](BUG-008-kvkk-link-opens-terms.md) | Teklif formundaki "KVKK Aydınlatma Metni" bağlantısı Kullanım Koşulları'nı açıyor | Yüksek | Kod | Doğrulanmalı |
+| [BUG-009](BUG-009-missing-api-endpoints.md) | Uygulamanın çağırdığı 7 API ucu test ve canlı sunucuda yok | Yüksek | Sunucu | Doğrulanmalı |
+| [BUG-010](BUG-010-testflight-uses-production-services.md) | TestFlight paketleri canlının analitik, bildirim ve Firebase projelerini kullanıyor | Yüksek | Yapılandırma | Açık |
+| [BUG-011](BUG-011-tokens-in-asyncstorage.md) | Oturum anahtarları şifrelenmemiş AsyncStorage'da saklanıyor | Orta | Kod | Açık |
+| [BUG-012](BUG-012-email-sent-to-crashlytics-onesignal.md) | Kullanıcının e-postası Crashlytics ve OneSignal'a gönderiliyor | Orta | Kod | Açık |
+| [BUG-013](BUG-013-signing-key-and-env-in-git.md) | Android imza anahtarı ve ortam dosyaları git deposunda | Yüksek | Repo | Açık |
+| [BUG-014](BUG-014-nearby-chips-raw-keys.md) | Ana sayfadaki "Yakınımdakiler" seçenekleri açılışta bir an İngilizce anahtar olarak görünüyor | Düşük | Simülatör | Açık |
+| [BUG-015](BUG-015-translation-defects.md) | Çeviri kusurları: Almanca hitap karışık, bazı metinler İngilizce kalmış | Düşük | Çeviri dosyaları ve dil turu | Açık |
+| [BUG-016](BUG-016-notification-prompt-on-first-launch.md) | Bildirim izni ilk açılışta, kullanıcı uygulamayı tanımadan isteniyor | Düşük | Simülatör | Açık (ürün önerisi) |
+| [BUG-017](BUG-017-empty-mixpanel-token-crash.md) | Mixpanel anahtarı boşsa uygulama açılışta çöküyor | Düşük | Simülatör ve kod | Açık |
+
+**Kaynak:** Simülatör (cihazda görüldü), Kod ya da Çeviri dosyası (kaynak kodda doğrulandı, cihazda denenemedi), Sunucu, Yapılandırma, Repo.
+
+**Durum:** Açık · Doğrulanmalı (koddan bulundu, test hesabıyla ya da gerçek cihazda görülmeli) · İletildi · Düzeldi. Bir kaydı ekibe ilettiğinde durumunu "İletildi", düzeltme gelince "Düzeldi" yap; düzeldiğini doğrulayan testi de yaz.
+
+**Önerilen iletme sırası:** önce yüksek önemliler (BUG-003, 006, 008, 009, 010, 013), sonra ortalar. Güvenlik kayıtlarını (BUG-011, 012, 013) herkese açık bir kanala değil, doğrudan sorumlu geliştiriciye ilet.

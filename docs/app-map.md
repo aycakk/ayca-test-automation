@@ -874,7 +874,7 @@ Test notu: metin seçicili Maestro testleri dile bağlıdır. Test hesaplarını
 
 **Belge ile kod arasındaki farklar**
 - Belge "misafirde 3 sekme" diyor. Kod 5 sekme gösteriyor; Mesajlar ve Sen dokununca `AuthSheet` açıyor (MF-3387).
-- Belge "gönderi seçenekleri (sil/şikayet/engelle) → login sheet" diyor. v3'te ⋯ menüsü misafirde açılıyor ve "Engelle" korumasız istek atıyor (doğrulanmalı).
+- Belge "gönderi seçenekleri (sil/şikayet/engelle) → login sheet" diyor. `9992edf8`'de kod da böyle: ⋯ menüsü misafirde menü yerine giriş penceresini açıyor (`src/store/ui/postOptionsStore.ts`, `open`). Bu haritanın ilk sürümündeki "misafirde açılıyor" notu eski bir commit'e aitti.
 - Belge "konsültasyon oluşturma misafire açık" diyor. Profil kartı CTA'sı misafiri `AuthSheet`'e, Genel bakış sekmesindeki hizmet "Teklif al" ise doğrudan forma götürüyor (tutarsız).
 - `AuthSheet` ile giriş yapınca bekleyen aksiyon sürdürülmüyor; kullanıcı aynı ekranda kalıyor. `pendingPostAuthNav` yalnız `PostAuthWelcome`, `ApplicationBlocked` ve `ClaimSuccess` tarafından kullanılıyor.
 

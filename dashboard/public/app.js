@@ -37,6 +37,10 @@ const ICONS = {
   chevron: '<path d="m6 9 6 6 6-6"/>',
   hammer: '<path d="m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9"/><path d="m18 15 4-4"/><path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172V7l-2.26-2.26a6 6 0 0 0-4.202-1.756L9 2.96l.92.82A6.18 6.18 0 0 1 12 8.4V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5"/>',
   phone: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
+  back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  about: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  steps: '<path d="M9 5h11"/><path d="M9 12h11"/><path d="M9 19h11"/><path d="m3 5 1.5 1.5L7 4"/><path d="m3 12 1.5 1.5L7 11"/><path d="m3 19 1.5 1.5L7 18"/>',
+  clipboard: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
 };
 
 // The test groups shown as tiles. kind/env find their latest report.
@@ -601,7 +605,13 @@ const renderFlows = () => {
               'div',
               { class: 'row test' },
               el('span', { class: 'st-wrap', title: lastText }, statusIcon(status)),
-              el('span', { class: 'row-main', title: flow.file }, el('span', { class: 'row-title' }, flow.name)),
+              el(
+                'span',
+                { class: 'row-main', title: flow.file },
+                flow.last
+                  ? el('button', { type: 'button', class: 'row-title link-btn', title: 'Son çalıştırmadaki adımlar, görüntüler ve günlükler', onclick: () => openCase(flow.last.runId, flow.name) }, flow.name)
+                  : el('span', { class: 'row-title' }, flow.name),
+              ),
               needsAccount ? el('span', { class: 'mini', title: 'Test hesabı gerekir' }, icon('user')) : null,
               prodSafe
                 ? el(
@@ -734,9 +744,9 @@ const dialogHead = (status, title, chips, sub) => [
   el('div', {}, el('div', { class: 'd-title' }, title, chips), el('div', { class: 'd-sub' }, sub)),
 ];
 
-const reveal = async id => {
+const reveal = async (id, name) => {
   try {
-    await api('/api/reveal', { id });
+    await api('/api/reveal', name ? { id, name } : { id });
   } catch (error) {
     window.alert(error.message);
   }
@@ -756,6 +766,60 @@ const gallery = images =>
     ),
   );
 
+// A bug report for a failed test, filled in from docs/templates/bug-report.md;
+// severity and frequency stay for the tester to choose.
+const bugReport = ({ commit, env, report, test, moment }) => {
+  const expected = test.name.replace(/^Bilinen hata: /, '');
+  const steps = test.steps?.length
+    ? test.steps.map((step, index) => `${index + 1}. ${step.text}${step.failed ? ' ← test burada kaldı' : ''}`)
+    : ['1. '];
+  const evidence = [
+    moment ? `- Hata anı: \`${decodeURIComponent(moment.url).replace(/^\//, '')}\`` : null,
+    report ? `- Maestro raporu: \`${decodeURIComponent(report).replace(/^\//, '')}\`` : null,
+  ].filter(Boolean);
+  return [
+    `# Hata kaydı: ${expected}`,
+    '',
+    '| | |',
+    '|---|---|',
+    '| Önem | Engelleyici / Yüksek / Orta / Düşük |',
+    '| Öncelik | Bu sürümde / Sonraki sürümde / Uygun bir zamanda |',
+    `| Paket | commit \`${commit ?? '<hash>'}\` |`,
+    `| Ortam | ${env === 'prod' ? 'Canlı (api)' : 'Test (apiv3)'} |`,
+    '| Cihaz | Simülatör "MF QA iPhone 17" (iOS 26.3) |',
+    `| Dil ve hesap | Türkçe; ${test.tags?.includes('signed-in') ? 'hasta (test hesabı)' : 'misafir'} |`,
+    '| Sıklık | Her seferinde / Bazen / Bir kez görüldü |',
+    `| İlgili test | ${test.file ? `\`maestro/flows/${test.file}\`` : '—'} |`,
+    '',
+    '## Adımlar',
+    '',
+    ...steps,
+    '',
+    '## Beklenen',
+    '',
+    expected,
+    '',
+    '## Gerçekleşen',
+    '',
+    test.reason ?? '',
+    '',
+    '## Kanıt',
+    '',
+    ...evidence,
+    '',
+  ].join('\n');
+};
+
+const copyReport = async (button, text) => {
+  try {
+    await navigator.clipboard.writeText(text);
+    button.replaceChildren(icon('check'), 'Kopyalandı');
+    setTimeout(() => button.replaceChildren(icon('clipboard'), 'Hata kaydını kopyala'), 2000);
+  } catch {
+    window.prompt('Kopyalanamadı; metni buradan al:', text);
+  }
+};
+
 const openRun = async id => {
   let detail;
   try {
@@ -772,6 +836,8 @@ const openRun = async id => {
   const duration = detail.result?.match(/, ([0-9hms ]+)$/)?.[1];
   const commit = detail.summary?.match(/commit `([0-9a-f]+)`/)?.[1];
   const shotCount = detail.groups.reduce((sum, group) => sum + group.images.length, 0);
+  // A test's detail has a back button that reopens this run.
+  const back = () => openRun(id);
 
   const head = dialogHead(
     detail.status,
@@ -814,7 +880,27 @@ const openRun = async id => {
           return el(
             'div',
             { class: `fail-card ${knownBug ? 'warn' : ''}` },
-            el('div', {}, el('div', { class: 'fail-name' }, test.name), el('div', { class: 'fail-reason' }, test.reason ?? '')),
+            el(
+              'div',
+              {},
+              el('button', { type: 'button', class: 'fail-name link-btn', onclick: () => openCase(detail.id, test.name, back) }, test.name),
+              el('div', { class: 'fail-reason' }, test.reason ?? ''),
+              el(
+                'div',
+                { class: 'actions small-actions' },
+                el('button', { type: 'button', class: 'btn small-btn', onclick: () => openCase(detail.id, test.name, back) }, icon('steps'), 'Adımlar ve günlükler'),
+                el(
+                  'button',
+                  {
+                    type: 'button',
+                    class: 'btn small-btn',
+                    onclick: event => copyReport(event.currentTarget, bugReport({ commit, env: detail.env, report: detail.report, test, moment })),
+                  },
+                  icon('clipboard'),
+                  'Hata kaydını kopyala',
+                ),
+              ),
+            ),
             moment ? el('a', { href: moment.url, target: '_blank', rel: 'noopener', title: 'Hata anı' }, el('img', { src: moment.url, alt: 'Hata anı' })) : null,
           );
         }),
@@ -831,7 +917,9 @@ const openRun = async id => {
       el(
         'div',
         { class: 'lang-grid' },
-        detail.tests.map(test => el('span', { class: 'lang', title: test.reason ?? '' }, statusIcon(test.status), LANGUAGE_NAMES[test.name] ?? test.name)),
+        detail.tests.map(test =>
+          el('button', { type: 'button', class: 'lang', title: test.reason ?? '', onclick: () => openCase(detail.id, test.name, back) }, statusIcon(test.status), LANGUAGE_NAMES[test.name] ?? test.name),
+        ),
       ),
     );
   } else if (passes.length) {
@@ -842,7 +930,15 @@ const openRun = async id => {
       el(
         'ul',
         { class: `pass-list ${knownBug ? 'info' : ''}` },
-        passes.map(test => el('li', {}, icon(knownBug ? 'info' : 'check'), el('span', {}, test.name), el('span', { class: 'muted' }, test.duration ?? ''))),
+        passes.map(test =>
+          el(
+            'li',
+            {},
+            icon(knownBug ? 'info' : 'check'),
+            el('button', { type: 'button', class: 'link-btn', onclick: () => openCase(detail.id, test.name, back) }, test.name),
+            el('span', { class: 'muted' }, test.duration ?? ''),
+          ),
+        ),
       ),
     );
   }
@@ -864,6 +960,226 @@ const openRun = async id => {
     : el('p', { class: 'empty' }, 'Bu çalıştırmanın özeti yok; yarıda kalmış olabilir.');
 
   showDialog(head, [stats, actions, failSection, passSection, screenshots, summary]);
+};
+
+const HTTP_WORDS = {
+  0: 'bağlantı hatası',
+  200: 'başarılı',
+  201: 'oluşturuldu',
+  204: 'başarılı',
+  304: 'değişmedi',
+  400: 'hatalı istek',
+  401: 'yetkisiz',
+  403: 'yasak',
+  404: 'bulunamadı',
+  409: 'çakışma',
+  422: 'geçersiz veri',
+  429: 'çok fazla istek',
+  500: 'sunucu hatası',
+  502: 'sunucuya ulaşılamadı',
+  503: 'sunucu hizmet dışı',
+  504: 'sunucu zaman aşımı',
+};
+const httpText = status => (status ? `${status} ${HTTP_WORDS[status] ?? (status >= 500 ? 'sunucu hatası' : status >= 400 ? 'hata' : '')}` : HTTP_WORDS[0]).trim();
+const LOG_NAMES = {
+  'maestro.log': 'Maestro günlüğü',
+  'device-xctest.log': 'XCTest günlüğü',
+  'device-simulator.log.gz': 'Simülatör günlüğü (sıkıştırılmış)',
+  'device-simulator.log': 'Simülatör günlüğü',
+};
+const seconds = ms => (ms >= 1000 ? `${(ms / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} sn` : `${ms} ms`);
+const clock = ms => new Date(ms).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const fileSize = bytes => (bytes >= 1048576 ? `${(bytes / 1048576).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+
+// The steps that ran, up to the failed one, for a bug report.
+const reproFromSteps = steps => {
+  const ran = steps.filter(step => !step.group && !step.text.startsWith('Ekran görüntüsü') && ['COMPLETED', 'FAILED'].includes(step.status));
+  const failedAt = ran.findIndex(step => step.status === 'FAILED');
+  return (failedAt >= 0 ? ran.slice(0, failedAt + 1) : ran).map(step => ({ text: step.text, failed: step.status === 'FAILED' }));
+};
+
+// One test of a run: its steps with their screenshots, what the app did on
+// the network, crash traces and the logs.
+const openCase = async (runId, name, back) => {
+  let detail;
+  try {
+    detail = await api(`/api/case?run=${encodeURIComponent(runId)}&name=${encodeURIComponent(name)}`);
+  } catch (error) {
+    window.alert(error.message);
+    return;
+  }
+  const { run, test, steps, activity, maestroLog, logs } = detail;
+  const knownBug = test.tags?.includes('known-bug') || run.kind === 'known-bug';
+  let status = 'none';
+  if (test.status === 'fail') status = knownBug ? 'warn' : 'fail';
+  else if (test.status === 'pass') status = knownBug ? 'info' : 'pass';
+  const statusWords = { pass: 'Geçti', fail: 'Kaldı', warn: 'Hata sürüyor', info: 'Düzelmiş görünüyor', none: 'Sonuç yok' };
+  const failedStep = steps.find(step => step.status === 'FAILED');
+  const moment = failedStep?.image ?? null;
+  const totalMs = steps.filter(step => step.depth === 0).reduce((sum, step) => sum + step.ms, 0);
+  const failuresAt = new Map();
+  for (const failure of activity?.failures ?? []) {
+    if (failure.step == null) continue;
+    failuresAt.set(failure.step, [...(failuresAt.get(failure.step) ?? []), failure]);
+  }
+
+  const head = [
+    back ? el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Çalıştırmaya dön', title: 'Çalıştırmaya dön', onclick: back }, icon('back')) : null,
+    ...dialogHead(
+      status,
+      LANGUAGE_NAMES[test.name] ? `${LANGUAGE_NAMES[test.name]} (${test.name})` : test.name,
+      run.env === 'prod' ? el('span', { class: 'chip prod' }, 'CANLI') : null,
+      `${run.label} · ${formatTime(run.when)}`,
+    ),
+  ].filter(Boolean);
+
+  const stats = el(
+    'div',
+    { class: 'stats' },
+    el('span', { class: `stat ${status}` }, icon(status), statusWords[status]),
+    totalMs ? el('span', { class: 'stat', title: 'Testin toplam süresi' }, icon('clock'), seconds(totalMs)) : null,
+    el('span', { class: 'stat' }, icon('steps'), `${steps.filter(step => !step.group).length} adım`),
+    activity
+      ? el('span', { class: `stat ${activity.failures.length ? 'warn' : ''}`, title: 'Uygulamanın ağ istekleri' }, icon('globe'), `${activity.total} istek${activity.failures.length ? ` · ${activity.failures.length} hata` : ''}`)
+      : null,
+    activity?.crashes.length ? el('span', { class: 'stat fail' }, icon('fail'), 'Çökme izi var') : null,
+  );
+
+  const actions = el(
+    'div',
+    { class: 'actions' },
+    test.status === 'fail'
+      ? el(
+          'button',
+          {
+            type: 'button',
+            class: 'btn primary',
+            onclick: event => copyReport(event.currentTarget, bugReport({ commit: run.commit, env: run.env, report: run.report, test: { ...test, steps: reproFromSteps(steps) }, moment })),
+          },
+          icon('clipboard'),
+          'Hata kaydını kopyala',
+        )
+      : null,
+    el('button', { type: 'button', class: 'btn', onclick: () => reveal(run.id, test.name) }, icon('folder'), 'Klasörü aç'),
+    run.report ? el('a', { class: 'btn', href: run.report, target: '_blank', rel: 'noopener' }, icon('external'), 'Maestro raporu') : null,
+  );
+
+  const failure = test.status === 'fail'
+    ? el(
+        'section',
+        { class: `fail-card ${knownBug ? 'warn' : ''}` },
+        el('div', {}, el('div', { class: 'fail-name' }, failedStep ? `Kaldığı adım: ${failedStep.text}` : 'Test kaldı'), el('div', { class: 'fail-reason' }, test.reason ?? '')),
+        moment ? el('a', { href: moment.url, target: '_blank', rel: 'noopener', title: 'Hata anı' }, el('img', { src: moment.url, alt: 'Hata anı' })) : null,
+      )
+    : null;
+
+  const crashes = activity?.crashes.length
+    ? el(
+        'section',
+        { class: 'crash' },
+        el('h3', {}, icon('fail'), 'Uygulama çöktü ya da ölümcül hata verdi'),
+        el('ul', { class: 'net-list' }, activity.crashes.map(crash => el('li', {}, el('code', {}, crash.time ? clock(crash.time) : '—'), crash.text))),
+      )
+    : null;
+
+  const stepList = el(
+    'section',
+    { class: 'section' },
+    el('h3', {}, icon('steps'), 'Adımlar'),
+    el(
+      'ol',
+      { class: 'steps' },
+      steps.map((step, index) => {
+        let kind = 'done';
+        let mark = icon('check', 'step-icon');
+        if (step.group) {
+          kind = 'group';
+          mark = icon('chevron', 'step-icon');
+        } else if (step.status === 'FAILED') {
+          kind = 'failed';
+          mark = icon('x', 'step-icon');
+        } else if (step.status === 'WARNED') {
+          kind = 'skipped';
+          mark = icon('none', 'step-icon');
+        }
+        return el(
+          'li',
+          { class: `step ${kind}`, 'data-depth': String(Math.min(step.depth, 4)) },
+          mark,
+          el(
+            'span',
+            { class: 'step-text' },
+            step.text,
+            step.status === 'WARNED' ? el('span', { class: 'muted' }, ' · isteğe bağlı, gerekmedi') : null,
+            (failuresAt.get(index) ?? []).map(item =>
+              el('span', { class: 'http', title: [clock(item.time), seconds(item.ms), item.url].filter(Boolean).join(' · ') }, httpText(item.status)),
+            ),
+          ),
+          el('span', { class: 'step-time' }, step.ms && !step.group ? seconds(step.ms) : ''),
+          step.image
+            ? el('a', { class: 'step-shot', href: step.image.url, target: '_blank', rel: 'noopener', title: step.image.caption }, el('img', { src: step.image.url, alt: step.image.caption, loading: 'lazy' }))
+            : null,
+        );
+      }),
+    ),
+  );
+
+  const network = activity
+    ? el(
+        'details',
+        { class: 'more', open: activity.failures.length > 0 },
+        el('summary', {}, icon('globe'), `Ağ istekleri (${activity.total})`),
+        el(
+          'div',
+          { class: 'pills' },
+          Object.entries(activity.statuses)
+            .sort(([a], [b]) => Number(a) - Number(b))
+            .map(([code, count]) => el('span', { class: `pill ${Number(code) === 0 || Number(code) >= 400 ? 'warn' : 'pass'}` }, `${count} × ${httpText(Number(code))}`)),
+        ),
+        activity.failures.length
+          ? el(
+              'ul',
+              { class: 'net-list' },
+              activity.failures.map(item =>
+                el(
+                  'li',
+                  {},
+                  el('code', {}, item.time ? clock(item.time) : '—'),
+                  el('span', { class: 'http' }, httpText(item.status)),
+                  el('span', { class: 'muted' }, seconds(item.ms)),
+                  item.step != null ? el('span', {}, `adım: ${steps[item.step]?.text ?? ''}`) : null,
+                  item.url ? el('code', { class: 'url', title: item.url }, item.url.replace(/^https?:\/\//, '')) : null,
+                ),
+              ),
+            )
+          : null,
+        el('p', { class: 'note' }, icon('about'), 'iOS istek adreslerini günlükte gizler; saat ve adım, isteğin hangi ekranda yapıldığını gösterir.'),
+      )
+    : null;
+
+  const maestro = maestroLog.length
+    ? el(
+        'details',
+        { class: 'more' },
+        el('summary', {}, icon('terminal'), 'Maestro kaydı'),
+        el('pre', { class: 'log' }, maestroLog.map(line => el('span', { class: `log-line ${line.level === 'WARN' ? 'warn' : line.level === 'ERROR' ? 'fail' : ''}` }, `${line.time}  ${line.text}\n`))),
+      )
+    : null;
+
+  const rawLogs = logs.length
+    ? el(
+        'details',
+        { class: 'more' },
+        el('summary', {}, icon('doc'), 'Ham günlükler'),
+        el(
+          'div',
+          { class: 'actions' },
+          logs.map(log => el('a', { class: 'btn', href: log.url, target: '_blank', rel: 'noopener', download: log.name.endsWith('.gz') ? log.name : null }, icon('doc'), `${LOG_NAMES[log.name] ?? log.name} · ${fileSize(log.size)}`)),
+        ),
+      )
+    : null;
+
+  showDialog(head, [stats, actions, failure, crashes, stepList, network, maestro, rawLogs]);
 };
 
 const openNightly = async id => {

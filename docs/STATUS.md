@@ -12,13 +12,14 @@ Phases 0–2 are done. Phase 3 added the API readiness check, sign-in screen tes
 - Suites (results of 2026-10-27):
   - smoke: 9 guest flows on test, green (about 3 min)
   - regression: 18 flows on test, green: search, profile, explore, location, the sign-in screen, five deep links (reset password, invalid login link, invalid team invite, a one-image post, a post with images and a video) and three community flows (feed filters, guest "+" and comment guards, post detail) (about 8 min)
-  - known-bug: 1 flow, failing as expected (guest "Talebim" link); see "Findings"
+  - known-bug: 2 flows, failing as expected (guest "Talebim" link, username length message); see "Findings" and `docs/bug-reports/`
   - prod-safe: 10 flows on prod, green (about 3 min)
   - language tour: 16/16 languages, welcome screen and home tab (about 6 min)
   - API readiness: 158 endpoints from the service code; none missing on prod that test has (about 2 min)
   - signed-in: one flow written (patient sign-in), not run yet: no test account
-- Nightly run every day at 03:00 (or when the Mac wakes), summary in `reports/nightly/latest.md` and a macOS notification. The first run (2026-10-27 03:00) was all green in 14 minutes.
-- Test dashboard: the "MF Test Paneli" app in ~/Applications (or `scripts/dashboard.sh`) opens http://localhost:4747, which starts suites or single flows, shows live progress, stops runs and shows every report with its screenshots.
+- Nightly run every day at 03:00 (or when the Mac wakes), summary in `reports/nightly/latest.md` and a macOS notification. A full run started from the dashboard on 2026-10-27 12:06 was green everywhere (smoke 9/9, regression 18/18, language tour 16/16, prod 10/10, known bugs still there, no endpoint missing on prod) in 28 minutes; a night now keeps about 120 MB of reports instead of half a gigabyte.
+- Test dashboard: the "MF Test Paneli" app in ~/Applications (or `scripts/dashboard.sh`) opens http://localhost:4747, which starts suites or single flows, shows live progress, stops runs and shows every report; a test's detail shows its steps with their screenshots, the app's failed network calls by step, crash traces and the logs.
+- Bug reports ready to send: 17 in `docs/bug-reports/` (6 high, 5 medium, 6 low), each from the template in `docs/templates/bug-report.md`; the dashboard copies a filled-in report for any failed test.
 - Release impact reports: `scripts/release-diff.sh` and the `/release-report` skill; first sample for 1.6.2 → 1.6.5 in `docs/releases/`.
 - Release checklist, test report template, the request to the dev team (`docs/testid-request.md`) and the app map.
 - Manual test cases for the flows automation cannot reach yet: 151 in `docs/test-cases/` (P0 31, P1 84, P2 36), written from the code of `9992edf8`, none run yet. Coverage table in `docs/coverage.md`: of 94 screens 14 automated, 55 manual only, 10 dead routes, 15 gaps (reviews, medications, community writing, `SearchFocus`, `FindProviders`, `AtlasMyArticles`).
@@ -54,11 +55,15 @@ Phases 0–2 are done. Phase 3 added the API readiness check, sign-in screen tes
 - Seen once: on the morning of 2026-10-27, post 1699 (images and a video) opened through its link showed "Bu gönderi artık mevcut değil" while `GET /community/posts/1699/` answered 200 to us; later that day it opened normally. The app shows that message only when the same request returns 404, so the backend answered 404 to the app at that moment. `regression/deeplink-post-mixed-media.yaml` watches for it.
 - From reading the code of `9992edf8` (the manual cases mark each one; to be confirmed on a device with a test account):
   - The list request statuses are swapped in the translations: `screens.listSales.requests.status.rejected` is "Tamamlandı" (hint "Sıranız aktif.") and `completed` is "Reddedildi" (hint "Bu talep kabul edilmedi."), so a rejected request reads as completed (TC-LISTE-009; the translation file confirms it).
-  - Sign-in rejects usernames over 50 characters (`USERNAME_MAX_LENGTH = 50`) with the message "en fazla 150 karakter", in every language (TC-GIRIS-002; the code confirms it).
+  - Sign-in rejects usernames over 50 characters (`USERNAME_MAX_LENGTH = 50`) with the message "en fazla 150 karakter", in every language (BUG-004; seen on the simulator, now a known-bug flow).
   - When sending a message fails, the typed text is cleared; a chat opened only by its id shows empty and cannot send (TC-MESAJ-009, TC-MESAJ-010).
   - One step of the provider application changes the personal account's location and website, while the screen says the opposite (TC-ROL-014).
   - After a 409 on the first subscription purchase, the code meant to refresh the screen never runs (TC-ODEME-007).
-  - The app map says the post "⋯" menu has no guest guard; `9992edf8` does guard it (TC-ROL-001), so `docs/app-map.md` is out of date there.
+- From the app's network calls in the simulator log (test detail in the dashboard, 2026-10-27 regression run):
+  - Opening the community tab as a guest gets three 404s every time, which matches `/community/stories/` missing on both backends (BUG-009).
+  - In search results, one doctor's profile photo (`media/profiles/profile-images/dr-serkan-aygn-842b95af.webp`) answers 403 from S3, so it shows broken; whether production has the same gap is not checked.
+  - Every launch starts with a failed `/api/health/` call (connection error after about 1 ms, possibly cancelled) and a 401 (guest call to an endpoint that needs a session).
+  - Our simulator builds still contact `ep2.facebook.com` (incl. `server_domain_infos`), the Crashlytics settings endpoint and Mixpanel (with the `qa-disabled` token, so no real project receives events). Whether the Facebook calls log app events to the production app is to be checked; until then a test run may count there.
 - On relaunch, the home screen's "Yakınımdakiler" chips briefly showed the raw English keys "hospital", "pharmacy", "clinic", "doctor" before the Turkish names (simulator, 2026-10-27).
 
 - Bottom sheet content is hidden from accessibility: VoiceOver users cannot use the sign-in, quote or emergency (112) sheets (seen on the simulator, 2026-10-27; details in `docs/testid-request.md`).

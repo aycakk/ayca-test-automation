@@ -9,14 +9,15 @@ Uygulamalar klasöründeki **MF Test Paneli**'ni aç (Spotlight'ta "MF Test Pane
 - **Kutucuklar**: her test grubu bir kutucuk. Son sonucu (ör. ✓ 18/18) ve ne zaman koştuğunu gösterir. ▶ grubu başlatır; kutucuğa tıklamak son sonucu açar. "Canlı okuma" canlı sunucuda yalnızca veri yazmayan testleri çalıştırır, "Hepsi" gece turunun aynısıdır.
 - **Çalışırken**: üstte bir kart açılır. Kartta aşama, geçen ve kalan test sayıları ile "Durdur" düğmesi vardır; konsol satırları katlanmış durur. Sekme başlığı da ilerlemeyi gösterir.
 - **Geçmiş**: Terminal'den ve gece turundan başlatılanlar dahil bütün çalıştırmalar.
-- **Testler**: `maestro/flows/` altındaki her test; yanında son sonucu. Mavi ▶ testi test ortamında, turuncu düğme canlıda çalıştırır (turuncu düğme yalnızca veri yazmayan testlerde görünür). Bu klasöre eklenen yeni test burada kendiliğinden görünür.
+- **Testler**: `maestro/flows/` altındaki her test; yanında son sonucu. Testin adına tıklamak, son çalıştırmasındaki ayrıntısını açar. Mavi ▶ testi test ortamında, turuncu düğme canlıda çalıştırır (turuncu düğme yalnızca veri yazmayan testlerde görünür). Bu klasöre eklenen yeni test burada kendiliğinden görünür.
 - **Gece turu** ve **Paketler**: son gece özetleri, test ve canlı paketlerinin commit'i. Yeni paket geldiğinde commit hash'ini yazıp "Derle"ye bas.
-- **Sonuç penceresi**: önce kalan testler, hata anının ekran görüntüsüyle; sonra geçenler. Bütün ekran görüntüleri ve tüm özet katlanmış durur. "Adım adım rapor" Maestro'nun ayrıntılı raporunu, "Klasörü aç" dosyaları (hata kaydına eklemek için) açar.
+- **Test ayrıntısı** (bir çalıştırmanın içindeki teste ya da Testler sekmesindeki ada tıklayınca): testin adımları Türkçe, her adımın süresi ve durumu; ekran görüntüleri çekildikleri adımda, kaldığı adım hata anıyla. Uygulamanın ağ istekleri (başarısız olanlar saat, kod ve ait oldukları adımla; adres bulunabildiyse adresiyle), varsa çökme izi, okunur Maestro kaydı ve ham günlükler (simülatör günlüğü sıkıştırılmış iner). Kanıt olarak hepsi `reports/<çalıştırma>/artifacts/` altında durur; "Klasörü aç" o testin klasörünü açar.
+- **Sonuç penceresi**: önce kalan testler, hata anının ekran görüntüsüyle ve "Hata kaydını kopyala" düğmesiyle (şablonu o testin adımları, paketi ve kanıtıyla doldurur; önemi ve sıklığı sen seçersin); sonra geçenler. Bütün ekran görüntüleri ve tüm özet katlanmış durur. "Adım adım rapor" Maestro'nun ayrıntılı raporunu, "Klasörü aç" dosyaları (hata kaydına eklemek için) açar.
 - Aynı anda tek çalıştırma olur. Simülatör başka bir işteyse (ör. gece turu) panel sorar; onaylarsan yeni çalıştırma sıraya girer.
 - MF Test Paneli açık kaldıkça panel çalışır; Dock'taki simgesine tıklamak sayfayı yeniden açar. Uygulamayı kapatınca panel de kapanır; o sırada bir test çalışıyorsa önce sorar.
 - İlk açılışta macOS, uygulamanın Masaüstü klasörüne erişmesine izin isteyebilir; "İzin Ver" demek yeterli. Yeniden kurmak ya da kaldırmak için: `scripts/install-dashboard.sh` ya da `scripts/install-dashboard.sh remove`.
 
-Otomasyonun henüz ulaşamadığı akışlar için yazılı elle senaryolar `docs/test-cases/` klasöründe (nasıl okunacağı `README.md`'de); hangi ekranın nasıl test edildiği `docs/coverage.md` tablosunda.
+Geliştiricilere iletilecek hatalar `docs/bug-reports/` klasöründe, her biri ayrı dosyada (dizin `README.md`; şablon `docs/templates/bug-report.md`). Otomasyonun henüz ulaşamadığı akışlar için yazılı elle senaryolar `docs/test-cases/` klasöründe (nasıl okunacağı `README.md`'de); hangi ekranın nasıl test edildiği `docs/coverage.md` tablosunda.
 
 ## Kurulu olanlar
 
@@ -56,7 +57,7 @@ scripts/run-ios-tests.sh test smoke
 Her çalıştırma `reports/<tarih>_<saat>-<ortam>-<etiket>/` klasörünü oluşturur:
 
 - `report.html`: hangi testin geçtiği, hangisinin kaldığı ve adım adım ayrıntılar
-- `artifacts/`: ekran görüntüleri ve kayıtlar; kalan testlerde hata anının ekran görüntüsü
+- `artifacts/`: ekran görüntüleri ve kayıtlar; kalan testlerde hata anının ekran görüntüsü. Simülatörün sistem günlüğü yer kaplamasın diye sıkıştırılır (`device-simulator.log.gz`; okumak için `zless`). Test hesabı şifreleri bu dosyalarda `********` olarak görünür.
 - `build-info.txt`: test edilen paketin commit'i ve derlenme bilgisi
 
 ## Test grupları (etiketler)
@@ -111,6 +112,7 @@ Bilinen hata testleri (`maestro/flows/known-bugs/`, komut: `scripts/run-ios-test
 | Dosya | Beklenen doğru davranış |
 |---|---|
 | `deeplink-my-request-guest.yaml` | Misafir "Talebim" bağlantısını açınca giriş penceresi çıkmalı (bugün yalnızca başlığı olan boş bir ekran açılıyor) |
+| `signin-username-length-message.yaml` | 50 karakteri aşan kullanıcı adında uyarı "en fazla 50 karakter" demeli (bugün "150" diyor) |
 
 Derin bağlantı testleri bağlantıyı simülatörde açar ve iOS'un "“MediFinder” ile Açılsın mı?" sorusuna "Aç" der (`maestro/subflows/open-deeplink.yaml`). Bildirimden ya da e-postadan gelen bağlantıların gerçek cihazda denenmesi elle senaryolarda kalır.
 
@@ -148,7 +150,7 @@ Uygulamayı 16 dilin her birinde açar. Karşılama ekranının ve ana sayfa sek
 
 - Her gün 03:00'te kendiliğinden çalışır. Mac o saatte kapalı ya da uykudaysa açıldığında çalışır. Mac çalışma boyunca uyumaz.
 - Sırası: GitHub'dan yeni kodu çekmeyi dener (bu Mac'in repo erişimi gelene kadar çekemez), kod değiştiyse iki paketi yeniden derler, ardından smoke, regresyon, bilinen hatalar, giriş gerektiren testler (test hesabı kayıtlıysa) ve dil turu (test ortamı), canlıda okuma testleri ve son olarak sunucu hazırlık kontrolünü çalıştırır.
-- Özetteki "Bilinen hatalar" satırı ters okunur: "1/1 hata hâlâ var" beklenen durumdur. "hata düzelmiş görünüyor" yazıyorsa ilgili testi `regression/` klasörüne taşı.
+- Özetteki "Bilinen hatalar" satırı ters okunur: "2/2 hata hâlâ var" beklenen durumdur. "hata düzelmiş görünüyor" yazıyorsa ilgili testi `regression/` klasörüne taşı.
 - Sonuç: `reports/nightly/latest.md` (her gecenin özeti ayrıca tarihli dosyada). Bittiğinde Mac'te bir bildirim çıkar.
 - Elle başlatmak için: `bash scripts/nightly.sh`. Başka bir çalıştırma sürüyorsa sırasını bekler.
 - Kaldırmak için: `scripts/install-nightly.sh remove`. Yeniden kurmak için: `scripts/install-nightly.sh`.

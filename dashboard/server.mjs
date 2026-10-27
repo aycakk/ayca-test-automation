@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, execFile, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PANEL_PORT) || 4747;
@@ -18,7 +19,8 @@ const REPORTS_DIR = path.join(ROOT, 'reports');
 const NIGHTLY_DIR = path.join(REPORTS_DIR, 'nightly');
 const FLOWS_DIR = path.join(ROOT, 'maestro', 'flows');
 const PANEL_DIR = path.join(ROOT, 'build', 'panel');
-const CURRENT_FILE = path.join(PANEL_DIR, 'current.json');
+// Per port, so a second dashboard (another port) never adopts this one's run.
+const CURRENT_FILE = path.join(PANEL_DIR, PORT === 4747 ? 'current.json' : `current-${PORT}.json`);
 const LOCKS = { simulator: '.simulator.lock', build: '.build.lock', nightly: '.nightly.lock' };
 const ROLES = ['patient', 'practitioner', 'provider-admin', 'provider-member'];
 // The scripts need Homebrew's tools and a UTF-8 locale; the launcher app starts us with neither.
@@ -153,6 +155,9 @@ const loadCurrent = () => {
   }
 };
 let current = loadCurrent();
+// Only a run this process started is stopped when the dashboard closes; one
+// adopted from current.json after a restart keeps running.
+let ownPid = null;
 
 const saveCurrent = () => {
   fs.mkdirSync(PANEL_DIR, { recursive: true });
@@ -180,9 +185,11 @@ const logPathOf = run => {
   return logs[0]?.file ?? run.log;
 };
 
-const finish = exitCode => {
+const finish = (exitCode, signal = null) => {
   current.finishedAt = Date.now();
   current.exitCode = exitCode;
+  // Ended by a signal it did not get from "Durdur": still shown as stopped.
+  if (signal) current.stopped = true;
   const text = readTail(logPathOf(current), 1 << 20);
   const reports = [...text.matchAll(/^Report: .*\/reports\/([^/\n]+?)\s*$/gm)];
   current.reportId = reports.at(-1)?.[1] ?? null;
@@ -250,8 +257,9 @@ const startRun = ({ action, env, file, commit }) => {
   };
   saveCurrent();
   const pid = child.pid;
-  child.on('exit', code => {
-    if (current?.pid === pid && !current.finishedAt) finish(code);
+  ownPid = pid;
+  child.on('exit', (code, signal) => {
+    if (current?.pid === pid && !current.finishedAt) finish(code, signal);
   });
   child.on('error', () => {
     if (current?.pid === pid && !current.finishedAt) finish(127);
@@ -484,15 +492,264 @@ const screenshotGroups = (dir, failed) => {
     .sort((a, b) => Number(b.failed) - Number(a.failed) || a.title.localeCompare(b.title, 'tr'));
 };
 
+// A Maestro selector regex as words: ".*, Gönderi, .*" → "…, Gönderi, …",
+// "A|B" → "A" ya da "B".
+const readableRegex = regex => {
+  const text = String(regex ?? '')
+    .replace(/^\.\*/, '…')
+    .replace(/\.\*$/, '…')
+    .replace(/\\(.)/g, '$1');
+  return /^[^()]*\|[^()]*$/.test(text) ? text.split('|').map(part => `"${part}"`).join(' ya da ') : `"${text}"`;
+};
+
+// One Maestro command as a Turkish step, or null for bookkeeping commands.
+const describeCommand = command => {
+  const [type, body = {}] = Object.entries(command)[0] ?? [];
+  const selector = body.selector?.textRegex ?? body.selector?.idRegex;
+  switch (type) {
+    case 'launchAppCommand': {
+      const permissions = Object.entries(body.permissions ?? {}).map(([name, value]) => `${name}: ${value}`).join(', ');
+      return `Uygulamayı ${body.clearState ? 'verilerini silerek ' : ''}aç${permissions ? ` (izinler: ${permissions})` : ''}`;
+    }
+    case 'tapOnElement':
+      return `${readableRegex(selector)} öğesine dokun${body.selector?.index ? ` (${Number(body.selector.index) + 1}. eşleşen)` : ''}`;
+    case 'tapOnPoint':
+    case 'tapOnPointV2Command':
+      return `Ekranda ${body.point ?? `${body.x},${body.y}`} konumuna dokun`;
+    case 'inputTextCommand':
+      return body.label ? `${body.label}` : `"${body.text}" yaz`;
+    case 'pressKeyCommand':
+      return `Klavyede ${body.code} tuşuna bas`;
+    case 'eraseTextCommand':
+      return 'Yazılan metni sil';
+    case 'backPressCommand':
+      return 'Geri git';
+    case 'hideKeyboardCommand':
+      return 'Klavyeyi kapat';
+    case 'openLinkCommand':
+      return `"${body.link}" bağlantısını aç`;
+    case 'scrollCommand':
+      return 'Aşağı kaydır';
+    case 'scrollUntilVisibleCommand':
+      return `${readableRegex(body.selector?.textRegex)} görünene kadar kaydır`;
+    case 'swipeCommand':
+      return 'Ekranı kaydır';
+    case 'assertConditionCommand': {
+      const condition = body.condition ?? {};
+      if (condition.visible) return `${readableRegex(condition.visible.textRegex ?? condition.visible.idRegex)} görünmeli`;
+      if (condition.notVisible) return `${readableRegex(condition.notVisible.textRegex ?? condition.notVisible.idRegex)} görünmemeli`;
+      return null;
+    }
+    default:
+      return null;
+  }
+};
+
+// The folder Maestro wrote for one test of a run: artifacts/<time>/<test>/,
+// or artifacts/<language>/<time>/<test>/ in the language tour.
+const findTestDir = (runDir, kind, name) => {
+  const artifacts = path.join(runDir, 'artifacts');
+  const dirs = walkFiles(artifacts)
+    .filter(file => file.endsWith(`${path.sep}commands.json`))
+    .map(file => path.dirname(file));
+  if (kind === 'language-tour') return dirs.find(dir => path.relative(artifacts, dir).split(path.sep)[0] === name) ?? null;
+  return dirs.find(dir => path.basename(dir).normalize('NFC') === name) ?? null;
+};
+
+const SUBFLOW_NAMES = {
+  'enter-as-guest': 'Misafir olarak giriş',
+  'allow-notifications': 'Bildirim izni',
+  'open-deeplink': 'Bağlantıyı aç',
+  'open-sign-in': 'Giriş ekranını aç',
+  'search-count': 'Arama sonucunu say',
+};
+
+// Every step of a test in words, from Maestro's commands.json: bookkeeping
+// commands and skipped conditional blocks are left out, a subflow becomes a
+// heading over its indented steps, a screenshot sits at the step that took
+// it, and the failed step carries the moment of failure.
+const readSteps = testDir => {
+  let commands;
+  try {
+    commands = JSON.parse(fs.readFileSync(path.join(testDir, 'commands.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+  let failureShots = [];
+  try {
+    failureShots = fs.readdirSync(path.join(testDir, 'screenshots'));
+  } catch {}
+  const steps = [];
+  let flow = null;
+  for (const entry of commands) {
+    const meta = entry.metadata ?? {};
+    const command = meta.evaluatedCommand ?? entry.command ?? {};
+    flow ??= command.defineVariablesCommand?.env?.MAESTRO_FILENAME ?? null;
+    if (meta.status === 'SKIPPED') continue;
+    const [type, body = {}] = Object.entries(command)[0] ?? [];
+    const base = { status: meta.status, depth: meta.depth ?? 0, ms: meta.duration ?? 0, at: meta.timestamp ?? null };
+    if (type === 'runFlowCommand') {
+      // A conditional block (e.g. answer a prompt if it appears) shows only its steps.
+      if (!body.condition) {
+        const name = path.basename(body.sourceDescription ?? '', '.yaml');
+        steps.push({ ...base, group: true, text: SUBFLOW_NAMES[name] ?? name });
+      }
+      continue;
+    }
+    if (type === 'takeScreenshotCommand') {
+      const file = path.join(testDir, 'takeScreenshot', `${body.path}.png`);
+      steps.push({ ...base, text: `Ekran görüntüsü: ${body.path}`, image: fs.existsSync(file) ? { url: reportUrl(file), caption: body.path } : null });
+      continue;
+    }
+    if (type === 'runScriptCommand') {
+      steps.push({ ...base, text: `Test verisini hazırla (${path.basename(body.sourceDescription ?? 'betik')})` });
+      continue;
+    }
+    const text = describeCommand(command);
+    if (!text) continue;
+    const step = { ...base, text, optional: Boolean(body.optional) };
+    if (meta.status === 'FAILED') {
+      // Maestro numbers its failure screenshots from 1: step-<sequenceNumber + 1>-….png
+      const shot = failureShots.find(name => Number(name.match(/^step-(\d+)/)?.[1]) === (meta.sequenceNumber ?? -2) + 1);
+      if (shot) step.image = { url: reportUrl(path.join(testDir, 'screenshots', shot)), caption: 'Hata anı' };
+    }
+    steps.push(step);
+  }
+  return { steps, flow };
+};
+
+// The steps a failed test took, for a bug report: what ran, up to the failure.
+const reproSteps = (runDir, kind, name) => {
+  const testDir = findTestDir(runDir, kind, name);
+  const read = testDir && readSteps(testDir);
+  if (!read) return null;
+  const ran = read.steps.filter(step => !step.group && !step.text.startsWith('Ekran görüntüsü') && ['COMPLETED', 'FAILED'].includes(step.status));
+  const failedAt = ran.findIndex(step => step.status === 'FAILED');
+  return {
+    steps: (failedAt >= 0 ? ran.slice(0, failedAt + 1) : ran).map(step => ({ text: step.text, failed: step.status === 'FAILED' })),
+    flow: read.flow,
+  };
+};
+
+// "2026-10-27 10:59:39.851553+0300 …" → epoch ms.
+const logTime = line => {
+  const m = line.match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)\.(\d{3})\d*([+-]\d\d)(\d\d)/);
+  return m ? Date.parse(`${m[1]}T${m[2]}.${m[3]}${m[4]}:${m[5]}`) : null;
+};
+
+// What the app itself did during a test, from the simulator log Maestro kept:
+// its network calls (status, duration, time, and the address when a log line
+// ties it to the request; iOS hides most) and crash traces, each placed at the
+// step that was running then. Query strings are dropped: they can hold tokens.
+const activityCache = new Map();
+const appActivity = (testDir, steps) => {
+  const file = ['device-simulator.log.gz', 'device-simulator.log'].map(name => path.join(testDir, 'logs', name)).find(candidate => fs.existsSync(candidate));
+  if (!file) return null;
+  const key = `${file}:${fs.statSync(file).mtimeMs}`;
+  if (activityCache.has(key)) return activityCache.get(key);
+  let text;
+  try {
+    const data = fs.readFileSync(file);
+    text = (file.endsWith('.gz') ? zlib.gunzipSync(data) : data).toString('utf8');
+  } catch {
+    return null;
+  }
+  // The index (in steps) of the step that was running at a time.
+  const timed = steps.map((step, index) => ({ step, index })).filter(({ step }) => step.at && !step.group);
+  const stepAt = time => (time ? timed.findLast(({ step }) => step.at <= time)?.index ?? null : null);
+  const statuses = {};
+  const failures = [];
+  const crashes = [];
+  const urlByTask = new Map();
+  for (const line of text.split('\n')) {
+    const crashLine = /ReportCrash|osanalyticshelper/.test(line) && line.includes('MediFinder');
+    if (!line.includes(' MediFinder[') && !crashLine) continue;
+    const task = line.match(/Task <([0-9A-F-]{36})>/)?.[1];
+    const url = line.match(/https?:\/\/[^\s,>"']+/)?.[0];
+    if (task && url && !urlByTask.has(task)) urlByTask.set(task, url.replace(/[?#].*$/, ''));
+    const summary = line.match(/summary for task (?:success|failure) \{transaction_duration_ms=(\d+)(?:, response_status=(\d+))?/);
+    if (summary) {
+      const status = Number(summary[2] ?? 0);
+      statuses[status] = (statuses[status] ?? 0) + 1;
+      if (status === 0 || status >= 400) {
+        const time = logTime(line);
+        failures.push({ time, status, ms: Number(summary[1]), step: stepAt(time), task });
+      }
+    } else if (crashLine || /Unhandled JS Exception|RCTFatal|Terminating app|SIGABRT|EXC_BAD_ACCESS|fatal error/i.test(line)) {
+      const time = logTime(line);
+      crashes.push({ time, step: stepAt(time), text: line.replace(/^.*?(MediFinder\[\d+\]|ReportCrash\[\d+\]|osanalyticshelper\[\d+\]): /, '').slice(0, 300) });
+    }
+  }
+  const activity = {
+    total: Object.values(statuses).reduce((sum, count) => sum + count, 0),
+    statuses,
+    failures: failures.slice(0, 50).map(({ task, ...failure }) => ({ ...failure, url: urlByTask.get(task) ?? null })),
+    crashes: crashes.slice(0, 20),
+  };
+  if (activityCache.size > 30) activityCache.clear();
+  activityCache.set(key, activity);
+  return activity;
+};
+
+// Maestro's own log of the test, without the Java class names.
+const maestroLog = testDir => {
+  const text = readText(path.join(testDir, 'logs', 'maestro.log'));
+  if (!text) return [];
+  return text
+    .split('\n')
+    .map(line => line.match(/^(\d\d:\d\d:\d\d)\.\d+ \[\s*(\w+)\] [\w.$]+: (.*)$/))
+    .filter(Boolean)
+    .map(([, time, level, message]) => ({ time, level, text: message.slice(0, 400) }))
+    .slice(-600);
+};
+
+const caseDetail = (id, name) => {
+  const runDir = path.join(REPORTS_DIR, id);
+  if (!RUN_ID.test(id) || !fs.existsSync(runDir)) throw new HttpError(404, 'Rapor bulunamadı.');
+  const flows = listFlows();
+  const run = describeRun(id, flows);
+  const summary = readText(path.join(runDir, 'summary.md')) ?? '';
+  const testDir = findTestDir(runDir, run.kind, name);
+  if (!testDir) throw new HttpError(404, 'Bu testin kayıtları bulunamadı.');
+  const read = readSteps(testDir) ?? { steps: [], flow: null };
+  const flow = flows.find(item => item.name.normalize('NFC') === name) ??
+    flows.find(item => path.basename(item.file).replace(/\.ya?ml$/, '') === read.flow);
+  const test = parseTests(summary).find(item => item.name === name) ?? { name, status: 'none' };
+  const logs = ['maestro.log', 'device-xctest.log', 'device-simulator.log.gz', 'device-simulator.log']
+    .map(file => path.join(testDir, 'logs', file))
+    .filter(file => fs.existsSync(file))
+    .map(file => ({ name: path.basename(file), url: reportUrl(file), size: fs.statSync(file).size }));
+  return {
+    run: {
+      ...run,
+      commit: summary.match(/commit `([0-9a-f]+)`/)?.[1] ?? null,
+      report: fs.existsSync(path.join(runDir, 'report.html')) ? reportUrl(path.join(runDir, 'report.html')) : null,
+    },
+    test: { ...test, file: flow?.file ?? null, tags: flow?.tags ?? [] },
+    steps: read.steps,
+    activity: appActivity(testDir, read.steps),
+    maestroLog: maestroLog(testDir),
+    logs,
+  };
+};
+
 const runDetail = id => {
   const dir = path.join(REPORTS_DIR, id);
   if (!RUN_ID.test(id) || !fs.existsSync(dir)) throw new HttpError(404, 'Rapor bulunamadı.');
   const summary = readText(path.join(dir, 'summary.md'));
-  const tests = parseTests(summary ?? '');
+  const flows = listFlows();
+  const kind = describeRun(id, flows).kind;
+  const tests = parseTests(summary ?? '').map(test => {
+    if (test.status !== 'fail') return test;
+    const repro = reproSteps(dir, kind, test.name);
+    const flow = flows.find(item => item.name.normalize('NFC') === test.name) ??
+      flows.find(item => path.basename(item.file).replace(/\.ya?ml$/, '') === repro?.flow);
+    return { ...test, steps: repro?.steps ?? [], file: flow?.file ?? null, tags: flow?.tags ?? [] };
+  });
   const failed = new Set(tests.filter(test => test.status === 'fail').map(test => test.name));
   const exists = name => fs.existsSync(path.join(dir, name));
   return {
-    ...describeRun(id, listFlows()),
+    ...describeRun(id, flows),
     summary,
     tests,
     report: exists('report.html') ? reportUrl(path.join(dir, 'report.html')) : null,
@@ -533,6 +790,7 @@ const TYPES = {
   '.log': 'text/plain; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
   '.mp4': 'video/mp4',
+  '.gz': 'application/gzip',
 };
 
 const sendJson = (res, status, body) => {
@@ -599,7 +857,9 @@ const handle = async (req, res) => {
     }
     if (route === '/api/reveal') {
       const id = String(body.id ?? '');
-      const dir = RUN_ID.test(id) ? path.join(REPORTS_DIR, id) : NIGHTLY_ID.test(id) ? NIGHTLY_DIR : null;
+      let dir = RUN_ID.test(id) ? path.join(REPORTS_DIR, id) : NIGHTLY_ID.test(id) ? NIGHTLY_DIR : null;
+      // With a test name: that test's own folder inside the run.
+      if (dir && body.name && RUN_ID.test(id)) dir = findTestDir(dir, describeRun(id, listFlows()).kind, String(body.name).normalize('NFC'));
       if (!dir || !fs.existsSync(dir)) throw new HttpError(404, 'Rapor bulunamadı.');
       execFile('/usr/bin/open', [dir], () => {});
       return sendJson(res, 200, { ok: true });
@@ -622,6 +882,9 @@ const handle = async (req, res) => {
   }
   if (route === '/api/runs') return sendJson(res, 200, { runs: listRuns(Number(url.searchParams.get('limit')) || 40) });
   if (route.startsWith('/api/runs/')) return sendJson(res, 200, runDetail(decodeURIComponent(route.slice('/api/runs/'.length))));
+  if (route === '/api/case') {
+    return sendJson(res, 200, caseDetail(url.searchParams.get('run') ?? '', (url.searchParams.get('name') ?? '').normalize('NFC')));
+  }
   if (route === '/api/nightly') return sendJson(res, 200, { runs: listNightly() });
   if (route.startsWith('/api/nightly/')) {
     const id = decodeURIComponent(route.slice('/api/nightly/'.length));
@@ -658,7 +921,7 @@ server.listen(PORT, '127.0.0.1', () => {
 // run's access to ~/Desktop comes through the app.
 for (const signal of ['SIGTERM', 'SIGINT']) {
   process.on(signal, () => {
-    stopRun();
+    if (current?.pid === ownPid) stopRun();
     server.close();
     setTimeout(() => process.exit(0), 200).unref();
   });
