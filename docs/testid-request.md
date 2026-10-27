@@ -23,12 +23,13 @@ Bu belge, iOS otomasyon testlerini kalıcı ve dilden bağımsız hâle getirmek
 
 **Önerilen düzeltme:** "+" düğmesine `accessibilityLabel` ("Gönderi oluştur") ve `testID="community.create"`; kartın kapsayıcısına `accessible={false}`, içteki düğmelere `accessibilityRole="button"` ve birer etiket.
 
-### Ayarlar ve geri düğmeleri, çıkış penceresi (2026-10-27, BUG-026)
+### Ayarlar, geri ve gönder düğmeleri; çıkış ve mesaj silme pencereleri (2026-10-27, BUG-026)
 
-- Sen başlığındaki dişli (Ayarlar) ve "Hesap bilgileri", "Bilgilerim", "Yeni mesaj gönder" gibi ekranların geri okları adsız. Testler bunlara ekrandaki konumuyla dokunuyor.
-- "Çıkış yap" penceresi tek bir erişilebilir öğe; "Vazgeç" ve "Çıkış yap" ayrı seçilemiyor.
+- Sen başlığındaki dişli (Ayarlar) ve "Hesap bilgileri", "Bilgilerim", "Yeni mesaj gönder", sohbet gibi ekranların geri okları adsız. Testler bunlara ekrandaki konumuyla dokunuyor.
+- Sohbetin gönder düğmesi adsız; test mesajı klavyenin "Gönder" tuşuyla gönderiyor.
+- "Çıkış yap" ve "Mesajı Sil" pencereleri tek birer erişilebilir öğe; "Vazgeç" / "Çıkış yap" ve "İptal" / "Sil" ayrı seçilemiyor, testler konumla dokunuyor.
 
-**Önerilen düzeltme:** dişliye `accessibilityLabel="Ayarlar"` ve `testID="you.settings"`, geri düğmelerine `accessibilityLabel="Geri"`; pencerenin kapsayıcısına `accessible={false}`, düğmelerine birer `testID` (`signout.confirm`, `signout.cancel`).
+**Önerilen düzeltme:** dişliye `accessibilityLabel="Ayarlar"` ve `testID="you.settings"`, geri düğmelerine `accessibilityLabel="Geri"`, gönder düğmesine `accessibilityLabel="Gönder"` ve `testID="chat.send"`; pencerelerin kapsayıcısına `accessible={false}`, düğmelerine birer `testID` (`signout.confirm`, `signout.cancel`, `chat.delete.confirm`, `chat.delete.cancel`).
 
 ## 3. Ortak bileşenlere testID desteği
 

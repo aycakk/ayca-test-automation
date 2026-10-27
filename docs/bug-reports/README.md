@@ -2,7 +2,7 @@
 
 Geliştirici ekibine iletilecek hatalar, `docs/templates/bug-report.md` biçiminde. Her dosya tek hata ve olduğu gibi iletilebilir. Kayıtlar `9992edf8` (1.6.5, build 19) üzerinde, 2026-10-27'de yazıldı.
 
-Toplam 26 kayıt: 7 yüksek, 8 orta, 11 düşük önemli. Engelleyici yok. BUG-018–023, test hesabıyla yapılan profesyonel sayfa başvurularından (TC-ROL-009, TC-ROL-010), BUG-024 onaylı hekim kimliğinden (TC-ROL-003), BUG-025 onay sonrasından (TC-ROL-015), BUG-026 hasta ekranlarının otomasyonundan çıktı.
+Toplam 30 kayıt: 8 yüksek, 10 orta, 12 düşük önemli. Engelleyici yok. BUG-018–023, test hesabıyla yapılan profesyonel sayfa başvurularından (TC-ROL-009, TC-ROL-010), BUG-024 onaylı hekim kimliğinden (TC-ROL-003), BUG-025 onay sonrasından (TC-ROL-015), BUG-026 hasta ekranlarının otomasyonundan, BUG-027–030 hastadan hekime mesaj testinden (TC-MESAJ-001, 007, 008) çıktı.
 
 | No | Başlık | Önem | Kaynak | Durum |
 |---|---|---|---|---|
@@ -31,10 +31,14 @@ Toplam 26 kayıt: 7 yüksek, 8 orta, 11 düşük önemli. Engelleyici yok. BUG-0
 | [BUG-023](BUG-023-keyboard-hides-page-search-results.md) | "Sayfanı bulalım"da klavye açıkken alt düğmeler sonuçları ve "Şimdi ekleyin." bağlantısını örtüyor | Düşük | Simülatör | Açık |
 | [BUG-024](BUG-024-atlas-articles-credit-toast.md) | İşletmem'de "Atlas Makaleleri"ne dokununca "Kredi satın alma çok yakında" yazıyor | Düşük | Simülatör ve kod | Açık |
 | [BUG-025](BUG-025-verification-card-stays-after-approval.md) | Onaydan sonra ana sayfada "İncelemede – Profilin doğrulanıyor" kartı kalıyor | Orta | Simülatör ve kod | Doğrulanmalı (sunucu) |
-| [BUG-026](BUG-026-unlabelled-settings-back-and-sign-out.md) | Ayarlar düğmesinin ve geri oklarının adı yok, çıkış penceresinin düğmelerine ekran okuyucuyla ulaşılamıyor | Orta | Simülatör (erişilebilirlik ağacı) ve kod | Açık |
+| [BUG-026](BUG-026-unlabelled-settings-back-and-sign-out.md) | Ayarlar, geri ve mesaj gönderme düğmelerinin adı yok; çıkış ve mesaj silme pencerelerinin düğmelerine ekran okuyucuyla ulaşılamıyor | Orta | Simülatör (erişilebilirlik ağacı) ve kod | Açık |
+| [BUG-027](BUG-027-application-email-shown-on-profile.md) | Başvuruda "yayımlanmaz" denen kurumsal e-posta, onaylı hekim sayfasının "İletişim" penceresinde görünüyor | Yüksek | Simülatör ve kod | Açık |
+| [BUG-028](BUG-028-delete-message-only-for-sender.md) | "Mesajı Sil" mesajı yalnızca gönderenden siliyor, alıcıda kalıyor; pencere bunu söylemiyor | Orta | Simülatör ve otomatik test | Açık (ürün sorusu) |
+| [BUG-029](BUG-029-long-numbers-masked-in-messages.md) | Mesajdaki uzun sayılar ve telefon numaraları, gönderene söylenmeden "***" oluyor | Düşük | Simülatör (sunucu) | Açık (ürün sorusu) |
+| [BUG-030](BUG-030-deleted-conversation-returns-with-history.md) | Silinen sohbet, karşı taraf yeni mesaj yazınca silinmiş eski mesajlarıyla geri geliyor | Orta | Simülatör ve otomatik test | Açık |
 
 **Kaynak:** Simülatör (cihazda görüldü), Kod ya da Çeviri dosyası (kaynak kodda doğrulandı, cihazda denenemedi), Sunucu, Yapılandırma, Repo.
 
 **Durum:** Açık · Doğrulanmalı (koddan bulundu, test hesabıyla ya da gerçek cihazda görülmeli) · İletildi · Düzeldi. Bir kaydı ekibe ilettiğinde durumunu "İletildi", düzeltme gelince "Düzeldi" yap; düzeldiğini doğrulayan testi de yaz.
 
-**Önerilen iletme sırası:** önce yüksek önemliler (BUG-003, 006, 008, 009, 010, 013, 018), sonra ortalar. Güvenlik kayıtlarını (BUG-011, 012, 013) herkese açık bir kanala değil, doğrudan sorumlu geliştiriciye ilet.
+**Önerilen iletme sırası:** önce yüksek önemliler (BUG-003, 006, 008, 009, 010, 013, 018, 027), sonra ortalar. Güvenlik ve kişisel veri kayıtlarını (BUG-011, 012, 013, 027) herkese açık bir kanala değil, doğrudan sorumlu geliştiriciye ilet.

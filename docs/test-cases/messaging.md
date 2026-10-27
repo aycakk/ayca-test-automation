@@ -20,18 +20,18 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 
 | Kimlik | Başlık | Öncelik | Otomasyon engeli |
 |---|---|---|---|
-| TC-MESAJ-001 | Profilden sohbet başlatma ve metin mesajı | P0 | test hesabı |
+| TC-MESAJ-001 | Profilden sohbet başlatma ve metin mesajı | P0 | kısmen otomatik; 4–5 için iki tarafın aynı anda açık olması |
 | TC-MESAJ-002 | Metin uzunluğu sınırları | P1 | test hesabı |
 | TC-MESAJ-003 | Fotoğraf, video ve belge gönderme | P0 | test hesabı |
 | TC-MESAJ-004 | Medya boyut ve tür sınırları | P1 | test hesabı |
 | TC-MESAJ-005 | Sesli mesaj | P1 | gerçek cihaz (önerilir), test hesabı |
 | TC-MESAJ-006 | Kamerayla fotoğraf | P2 | gerçek cihaz |
-| TC-MESAJ-007 | Mesaj silme | P1 | test hesabı |
-| TC-MESAJ-008 | Gelen kutusu: okundu ve sohbet silme | P1 | test hesabı |
+| TC-MESAJ-007 | Mesaj silme | P1 | kısmen otomatik; 3 elle |
+| TC-MESAJ-008 | Gelen kutusu: okundu ve sohbet silme | P1 | kısmen otomatik; 1, 3 ve 4 elle |
 | TC-MESAJ-009 | Gönderilemeyen mesaj | P1 | test hesabı |
 | TC-MESAJ-010 | Yalnız sohbet kimliğiyle açılan sohbet | P1 | test hesabı |
 | TC-MESAJ-011 | Sohbet içi arama | P2 | test hesabı |
-| TC-MESAJ-012 | Yeni sohbet ekranı | P1 | test hesabı |
+| TC-MESAJ-012 | Yeni sohbet ekranı | P1 | kısmen otomatik; 5 elle |
 | TC-MESAJ-013 | PDF ve belge önizleme | P2 | test hesabı |
 | TC-MESAJ-014 | Gerçek zamanlı bildirim şeridi | P1 | test hesabı |
 | TC-MESAJ-015 | Kurum gelen kutusu | P1 | test hesabı |
@@ -45,7 +45,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P0 · **Rol:** Hasta (gönderen); hekim (alan) · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** Hasta ve hekim test hesapları, iki cihaz; aralarında daha önce sohbet yok.
 - **Teknik:** Durum geçişi: sohbet yok → açıldı → okunmamış → okundu ("Görüldü").
-- **Otomasyon:** Elle. Engel: test hesabı (iki hesaplı akış).
+- **Otomasyon:** 1–3 ve 6 otomatik: `maestro/flows/messaging/patient-practitioner-message.yaml`. Test 1. adımı profil yerine Gelen Kutusu → "+" aramasıyla yapıyor, çünkü profilin "İletişim" penceresi erişilebilirliğe kapalı (BUG-006). 4 ve 5 elle: iki tarafın aynı anda açık olması gerekiyor.
 
 **Adımlar**
 1. Hasta: hekimin profilini aç → "İletişim" → "Direkt mesaj gönder".
@@ -62,6 +62,8 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - 4: Hastanın sohbet başlığında "yazıyor…" görünür (en geç 6 sn'de söner); yanıt sayfa yenilenmeden gelir.
 - 5: Hekim mesajı okuyunca hastanın son mesajının altında "Görüldü".
 - 6: Geçmiş korunur. "Görüldü" yeniden açılışta yeni bir okuma olayı gelene kadar görünmez (bilinen davranış).
+
+**Gözlenen (2026-10-27, `9992edf8`, hasta ve hekim test hesapları):** 1, 2, 3 ve 6 beklendiği gibi. "Direkt mesaj gönder" sohbeti hekimin adıyla açıyor; balon sağda ve "Az önce" ile görünüyor. Hekimde alt sekme "1 okunmamış sohbet, Mesajlar", Gelen Kutusu'nda "Mesajlar (1)" yazıyor; satırda kırmızı nokta ve okunmamış mesaj sayısı var. Sohbet açılıp kapanınca üçü de sıfırlanıyor. Ek bulgular: mesajdaki 10 ve 11 haneli sayılar ve telefon numaraları iki tarafta da "***" oluyor (BUG-029); profilin "İletişim" penceresi, giriş yapmış kullanıcıya hekimin e-posta adresini açık gösteriyor (BUG-027). 4 ve 5 koşulmadı.
 
 ### TC-MESAJ-002 · Metin uzunluğu sınırları
 
@@ -173,7 +175,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P1 · **Rol:** Hasta; hekim · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** İki tarafın da mesaj gönderdiği bir sohbet.
 - **Teknik:** Denklik sınıfları: kendi mesajı, karşı tarafın mesajı.
-- **Otomasyon:** Elle. Engel: test hesabı.
+- **Otomasyon:** 1, 2 ve 4 otomatik: `maestro/flows/messaging/patient-practitioner-message.yaml` (hasta kendi mesajını siler, sonra hekim tarafına bakılır). 3 elle.
 
 **Adımlar**
 1. Kendi mesajına uzun bas → "Mesajı Sil" / "Bu mesajı silmek istediğinizden emin misiniz?" → "İptal".
@@ -187,12 +189,14 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - 3: Silme menüsü açılmaz.
 - 4: Karşı tarafta mesajın durup durmadığını yaz (sunucu sözleşmesi "benim için sil"; doğrulanmalı: ürün beklentisi ne).
 
+**Gözlenen (2026-10-27, `9992edf8`, hasta ve hekim test hesapları):** 1 ve 2 beklendiği gibi. 4: Mesaj yalnızca silen hastadan kalkıyor; hekim görmeye devam ediyor ve pencere bunu söylemiyor (BUG-028). Hastanın sohbette başka mesajı kalmayınca sohbet hastanın gelen kutusundan da çıkıyor, uygulama yeniden açılınca da yok. 3 koşulmadı.
+
 ### TC-MESAJ-008 · Gelen kutusu: okundu ve sohbet silme
 
 - **Öncelik:** P1 · **Rol:** Hekim · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** En az üç sohbet; ikisi okunmamış.
 - **Teknik:** Durum geçişi: okunmamış → okundu; sohbet var → silindi.
-- **Otomasyon:** Yalnız boş gelen kutusu otomatik: `maestro/flows/messaging/patient-inbox.yaml`. Kalanı elle; engel: sohbeti olan bir hesap.
+- **Otomasyon:** Boş gelen kutusu `maestro/flows/messaging/patient-inbox.yaml`, okunmamış sayaçlarının okuyunca sıfırlanması ve 2 `maestro/flows/messaging/patient-practitioner-message.yaml` ile otomatik. 1, 3 ve 4 elle.
 
 **Adımlar**
 1. "Gelen Kutusu" → "Mesajlar" sekmesinde okunmamış bir satırı sağa kaydır ("Okundu").
@@ -206,6 +210,8 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - 3: Sohbet yeni mesajla listeye geri gelir (doğrulanmalı).
 - 4: Ekran her dönüşte "Mesajlar" sekmesiyle açılır.
 - Liste boşken "Henüz mesaj yok" / "Sohbet başlatmak için + simgesine dokun". Gelen kutusunda arama yoktur.
+
+**Gözlenen (2026-10-27, `9992edf8`, hasta ve hekim test hesapları):** 2 beklendiği gibi: satır onay sorulmadan kalkıyor, liste boşsa "Henüz mesaj yok". 3: Sohbet yeni mesajla listeye geri geliyor, ama silinmeden önceki mesajlarıyla birlikte (BUG-030). 1 ve 4 koşulmadı.
 
 ### TC-MESAJ-009 · Gönderilemeyen mesaj
 
@@ -261,7 +267,7 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #8
 - **Ön koşul ve test verisi:** Arama ile bulunabilecek bir test kullanıcısı.
 - **Teknik:** Denklik sınıfları: bulunan, bulunmayan kullanıcı; ağ hatası.
-- **Otomasyon:** 1, 3 ve 4 otomatik: `maestro/flows/messaging/patient-inbox.yaml`. 2 ve 5 elle.
+- **Otomasyon:** 1, 3 ve 4 `maestro/flows/messaging/patient-inbox.yaml`, 2 `maestro/flows/messaging/patient-practitioner-message.yaml` ile otomatik. 5 elle.
 
 **Adımlar**
 1. Gelen Kutusu → "+" → "Yeni mesaj gönder".
@@ -275,6 +281,8 @@ Kimlik öneki: `TC-MESAJ`. Gelen kutusu, birebir sohbet (metin, fotoğraf, video
 - 3: Gelen Kutusu'na dönülür (yeni sohbet ekranı geçmişte kalmaz).
 - 4: "Kullanıcı bulunamadı". Ağ hatasında da aynı metin görünüyor (olası metin hatası).
 - 5: Kendin listede çıkıyorsan dokun ve sonucu yaz (sonuçlar kullanıcının kendisini elemiyor; sunucu davranışı doğrulanmalı).
+
+**Gözlenen (2026-10-27, `9992edf8`, hasta ve hekim test hesapları):** 2: Sonuç satırı "<ad>, @<kullanıcı adı>" biçiminde; arama, yazılanla başlayan bütün kullanıcı adlarını listeliyor ve dokununca sohbet açılıyor. 5: Kişi kendini de listede görüyor. Hasta, hekimin kullanıcı adıyla arayınca kendi hesabı da çıktı, çünkü onun kullanıcı adı da aynı harflerle başlıyor. Kendi satırına dokunulmadı.
 
 ### TC-MESAJ-013 · PDF ve belge önizleme
 

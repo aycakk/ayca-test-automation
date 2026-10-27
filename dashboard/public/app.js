@@ -255,14 +255,18 @@ const testStatus = flow => {
 
 const isRunning = () => Boolean(state.server?.run?.active);
 const hasAccount = () => Boolean(state.server?.accounts?.length);
-const accountRole = flow => flow.tags?.find(tag => tag.startsWith('as-'))?.slice(3) ?? null;
-// Whether a flow can run: guest flows always, signed-in ones once their role's account is saved.
-const accountReady = flow => {
-  if (!flow.tags.includes('signed-in')) return true;
-  const role = accountRole(flow);
-  return role ? Boolean(state.server?.accounts?.includes(role)) : hasAccount();
+const accountRoles = flow => flow.tags?.filter(tag => tag.startsWith('as-')).map(tag => tag.slice(3)) ?? [];
+const roleNames = roles => roles.map(role => ROLE_NAMES[role] ?? role).join(' ve ');
+// Whether a flow can run: guest flows always, signed-in ones once the accounts of all their roles are saved.
+const missingRoles = flow => {
+  if (!flow.tags.includes('signed-in')) return [];
+  const roles = accountRoles(flow);
+  if (!roles.length) return hasAccount() ? [] : ['patient'];
+  return roles.filter(role => !state.server?.accounts?.includes(role));
 };
-const accountHint = flow => `Önce ${ROLE_NAMES[accountRole(flow)] ?? 'bir'} test hesabı gerekir: Terminal'de scripts/accounts.sh set ${accountRole(flow) ?? 'patient'}`;
+const accountReady = flow => missingRoles(flow).length === 0;
+const accountHint = flow =>
+  `Önce ${roleNames(missingRoles(flow))} test hesabı gerekir: Terminal'de ${missingRoles(flow).map(role => `scripts/accounts.sh set ${role}`).join(', ')}`;
 
 const latestFor = suite => {
   if (suite.kind === 'nightly') {
@@ -632,7 +636,9 @@ const testRow = (flow, back) => {
         : el('span', { class: 'row-title' }, flow.name),
     ),
     flow.tags.includes('known-bug') ? el('span', { class: 'mini', title: 'Bilinen hata: düzelene kadar kalması beklenir' }, icon('bug')) : null,
-    needsAccount ? el('span', { class: 'mini', title: `Test hesabıyla çalışır (${ROLE_NAMES[accountRole(flow)] ?? 'hasta'})` }, icon('user')) : null,
+    needsAccount
+      ? el('span', { class: 'mini', title: `${accountRoles(flow).length > 1 ? 'Test hesaplarıyla' : 'Test hesabıyla'} çalışır (${roleNames(accountRoles(flow)) || 'hasta'})` }, icon('user'))
+      : null,
     prodSafe
       ? el(
           'button',
@@ -923,7 +929,7 @@ const bugReport = ({ commit, env, report, test, moment }) => {
     `| Paket | commit \`${commit ?? '<hash>'}\` |`,
     `| Ortam | ${env === 'prod' ? 'Canlı (api)' : 'Test (apiv3)'} |`,
     '| Cihaz | Simülatör "MF QA iPhone 17" (iOS 26.3) |',
-    `| Dil ve hesap | Türkçe; ${test.tags?.includes('signed-in') ? `${ROLE_NAMES[accountRole(test)] ?? 'hasta'} (test hesabı)` : 'misafir'} |`,
+    `| Dil ve hesap | Türkçe; ${test.tags?.includes('signed-in') ? `${roleNames(accountRoles(test)) || 'hasta'} (test ${accountRoles(test).length > 1 ? 'hesapları' : 'hesabı'})` : 'misafir'} |`,
     '| Sıklık | Her seferinde / Bazen / Bir kez görüldü |',
     `| İlgili test | ${test.file ? `\`maestro/flows/${test.file}\`` : '—'} |`,
     '',

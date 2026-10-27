@@ -4,7 +4,7 @@
 |---|---|
 | Uygulama | `mf-mobile` `9992edf8` (1.6.5, build 19) |
 | Ekran listesi | `docs/app-map.md` bölüm 2 (94 ekran) ve bölüm 2.13 (rota olmayan 14 global pencere ve katman) |
-| Otomatik testler | `maestro/flows/` içeriği, 2026-10-27 15:40: 39 akış (smoke 9, regression 18, known-bug 3, signed-in 10: hasta hesabıyla 6, hekim hesabıyla 3, kurum yöneticisi hesabıyla 1) ve dil turu (`maestro/language/welcome.yaml`) |
+| Otomatik testler | `maestro/flows/` içeriği, 2026-10-27 19:40: 40 akış (smoke 9, regression 18, known-bug 3, signed-in 11: hasta hesabıyla 6, hekim hesabıyla 3, kurum yöneticisi hesabıyla 1, hasta ve hekim hesaplarıyla birlikte 1) ve dil turu (`maestro/language/welcome.yaml`) |
 | Elle senaryolar | `docs/test-cases/` (151 senaryo: P0 31, P1 84, P2 36) |
 | Platform | Yalnız iOS. Android henüz kurulmadı; Android'de hiçbir ekran test edilmiyor |
 
@@ -20,14 +20,14 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 
 | | Ekran (94) | Global pencere ve katman (14) |
 |---|---|---|
-| Otomatik test edilen | 27 | 0 (4'ünün yalnız açıldığı kontrol ediliyor) |
-| Yalnız elle test edilen | 42 | 10 |
+| Otomatik test edilen | 28 | 0 (4'ünün yalnız açıldığı kontrol ediliyor) |
+| Yalnız elle test edilen | 41 | 10 |
 | Ölü rota | 10 | 1 |
 | Boşluk | 15 | 3 |
 
-- Otomatik 27 ekranın 14'ü misafir ya da oturumsuz görünümle, 13'ü test hesabıyla (hasta, onaylı hekim ya da kurum yöneticisi) test ediliyor. Misafir ekranlarının girişli görünümleri (ör. Ana Sayfa'da "Senin için", Keşfet'te "Son ziyaretler") otomatik test edilmiyor. Bu ekranların 11'inde ek elle senaryo var.
-- Elle test edilen 42 ekranın 38'i test hesabı istiyor; kalan 4'ü (`UserProfileScreen`, `GeneralConsultation`, `InAppBrowser`, `LegalDocument`) misafirken de açılabiliyor. Hasta senaryolarının çoğu kayıt akışıyla açılan tek kullanımlık hesapla bugün de koşulabilir (kodun geldiği test posta kutusu gerekir). Hekim, kurum yöneticisi ve kurum üyesi senaryoları panelden onaylı hesap istediği için ekip hesap verene kadar koşulamaz.
-- Otomasyonun önündeki üç engel: test hesabı (elle test edilen 38 ekran), erişilebilirlik düzeltmesi (alttan açılan bütün pencereler: giriş, teklif, acil durum, hesap menüsü, lead ve konsültasyon ayrıntıları), gerçek cihaz (push, universal link, kamera, mikrofon, Apple ile giriş, uçak modu).
+- Otomatik 28 ekranın 14'ü misafir ya da oturumsuz görünümle, 14'ü test hesabıyla (hasta, onaylı hekim ya da kurum yöneticisi) test ediliyor. Misafir ekranlarının girişli görünümleri (ör. Ana Sayfa'da "Senin için", Keşfet'te "Son ziyaretler") otomatik test edilmiyor. Bu ekranların 11'inde ek elle senaryo var.
+- Elle test edilen 41 ekranın 37'si test hesabı istiyor; kalan 4'ü (`UserProfileScreen`, `GeneralConsultation`, `InAppBrowser`, `LegalDocument`) misafirken de açılabiliyor. Hasta senaryolarının çoğu kayıt akışıyla açılan tek kullanımlık hesapla bugün de koşulabilir (kodun geldiği test posta kutusu gerekir). Hekim, kurum yöneticisi ve kurum üyesi senaryoları panelden onaylı hesap istediği için ekip hesap verene kadar koşulamaz.
+- Otomasyonun önündeki üç engel: test hesabı (elle test edilen 37 ekran), erişilebilirlik düzeltmesi (alttan açılan bütün pencereler: giriş, teklif, acil durum, hesap menüsü, lead ve konsültasyon ayrıntıları), gerçek cihaz (push, universal link, kamera, mikrofon, Apple ile giriş, uçak modu).
 
 ## Kritik akışlar
 
@@ -45,7 +45,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 | 10 | Teklif → hesap → giriş bağlantısı → Talebim | Elle | — | TC-TEKLIF-002, TC-BILDIRIM-007 | test hesabı, gerçek cihaz |
 | 11 | Talebim: teklifler ve klinik seçimi | Kısmen otomatik (yalnız erişim kuralları) | `quote/deeplink-my-request-other-patient` (başka hastanın talebi), `quote/deeplink-my-request-guest` (misafir; bugün kalıyor) | TC-TEKLIF-014–016 | teklifli talebi olan hesap |
 | 12 | Doğrudan konsültasyon ve kliniğin yanıtı | Elle | — | TC-TEKLIF-017–020, TC-LEAD-009–011 | test hesabı |
-| 13 | Mesajlaşma (metin, medya, ses) | Kısmen otomatik (gelen kutusu, yeni sohbet araması) | `messaging/patient-inbox` | TC-MESAJ-001–017 | mesaj gönderen testler için karar ve sohbeti olan hesaplar |
+| 13 | Mesajlaşma (metin, medya, ses) | Kısmen otomatik (gelen kutusu, yeni sohbet, hastadan hekime metin mesajı, okunmamış sayaçları, mesaj ve sohbet silme) | `messaging/patient-inbox`, `messaging/patient-practitioner-message` | TC-MESAJ-001–017 | medya ve ses: test dosyaları ve gerçek cihaz; "yazıyor…" ve "Görüldü": iki tarafın aynı anda açık olması |
 | 14 | Lead satın alma | Elle | — | TC-LEAD-001–008 | test hesabı, erişilebilirlik düzeltmesi |
 | 15 | Kredi ve abonelik ödemesi | Elle | — | TC-ODEME-001–015 | test hesabı |
 | 16 | Liste satışı | Elle | — | TC-LISTE-001–012 | test hesabı |
@@ -61,7 +61,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 
 ## En önemli boşluklar
 
-1. **Test hesabı yok.** Girişli kritik akışların hiçbiri (ödeme, liste satışı, lead, mesaj, Talebim, roller) otomatik değil; hekim, kurum ve kurum üyesi senaryoları elle de koşulamıyor. apiv3'te dört rol hesabı ve test verisi (`docs/test-cases/README.md`) gerekiyor.
+1. **Girişli kritik akışların çoğu hâlâ elle.** Hasta, hekim ve kurum yöneticisi hesapları var; giriş, çıkış, Talebim erişimi, rol panoları ve hastadan hekime mesaj otomatik. Ödeme, liste satışı, lead, konsültasyon ve teklif otomatik değil: kurum üyesi hesabı, test verisi (teklifli talep, kredi; `docs/test-cases/README.md`) ve alttan açılan pencerelerin düzeltmesi gerekiyor.
 2. **Alttan açılan pencereler erişilebilirliğe kapalı.** Teklif formu, acil durum penceresi, giriş penceresi, lead ve konsültasyon ayrıntıları otomasyona giremiyor; aynı sorun VoiceOver kullanıcılarının bu pencereleri kullanmasını engelliyor (`docs/testid-request.md` §1).
 3. **Android hiç test edilmiyor.**
 4. **Topluluk yazma tarafı:** gönderi oluşturma ve kırpma, Kaydedilenler, Gönderilerim, Açık sorular ekranları ile gönderi oluşturma ve ⋯ menüsü pencereleri için ne otomatik ne elle senaryo var (otomatik topluluk testleri yalnız misafir görünümünü kapsıyor).
@@ -142,9 +142,9 @@ Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`Sear
 
 | # | Ekran / rota | Rol | Otomatik test | Elle senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
-| 43 | `Inbox` | Oturumlu (misafirde giriş penceresi) | `messaging/patient-inbox` (boş gelen kutusu, sekmeler) | TC-MESAJ-001, 008, 012, TC-BILDIRIM-006 | Otomatik | Okundu ve silme: sohbeti olan hesap |
-| 44 | `MessageDetail` | Oturumlu | — | TC-MESAJ-001–011, 014, 016, 017, TC-BILDIRIM-002 | Elle | test hesabı; ses ve kamera: gerçek cihaz |
-| 45 | `NewChat` | Oturumlu | `messaging/patient-inbox` ("Kullanıcı bulunamadı") | TC-MESAJ-012 | Otomatik | Bulunan kişiyle sohbet açma: elle |
+| 43 | `Inbox` | Oturumlu (misafirde giriş penceresi) | `messaging/patient-inbox` (boş gelen kutusu, sekmeler), `messaging/patient-practitioner-message` (okunmamış sayaçları, sola kaydırıp silme) | TC-MESAJ-001, 008, 012, TC-BILDIRIM-006 | Otomatik | Sağa kaydırıp okundu yapma: elle |
+| 44 | `MessageDetail` | Oturumlu | `messaging/patient-practitioner-message` (metin gönderme ve alma, kendi mesajını silme) | TC-MESAJ-001–011, 014, 016, 017, TC-BILDIRIM-002 | Otomatik | Medya: test dosyaları; ses ve kamera: gerçek cihaz |
+| 45 | `NewChat` | Oturumlu | `messaging/patient-inbox` ("Kullanıcı bulunamadı"), `messaging/patient-practitioner-message` (kullanıcı adıyla bulup sohbet açma) | TC-MESAJ-012 | Otomatik | Kendini arama: elle |
 | 46 | `PDFPreview` | Sohbet kullanıcıları | — | TC-MESAJ-003, 013 | Elle | test hesabı |
 
 ### Konsültasyon ve talep (§2.7)

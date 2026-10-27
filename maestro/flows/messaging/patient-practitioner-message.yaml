@@ -1,0 +1,211 @@
+appId: com.medifinder.dev
+name: Hastanın mesajı hekime ulaşıyor, okununca sayaç sıfırlanıyor, mesaj ve sohbet silinebiliyor
+# TC-MESAJ-001 steps 1-3 and 6, TC-MESAJ-007 steps 1, 2 and 4. Needs both test
+# accounts and their usernames (scripts/accounts.sh username <role> <name>):
+# the patient finds the practitioner by username under "Yeni sohbet başlat".
+# Writes only between our own two accounts and leaves both inboxes empty: the
+# patient deletes the message, which also takes the conversation out of the
+# patient's inbox, and the practitioner deletes the conversation. The server
+# keeps the messages, and the conversation comes back with them at the next
+# run (BUG-030). Each run sends a new text, so a leftover of a run that stopped
+# half-way cannot pass for it.
+# The delete dialog is one accessibility element and the back arrow has no
+# label, so they are tapped by position (BUG-026).
+tags:
+  - signed-in
+  - as-patient
+  - as-practitioner
+---
+- assertTrue:
+    condition: ${typeof MAESTRO_PATIENT_USERNAME == 'string' && typeof MAESTRO_PRACTITIONER_USERNAME == 'string'}
+    label: "Hasta ve hekim kullanıcı adları kayıtlı (scripts/accounts.sh username <rol> <kullanıcı adı>)"
+# A new text for every run, in letters only: the server turns a long number in
+# a message into "***" (seen for 10 and 11 digits and a phone number, not for 7;
+# BUG-029).
+- evalScript: ${output.message = 'QA otomatik test mesaji ' + Date.now().toString(36).replace(/[0-9]/g, function (d) { return 'abcdefghij'.charAt(d); })}
+
+# 1. The patient writes to the practitioner. "Mesajlar" is also a quick-access
+# tile on the home screen; on the Sen tab only the tab bar has it.
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+- tapOn: "Sen"
+- extendedWaitUntil:
+    visible: "Gönderilerim"
+    timeout: 15000
+- tapOn: "([0-9]+ okunmamış sohbet, )?Mesajlar"
+- extendedWaitUntil:
+    visible: "Gelen Kutusu"
+    timeout: 15000
+- tapOn: "Yeni sohbet başlat"
+- extendedWaitUntil:
+    visible: "Yeni mesaj gönder"
+    timeout: 15000
+- tapOn: "Kullanıcı ara"
+- inputText: ${MAESTRO_PRACTITIONER_USERNAME}
+# A result reads "<name>, @<username>". The search also lists usernames that
+# start with the same text; a pattern must match the whole label.
+- extendedWaitUntil:
+    visible: ".*, @${MAESTRO_PRACTITIONER_USERNAME}"
+    timeout: 15000
+- tapOn: ".*, @${MAESTRO_PRACTITIONER_USERNAME}"
+- extendedWaitUntil:
+    visible: "Mesaj yaz"
+    timeout: 15000
+# The header names the practitioner the same way.
+- assertVisible: ".*, @${MAESTRO_PRACTITIONER_USERNAME}"
+- tapOn: "Mesaj yaz"
+- inputText: ${output.message}
+# The app's own send button has no label; the keyboard's return key, "Gönder",
+# sends as well. Sent: the field is empty again and the bubble has "Az önce".
+- tapOn: "Gönder"
+- extendedWaitUntil:
+    visible: "Mesaj yaz"
+    timeout: 15000
+- assertVisible: ${output.message}
+- assertVisible: "Az önce"
+- takeScreenshot: 1-hasta-mesaji-gonderdi
+
+# 2. The practitioner gets it: unread counts on the tab, in the inbox and on the
+# row; reading the conversation clears them.
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PRACTITIONER_EMAIL}
+      PASSWORD: ${MAESTRO_PRACTITIONER_PASSWORD}
+- tapOn: "Sen"
+- extendedWaitUntil:
+    visible: "İşletmem"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "[0-9]+ okunmamış sohbet, Mesajlar"
+    timeout: 20000
+- tapOn: "[0-9]+ okunmamış sohbet, Mesajlar"
+- extendedWaitUntil:
+    visible: "Gelen Kutusu"
+    timeout: 15000
+- assertVisible: "Mesajlar [0-9]+ okunmamış sohbet"
+# A row reads "<name>, Mesaj, <role>, ·, <time>, <last message>, <unread>".
+- extendedWaitUntil:
+    visible: ".*, ${output.message}, [0-9]+"
+    timeout: 15000
+- takeScreenshot: 2-hekime-mesaj-geldi
+- tapOn: ".*, ${output.message}, [0-9]+"
+- extendedWaitUntil:
+    visible: "Mesaj yaz"
+    timeout: 15000
+- assertVisible: ".*, @${MAESTRO_PATIENT_USERNAME}"
+- assertVisible: ${output.message}
+- takeScreenshot: 3-hekim-mesaji-okudu
+- tapOn:
+    point: "7%,10%"
+- extendedWaitUntil:
+    visible: ".*, ${output.message}"
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible: "[0-9]+ okunmamış sohbet, Mesajlar"
+    timeout: 10000
+- assertNotVisible: "Mesajlar [0-9]+ okunmamış sohbet"
+
+# 3. The patient deletes the message: "İptal" keeps it, "Sil" removes it.
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+- tapOn: "Sen"
+- extendedWaitUntil:
+    visible: "Gönderilerim"
+    timeout: 15000
+- tapOn: "([0-9]+ okunmamış sohbet, )?Mesajlar"
+- extendedWaitUntil:
+    visible: ".*${output.message}.*"
+    timeout: 15000
+- tapOn: ".*${output.message}.*"
+- extendedWaitUntil:
+    visible: "Mesaj yaz"
+    timeout: 15000
+- assertVisible: ".*, @${MAESTRO_PRACTITIONER_USERNAME}"
+- longPressOn: ${output.message}
+- extendedWaitUntil:
+    visible: "Mesajı Sil, Bu mesajı silmek istediğinizden emin misiniz\\?, İptal, Sil"
+    timeout: 10000
+- tapOn:
+    point: "66%,55%"
+- extendedWaitUntil:
+    notVisible: "Mesajı Sil, .*"
+    timeout: 10000
+- assertVisible: ${output.message}
+- longPressOn: ${output.message}
+- extendedWaitUntil:
+    visible: "Mesajı Sil, .*"
+    timeout: 10000
+- tapOn:
+    point: "80%,55%"
+- extendedWaitUntil:
+    notVisible: ${output.message}
+    timeout: 10000
+# Leftovers of a run that stopped half-way are in the same conversation.
+- repeat:
+    times: 5
+    while:
+      visible: "QA otomatik test mesaji .+"
+    commands:
+      - longPressOn: "QA otomatik test mesaji .+"
+      - extendedWaitUntil:
+          visible: "Mesajı Sil, .*"
+          timeout: 10000
+      - tapOn:
+          point: "80%,55%"
+      - extendedWaitUntil:
+          notVisible: "Mesajı Sil, .*"
+          timeout: 10000
+- takeScreenshot: 4-hasta-mesaji-sildi
+# With no message of its own left, the conversation leaves the patient's inbox,
+# also after a relaunch: the server forgot it, not just the screen.
+- tapOn:
+    point: "7%,10%"
+- extendedWaitUntil:
+    visible: "Henüz mesaj yok"
+    timeout: 15000
+- launchApp
+- extendedWaitUntil:
+    visible: "Ana Sayfa"
+    timeout: 30000
+- tapOn: "Sen"
+- extendedWaitUntil:
+    visible: "Gönderilerim"
+    timeout: 15000
+- tapOn: "([0-9]+ okunmamış sohbet, )?Mesajlar"
+- extendedWaitUntil:
+    visible: "Henüz mesaj yok"
+    timeout: 15000
+
+# 4. Deleting is only for the sender, as the server's contract says: the
+# practitioner still has the message (BUG-028 asks whether that is intended).
+# The practitioner then deletes the conversation: swiping its row left shows
+# "Sil", which removes it without asking.
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PRACTITIONER_EMAIL}
+      PASSWORD: ${MAESTRO_PRACTITIONER_PASSWORD}
+- tapOn: "Sen"
+- extendedWaitUntil:
+    visible: "İşletmem"
+    timeout: 15000
+- tapOn: "([0-9]+ okunmamış sohbet, )?Mesajlar"
+- extendedWaitUntil:
+    visible: ".*, ${output.message}"
+    timeout: 15000
+- takeScreenshot: 5-hekimde-mesaj-duruyor
+- swipe:
+    from: ".*, ${output.message}"
+    direction: LEFT
+- tapOn: "Sil"
+- extendedWaitUntil:
+    visible: "Henüz mesaj yok"
+    timeout: 15000
+- takeScreenshot: 6-hekim-sohbeti-sildi

@@ -247,7 +247,8 @@ const startRun = ({ action, env, file, commit, area: areaKey }) => {
       throw new HttpError(400, 'Bu test canlıda çalışamaz: canlıda yalnızca prod-safe etiketli testler çalışır.');
     }
     if (env === 'test' && !accountReady(flow)) {
-      throw new HttpError(400, `Bu test için önce test hesabı gerekir: Terminal'de scripts/accounts.sh set ${accountRole(flow) ?? 'patient'}`);
+      const commands = missingRoles(flow).map(role => `scripts/accounts.sh set ${role}`).join(', ');
+      throw new HttpError(400, `Bu test için önce test hesabı gerekir: Terminal'de ${commands}`);
     }
     spec = { label: flow.name, script: 'run-ios-tests.sh', args: [env, `maestro/flows/${flow.file}`], total: 1 };
   } else {
@@ -398,14 +399,17 @@ const savedAccounts = () => {
   return roles;
 };
 
-// A signed-in flow names the role of its account in an as-<role> tag; it can
-// run only once that role's account is saved (run-ios-tests.sh leaves it out).
-const accountRole = flow => flow.tags.find(tag => tag.startsWith('as-'))?.slice(3) ?? null;
-const accountReady = flow => {
-  if (!flow.tags.includes('signed-in')) return true;
-  const role = accountRole(flow);
-  return role ? savedAccounts().includes(role) : savedAccounts().length > 0;
+// A signed-in flow names the role of each account it uses in an as-<role> tag
+// (a message between two accounts has two); it can run only once all of them
+// are saved (run-ios-tests.sh leaves it out).
+const accountRoles = flow => flow.tags.filter(tag => tag.startsWith('as-')).map(tag => tag.slice(3));
+const missingRoles = flow => {
+  if (!flow.tags.includes('signed-in')) return [];
+  const roles = accountRoles(flow);
+  if (!roles.length) return savedAccounts().length ? [] : ['patient'];
+  return roles.filter(role => !savedAccounts().includes(role));
 };
+const accountReady = flow => missingRoles(flow).length === 0;
 
 const busyLocks = () =>
   Object.fromEntries(Object.entries(LOCKS).map(([key, dir]) => [key, fs.existsSync(path.join(ROOT, 'build', dir))]));

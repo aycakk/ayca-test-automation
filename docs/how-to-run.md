@@ -51,7 +51,7 @@ scripts/run-ios-tests.sh test smoke
   - bir test grubu (etiket): `smoke`, `regression`, `known-bug`, `deeplink`; `all` bilinen hata testleri dışındaki bütün testler,
   - bir alan: `scripts/run-ios-tests.sh test community` o alanın testlerini çalıştırır (bilinen hatalar hariç),
   - ya da tek bir test dosyası: `scripts/run-ios-tests.sh test maestro/flows/community/deeplink-post.yaml`.
-- Giriş gerektiren her test, hangi rolün hesabıyla çalıştığını etiketle söyler (`as-patient`, `as-practitioner` …). O rolün hesabı kayıtlı değilse çalıştırmalar o testi atlar; tek başına çalıştırılırsa hangi hesabın gerektiğini söyleyip durur.
+- Giriş gerektiren her test, hangi rolün hesabıyla çalıştığını etiketle söyler (`as-patient`, `as-practitioner` …); iki hesapla çalışan mesaj testi ikisini de taşır. Rollerden birinin hesabı kayıtlı değilse çalıştırmalar o testi atlar; tek başına çalıştırılırsa hangi hesabın gerektiğini söyleyip durur.
 - `prod` ile her zaman yalnızca `prod-safe` etiketli, veri yazmayan testler çalışır (alan verilirse o alanınkiler; tek test verilirse o test ancak bu etiketi taşıyorsa). Canlıda mesaj, talep, gönderi ya da ödeme oluşturan test çalışmaz.
 - Her çalıştırmada simülatör yeniden başlatılır, uygulama silinip yeniden kurulur. Testler temiz bir başlangıçla, önceki çalıştırmadan kalan oturum, izin ya da sistem penceresi olmadan başlar.
 - Simülatörün konumu İstanbul'a ayarlanır, böylece "Yakınımdakiler" listeleri dolu gelir.
@@ -151,6 +151,7 @@ Yeni test yazarken önce alanını seç (klasör), sonra etiketlerini ekle. Bir 
 | Dosya | Ne kontrol ediyor | Grup | Canlıda |
 |---|---|---|---|
 | `patient-inbox.yaml` | Hastanın gelen kutusu ("Henüz mesaj yok"), "+" ile yeni sohbet ekranı, olmayan bir kişi için "Kullanıcı bulunamadı" ve geri dönüş; mesaj gönderilmez (hasta hesabı) | Girişli | Hayır |
+| `patient-practitioner-message.yaml` | Hasta, kendi hekim hesabımızı kullanıcı adıyla bulup mesaj gönderiyor; hekimde okunmamış sayaçları çıkıyor, sohbeti açınca sıfırlanıyor. Hasta mesajı siliyor ("İptal" önce), hekimde mesaj duruyor (BUG-028), hekim sohbeti siliyor; iki gelen kutusu da boş kalıyor, mesajlar sunucuda gizli duruyor (BUG-030). Hasta ve hekim hesaplarıyla, kullanıcı adları kayıtlı olmalı; her çalıştırmada hekim hesabına bir mesaj gider | Girişli | Hayır |
 
 ### Acil durum (`maestro/flows/emergency/`)
 
@@ -198,6 +199,8 @@ scripts/accounts.sh set patient
 ```
 
 E-posta ve şifre sorulur; şifre yazılırken görünmez. Hesap repoya, rapora ya da sohbete girmez. Roller: `patient` (hasta), `practitioner` (onaylı hekim), `provider-admin` (kurum yöneticisi), `provider-member` (kurum üyesi). Kayıtlı hesapları görmek için `scripts/accounts.sh list`.
+
+Mesaj testi gibi bir hesabı adıyla arayan testler için hesabın herkese açık kullanıcı adını da kaydet (gizli değil, ama test edenin adını taşıdığı için repoya yazılmaz): `scripts/accounts.sh username practitioner <kullanıcı adı>` ve `scripts/accounts.sh username patient <kullanıcı adı>`. `list` kayıtlı kullanıcı adlarını da gösterir.
 
 Bir hesabın rolü değişirse (ör. hasta hesabının hekim başvurusu onaylandı) şifreyi yeniden yazmadan taşı: `scripts/accounts.sh move patient practitioner`. Aynı hesap iki rolde de kullanılacaksa (ör. kliniği de yöneten hekim) kopyala: `scripts/accounts.sh copy practitioner provider-admin`. Hekim onayı hesabın kendisini hekim yapar, hasta görünümü kalmaz; hasta testleri için ayrı bir hesap gerekir.
 

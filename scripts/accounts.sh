@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Keeps the test accounts for signed-in flows in the macOS Keychain, never in
 # this repo. The run script passes them to Maestro as MAESTRO_<ROLE>_EMAIL and
-# MAESTRO_<ROLE>_PASSWORD (roles in upper case, "-" as "_").
+# MAESTRO_<ROLE>_PASSWORD (roles in upper case, "-" as "_"), and a role's
+# public username, when saved, as MAESTRO_<ROLE>_USERNAME.
 #
 # Usage: scripts/accounts.sh set <role>      asks for the e-mail and the password (typed, not shown)
+#        scripts/accounts.sh username <role> <username>  saves the account's public username
 #        scripts/accounts.sh list            shows which roles have an account
 #        scripts/accounts.sh move <from> <to>  moves an account to another role
 #        scripts/accounts.sh copy <from> <to>  saves the same account for a second role too
@@ -27,10 +29,21 @@ case "${1:-}" in
     security add-generic-password -U -s "$SERVICE" -a "$role-password" -l "MediFinder test hesabı ($role, şifre)" -w
     echo "Kaydedildi: $role"
     ;;
+  username)
+    # Not a secret: the account's public username, for flows that look the
+    # account up, e.g. the patient writing to the practitioner. Kept here so the
+    # repo holds no tester's name.
+    role="${2:?role missing}"
+    name="${3:?username missing}"
+    valid_role "$role"
+    security add-generic-password -U -s "$SERVICE" -a "$role-username" -l "MediFinder test hesabı ($role, kullanıcı adı)" -w "$name"
+    echo "Kaydedildi: $role kullanıcı adı"
+    ;;
   list)
     for role in $ROLES; do
       if security find-generic-password -s "$SERVICE" -a "$role-password" >/dev/null 2>&1; then
-        echo "$role: var ($(security find-generic-password -s "$SERVICE" -a "$role-email" -w 2>/dev/null))"
+        username="$(security find-generic-password -s "$SERVICE" -a "$role-username" -w 2>/dev/null || true)"
+        echo "$role: var ($(security find-generic-password -s "$SERVICE" -a "$role-email" -w 2>/dev/null)${username:+, @$username})"
       else
         echo "$role: yok"
       fi
@@ -58,8 +71,14 @@ case "${1:-}" in
     if [[ "$1" == copy ]]; then
       echo "Kopyalandı: $from → $to (iki rolde aynı hesap)"
     else
+      # The username belongs to the account, so it moves with it; a copy keeps
+      # none, because the second role may be another page (a clinic) of that account.
+      if username="$(security find-generic-password -s "$SERVICE" -a "$from-username" -w 2>/dev/null)"; then
+        security add-generic-password -U -s "$SERVICE" -a "$to-username" -l "MediFinder test hesabı ($to, kullanıcı adı)" -w "$username"
+      fi
       security delete-generic-password -s "$SERVICE" -a "$from-email" >/dev/null 2>&1 || true
       security delete-generic-password -s "$SERVICE" -a "$from-password" >/dev/null 2>&1 || true
+      security delete-generic-password -s "$SERVICE" -a "$from-username" >/dev/null 2>&1 || true
       echo "Taşındı: $from → $to"
     fi
     ;;
@@ -68,6 +87,7 @@ case "${1:-}" in
     valid_role "$role"
     security delete-generic-password -s "$SERVICE" -a "$role-email" >/dev/null 2>&1 || true
     security delete-generic-password -s "$SERVICE" -a "$role-password" >/dev/null 2>&1 || true
+    security delete-generic-password -s "$SERVICE" -a "$role-username" >/dev/null 2>&1 || true
     echo "Silindi: $role"
     ;;
   export)
@@ -77,11 +97,14 @@ case "${1:-}" in
         var="$(printf '%s' "$role" | tr 'a-z-' 'A-Z_')"
         printf 'export MAESTRO_%s_EMAIL=%q\n' "$var" "$(security find-generic-password -s "$SERVICE" -a "$role-email" -w)"
         printf 'export MAESTRO_%s_PASSWORD=%q\n' "$var" "$password"
+        if username="$(security find-generic-password -s "$SERVICE" -a "$role-username" -w 2>/dev/null)"; then
+          printf 'export MAESTRO_%s_USERNAME=%q\n' "$var" "$username"
+        fi
       fi
     done
     ;;
   *)
-    sed -n '2,11p' "$0" >&2
+    sed -n '2,13p' "$0" >&2
     exit 1
     ;;
 esac
