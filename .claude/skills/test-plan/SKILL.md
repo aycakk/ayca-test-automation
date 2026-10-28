@@ -22,8 +22,13 @@ The dashboard's Test planı page opens a request, `docs/test-plans/<base8>-<targ
    - A change that only bumps `MARKETING_VERSION`, `MEDIFINDER_BUILD_NUMBER` or Android's `versionCode` is not a native change.
 2. **"2/5 Ekranlar ve riskler".** Turn files and routes into screens, roles and user flows with `docs/app-map.md` and `docs/areas.md`. Note the risks.
 3. **"3/5 Otomatik senaryolar seçiliyor".** From `maestro/flows/`, pick the flows whose screens or behaviour the change touches. Give each a short Turkish `why` that names the change (commit, file or screen). Flows of unchanged areas go in only when shared code reaches them. Known-bug flows that check a fix go under `fixes`, not here.
+   - Check the texts: `node scripts/test-plan.mjs check-texts <id>`. It compares the texts every flow and case looks for with the target's `src/i18n/tr.json` and with the package in use, which the flows were written for, and says which of the two packages is older.
+     - Target older than the package in use (a plan between old packages): a listed flow cannot pass there. Leave it out of `automated`.
+     - Target newer: a listed text changed or went away in the new package. Keep the flow, and say in `why` which text changed and that the flow or the case needs an update.
+   - The check sees only texts. For each picked flow of a changed screen, read the code too: a link that now opens another screen, or a screen that moved, makes the flow fail just the same.
 4. **"4/5 Manuel senaryolar seçiliyor".** From `docs/test-cases/`, pick the cases to run, each with a `why` and its priority (P0 first). `docs/coverage.md` maps screens to cases.
    - Include the cases that quote a Turkish text the diff changed in `tr.json`, and say in `why` that their expected result needs an update.
+   - When the target is older than the package in use, leave out the cases of features it does not have yet (their screens' folders or routes are missing at the target commit). For the cases `check-texts` lists, name the missing texts in `why`, so the tester tries that step in the package's own form or marks the case Atlandı.
    - For new or changed behaviour that no case covers, write a new case into the area's file and list it with `"new": true`. Give it the next free ID and the usual fields, an `Otomasyon` line in the vocabulary of `docs/test-cases/README.md`, and `- **Durum:** Taslak (<version>, <target8>): koddan yazıldı, ilk koşuda gözden geçirilecek.` right under the title.
    - An area without a case file gets one, shaped like the others. Add it to the area's row in `docs/areas.md` (the third column) and to its entry in `AREAS` in `dashboard/server.mjs` (`cases`).
    - Update the case file's scenario list, the totals in `docs/test-cases/README.md` and `docs/coverage.md`; new screens also go into `docs/app-map.md`.
@@ -32,6 +37,7 @@ The dashboard's Test planı page opens a request, `docs/test-plans/<base8>-<targ
    - Run `scripts/api-readiness.sh <target>`. Endpoints missing on the live backend are release blockers and go first among the risks.
    - Check `runtimeVersion` in app.json and `EXUpdatesRuntimeVersion` in Expo.plist. If it did not change, JS-only changes may already have reached users through an OTA update; say so.
    - Then write `plan.json` (below).
+   - Run `check-texts` again. The plan page also runs the flows that its manual cases name in their "Otomasyon" line, so a flow left out of `automated` can come back through a case. Set aside every flow that cannot pass on the target with `node scripts/test-plan.mjs set-aside <id> <area/flow.yaml> "<why, in Turkish>"`: the flows `check-texts` lists as "planda", the ones the code reading found, and the ones that touch the change but were left out of `automated`. The page shows them greyed under "Bu pakette koşamaz", with the reason, and never runs them in this plan. Name them in the report too.
 
 ## plan.json
 
@@ -44,18 +50,20 @@ The dashboard's Test planı page opens a request, `docs/test-plans/<base8>-<targ
   "risks": ["one line each, release blockers first"],
   "automated": [{ "flow": "community/feed-filters.yaml", "why": "…", "priority": "P0" }],
   "manual": [{ "id": "TC-MESAJ-002", "why": "…", "priority": "P1", "new": false }],
-  "fixes": [{ "bug": "BUG-024", "check": "what to try again", "flow": "roles/practitioner-atlas-articles-message.yaml" }]
+  "fixes": [{ "bug": "BUG-024", "check": "what to try again", "flow": "roles/practitioner-atlas-articles-message.yaml" }],
+  "setAside": [{ "flow": "home/guest-home.yaml", "why": "why it cannot pass on this package" }]
 }
 ```
 
 - `flow` paths are relative to `maestro/flows/`. `fixes[].flow` is optional: a known-bug flow that checks the fix.
+- `setAside` is optional and written through `set-aside` (step 5). A flow there is never in `automated`. A case that `/automate-case` automated later stays on the manual side of this plan when its flow is set aside here.
 - Size: Küçük for one or two areas with changes inside screens; Orta for shared code, changed Turkish texts, or three or four areas; Büyük for dependencies, native settings, navigation, or five or more areas.
 - The manual list follows the size: Küçük gets the changed areas' P0 and P1 cases, Orta every P0 plus the changed areas' P1, Büyük every P0 and P1. Add P2 cases only when the change is right on them.
 - Run `node scripts/test-plan.mjs validate <id>` until it reports no problems, then `node scripts/test-plan.mjs ready <id>`. If you cannot finish, run `node scripts/test-plan.mjs fail <id> "<why, in Turkish>"`.
 
 ## Finish
 
-Give a short Turkish summary in the chat: the size, the automated flows, the manual cases by priority, the new drafts, the fixes to confirm, the release blockers, and the link `http://localhost:4747/?plan=<id>`. Then point to the next steps on the page: "Koşulmayanları çalıştır", then the manual cases, P0 first. Writable cases can go into the automation queue, which `/automate-case` takes.
+Give a short Turkish summary in the chat: the size, the automated flows, the flows set aside and why, the manual cases by priority, the new drafts, the fixes to confirm, the release blockers, and the link `http://localhost:4747/?plan=<id>`. Then point to the next steps on the page: "Koşulmayanları çalıştır", then the manual cases, P0 first. Writable cases can go into the automation queue, which `/automate-case` takes.
 
 ## Rules
 

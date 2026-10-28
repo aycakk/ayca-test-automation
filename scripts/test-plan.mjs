@@ -4,9 +4,16 @@
 // and when it automates a plan's case (/automate-case). Messages are Turkish:
 // the tester reads them.
 //
+// check-texts compares the texts the flows and the plan's cases look for with
+// the tested package's translations (scripts/lib/texts.mjs); set-aside lists
+// a flow that cannot pass on the plan's package, with the reason, so the
+// dashboard shows it greyed and never runs it in that plan.
+//
 // Usage: node scripts/test-plan.mjs request <env>:<base> <env>:<target>
 //        node scripts/test-plan.mjs start <plan-id>
 //        node scripts/test-plan.mjs step <plan-id> "<n/5 what is happening>"
+//        node scripts/test-plan.mjs check-texts <plan-id> [--ref <commit>]
+//        node scripts/test-plan.mjs set-aside <plan-id> <area/flow.yaml> "<why>" | --undo
 //        node scripts/test-plan.mjs validate <plan-id>
 //        node scripts/test-plan.mjs ready <plan-id>
 //        node scripts/test-plan.mjs fail <plan-id> "<why>"
@@ -21,12 +28,18 @@ import {
   planDir,
   planId,
   packageInfo,
+  inUsePackage,
+  readJson,
+  writeJson,
   readPlan,
   listPlans,
   setStatus,
   isActive,
   recordRun,
+  planFlowEntries,
 } from './lib/plans.mjs';
+import { readCases } from './lib/cases.mjs';
+import { appRepo, translations, isAncestor, flowTexts, caseTexts, missingTexts } from './lib/texts.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [command, ...args] = process.argv.slice(2);
@@ -47,13 +60,7 @@ const flowFiles = (dir = path.join(ROOT, 'maestro', 'flows'), prefix = '') =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
     entry.isDirectory() ? flowFiles(path.join(dir, entry.name), `${prefix}${entry.name}/`) : entry.name.endsWith('.yaml') ? [`${prefix}${entry.name}`] : [],
   );
-const caseIds = () =>
-  new Set(
-    fs
-      .readdirSync(path.join(ROOT, 'docs', 'test-cases'))
-      .filter(file => file.endsWith('.md'))
-      .flatMap(file => [...fs.readFileSync(path.join(ROOT, 'docs', 'test-cases', file), 'utf8').matchAll(/^### (TC-[A-Z]+-\d+)/gm)].map(m => m[1])),
-  );
+const caseIds = () => new Set(readCases(ROOT).map(item => item.id));
 
 // The shape the dashboard reads (docs/test-plans/README.md).
 const problems = id => {
@@ -78,8 +85,19 @@ const problems = id => {
     if (!['P0', 'P1', 'P2'].includes(item.priority)) found.push(`manual: ${item.id} önceliği P0, P1 ya da P2 olmalı`);
     if (!item.why) found.push(`manual: ${item.id} için why boş`);
   }
+  // Optional: the flows that cannot pass on this package, with the reason.
+  if (plan.setAside !== undefined && !Array.isArray(plan.setAside)) found.push('setAside bir liste olmalı');
+  const picked = new Set((plan.automated ?? []).map(item => item.flow));
+  for (const item of Array.isArray(plan.setAside) ? plan.setAside : []) {
+    if (!flows.has(item.flow)) found.push(`setAside: ${item.flow} maestro/flows altında yok`);
+    if (!item.why) found.push(`setAside: ${item.flow} için why boş`);
+    if (picked.has(item.flow)) found.push(`setAside: ${item.flow} automated listesinde de var`);
+  }
   return found;
 };
+
+// A draft written in this plan's scan quotes the newer texts on purpose ("1.6.5'te …").
+const draftOf = (section, target) => (section.match(/^- \*\*Durum:\*\* Taslak.*$/m)?.[0] ?? '').includes(target);
 
 switch (command) {
   case 'request': {
@@ -110,6 +128,90 @@ switch (command) {
     if (!args[1]) usage();
     setStatus(ROOT, id, { step: args[1] });
     console.log(`${id}: ${args[1]}`);
+    break;
+  }
+  case 'check-texts': {
+    const id = planArg();
+    const { status, plan } = readPlan(ROOT, id);
+    const refArg = args.includes('--ref') ? args[args.indexOf('--ref') + 1] : null;
+    const inUse = refArg ? null : inUsePackage(ROOT, status.target.env) ?? inUsePackage(ROOT, 'test');
+    const ref = refArg ?? inUse?.full;
+    const target = status.target.full ?? status.target.id;
+    if (!ref) fail('Testlerin yazıldığı paket bulunamadı: kullanılan test paketi yok. --ref <commit> ver.');
+    if (ref.startsWith(target) || target.startsWith(ref)) {
+      console.log('Test edilen paket, testlerin yazıldığı paketle aynı: karşılaştıracak metin yok.');
+      break;
+    }
+    let targetTexts;
+    let refTexts;
+    try {
+      targetTexts = translations(target);
+      refTexts = translations(ref);
+    } catch {
+      fail(`Çeviri dosyası okunamadı (${appRepo()}): iki commit de mf-mobile'ın yerel kopyasında olmalı.`);
+    }
+    const older = isAncestor(target, ref);
+    console.log(`Test edilen paket ${status.target.version ?? ''} ${target.slice(0, 8)} · testlerin yazıldığı paket ${inUse?.version ?? ''} ${ref.slice(0, 8)}`);
+    console.log(
+      older
+        ? 'Test edilen paket daha eski: aşağıdaki metinler onda yok, bu testler orada geçemez.'
+        : 'Test edilen paket daha eski değil: aşağıdaki metinler onda değişmiş ya da kalkmış; test ya da senaryo güncellenmeli.',
+    );
+    const cases = readCases(ROOT);
+    const byId = new Map(cases.map(item => [item.id, item]));
+    const used = new Map((plan ? planFlowEntries(plan, caseId => byId.get(caseId)?.automation) : []).map(entry => [entry.file, entry]));
+    const flowsDir = path.join(ROOT, 'maestro', 'flows');
+    const flagged = flowFiles()
+      .map(file => ({ file, missing: missingTexts(flowTexts(path.join(flowsDir, file)), targetTexts, refTexts) }))
+      .filter(item => item.missing.length);
+    const quote = texts => texts.map(text => `"${text}"`).join(', ');
+    console.log(`\nTestler (${flagged.length}):`);
+    for (const { file, missing } of flagged) {
+      const entry = used.get(file);
+      const where = !entry
+        ? 'planda yok'
+        : entry.setAside
+          ? 'ayrıldı'
+          : entry.source === 'case'
+            ? `planda, ${entry.caseId} üzerinden`
+            : entry.source === 'fix'
+              ? `planda, ${entry.bug} için`
+              : 'planda';
+      console.log(`  ${file} [${where}]: ${quote(missing)}`);
+    }
+    const scope = plan ? plan.manual.map(item => byId.get(item.id)).filter(Boolean) : cases;
+    const flaggedCases = scope
+      .filter(item => !draftOf(item.section, status.target.id))
+      .map(item => ({ id: item.id, missing: missingTexts(caseTexts(item.section), targetTexts, refTexts) }))
+      .filter(item => item.missing.length);
+    console.log(`\nSenaryolar (${flaggedCases.length}, ${plan ? 'planın manuel listesinden' : 'bütün senaryolardan'}):`);
+    for (const { id: caseId, missing } of flaggedCases) console.log(`  ${caseId}: ${quote(missing)}`);
+    const open = flagged.filter(item => used.has(item.file) && !used.get(item.file).setAside);
+    if (older && open.length) {
+      console.log(`\nPlanda olup ayrılmayanlar: ${open.map(item => item.file).join(', ')}`);
+      console.log(`Ayır: node scripts/test-plan.mjs set-aside ${id} <alan/test.yaml> "<neden>"`);
+    }
+    break;
+  }
+  case 'set-aside': {
+    const id = planArg();
+    const flow = args[1] ?? '';
+    const file = path.join(planDir(ROOT, id), 'plan.json');
+    const plan = readJson(file);
+    if (!plan) fail(`${id} henüz taranmadı: plan.json yok.`);
+    if (!flowFiles().includes(flow)) fail(`${flow || '<alan/test.yaml>'} maestro/flows altında yok.`);
+    const rest = (plan.setAside ?? []).filter(item => item.flow !== flow);
+    if (args[2] === '--undo') {
+      plan.setAside = rest;
+      console.log(`${id}: ${flow} yeniden planda koşar.`);
+    } else {
+      if (!args[2]) usage();
+      // A set-aside flow does not run in the plan, so it leaves the automated list.
+      plan.automated = (plan.automated ?? []).filter(item => item.flow !== flow);
+      plan.setAside = [...rest, { flow, why: args[2] }];
+      console.log(`${id}: ${flow} ayrıldı; panel onu gri gösterir ve çalıştırmaz.`);
+    }
+    writeJson(file, plan);
     break;
   }
   case 'validate':
@@ -156,7 +258,10 @@ switch (command) {
     const { status, plan, runs, manual } = readPlan(ROOT, id);
     console.log(`${id}: ${status.state}${status.step ? ` · ${status.step}` : ''}`);
     console.log(`  ${status.base.version} ${status.base.id} → ${status.target.version} ${status.target.id} (${status.target.env})`);
-    if (plan) console.log(`  ${plan.automated.length} otomatik, ${plan.manual.length} manuel senaryo; ${runs.length} koşu, ${manual.length} manuel sonuç`);
+    if (plan) {
+      const setAside = plan.setAside?.length ? `, ${plan.setAside.length} ayrılan test` : '';
+      console.log(`  ${plan.automated.length} otomatik, ${plan.manual.length} manuel senaryo${setAside}; ${runs.length} koşu, ${manual.length} manuel sonuç`);
+    }
     console.log(`  ${path.relative(ROOT, planDir(ROOT, id))}/`);
     break;
   }

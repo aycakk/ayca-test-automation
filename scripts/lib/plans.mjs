@@ -6,7 +6,8 @@
 //   status.json          the request and its progress: state (requested,
 //                        scanning, ready, failed), the two packages, times, step
 //   plan.json            Claude's scan: summary, areas, risks, the automated
-//                        flows and the manual cases to run, the fixes to confirm
+//                        flows and the manual cases to run, the fixes to
+//                        confirm, the flows set aside on this package
 //   report.md            the Turkish report behind it
 //   runs.json            every run of the plan's flows, with each test's result
 //   manual-results.json  the tester's results for the manual cases, newest last
@@ -62,6 +63,15 @@ export const packageInfo = (root, env, id) => {
   return { env, id, full: info.commit_full || null, version: info.version || null, commitDate: info.commit_date ?? null };
 };
 
+// The package in use for an environment: build/ios-sim/<env> links to it.
+export const inUsePackage = (root, env) => {
+  try {
+    return packageInfo(root, env, path.basename(fs.readlinkSync(path.join(root, 'build', 'ios-sim', env))));
+  } catch {
+    return null;
+  }
+};
+
 export const readStatus = (root, id) => readJson(path.join(planDir(root, id), 'status.json'));
 
 // Merges changes into status.json and stamps updatedAt.
@@ -98,6 +108,45 @@ export const listPlans = root => {
     .map(id => readPlan(root, id))
     .filter(Boolean)
     .sort((a, b) => (b.status.requestedAt ?? '').localeCompare(a.status.requestedAt ?? ''));
+};
+
+// The flow files a plan runs on its package, in order: the ones Claude picked,
+// those its manual cases name once automated (Otomatik or Kısmen), the
+// known-bug flows that check its fixes, and last the ones it sets aside
+// (setAside: they cannot pass on this package, e.g. one older than the flows).
+// A set-aside flow carries the reason in `setAside` wherever it comes from.
+// automationOf: case id → the case's automation (scripts/lib/cases.mjs).
+export const planFlowEntries = (plan, automationOf) => {
+  const setAside = new Map((plan?.setAside ?? []).map(item => [item.flow, item.why]));
+  const entries = [];
+  const add = (file, extra) => {
+    if (!file || entries.some(entry => entry.file === file)) return;
+    entries.push({ file, ...extra, ...(setAside.has(file) ? { setAside: setAside.get(file) } : {}) });
+  };
+  for (const item of plan?.automated ?? []) add(item.flow, { why: item.why, source: 'claude' });
+  for (const item of plan?.manual ?? []) {
+    const automation = automationOf(item.id);
+    if (['Otomatik', 'Kısmen'].includes(automation?.status)) {
+      for (const file of automation.flows) add(file, { why: item.why, source: 'case', caseId: item.id });
+    }
+  }
+  for (const item of plan?.fixes ?? []) if (item.flow) add(item.flow, { why: item.check, source: 'fix', bug: item.bug });
+  for (const [file, why] of setAside) add(file, { why, source: 'claude' });
+  return entries;
+};
+
+// A case automated since the scan moves to the plan's automated side, unless
+// a flow it names is set aside there: then it is still tested by hand.
+export const automatedCases = (plan, automationOf) => {
+  const setAside = new Set((plan?.setAside ?? []).map(item => item.flow));
+  return new Set(
+    (plan?.manual ?? [])
+      .filter(item => {
+        const automation = automationOf(item.id);
+        return automation?.status === 'Otomatik' && !automation.flows.some(file => setAside.has(file));
+      })
+      .map(item => item.id),
+  );
 };
 
 // The tests in a run summary (scripts/summarize-run.sh): "Geçen testler" lists

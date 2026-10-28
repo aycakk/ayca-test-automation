@@ -11,9 +11,9 @@ Bu liste her yerde aynı adlarla kullanılır: test klasörleri, manuel senaryol
 | Açılış | `onboarding` | — | `onboarding/`, `src/i18n/` (dil) |
 | Giriş ve oturum | `auth` | `auth-session.md` | `auth/`, `src/store/authStore.ts`, `src/app/utils/validations/`, `src/services/api/auth/`, `src/services/auth/` |
 | Ana sayfa | `home` | — | `home/`, `home_legacy/`, `src/services/api/explore/` |
-| Arama ve keşif | `search` | — | `search/`, `directory/`, `src/services/api/search/` |
+| Arama ve keşif | `search` | `search.md` | `search/`, `directory/`, `src/services/api/search/` |
 | Uzman profili | `profile` | — | `profile/`, `provider/`, `you/review/`, `src/services/api/profile/`, `src/services/api/practitioner/`, `src/services/api/review/`, `src/services/api/rating/`, `src/services/api/social/` |
-| Topluluk | `community` | — | `community/`, `community_legacy/`, `bookmarks/`, `you/posts/`, `src/services/api/community/`, `src/services/api/feed/`, `src/services/api/moderation/` |
+| Topluluk | `community` | `community.md` | `community/`, `community_legacy/`, `bookmarks/`, `you/posts/`, `src/services/api/community/`, `src/services/api/feed/`, `src/services/api/moderation/` |
 | Teklif ve Talebim | `quote` | `my-request-quote.md` | `quote/`, `consultation/`, `you/myRequest/`, `src/services/api/consultation/` |
 | Mesajlar | `messaging` | `messaging.md` | `inbox/`, `you/business/messages/`, `src/services/api/message/`, `src/app/realtime/` |
 | Bildirim ve bağlantılar | `notifications` | `notifications-deeplinks.md` | `src/utils/deeplink.ts`, `src/constants/share.ts`, `src/services/api/notification/` |

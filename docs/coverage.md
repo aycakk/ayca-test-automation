@@ -5,7 +5,7 @@
 | Uygulama | `mf-mobile` `9992edf8` (1.6.5, build 19) |
 | Ekran listesi | `docs/app-map.md` bölüm 2 (94 ekran) ve bölüm 2.13 (rota olmayan 14 global pencere ve katman) |
 | Otomatik testler | `maestro/flows/` içeriği, 2026-10-27 19:40: 40 akış (smoke 9, regression 18, known-bug 3, signed-in 11: hasta hesabıyla 6, hekim hesabıyla 3, kurum yöneticisi hesabıyla 1, hasta ve hekim hesaplarıyla birlikte 1) ve dil turu (`maestro/language/welcome.yaml`) |
-| Manuel senaryolar | `docs/test-cases/` (151 senaryo: P0 31, P1 84, P2 36) |
+| Manuel senaryolar | `docs/test-cases/` (170 senaryo: P0 36, P1 94, P2 40; Topluluk ve Arama senaryoları taslak) |
 | Platform | Yalnız iOS. Android henüz kurulmadı; Android'de hiçbir ekran test edilmiyor |
 
 **Durumlar**
@@ -21,13 +21,13 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 | | Ekran (94) | Global pencere ve katman (14) |
 |---|---|---|
 | Otomatik test edilen | 28 | 0 (4'ünün yalnız açıldığı kontrol ediliyor) |
-| Yalnız elle test edilen | 41 | 10 |
+| Yalnız elle test edilen | 45 | 12 |
 | Ölü rota | 10 | 1 |
-| Boşluk | 15 | 3 |
+| Boşluk | 11 | 1 |
 
 - Otomatik 28 ekranın 14'ü misafir ya da oturumsuz görünümle, 14'ü test hesabıyla (hasta, onaylı hekim ya da kurum yöneticisi) test ediliyor. Misafir ekranlarının girişli görünümleri (ör. Ana Sayfa'da "Senin için", Keşfet'te "Son ziyaretler") otomatik test edilmiyor. Bu ekranların 11'inde ek manuel senaryo var.
-- Elle test edilen 41 ekranın 37'si test hesabı istiyor; kalan 4'ü (`UserProfileScreen`, `GeneralConsultation`, `InAppBrowser`, `LegalDocument`) misafirken de açılabiliyor. Hasta senaryolarının çoğu kayıt akışıyla açılan tek kullanımlık hesapla bugün de koşulabilir (kodun geldiği test posta kutusu gerekir). Hekim, kurum yöneticisi ve kurum üyesi senaryoları panelden onaylı hesap istediği için ekip hesap verene kadar koşulamaz.
-- Otomasyonun önündeki üç engel: test hesabı (elle test edilen 37 ekran), erişilebilirlik düzeltmesi (alttan açılan bütün pencereler: giriş, teklif, acil durum, hesap menüsü, lead ve konsültasyon ayrıntıları), gerçek cihaz (push, universal link, kamera, mikrofon, Apple ile giriş, uçak modu).
+- Elle test edilen 45 ekranın 41'i test hesabı istiyor; kalan 4'ü (`UserProfileScreen`, `GeneralConsultation`, `InAppBrowser`, `LegalDocument`) misafirken de açılabiliyor. Hasta senaryolarının çoğu kayıt akışıyla açılan tek kullanımlık hesapla bugün de koşulabilir (kodun geldiği test posta kutusu gerekir). Hekim, kurum yöneticisi ve kurum üyesi senaryoları panelden onaylı hesap istediği için ekip hesap verene kadar koşulamaz.
+- Otomasyonun önündeki üç engel: test hesabı (elle test edilen 41 ekran), erişilebilirlik düzeltmesi (alttan açılan bütün pencereler: giriş, teklif, acil durum, hesap menüsü, lead ve konsültasyon ayrıntıları), gerçek cihaz (push, universal link, kamera, mikrofon, Apple ile giriş, uçak modu).
 
 ## Kritik akışlar
 
@@ -35,7 +35,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 |---|---|---|---|---|---|
 | 1 | Açılış ve misafir girişi | Otomatik | `onboarding/app-launch`, `home/guest-home`, dil turu | — | — |
 | 2 | Arama ve profil görüntüleme | Otomatik | `search/search-to-profile`, `search/explore-tab`, `search/search-*`, `search/explore-category`, `profile/profile-tabs-and-guard`, `home/location-denied` | TC-ACIL-005 | — |
-| 3 | Topluluk okuma (misafir) | Otomatik | `community/community-tab`, `community/community-feed-filters`, `community/community-post-detail`, `community/deeplink-post`, `community/deeplink-post-mixed-media` | — | — |
+| 3 | Topluluk okuma (misafir) | Otomatik | `community/community-tab`, `community/community-feed-filters`, `community/community-post-detail`, `community/deeplink-post`, `community/deeplink-post-mixed-media` | TC-TOPLULUK-001–003, 005, 007, 013 (taslak) | Kart içindeki düğmeler: erişilebilirlik düzeltmesi |
 | 4 | Misafir korumaları | Kısmen otomatik | `auth/guest-auth-guard`, `profile/profile-tabs-and-guard`, `community/community-create-guard`, `community/community-post-detail`, `quote/deeplink-my-request-guest` | TC-ROL-001 | erişilebilirlik düzeltmesi (pencere içindeki seçenekler) |
 | 5 | E-posta ve şifreyle giriş | Otomatik | `auth/sign-in-screen`, `auth/signin-empty-form`, `auth/signin-wrong-password`; başarılı giriş `auth/patient-sign-in` (hasta) ve hekim akışlarının girişi (`subflows/sign-in`) | TC-GIRIS-001, 002 | — |
 | 6 | Yeni hesap: kayıt ve kod doğrulama | Elle | `auth/register-tab` (form gönderilmiyor) | TC-GIRIS-003–009 | test hesabı (posta kutusu), erişilebilirlik düzeltmesi |
@@ -55,7 +55,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 | 20 | Push ve universal link | Elle | Şema bağlantıları: `deeplink` etiketli akışlar | TC-BILDIRIM-001–014 | gerçek cihaz |
 | 21 | Profil ve ayarlar | Kısmen otomatik (okuma) | `account/patient-you-panel`, `account/patient-settings` | TC-PROFIL-001–013, 016 | düzenleme testleri test hesabının verisini değiştirir |
 | 22 | Hesap silme | Elle | — | TC-PROFIL-014, 015 | test hesabı |
-| 23 | Topluluk yazma: gönderi, yorum, tepki, kaydetme, ⋯ menüsü | Boşluk | Yalnız misafir korumaları | — | test hesabı |
+| 23 | Topluluk yazma: gönderi, yorum, tepki, kaydetme, ⋯ menüsü | Elle | Yalnız misafir korumaları | TC-TOPLULUK-004, 006, 008–012, 014, 015 (taslak) | onay gerekli (herkese görünen veri yazar), erişilebilirlik düzeltmesi (kart içindeki düğmeler, alttan açılan pencereler) |
 | 24 | Değerlendirmeler ve ilaçlar | Boşluk | — | — | test hesabı |
 | 25 | Android | Boşluk | — | — | Android kurulmadı |
 
@@ -64,7 +64,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 1. **Girişli kritik akışların çoğu hâlâ elle.** Hasta, hekim ve kurum yöneticisi hesapları var; giriş, çıkış, Talebim erişimi, rol panoları ve hastadan hekime mesaj otomatik. Ödeme, liste satışı, lead, konsültasyon ve teklif otomatik değil: kurum üyesi hesabı, test verisi (teklifli talep, kredi; `docs/test-cases/README.md`) ve alttan açılan pencerelerin düzeltmesi gerekiyor.
 2. **Alttan açılan pencereler erişilebilirliğe kapalı.** Teklif formu, acil durum penceresi, giriş penceresi, lead ve konsültasyon ayrıntıları otomasyona giremiyor; aynı sorun VoiceOver kullanıcılarının bu pencereleri kullanmasını engelliyor (`docs/testid-request.md` §1).
 3. **Android hiç test edilmiyor.**
-4. **Topluluk yazma tarafı:** gönderi oluşturma ve kırpma, Kaydedilenler, Gönderilerim, Açık sorular ekranları ile gönderi oluşturma ve ⋯ menüsü pencereleri için ne otomatik ne manuel senaryo var (otomatik topluluk testleri yalnız misafir görünümünü kapsıyor).
+4. **Topluluk yazma tarafı:** gönderi oluşturma, kırpma, tepki, yorum, takip, Kaydedilenler ve Gönderilerim yalnız manuel senaryolarla test ediliyor (`docs/test-cases/community.md`, taslak). Otomatik topluluk testleri misafir görünümünü kapsıyor: kartın içindeki düğmeler ve alttan açılan pencereler erişilebilirliğe kapalı, yazan adımlar da herkese görünen veri ürettiği için onay istiyor. Açık sorular (`CommunityQuestions`) için hâlâ senaryo yok.
 5. **Değerlendirme ve ilaç ekranları:** değerlendirme yazma, Değerlendirmelerim, işletme yorumları ve yanıtları, İlaçlarım ve ilaç ekleme hiç test edilmiyor.
 
 Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`SearchFocus`; aynı bileşen ana sayfadan otomatik test ediliyor), kullanıcı profilinin şema bağlantısıyla açılması (`medifinder://users/<kullanıcı>`), tanınmayan medifinder.com bağlantısının uygulama içi tarayıcıda açılması, misafirin korumasız konsültasyon girişleri (TC-TEKLIF-019, açılış kısmı).
@@ -107,12 +107,12 @@ Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`Sear
 
 | # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
-| 23 | `ExploreHome` | Herkes | `home/guest-home`, `home/location-denied`, dil turu | TC-ROL-001, TC-TEKLIF-001 | Otomatik | Girişli görünüm ("Senin için", kimlik çipi, zil): test hesabı |
+| 23 | `ExploreHome` | Herkes | `home/guest-home`, `home/location-denied`, dil turu | TC-ROL-001, TC-TEKLIF-001, TC-TOPLULUK-007 (taslak: Topluluk bölümü) | Otomatik | Girişli görünüm ("Senin için", kimlik çipi, zil): test hesabı |
 | 24 | `SearchExplore` | Herkes | `search/explore-tab`, `search/explore-category` | — | Otomatik | "Son ziyaretler" (üye): test hesabı |
 | 25 | `SearchFocus` (Keşfet) | Herkes | — | — | Boşluk | Engel yok; aynı bileşen `GlobalSearchFocus` üzerinden otomatik test ediliyor |
-| 26 | `SearchResults` (Keşfet) | Herkes | `search/explore-category` | — | Otomatik | Filtreler ve "En yakın" izni test edilmiyor |
+| 26 | `SearchResults` (Keşfet) | Herkes | `search/explore-category` | TC-ARAMA-001, 002 (taslak) | Otomatik | Filtreler TC-ARAMA-001'de, elle; "En yakın" izni test edilmiyor |
 | 27 | `GlobalSearchFocus` | Herkes | `search/search-to-profile`, `search/search-turkish-i`, `search/search-empty-state`, `search/search-result-tabs`, `profile/profile-tabs-and-guard` | — | Otomatik | Üyenin sunucudaki arama geçmişi: test hesabı |
-| 28 | `GlobalSearchResults` | Herkes | Aynı akışlar | TC-ACIL-005 | Otomatik | ATT istemi ve acil durumdan gelen "en yakın" arama elle |
+| 28 | `GlobalSearchResults` | Herkes | Aynı akışlar | TC-ACIL-005, TC-ARAMA-002 (taslak) | Otomatik | ATT istemi ve acil durumdan gelen "en yakın" arama elle |
 | 29 | `FindProviders` | Kayıt sonrası üye | — | — | Boşluk | test hesabı; eski ekran, kartlara dokunmak bir şey yapmıyor |
 
 ### Profil ve değerlendirme (§2.4)
@@ -128,13 +128,13 @@ Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`Sear
 
 | # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
-| 34 | `CommunityMain` | Herkes okur | `community/community-tab`, `community/community-feed-filters`, `community/community-create-guard`, `community/community-post-detail` | TC-ROL-001 | Otomatik | Tepki, kaydetme, Reels etkileşimi: test hesabı; kart içindeki düğmeler erişilebilirliğe kapalı (`docs/testid-request.md` §2) |
-| 35 | `CommunityPostDetailV3` | Herkes okur | `community/community-post-detail`, `community/deeplink-post`, `community/deeplink-post-mixed-media` | TC-ROL-001 | Otomatik | Yorum yazma ve hekim yanıtları: test hesabı |
-| 36 | `Compose` | Oturumlu | — | — | Boşluk | test hesabı; sistem fotoğraf seçicisi |
-| 37 | `ComposeCrop` | Oturumlu | — | — | Boşluk | test hesabı |
+| 34 | `CommunityMain` | Herkes okur | `community/community-tab`, `community/community-feed-filters`, `community/community-create-guard`, `community/community-post-detail` | TC-ROL-001, TC-TOPLULUK-001–005, 008, 013 (taslak) | Otomatik | Tepki, kaydetme, Reels etkileşimi: elle (TC-TOPLULUK-004, 008); kart içindeki düğmeler erişilebilirliğe kapalı (`docs/testid-request.md` §2) |
+| 35 | `CommunityPostDetailV3` | Herkes okur | `community/community-post-detail`, `community/deeplink-post`, `community/deeplink-post-mixed-media` | TC-ROL-001, TC-TOPLULUK-005–007, 016 (taslak) | Otomatik | Yorum yazma ve hekim yanıtları: elle (TC-TOPLULUK-006) |
+| 36 | `Compose` | Oturumlu | — | TC-TOPLULUK-009–012 (taslak) | Elle | Paylaşım: onay gerekli. Tip ve hizmet pencereleri: erişilebilirlik düzeltmesi. Sistem fotoğraf seçicisi |
+| 37 | `ComposeCrop` | Oturumlu | — | TC-TOPLULUK-010 (taslak) | Elle | Engel yok: hasta hesabıyla, paylaşmadan |
 | 38 | `CommunityQuestions` | Hekim, kurum | — | TC-ROL-008 (yalnız üye modundaki 403 riski) | Boşluk | test hesabı |
-| 39 | `Bookmarks` | Oturumlu | — | — | Boşluk | test hesabı |
-| 40 | `MyPosts` | Oturumlu | — | — | Boşluk | test hesabı |
+| 39 | `Bookmarks` | Oturumlu | — | TC-TOPLULUK-015 (taslak) | Elle | Kaydetme ve kaydı kaldırma: kart içindeki düğmeler erişilebilirliğe kapalı |
+| 40 | `MyPosts` | Oturumlu | — | TC-TOPLULUK-015 (taslak) | Elle | Engel yok (okuma) |
 | 41 | `CreatePost` | — | — | — | Ölü rota | Eski topluluk |
 | 42 | `SelectTopic` | — | — | — | Ölü rota | Eski topluluk |
 
@@ -234,8 +234,8 @@ Hemen kapatılabilecekler (engel yok): Keşfet sekmesindeki arama odağı (`Sear
 | G3 | `AccountMenuSheetHost` (hesap menüsü) | Oturumlu | — | TC-ROL-006, 007, TC-GIRIS-013 | Elle | test hesabı, erişilebilirlik düzeltmesi |
 | G4 | `QuoteSheetHost` + `QuoteGuideSheetHost` | Herkes | Yalnız açılış: `quote/quote-sheet` | TC-TEKLIF-001–013 | Elle | erişilebilirlik düzeltmesi |
 | G5 | Acil durum penceresi | Herkes | Yalnız açılış: `emergency/emergency-sheet` | TC-ACIL-001–007 | Elle | erişilebilirlik düzeltmesi |
-| G6 | `CreatePostSheetHost` | Oturumlu | — (misafir "+" giriş penceresini açar: `community/community-create-guard`) | — | Boşluk | test hesabı, erişilebilirlik düzeltmesi |
-| G7 | `CommunityPostOptionsSheetHost` (gönderi ⋯) | Oturumlu | — | TC-ROL-001 (misafirde açılmadığı) | Boşluk | test hesabı; Düzenle, Sil, Engelle, Şikayet et test edilmiyor |
+| G6 | `CreatePostSheetHost` | Oturumlu | — (misafir "+" giriş penceresini açar: `community/community-create-guard`) | TC-TOPLULUK-009 (taslak) | Elle | erişilebilirlik düzeltmesi |
+| G7 | `CommunityPostOptionsSheetHost` (gönderi ⋯) | Oturumlu | — | TC-ROL-001 (misafirde açılmadığı), TC-TOPLULUK-009 (Düzenle, Sil), TC-TOPLULUK-013 (taslak) | Elle | erişilebilirlik düzeltmesi; Engelle ve Şikayet et test edilmiyor |
 | G8 | `CommentBottomSheetHost` | — | — | — | Ölü rota | Açan yer yok |
 | G9 | `BusinessSheetHost` (10 pencere) | Profesyonel kimlikler | — | TC-LEAD-001–011, TC-ROL-016–019 | Elle | test hesabı, erişilebilirlik düzeltmesi; medya silme penceresi test edilmiyor |
 | G10 | `NotificationPermissionSheetHost` | Oturumlu | — | TC-BILDIRIM-011 | Elle | test hesabı (pencerede testID var) |

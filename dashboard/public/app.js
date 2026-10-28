@@ -1724,7 +1724,14 @@ const planListRow = row => {
       status.state !== 'ready' ? el('span', { class: 'chip' }, status.stale ? 'Claude yazmıyor' : PLAN_STATES[status.state]?.label) : null,
     ),
     status.state === 'ready'
-      ? el('span', { class: 'row-result', title: 'Otomatik: bu planda koşulan / toplam. Manuel: sonuçlanan / toplam.' }, `oto ${auto.run}/${auto.total} · manuel ${done}/${manual.total}`)
+      ? el(
+          'span',
+          {
+            class: 'row-result',
+            title: `Otomatik: bu planda koşulan / toplam. Manuel: sonuçlanan / toplam.${auto.setAside ? `\nBu pakette koşamayan ${auto.setAside} test sayılmaz.` : ''}`,
+          },
+          `oto ${auto.run}/${auto.total} · manuel ${done}/${manual.total}`,
+        )
       : null,
     el('span', { class: 'row-when', title: formatTime(status.scannedAt ?? status.requestedAt) }, ago(status.scannedAt ?? status.requestedAt)),
   );
@@ -1786,7 +1793,8 @@ const newPlanCard = () => {
 // tests), why Claude picked it, and where it came from.
 const planFlowRow = (flow, record) => {
   const prodOnly = record.status.target.env === 'prod' && !flow.tags.includes('prod-safe');
-  const skip = flow.runnable
+  // A set-aside flow sits under its own heading, which says why it does not run.
+  const skip = flow.runnable || flow.setAside
     ? null
     : prodOnly
       ? ['Yalnız test paketinde', 'Veri yazar ya da sayaç değiştirir; canlı test paketinde çalışmaz']
@@ -1796,9 +1804,10 @@ const planFlowRow = (flow, record) => {
   const result = flow.result;
   // A known bug's test failing means the bug is still there.
   const shown = result && flow.tags.includes('known-bug') ? (result.status === 'fail' ? 'warn' : 'info') : result?.status ?? 'none';
+  const why = flow.setAside ?? flow.why;
   return el(
     'div',
-    { class: `row test plan-row ${skip ? 'off' : ''}` },
+    { class: `row test plan-row ${flow.runnable ? '' : 'off'}` },
     el(
       'span',
       { class: 'st-wrap', title: result ? `Bu planda ${STATUS_WORDS[shown]}, ${ago(result.at)} (${result.by === 'claude' ? 'Claude koştu' : 'panelden'})` : 'Bu planda henüz koşulmadı' },
@@ -1810,7 +1819,7 @@ const planFlowRow = (flow, record) => {
       result
         ? el('button', { type: 'button', class: 'row-title link-btn', title: 'Bu plandaki son koşusunun adımları ve görüntüleri', onclick: () => openCase(result.run, flow.name) }, flow.name)
         : el('span', { class: 'row-title', title: flow.file }, flow.name),
-      flow.why ? el('span', { class: 'plan-why' }, flow.why) : null,
+      why ? el('span', { class: 'plan-why' }, why) : null,
     ),
     flow.source === 'case' ? el('span', { class: 'chip', title: 'Bu planın manuel senaryosundan otomatikleştirildi' }, flow.caseId) : null,
     flow.source === 'fix' ? el('span', { class: 'chip', title: 'Bu hatanın düzelip düzelmediğini kontrol eder' }, flow.bug) : null,
@@ -1868,7 +1877,9 @@ const planDetailView = () => {
   if (!record) return [back, el('p', { class: 'empty' }, 'Yükleniyor…')];
   if (record.missing) return [back, el('p', { class: 'empty' }, record.missing)];
   const { status, plan } = record;
-  const flows = record.flows;
+  // The flows the plan sets aside cannot pass on this package: listed apart, never run.
+  const flows = record.flows.filter(flow => !flow.setAside);
+  const setAside = record.flows.filter(flow => flow.setAside);
   const env = status.target.env;
   const active = state.server?.plan;
   const pending = flows.filter(flow => flow.runnable && !flow.result);
@@ -1952,7 +1963,8 @@ const planDetailView = () => {
 
   const cases = new Map(state.cases.map(item => [item.id, item]));
   const latest = new Map(record.manual.map(entry => [entry.case, entry]));
-  const open = plan.manual.filter(entry => cases.get(entry.id)?.automation.status !== 'Otomatik');
+  const moved = new Set(record.movedCases ?? []);
+  const open = plan.manual.filter(entry => !moved.has(entry.id));
   const { pass, fail, skip, total } = record.summary.manual;
   const autoCol = el(
     'section',
@@ -1965,7 +1977,27 @@ const planDetailView = () => {
       failed.length ? runButton('failed', failed, 'Kalanları yeniden çalıştır', false) : null,
     ),
     env === 'prod' ? el('p', { class: 'package-warn info' }, icon('radio'), 'Canlı test paketinde yalnızca veri yazmayan testler çalışır.') : null,
-    flows.length ? flows.map(flow => planFlowRow(flow, record)) : el('p', { class: 'empty' }, 'Claude bu plan için otomatik test seçmedi.'),
+    flows.length
+      ? flows.map(flow => planFlowRow(flow, record))
+      : el('p', { class: 'empty' }, setAside.length ? 'Bu pakette koşabilecek otomatik test yok.' : 'Claude bu plan için otomatik test seçmedi.'),
+    setAside.length
+      ? el(
+          'div',
+          { class: 'case-group' },
+          el(
+            'div',
+            {
+              class: 'group-head',
+              title:
+                'Claude bu testleri bu plandan ayırdı: bu pakette olmayan bir ekranı ya da metni arıyorlar, çalışsalar kırmızı çıkarlar.\nPlan onları çalıştırmaz; kapsadıkları adımları manuel senaryolarla dene.',
+            },
+            icon('minus'),
+            'Bu pakette koşamaz',
+            el('span', { class: 'group-count' }, setAside.length),
+          ),
+          setAside.map(flow => planFlowRow(flow, record)),
+        )
+      : null,
   );
   const manualCol = el(
     'section',
