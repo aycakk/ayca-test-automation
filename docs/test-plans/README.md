@@ -19,6 +19,7 @@ Her klasör bir test planıdır: iki paketin (önceki ve test edilecek) karşıl
 | `report.md` | Claude | Türkçe sürüm etki raporu (`docs/templates/change-report.md` şablonuyla) |
 | `runs.json` | Panel ve Claude | Planın her koşusu: rapor klasörü, zaman, ortam, paket, sürüm, kim başlattı (`panel`, `claude`), her testin sonucu |
 | `manual-results.json` | Panel | Manuel senaryo sonuçları, en yenisi sonda: senaryo, sonuç (`pass`, `fail`, `skip` ya da boş), not, zaman |
+| `notes.md` | Claude | Büyük ya da yarıda kalan bir taramanın çalışma notları: alan gruplarının bulguları kanıtlarıyla, belirsizlikler. Yeniden taramada Claude önce bunu okur; panel göstermez |
 
 Koşuların ekran görüntüleri ve günlükleri bu Mac'teki `reports/<koşu>/` klasöründedir; repoya girmez. Sonuçlar ise `runs.json`'da kalır.
 

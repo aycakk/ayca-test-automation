@@ -2,6 +2,8 @@
 
 Black-box end-to-end (E2E) tests for the MediFinder mobile app, written in [Maestro](https://maestro.dev) and run on this Mac. iOS comes first; Android follows later.
 
+Why it exists: the testers get no release notes and are held responsible for bugs that reach production. So the code diff between the commits of two builds stands in for the release notes: Claude turns it into a test plan (`/test-plan`), the automated part runs on the simulator, and the manual cases, findings and bug reports live here. The tester works from the local dashboard, not the terminal. `docs/STATUS.md` says where the work stands and has a handover section.
+
 ## Layout
 
 - App under test: `lokaldehub/mf-mobile`, cloned at `~/Desktop/Projects/mf-mobile` (override with `APP_REPO`). Expo SDK 57, React Native 0.86, Yarn 4 (via Corepack), CocoaPods. This repo never touches that working copy: builds run in a private clone at `build/app-src`.
@@ -84,13 +86,16 @@ Tests run against test by default. Against prod only flows tagged `prod-safe` ru
 - Package words: a "test paketi" talks to the test backend (apiv3), a "canlı test paketi" to the live one (api); a "canlı paket" alone is the App Store release, which this repo never builds. Only `prod-safe` flows run on a live test package, because the live backend holds real users' data.
 - Each written case's `**Otomasyon:**` line starts with one of five statuses (Otomatik, Kısmen, Yazılabilir, Engelli, Elle kalır) and names its blockers with six fixed words after "Engel:" (`docs/test-cases/README.md`, "Otomasyon durumu"). The dashboard reads them (`automationOf` in `server.mjs`), so keep the wording. Only Yazılabilir cases and Kısmen ones with "Kalanı yazılabilir" can be queued for automation.
 - When a flow or case needs a role account that is not saved (a clinic member, a second patient), ask the tester to create it; they are glad to, and save it with `scripts/accounts.sh set <role>` afterwards.
+- E-mailed verification codes (sign-up, professional applications) are typed by the tester on the simulator, never by Claude, the test backend's fixed code included. Claude fills the rest of the form, stops at the code sheet and asks for the code with one button. A form's e-mail field takes the role's address from the Keychain (`security find-generic-password -s ayca-test-automation -a <role>-email -w`) through a labelled `inputText`; addresses never appear in chat or in the repo.
 
 ## Working here with Claude Code
 
-- The Bash tool runs zsh. Write `${var}:path`, never `$var:path` (zsh reads `:s`, `:h`, `:t`, `:r`, `:e` after a variable as modifiers, e.g. in `git show $c:src/...`); call a command kept in a variable through a function or an array (zsh does not split a string into words); `echo '---'`, not `echo ===` (zsh expands `=word`). macOS tools are BSD: no `uniq -w`, and `sed -i` needs `''`.
+- The Bash tool runs zsh. Write `${var}:path`, never `$var:path` (zsh reads `:s`, `:h`, `:t`, `:r`, `:e` after a variable as modifiers, e.g. in `git show $c:src/...`); call a command kept in a variable through a function or an array (zsh does not split a string into words); `echo '---'`, not `echo ===` (zsh expands `=word`). macOS tools are BSD: no `uniq -w`, no `timeout`, and `sed -i` needs `''`.
 - Ask the app's code through `node scripts/app-code.mjs` (versions, texts, where something came in) before writing ad-hoc git; read a file at a commit with `git -C ~/Desktop/Projects/mf-mobile show ${commit}:<path>`.
 - After changing `scripts/lib/`, `scripts/test-plan.mjs` or the dashboard: `node --test 'scripts/tests/*.test.mjs'` (Node's own runner, no dependencies; Node 25 needs the quoted glob), then try the page on `test-paneli-deneme` (port 4848), then `scripts/dashboard.sh restart` so the tester's panel loads the new code.
 - The tester gives Claude a free hand to improve this project's tools and these instructions when that makes the work faster or more correct: do it, test it, and say in the summary what changed.
+- A large scan (hundreds of changed files) goes faster when parallel subagents each read one group of areas and return the changes with evidence, the flows and cases they touch, and what no case covers. Write their findings into `notes.md` in the plan's folder as they arrive: a stopped scan then resumes from it (`.claude/skills/test-plan/`). Report a step to the plan page at least every 20 minutes meanwhile.
+- Working with the tester so far: they were new to testing, so Claude explained in plain Turkish with examples from the app, answered questions before starting any work, started larger work only after their "Başla", and kept chat in Turkish while everything in the repo stays English (test-facing documents Turkish). A new owner may want it differently: ask them once, then write their choice here.
 
 ## Not an Alrove project
 

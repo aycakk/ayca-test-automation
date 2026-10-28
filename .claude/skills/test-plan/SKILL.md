@@ -13,6 +13,7 @@ The dashboard's Test planı page opens a request, `docs/test-plans/<base8>-<targ
 1. `node scripts/test-plan.mjs show <base8>-<target8>`.
    - No record (the tester asked in chat): create one with `node scripts/test-plan.mjs request test:<base8> test:<target8>`. Both packages must be in the library (`scripts/packages.sh list`); if one is missing, ask the tester to prepare it on the Paketler page.
    - A `ready` record: say so and give its link, `http://localhost:4747/?plan=<id>`. Scan again only when its state is `requested` again (the page's "Yeniden tarat").
+   - A `notes.md` in the plan's folder holds the findings of an earlier scan that was stopped: read it first and go on from it instead of reading those areas again; check its "Unsure" items.
 2. `node scripts/test-plan.mjs start <id>`. Report every step with `node scripts/test-plan.mjs step <id> "<n>/5 <short Turkish text>"`. The page marks a scan stalled after 20 minutes without a step, so report long steps in parts.
 
 ## Steps
@@ -21,6 +22,7 @@ The dashboard's Test planı page opens a request, `docs/test-plans/<base8>-<targ
    - The first pass only knows which area a file belongs to. Follow changed shared code (navigation, components, the API layer) to the screens that use it.
    - A change that only bumps `MARKETING_VERSION`, `MEDIFINDER_BUILD_NUMBER` or Android's `versionCode` is not a native change.
    - `node scripts/app-code.mjs text-diff <base> <target>` lists the Turkish texts added, changed and removed; `version <commit>` and `since <app path or text>` tell when something came in. Use them instead of ad-hoc git.
+   - A large diff (hundreds of files): let parallel subagents each read one group of areas (e.g. home and search; quote, notifications and messaging; list sales, payments and leads; roles, profile and sign-in; community and shared code). Ask each for the changes as user-visible behaviour with screen and evidence (commit, file), the flows and cases they touch, the behaviour no case covers with a priority, and what stays unsure; never authors. Append each group's findings to `notes.md` in the plan's folder as it arrives, and report a step to the page while they run.
 2. **"2/5 Ekranlar ve riskler".** Turn files and routes into screens, roles and user flows with `docs/app-map.md` and `docs/areas.md`. Note the risks.
 3. **"3/5 Otomatik senaryolar seçiliyor".** From `maestro/flows/`, pick the flows whose screens or behaviour the change touches. Give each a short Turkish `why` that names the change (commit, file or screen). Flows of unchanged areas go in only when shared code reaches them. Known-bug flows that check a fix go under `fixes`, not here.
    - A flow whose version label (`# since:`, AGENTS.md "Version labels") the target lacks is set aside by the plan page by itself: leave it out.
