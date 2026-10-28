@@ -26,13 +26,14 @@ The tester queues writable cases on the dashboard (Test planı page, or a case's
 - Assert the case's expected results step by step, with a comment `# TC-<AREA>-<n> <step>` above each group of steps so the flow maps back to the case.
 - Read test data from the backend at run time with a `runScript` helper in `maestro/scripts/`; never hard-code ids of data people can delete.
 - Leave the test accounts as they were: put settings back, delete the messages it sent.
+- Version label: `node scripts/app-code.mjs since <area/file.yaml>` prints `# since: …` when the flow's texts came after the oldest package of the library; put that line at the end of the flow's header (before `---`). When the case has a `Sürüm` line and the flow tests that feature, use the case's version and commit if they are newer. `node scripts/app-code.mjs labels` checks them all.
 
 ## Running
 
 - Run it with `scripts/run-ios-tests.sh test maestro/flows/<area>/<file>.yaml`, never a bare Maestro command for signed-in flows: the run script blanks the passwords afterwards. The simulator is shared: wait while `scripts/dashboard.sh busy` says a run is going.
 - It must pass three runs in a row. Fix flakiness with waits on elements, not sleeps.
 - Test plans: `node scripts/test-plan.mjs plans-with <TC-id>` lists the ready plans that list the case, with the package each tests. Make the three runs on the package of the newest such plan (`PACKAGE=<target8> scripts/run-ios-tests.sh test maestro/flows/<area>/<file>.yaml`), and run it once on every other plan's package; a live test package only takes prod-safe flows. Record each run in its plan with `node scripts/test-plan.mjs record-run <plan-id> reports/<run> --by claude`. Then "Koşulmayanları çalıştır" on the plan page does not run it again.
-- A plan's package can be older than the one you wrote the flow for. When the flow fails there because that package lacks the screen or the text (check with `node scripts/test-plan.mjs check-texts <plan-id>` and the code at its commit), it is not a bug: record nothing and set the flow aside in that plan with `node scripts/test-plan.mjs set-aside <plan-id> <area/file.yaml> "<why, in Turkish>"`. The plan page then shows it greyed and keeps the case on its manual side.
+- A plan's package can be older than the one you wrote the flow for. A flow whose label that package lacks is set aside on the plan page by itself: do not run it there. When it fails there for another reason the package's age explains (check with `node scripts/test-plan.mjs check-texts <plan-id>` and the code at its commit), it is not a bug: fix the label if a later app version brought the difference, or else set the flow aside in that plan with `node scripts/test-plan.mjs set-aside <plan-id> <area/file.yaml> "<why, in Turkish>"`. Either way the plan page shows it greyed and keeps the case on its manual side.
 - When the app misbehaves, do not bend the flow around it: write a bug report (`docs/bug-reports/`, from the template) and, if the tester agrees, keep the flow tagged `known-bug`.
 - A step that turns out impossible (hidden in a bottom sheet, needs a real device) becomes a blocker on the case instead.
 

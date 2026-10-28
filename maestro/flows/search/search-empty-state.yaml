@@ -2,6 +2,7 @@ appId: com.medifinder.dev
 name: Sonuç olmayan aramada boş durum mesajı görünüyor
 tags:
   - regression
+# since: 1.6.5 (15) 3d8d89e3
 ---
 - runFlow: ../../subflows/enter-as-guest.yaml
 - tapOn: "Doktor, klinik ya da tedavi ara"

@@ -121,6 +121,7 @@ Her bildirime uygulama arka plandayken dokun; sonra aynı bildirimi uygulama iç
 
 ### TC-BILDIRIM-005 · 1.6.5'te eklenen bildirim yönlendirmeleri
 
+- **Sürüm:** 1.6.4 (13) ve sonrası (`76e989f5`): bu olay anahtarları bu sürümde geldi; `list_request_list_ready` 1.6.5 (17) ile.
 - **Öncelik:** P1 · **Rol:** Hasta; hekim; kurum yöneticisi · **İlgili risk:** #9
 - **Ön koşul ve test verisi:** TC-BILDIRIM-004 gibi; sürüm etki raporu `docs/releases/1.6.5-a0c347b3.md`, K11.
 - **Teknik:** Karar tablosu: olay anahtarı → hedef ekran.
@@ -137,7 +138,7 @@ Her satırdaki bildirime dokun.
 | `pool_lead_last_seat` | Lead havuzu |
 | `direct_consultation_limit_reached`, `subscription_renewal_upcoming` | Planım |
 | `list_subscription_refunded`, `list_subscription_renewal_upcoming` | Liste satışı ayrıntısı |
-| `list_request_list_ready` | Liste "Sıra seç" ekranı |
+| `list_request_list_ready` (1.6.5 (17) ve sonrası) | Liste "Sıra seç" ekranı |
 | `list_request_offer_ready`, `list_request_rejected` | Liste talebi ayrıntısı (kimlik yoksa talepler listesi) |
 | `atlas_article_published` | Atlas makalelerim |
 | `review_replied` | Değerlendirmelerim |

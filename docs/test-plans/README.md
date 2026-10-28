@@ -26,4 +26,5 @@ Kurallar:
 - `status.json` yalnızca panelden ve `scripts/test-plan.mjs` ile değişir.
 - Claude bir planı bitirmeden önce `node scripts/test-plan.mjs validate <plan>` ile biçimini denetler.
 - Bir senaryo sonradan otomatikleşince (senaryo dosyasındaki "Otomasyon:" satırı `Otomatik` olur) panel onu planın otomatik tarafında gösterir; `plan.json` değişmez. Senaryonun testi bu planda ayrıldıysa senaryo manuel tarafta kalır.
+- Sürüm etiketi taşıyan testler ve senaryolar (`docs/test-cases/README.md`, "Sürüm"; testlerde `# since:`) test edilen pakette yoksa panel onları kendiliğinden ayırır: testler "Bu pakette koşamaz", senaryolar "Bu pakette yok" başlığıyla gri görünür ve sayılara girmez.
 - Claude, testlerin ve senaryoların aradığı metinleri test edilen paketin çeviri dosyasıyla `node scripts/test-plan.mjs check-texts <plan>` ile karşılaştırır. Bu pakette geçemeyecek bir testi `node scripts/test-plan.mjs set-aside <plan> <alan/test.yaml> "<neden>"` ile ayırır (`--undo` geri alır). Ayrılan test planın hiçbir koşusunda çalışmaz; sayılara da girmez.

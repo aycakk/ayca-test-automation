@@ -2,6 +2,7 @@ appId: com.medifinder.dev
 name: Akıştaki gönderinin ayrıntısı açılıyor, misafir yorum yazamıyor
 tags:
   - regression
+# since: 1.6.3 (3) 71ac4a78
 ---
 - runFlow: ../../subflows/enter-as-guest.yaml
 - tapOn: "Topluluk"

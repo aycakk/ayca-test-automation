@@ -3,9 +3,12 @@
 // "### TC-<AREA>-<n> · <title>". Its "**Otomasyon:**" line starts with one of
 // AUTOMATION_STATES, names its blockers after "Engel:" with the BLOCKERS words
 // and its flows as `maestro/flows/<area>/<file>.yaml`
-// (docs/test-cases/README.md, "Otomasyon durumu").
+// (docs/test-cases/README.md, "Otomasyon durumu"). A "**Sürüm:**" line
+// (scripts/lib/since.mjs) in a case, or in the file's header for all its
+// cases, names the first app version whose behaviour the case describes.
 import fs from 'node:fs';
 import path from 'node:path';
+import { caseLabel } from './since.mjs';
 
 export const AUTOMATION_STATES = ['Otomatik', 'Kısmen', 'Yazılabilir', 'Engelli', 'Elle kalır'];
 export const BLOCKERS = ['erişilebilirlik düzeltmesi', 'gerçek cihaz', 'test hesabı', 'test verisi', 'e-posta kodu', 'onay gerekli'];
@@ -31,18 +34,25 @@ export const automationOf = line => {
 // The cases of a case file, one section each.
 export const caseSections = md => md.split(/^(?=### TC-)/m).filter(part => part.startsWith('### TC-'));
 
-// Every case of every case file, for scripts: id, file, its section and automation.
+// A case's version label: its own, else the one in its file's header.
+export const fileLabel = md => caseLabel(md.split(/^### TC-/m)[0]);
+export const sectionLabel = (section, fallback) => caseLabel(section) ?? fallback ?? null;
+
+// Every case of every case file, for scripts: id, file, its section, automation and version label.
 export const readCases = root => {
   const dir = path.join(root, 'docs', 'test-cases');
   return fs
     .readdirSync(dir)
     .filter(file => file.endsWith('.md') && file !== 'README.md')
-    .flatMap(file =>
-      caseSections(fs.readFileSync(path.join(dir, file), 'utf8')).map(section => ({
+    .flatMap(file => {
+      const md = fs.readFileSync(path.join(dir, file), 'utf8');
+      const fallback = fileLabel(md);
+      return caseSections(md).map(section => ({
         id: section.match(/^### (TC-[A-Z]+-\d+)/)?.[1] ?? null,
         file,
         section,
         automation: automationOf(section.match(/\*\*Otomasyon:\*\*(.*)/)?.[1] ?? ''),
-      })),
-    );
+        since: sectionLabel(section, fallback),
+      }));
+    });
 };

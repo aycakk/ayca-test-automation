@@ -6,6 +6,7 @@ name: Fotoğraf ve video karışık gönderi bağlantıyla açılıyor
 tags:
   - regression
   - deeplink
+# since: 1.6.3 (5) a0104e1a
 ---
 - runScript:
     file: ../../scripts/find-test-post.js

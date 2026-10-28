@@ -26,7 +26,8 @@ import {
   planFlowEntries,
   automatedCases,
 } from '../scripts/lib/plans.mjs';
-import { automationOf, caseSections } from '../scripts/lib/cases.mjs';
+import { automationOf, caseSections, fileLabel, sectionLabel } from '../scripts/lib/cases.mjs';
+import { flowLabel, packageHas, missingReason } from '../scripts/lib/since.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PANEL_PORT) || 4747;
@@ -178,6 +179,8 @@ const readFlow = file => {
     folder: rel.includes('/') ? rel.slice(0, rel.indexOf('/')) : '',
     name: name ? unquote(name[1]) : path.basename(file, '.yaml'),
     tags,
+    // "# since: <version> <commit>": the first app version it can pass on (scripts/lib/since.mjs).
+    since: flowLabel(header),
   };
 };
 
@@ -533,11 +536,16 @@ const readPlanRecord = id => (PLAN_ID.test(id) ? readPlan(ROOT, id) : null);
 // A plan's flows (planFlowEntries): the ones Claude picked, those of its
 // manual cases that were automated since, the known-bug flows that check its
 // fixes, and the ones it sets aside because they cannot pass on its package.
+// A flow whose version label its package lacks is set aside too.
 const planFlows = (record, cases) => {
   const byFile = new Map(listFlows().map(flow => [flow.file, flow]));
   return planFlowEntries(record.plan, id => cases.get(id)?.automation)
     .filter(entry => byFile.has(entry.file))
-    .map(entry => ({ ...byFile.get(entry.file), ...entry }));
+    .map(entry => {
+      const flow = { ...byFile.get(entry.file), ...entry };
+      if (!flow.setAside && flow.since && !packageHas(record.status.target, flow.since)) flow.setAside = missingReason(flow.since);
+      return flow;
+    });
 };
 
 // The latest result of each test in the plan's runs on the package it tests.
@@ -564,13 +572,22 @@ const planView = record => {
   const flows = record.plan ? planFlows(record, cases) : [];
   const counted = flows.filter(flow => !flow.setAside);
   // A case automated since the scan moves to the automated side (automatedCases).
-  const moved = automatedCases(record.plan, id => cases.get(id)?.automation);
-  const open = (record.plan?.manual ?? []).filter(item => !moved.has(item.id));
+  const setAside = new Set(flows.filter(flow => flow.setAside).map(flow => flow.file));
+  const moved = automatedCases(record.plan, id => cases.get(id)?.automation, setAside);
+  // A case whose version label the package lacks is listed apart and not counted.
+  const absent = new Map(
+    (record.plan?.manual ?? [])
+      .map(item => cases.get(item.id))
+      .filter(item => item?.since && !packageHas(record.status.target, item.since))
+      .map(item => [item.id, missingReason(item.since)]),
+  );
+  const open = (record.plan?.manual ?? []).filter(item => !moved.has(item.id) && !absent.has(item.id));
   const count = result => open.filter(item => manual.get(item.id)?.result === result).length;
   return {
     ...record,
     flows: flows.map(flow => ({ ...flow, runnable: runnableOn(flow, record.status.target.env), result: results.get(flow.name) ?? null })),
     movedCases: [...moved],
+    absentCases: [...absent].map(([id, reason]) => ({ id, reason })),
     summary: {
       automated: {
         total: counted.length,
@@ -585,7 +602,7 @@ const planView = record => {
 };
 
 const planRow = record => {
-  const { flows, plan, report, runs, manual, movedCases, ...row } = planView(record);
+  const { flows, plan, report, runs, manual, movedCases, absentCases, ...row } = planView(record);
   return row;
 };
 
@@ -1098,15 +1115,18 @@ const caseRoles = line => {
 // ("Otomasyon durumu"): a status first, blockers after "Engel:". Lines older than
 // that vocabulary ("Elle. Engel: …") read as Engelli, or Yazılabilir without one.
 const CASE_ID = /^TC-[A-Z]+-\d+$/;
-// The cases of a case file (scripts/lib/cases.mjs reads their "Otomasyon:" line).
-const manualCases = md =>
-  caseSections(md).map(part => ({
+// The cases of a case file (scripts/lib/cases.mjs reads their "Otomasyon:" and "Sürüm:" lines).
+const manualCases = md => {
+  const fallback = fileLabel(md);
+  return caseSections(md).map(part => ({
     id: part.match(/^### (TC-[A-Z]+-\d+)/)?.[1] ?? null,
     title: part.match(/^### TC-[A-Z]+-\d+\s*·\s*(.*)$/m)?.[1]?.trim() ?? '',
     priority: part.match(/\*\*Öncelik:\*\*\s*(P\d)/)?.[1] ?? null,
     roles: caseRoles(part.match(/\*\*Rol:\*\*([^·\n]*)/)?.[1] ?? ''),
     automation: automationOf(part.match(/\*\*Otomasyon:\*\*(.*)/)?.[1] ?? ''),
+    since: sectionLabel(part, fallback),
   }));
+};
 
 // Every written case with its area, for the test plan and the automation queue.
 const allCases = () =>
@@ -1120,9 +1140,10 @@ const allCases = () =>
 const writtenCase = id => {
   if (!CASE_ID.test(id)) throw new HttpError(400, 'Geçersiz senaryo kimliği.');
   for (const area of AREAS.filter(item => item.cases)) {
-    const section = caseSections(readText(path.join(CASES_DIR, area.cases)) ?? '').find(part => part.startsWith(`### ${id} `));
+    const md = readText(path.join(CASES_DIR, area.cases)) ?? '';
+    const section = caseSections(md).find(part => part.startsWith(`### ${id} `));
     if (!section) continue;
-    const [summary] = manualCases(section);
+    const summary = manualCases(md).find(item => item.id === id);
     const fields = [];
     for (const line of section.split('\n')) {
       if (!line.startsWith('- **')) continue;

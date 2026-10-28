@@ -33,6 +33,7 @@ Her dosya kısa bir kapsam, ortak ön koşullar ve bir senaryo listesiyle başla
 - **Teknik:** Kullanılan test tasarım tekniği (aşağıda).
 - **Otomasyon:** Senaryonun otomasyon durumu ve varsa engeli (aşağıda "Otomasyon durumu"). Panel bu satırı okur: durum rozetini, engeli ve "Otomasyona ekle" düğmesini buradan çıkarır.
 - **İlgili risk:** `docs/app-map.md` bölüm 11.2'deki risk numarası.
+- **Sürüm** (yalnız gerekenlerde): senaryonun anlattığı özelliğin ya da davranışın geldiği ilk uygulama sürümü ve onu getiren commit, ör. `- **Sürüm:** 1.6.4 (11) ve sonrası (`34971c65`): teklif formu bu sürümde geldi.` Dosyanın başında yazıyorsa dosyadaki bütün senaryolar için geçerlidir (ör. `list-sales.md`). Daha eski bir paketin test planı bu senaryoları "Bu pakette yok" diye ayrı gösterir; Senaryolar sayfasında sürüm çipi olarak görünür. Karar commit'le verilir: aynı sürüm numarası birkaç commit'te durabilir. Etiketi `node scripts/app-code.mjs since <kod yolu ya da TC-kimliği>` bulur. Özellik aynıyken yalnız birkaç metin değiştiyse etiket konmaz; o farkları test planı senaryonun nedenine yazar.
 - **Adımlar** ve **Beklenen sonuç:** numaralar birbirine karşılık gelir ("2:" = 2. adımın sonucu).
 
 İşaretler:

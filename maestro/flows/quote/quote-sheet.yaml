@@ -3,6 +3,7 @@ name: Ücretsiz teklif al formu açılıyor (gönderilmeden)
 tags:
   - smoke
   - prod-safe
+# since: 1.6.4 (11) 34971c65
 ---
 - runFlow: ../../subflows/enter-as-guest.yaml
 - tapOn: "Ücretsiz teklif al.*"

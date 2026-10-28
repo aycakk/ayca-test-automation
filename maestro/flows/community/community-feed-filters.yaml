@@ -6,6 +6,7 @@ name: Topluluk filtreleri yalnızca kendi türündeki gönderileri gösteriyor
 # positive checks rely on the test server having text-only posts of each type.
 tags:
   - regression
+# since: 1.6.5 (15) 3d8d89e3
 ---
 - runFlow: ../../subflows/enter-as-guest.yaml
 - tapOn: "Topluluk"

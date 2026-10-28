@@ -3,6 +3,7 @@ name: Topluluk akışı misafire açılıyor
 # Not prod-safe yet: whether feed views are counted by the backend is unknown.
 tags:
   - smoke
+# since: 1.6.5 (15) 3d8d89e3
 ---
 - runFlow: ../../subflows/enter-as-guest.yaml
 - tapOn: "Topluluk"

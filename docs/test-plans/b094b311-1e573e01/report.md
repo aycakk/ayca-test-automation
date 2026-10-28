@@ -74,7 +74,7 @@ Hata düzeltmesi yok: commit mesajlarında ve kod farkında bir hata kaydına ba
 | Büyüklük | Büyük: yeni yerel kütüphaneler (`expo-image-picker`, `expo-video-thumbnails`), iOS yerel kodu (`AppDelegate.swift`, `Podfile`), gezinmede üç yeni rota (`Compose`, `ComposeCrop`, `CommunityPostDetailV3`) ve 9 alan |
 | İlk geçiş | `scripts/affected-areas.mjs` de Büyük diyor. Sürüm numarası artışını yerel değişiklik saymıyorum, ama bu sürümde gerçek yerel değişiklikler var |
 | Otomatik | Claude'un seçtiği 10 test (6.2) ve manuel senaryolara bağlı, 1.6.3'te koşabilen 9 test. Değişikliğe dokunan 11 test 1.6.3'te geçemez: plan onları ayırdı, sayfada gri görünürler ve çalışmazlar |
-| Elle | 108 senaryo (P0 27, P1 76, P2 5), 0 düzeltme onayı, 19 yeni taslak |
+| Elle | Listede 108 senaryo. Sürüm etiketine göre 5'i bu pakette yok, sayılan 103 (P0 24, P1 74, P2 5). 0 düzeltme onayı, 19 yeni taslak |
 
 ### 6.2 Otomatik testler (Maestro)
 
@@ -137,7 +137,9 @@ Değişikliğe doğrudan dokunan senaryolar:
 
 Genel regresyon (Büyük sürüm, her seferinde): TC-BILDIRIM-002, 001, 003, 008, 009 · TC-LEAD-001–008, 010 · TC-MESAJ-001–005, 007–010, 012, 014–016 · TC-ODEME-001–006, 008, 009, 012, 013 · TC-PROFIL-004, 005, 007, 009, 013–015 · TC-ROL-005, 016–018 · TC-GIRIS-002, 004, 006, 010–012, 018 · TC-TEKLIF-018–020.
 
-Beklenen sonucu değişen metin yok: 1.6.3'te var olan hiçbir Türkçe metin değişmedi, yalnız 51 yeni Topluluk metni eklendi. Ama senaryolar 1.6.5'e göre yazıldığı için 19 senaryoda 1.6.3'te olmayan metinler var. Bunların nedeninde "Senaryo 1.6.5'e göre yazıldı" notu ve eksik metinler yazar. O adımlar 1.6.3'teki karşılığıyla denenir; özellik yoksa senaryo "Atlandı" işaretlenir. Örnekler: lead havuzundaki hak sayıları (TC-LEAD-001–003, 005–007), kredi miktar indirimi (TC-ODEME-002), "Liste sıralamaları" (TC-ROL-002, 003), "Başvurularım" (TC-ROL-009, 010, 015), "Çıkış yapılsın mı?" (TC-GIRIS-013).
+Beklenen sonucu değişen metin yok: 1.6.3'te var olan hiçbir Türkçe metin değişmedi, yalnız 51 yeni Topluluk metni eklendi. Ama senaryolar 1.6.5'e göre yazıldığı için 19 senaryoda 1.6.3'te olmayan metinler var. Bunların nedeninde "Senaryo 1.6.5'e göre yazıldı" notu ve eksik metinler yazar. O adımlar 1.6.3'teki karşılığıyla denenir; özellik yoksa senaryo "Atlandı" işaretlenir. Örnekler: lead satın alma metinleri (TC-LEAD-002, 006, 007), "Liste sıralamaları" (TC-ROL-002, 003), "Başvurularım" (TC-ROL-009, 010, 015), "Çıkış yapılsın mı?" (TC-GIRIS-013).
+
+Sonradan gelen davranışı anlatan 5 senaryo sürüm etiketi taşıyor ve plan sayfasında "Bu pakette yok" başlığıyla gri görünüyor: lead hakları (TC-LEAD-001, 005: 1.6.4 (12)), aylık paket hakkı (TC-LEAD-003: 1.6.4 (11)), kredi miktar indirimi (TC-ODEME-002: 1.6.4 (11)) ve liste aboneliği engeli (TC-PROFIL-015: 1.6.3 (8)). Bunlar 1.6.3'te sonuç beklemez.
 
 ### 6.4 Düzeltme onayları
 

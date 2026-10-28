@@ -40,6 +40,7 @@ Kimlik öneki: `TC-TEKLIF`. Ana Sayfa'daki "Ücretsiz teklif al" formu (misafir 
 
 ### TC-TEKLIF-001 · Misafir teklif formu, hesap açma işaretli
 
+- **Sürüm:** 1.6.4 (11) ve sonrası (`34971c65`): "Ücretsiz teklif al" formu bu sürümde geldi.
 - **Öncelik:** P0 · **Rol:** Misafir · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Temiz kurulum → "Misafir olarak devam et"; konum izni verilmemiş; yeni e-posta; ekibin telefon numarası.
 - **Teknik:** Durum geçişi: adım 1 → 2 → 3 → 4 → sonuç.
@@ -66,6 +67,7 @@ Kimlik öneki: `TC-TEKLIF`. Ana Sayfa'daki "Ücretsiz teklif al" formu (misafir 
 
 ### TC-TEKLIF-002 · Teklif → hesap → giriş bağlantısı → Talebim
 
+- **Sürüm:** 1.6.4 (12) ve sonrası (`176ba1db`): Talebim bu sürümde geldi.
 - **Öncelik:** P0 · **Rol:** Misafir → hasta · **İlgili risk:** #14, #2, #9
 - **Ön koşul ve test verisi:** TC-TEKLIF-001'de gelen giriş bağlantısı (kullanılmamış); bağlantı yalnız bir kez çalışır. Gerçek cihazda e-postadaki bağlantının uygulamayı açması TC-BILDIRIM-007'de ayrıca denenir.
 - **Teknik:** Durum geçişi: misafir → hesap açıldı → giriş bağlantısıyla oturum → Talebim.
@@ -88,6 +90,7 @@ Kimlik öneki: `TC-TEKLIF`. Ana Sayfa'daki "Ücretsiz teklif al" formu (misafir 
 
 ### TC-TEKLIF-003 · İletişim adımı doğrulamaları
 
+- **Sürüm:** 1.6.4 (11) ve sonrası (`34971c65`): "Ücretsiz teklif al" formu bu sürümde geldi.
 - **Öncelik:** P1 · **Rol:** Misafir; hasta (e-posta satırları için) · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Formun 4. adımı açık; telefon ülkesi Türkiye.
 - **Teknik:** Denklik sınıfları (boş, geçersiz, geçerli) ve sınır değer analizi (not 500 karakter).
@@ -118,6 +121,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 
 ### TC-TEKLIF-004 · Yer seçiminin sınırları
 
+- **Sürüm:** 1.6.4 (11) ve sonrası (`34971c65`): "Ücretsiz teklif al" formu bu sürümde geldi.
 - **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Formun 3. adımı; şehir ya da eyalet listesi olan bir ülke (ör. Türkiye, Almanya; iki seviyeli ülke için ABD).
 - **Teknik:** Sınır değer analizi: ülke başına 4, 5 ve 6. yer.
@@ -142,6 +146,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 
 ### TC-TEKLIF-005 · Servis adımı ve serbest metin
 
+- **Sürüm:** 1.6.4 (11) ve sonrası (`34971c65`): "Ücretsiz teklif al" formu bu sürümde geldi.
 - **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Formun 2. adımı; 255 ve 256 karakterlik hazır metin.
 - **Teknik:** Sınır değer analizi (serbest metin 255 karakter) ve denklik sınıfları (listede olan, olmayan işlem).
@@ -164,6 +169,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 
 ### TC-TEKLIF-006 · Form taslağı
 
+- **Sürüm:** 1.6.4 (11) ve sonrası (`34971c65`): "Ücretsiz teklif al" formu bu sürümde geldi.
 - **Öncelik:** P1 · **Rol:** Misafir; hasta · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Temiz kurulum, misafir.
 - **Teknik:** Durum geçişi: taslak yok → var (adım n) → (başarı ya da çıkış) silindi.
@@ -186,6 +192,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 
 ### TC-TEKLIF-007 · Girişli teklif formu ve bütçe
 
+- **Sürüm:** 1.6.4 (11) ve sonrası (`34971c65`): "Ücretsiz teklif al" formu bu sürümde geldi.
 - **Öncelik:** P0 · **Rol:** Hasta · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Hasta test hesabı; ad, soyad, e-posta ve konum ülkesi dolu.
 - **Teknik:** Durum geçişi (bütçe: seçilmedi → kaydedildi ve kilitli) ve denklik sınıfları (bütçe seçenekleri).
@@ -206,6 +213,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 
 ### TC-TEKLIF-008 · Ön dolum davranışı
 
+- **Sürüm:** 1.6.4 (11) ve sonrası (`34971c65`): "Ücretsiz teklif al" formu bu sürümde geldi.
 - **Öncelik:** P2 · **Rol:** Hasta · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** TC-TEKLIF-007'deki hesap.
 - **Teknik:** Denklik sınıfları: hesaptan dolan alan elle değiştirildi, elle boşaltıldı.
@@ -221,6 +229,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 
 ### TC-TEKLIF-009 · Hekim ya da kurum kimliğiyle teklif
 
+- **Sürüm:** 1.6.4 (11) ve sonrası (`34971c65`): "Ücretsiz teklif al" formu bu sürümde geldi.
 - **Öncelik:** P2 · **Rol:** Hekim; kurum yöneticisi · **İlgili risk:** #14, #4
 - **Ön koşul ve test verisi:** Hekim ve kurum yöneticisi test hesapları.
 - **Teknik:** Karar tablosu: aktif kimlik × talebin kimin adına açıldığı.
@@ -236,6 +245,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 
 ### TC-TEKLIF-010 · "Yakınımda" ve konum izni
 
+- **Sürüm:** 1.6.4 (11) ve sonrası (`34971c65`): "Ücretsiz teklif al" formu bu sürümde geldi.
 - **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Konum izni hiç sorulmamış kurulum; simülatörde konum İstanbul. Ayrı bir koşuda simülatör konumu "None".
 - **Teknik:** Durum geçişi: izin bekleniyor → konum aranıyor → bulundu; izin reddedildi; konum bulunamadı.
@@ -255,6 +265,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 
 ### TC-TEKLIF-011 · KVKK ve gizlilik bağlantıları
 
+- **Sürüm:** 1.6.4 (11) ve sonrası (`34971c65`): "Ücretsiz teklif al" formu bu sürümde geldi.
 - **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Formun 4. adımı.
 - **Teknik:** Denklik sınıfları: iki bağlantı ve kutunun bağlantı dışı alanı.
@@ -276,6 +287,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 
 ### TC-TEKLIF-012 · Gönderim hataları
 
+- **Sürüm:** 1.6.4 (11) ve sonrası (`34971c65`): "Ücretsiz teklif al" formu bu sürümde geldi.
 - **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Kayıtlı bir hesabın e-postası (ör. hasta test hesabı); 60 karakterlik bir ad (sunucu sınırı geliştirici belgesine göre 50; doğrulanmalı).
 - **Teknik:** Denklik sınıfları: sunucunun alan hatası, kayıtlı e-posta, genel hata.
@@ -295,6 +307,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 
 ### TC-TEKLIF-013 · "Teklif nasıl çalışır?" rehberi
 
+- **Sürüm:** 1.6.5 (15) ve sonrası (`3d8d89e3`): "Teklif nasıl çalışır?" rehberi bu sürümde geldi.
 - **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #14, #6
 - **Ön koşul ve test verisi:** Ana Sayfa.
 - **Teknik:** Durum geçişi: rehber açık → kapandı → teklif formu açıldı.
@@ -311,6 +324,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 
 ### TC-TEKLIF-014 · Talebim: teklifler ve klinik seçimi
 
+- **Sürüm:** 1.6.4 (12) ve sonrası (`176ba1db`): Talebim bu sürümde geldi.
 - **Öncelik:** P0 · **Rol:** Hasta; iki kurum hesabı (teklif veren) · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Hastanın havuz talebi ve bu talebin lead'ini satın almış en az iki kurum (kliniğin "teklifi" lead'i satın almasıdır; fiyat alanları şimdilik boş gelebilir). Talep kimliği (`id`).
 - **Teknik:** Durum geçişi: teklifler açık → klinik seçildi (geri alınamaz).
@@ -336,6 +350,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 
 ### TC-TEKLIF-015 · Talebim: yarış, yetki ve boş durumlar
 
+- **Sürüm:** 1.6.4 (12) ve sonrası (`176ba1db`): Talebim bu sürümde geldi.
 - **Öncelik:** P1 · **Rol:** Hasta (iki cihaz); başka bir hasta; misafir · **İlgili risk:** #14, #9
 - **Ön koşul ve test verisi:** TC-TEKLIF-014'teki talep (henüz seçim yapılmamış bir kopyası), başka bir hastanın talep kimliği, teklifi olmayan bir talep.
 - **Teknik:** Denklik sınıfları (sahip, başka hesap, misafir) ve durum geçişi (iki cihazdan aynı anda seçim).
@@ -356,6 +371,7 @@ Her satırda diğer alanları geçerli bırak ve "Teklifleri başlat →"a dokun
 
 ### TC-TEKLIF-016 · Talebim durum metinleri
 
+- **Sürüm:** 1.6.4 (12) ve sonrası (`176ba1db`): Talebim bu sürümde geldi.
 - **Öncelik:** P2 · **Rol:** Hasta · **İlgili risk:** #14
 - **Ön koşul ve test verisi:** Geliştiricinin talebin durumunu sırayla değiştirebilmesi.
 - **Teknik:** Durum geçişi: talep gönderildi → teklifler geliyor → 48 saatte teklif gelmedi → tamamlandı; ayrıca iptal.

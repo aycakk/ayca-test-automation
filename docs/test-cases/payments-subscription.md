@@ -74,6 +74,7 @@ Kimlik öneki: `TC-ODEME`. Kredi paketi ve özel miktar, abonelik planları (ilk
 
 ### TC-ODEME-002 · Özel kredi miktarı: sınırlar ve tutar
 
+- **Sürüm:** 1.6.4 (11) ve sonrası (`34971c65`): kredi miktar indirimi bu sürümde geldi.
 - **Öncelik:** P0 · **Rol:** Hekim; kurum yöneticisi · **İlgili risk:** #1
 - **Ön koşul ve test verisi:** Sunucuda özel miktarlı bir kredi paketi. En az, en çok ve adım değerlerini geliştiriciden al; sunucu göndermezse uygulama en az 25, en çok 100000, adım 1 kullanır. İndirim kademeleri kartta "Miktar indirimi: {{tiers}}" satırında yazar (her öğe "{{credits}}+ kredi %{{percent}}").
 - **Teknik:** Sınır değer analizi (en az, en çok, adım, indirim eşiği).

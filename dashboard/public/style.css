@@ -436,6 +436,7 @@ button.top-chip:hover { border-color: var(--accent); color: var(--text); }
 .icon-btn.mark[aria-pressed="true"].fail { border-color: transparent; background: var(--fail-soft); color: var(--fail); }
 .icon-btn.mark[aria-pressed="true"].none { border-color: transparent; background: var(--none-soft); color: var(--text); }
 .chip.new { background: var(--accent-soft); color: var(--accent); }
+.chip.since { flex: none; }
 .case-note { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; resize: vertical; }
 .plan-side { display: grid; flex: 1; gap: 6px; min-width: 220px; }
 .plan-pick .compare-arrow { padding-bottom: 6px; }

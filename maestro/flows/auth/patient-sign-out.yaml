@@ -6,6 +6,7 @@ name: Hasta çıkış yapınca misafire dönüyor, uygulama yeniden açılınca 
 tags:
   - signed-in
   - as-patient
+# since: 1.6.5 (15) 3d8d89e3
 ---
 - runFlow:
     file: ../../subflows/sign-in.yaml

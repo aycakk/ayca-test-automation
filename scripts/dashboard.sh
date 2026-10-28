@@ -5,15 +5,20 @@
 #        scripts/dashboard.sh stop     stop it (and a run it started)
 #        scripts/dashboard.sh status   exit 0 if it answers
 #        scripts/dashboard.sh busy     exit 0 if a run it started is in progress
+#        scripts/dashboard.sh restart  load new server code: refuses during a run,
+#                                      opens no browser tab
 # The "MF Test Paneli" app (scripts/install-dashboard.sh) calls the same commands.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 URL="http://localhost:${PANEL_PORT:-4747}"
 PID_FILE="$ROOT/build/panel/server.pid"
+# Left by restart: the next open starts the server but opens no browser tab.
+QUIET_FILE="$ROOT/build/panel/quiet-open"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 answers() { curl -fsS -o /dev/null --max-time 3 "$URL/api/state" 2>/dev/null; }
+busy() { curl -fsS --max-time 3 "$URL/api/state" 2>/dev/null | grep -q '"active":true'; }
 
 case "${1:-open}" in
   open)
@@ -27,7 +32,36 @@ case "${1:-open}" in
         sleep 0.5
       done
     fi
-    open "$URL"
+    if [[ -f "$QUIET_FILE" ]]; then
+      rm -f "$QUIET_FILE"
+    else
+      open "$URL"
+    fi
+    ;;
+  restart)
+    if busy; then
+      echo "Bir test çalışıyor; bitince yeniden başlat." >&2
+      exit 1
+    fi
+    mkdir -p "$ROOT/build/panel"
+    touch "$QUIET_FILE"
+    # The MF Test Paneli app holds the Desktop access, so it restarts the server when it is open.
+    if pgrep -f "MF Test Paneli.app/Contents/MacOS" >/dev/null; then
+      osascript -e 'quit app "MF Test Paneli"'
+      for _ in $(seq 1 20); do
+        answers || break
+        sleep 0.5
+      done
+      open -a "MF Test Paneli"
+    else
+      "$0" stop
+      "$0" open
+    fi
+    for _ in $(seq 1 60); do
+      answers && break
+      sleep 0.5
+    done
+    answers && echo "Panel yeniden başladı: $URL"
     ;;
   stop)
     # Only a dashboard this script started; a stale pid may belong to another process now.
@@ -38,6 +72,6 @@ case "${1:-open}" in
     rm -f "$PID_FILE"
     ;;
   status) answers ;;
-  busy) curl -fsS --max-time 3 "$URL/api/state" 2>/dev/null | grep -q '"active":true' ;;
-  *) echo "Usage: $0 [open|stop|status|busy]" >&2; exit 1 ;;
+  busy) busy ;;
+  *) echo "Usage: $0 [open|stop|status|busy|restart]" >&2; exit 1 ;;
 esac

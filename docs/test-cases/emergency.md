@@ -2,6 +2,8 @@
 
 Kimlik öneki: `TC-ACIL`. Ana Sayfa > "Hızlı erişim" > "Acil durum" ile açılan "Acil Yardım" penceresi: ülkeye göre ambulans numarası, arama düğmesi, en yakın hastane ve eczane, konum izni. Okuma kuralları: `README.md`.
 
+**Sürüm:** 1.6.5 (15) ve sonrası (`3d8d89e3`): Acil durum penceresi bu sürümde geldi; dosyadaki bütün senaryolar için geçerli.
+
 ## Güvenlik kuralı
 
 - **Gerçek bir telefonda "{{number}} Acil Çağrı" düğmesine hiçbir koşulda dokunulmaz.** Acil numaralar SIM'siz ve uçak modunda da aranabilir; deneme amaçlı arama gerçek bir acil hattı meşgul eder.

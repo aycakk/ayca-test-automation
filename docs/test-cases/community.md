@@ -2,6 +2,8 @@
 
 Kimlik öneki: `TC-TOPLULUK`. Topluluk sekmesi (Akış ve Reels, hikâyeler, kategori sekmeleri, sıralama), gönderi kartı, tepkiler, soru kartı ve hekim yanıtı, gönderi ayrıntısı ve yorumlar, Reels, gönderi oluşturma (tip seçimi, medya, kırpma, soru), misafir kapısı, takip, gönderi listeleri (Gönderilerim, Kaydedilenler, profil akışı). Gönderi bildirimleri ve bağlantıların gerçek cihaz tarafı: `notifications-deeplinks.md`. Okuma kuralları: `README.md`.
 
+**Sürüm:** 1.6.3 (3) ve sonrası (`71ac4a78`): Topluluk v3 bu sürümde geldi; dosyadaki bütün senaryolar için geçerli.
+
 Bu dosyanın senaryoları 1.6.3 (5) (`1e573e01`) test planı taramasında koddan taslak olarak yazıldı. Metinler 1.6.5 (19) (`9992edf8`) ile karşılaştırıldı: 225 Topluluk metni aynı. Farklı olanlar senaryolarda "1.6.5'te" diye belirtildi.
 
 **Ortak ön koşullar**

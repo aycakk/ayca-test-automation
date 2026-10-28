@@ -39,7 +39,9 @@ import {
   planFlowEntries,
 } from './lib/plans.mjs';
 import { readCases } from './lib/cases.mjs';
-import { appRepo, translations, isAncestor, flowTexts, caseTexts, missingTexts } from './lib/texts.mjs';
+import { appRepo, translations, isAncestor } from './lib/app.mjs';
+import { flowTexts, caseTexts, missingTexts } from './lib/texts.mjs';
+import { flowLabel, packageHas } from './lib/since.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [command, ...args] = process.argv.slice(2);
@@ -161,14 +163,21 @@ switch (command) {
     const byId = new Map(cases.map(item => [item.id, item]));
     const used = new Map((plan ? planFlowEntries(plan, caseId => byId.get(caseId)?.automation) : []).map(entry => [entry.file, entry]));
     const flowsDir = path.join(ROOT, 'maestro', 'flows');
+    // A flow whose version label the package lacks is set aside by the plan page itself.
+    const labelled = file => {
+      const label = flowLabel(fs.readFileSync(path.join(flowsDir, file), 'utf8').split(/^---\s*$/m)[0]);
+      return label && !packageHas(status.target, label) ? label : null;
+    };
     const flagged = flowFiles()
-      .map(file => ({ file, missing: missingTexts(flowTexts(path.join(flowsDir, file)), targetTexts, refTexts) }))
+      .map(file => ({ file, missing: missingTexts(flowTexts(path.join(flowsDir, file)), targetTexts, refTexts), label: labelled(file) }))
       .filter(item => item.missing.length);
     const quote = texts => texts.map(text => `"${text}"`).join(', ');
     console.log(`\nTestler (${flagged.length}):`);
-    for (const { file, missing } of flagged) {
+    for (const { file, missing, label } of flagged) {
       const entry = used.get(file);
-      const where = !entry
+      const where = label
+        ? `etiketli ${label.version}+, sayfa ayırır`
+        : !entry
         ? 'planda yok'
         : entry.setAside
           ? 'ayrıldı'
@@ -186,7 +195,7 @@ switch (command) {
       .filter(item => item.missing.length);
     console.log(`\nSenaryolar (${flaggedCases.length}, ${plan ? 'planın manuel listesinden' : 'bütün senaryolardan'}):`);
     for (const { id: caseId, missing } of flaggedCases) console.log(`  ${caseId}: ${quote(missing)}`);
-    const open = flagged.filter(item => used.has(item.file) && !used.get(item.file).setAside);
+    const open = flagged.filter(item => used.has(item.file) && !used.get(item.file).setAside && !item.label);
     if (older && open.length) {
       console.log(`\nPlanda olup ayrılmayanlar: ${open.map(item => item.file).join(', ')}`);
       console.log(`Ayır: node scripts/test-plan.mjs set-aside ${id} <alan/test.yaml> "<neden>"`);

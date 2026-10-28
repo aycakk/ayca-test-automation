@@ -2,6 +2,8 @@
 
 Kimlik öneki: `TC-ARAMA`. Arama sonuçlarının filtreleri (ülke ve şehir), sonuç kartlarındaki konum satırı. Arama, Keşfet ve profil açma otomatik testlerle kontrol ediliyor (`maestro/flows/search/`, `docs/coverage.md`). Bu dosya otomatik testlerin dokunmadığı kısımları tutar. Okuma kuralları: `README.md`.
 
+**Sürüm:** 1.6.3 (3) ve sonrası (`71ac4a78`): şehir servisi (`/city/`) bu sürümde geldi; dosyadaki bütün senaryolar için geçerli.
+
 Bu dosyanın senaryoları 1.6.3 (5) (`1e573e01`) test planı taramasında koddan taslak olarak yazıldı. 1.6.3'te şehir listeleri açılış verisinden (`/bootstrap/`) değil, yeni şehir servisinden (`/city/`, `src/services/api/city/`) geliyor: ülke seçilince o ülkenin şehirleri uygulama dilinde yüklenir. Aramada yalnız listelenebilir şehirler (`is_listable`) gösterilir.
 
 **Ortak ön koşullar**

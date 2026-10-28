@@ -884,6 +884,16 @@ const renderHistory = () => {
   });
 };
 
+// A version label (scripts/lib/since.mjs): packages older than it lack what it marks.
+const sinceChip = since =>
+  since
+    ? el(
+        'span',
+        { class: 'chip since', title: `${since.version} sürümünde geldi (commit ${since.commit}).\nDaha eski paketlerde yok; o paketlerin test planları bunu ayırır.` },
+        `${since.version}+`,
+      )
+    : null;
+
 // One automated test: its latest result, its name (opens that result) and
 // buttons to run it on test and, when it is read-only, on prod.
 const testRow = (flow, back) => {
@@ -902,6 +912,7 @@ const testRow = (flow, back) => {
         ? el('button', { type: 'button', class: 'row-title link-btn', title: 'Son çalıştırmadaki adımlar, görüntüler ve günlükler', onclick: () => openCase(flow.last.runId, flow.name, back) }, flow.name)
         : el('span', { class: 'row-title' }, flow.name),
     ),
+    sinceChip(flow.since),
     flow.tags.includes('known-bug') ? el('span', { class: 'mini', title: 'Bilinen hata: düzelene kadar kalması beklenir' }, icon('bug')) : null,
     needsAccount
       ? el('span', { class: 'mini', title: `${accountRoles(flow).length > 1 ? 'Test hesaplarıyla' : 'Test hesabıyla'} çalışır (${roleNames(accountRoles(flow)) || 'hasta'})` }, icon('user'))
@@ -1584,6 +1595,7 @@ const caseRow = (item, open, after) =>
     { class: 'row case-row' },
     el('span', { class: `prio ${(item.priority ?? '').toLowerCase()}`, title: PRIORITY_TIPS[item.priority] ?? '' }, item.priority ?? '—'),
     el('button', { type: 'button', class: 'row-title link-btn', title: 'Tıkla: nasıl test edileceği, adım adım', onclick: open }, el('code', {}, item.id), ` ${item.title}`),
+    sinceChip(item.since),
     automationBadge(item.automation),
     item.automation.writable ? queueButton(item, after) : null,
   );
@@ -1866,6 +1878,25 @@ const planCaseRow = (entry, item, latest, record) => {
   );
 };
 
+// A plan's case whose version label the tested package lacks: greyed, no result to mark.
+const absentCaseRow = (entry, item, reason) =>
+  el(
+    'div',
+    { class: 'row case-row plan-row off' },
+    el('span', { class: `prio ${entry.priority.toLowerCase()}`, title: PRIORITY_TIPS[entry.priority] ?? '' }, entry.priority),
+    el(
+      'span',
+      { class: 'plan-row-main' },
+      el(
+        'button',
+        { type: 'button', class: 'row-title link-btn', title: 'Tıkla: senaryonun adımları', onclick: () => openTestCase(entry.id, null, reason) },
+        el('code', {}, entry.id),
+        ` ${item?.title ?? ''}`,
+      ),
+      el('span', { class: 'plan-why' }, reason),
+    ),
+  );
+
 const openPlanReport = record =>
   showDialog(dialogHead('none', `Test planı: ${planName(record.status)}`, null, `docs/test-plans/${record.status.id}/report.md`), [
     renderMarkdown(record.report ?? 'Rapor yok.'),
@@ -1964,7 +1995,9 @@ const planDetailView = () => {
   const cases = new Map(state.cases.map(item => [item.id, item]));
   const latest = new Map(record.manual.map(entry => [entry.case, entry]));
   const moved = new Set(record.movedCases ?? []);
-  const open = plan.manual.filter(entry => !moved.has(entry.id));
+  // Cases whose version label the package lacks are listed apart and not counted.
+  const absent = new Map((record.absentCases ?? []).map(item => [item.id, item.reason]));
+  const open = plan.manual.filter(entry => !moved.has(entry.id) && !absent.has(entry.id));
   const { pass, fail, skip, total } = record.summary.manual;
   const autoCol = el(
     'section',
@@ -2021,6 +2054,20 @@ const planDetailView = () => {
         : null;
     }),
     open.length ? null : el('p', { class: 'empty' }, 'Bu planda manuel senaryo kalmadı.'),
+    absent.size
+      ? el(
+          'div',
+          { class: 'case-group' },
+          el(
+            'div',
+            { class: 'group-head', title: 'Bu senaryoların anlattığı özellik test edilen pakette henüz yok (sürüm etiketi).\nSonuç beklenmez; sayılara girmez.' },
+            icon('minus'),
+            'Bu pakette yok',
+            el('span', { class: 'group-count' }, absent.size),
+          ),
+          plan.manual.filter(entry => absent.has(entry.id)).map(entry => absentCaseRow(entry, cases.get(entry.id), absent.get(entry.id))),
+        )
+      : null,
   );
   const runs = el(
     'section',
@@ -2123,6 +2170,7 @@ const openTestCase = async (id, back, reason, planId) => {
         el('span', { class: `prio ${(item.priority ?? '').toLowerCase()}`, title: PRIORITY_TIPS[item.priority] ?? '' }, item.priority ?? '—'),
         role ? el('span', { class: 'pill', title: 'Senaryonun hangi hesapla yapıldığı' }, icon('user'), role) : null,
         automationBadge(item.automation),
+        sinceChip(item.since),
       ),
       reason ? el('p', { class: 'package-plan' }, icon('about'), `Listede çünkü: ${reason}`) : null,
       prep ? el('section', { class: 'section' }, el('h3', {}, icon('clipboard'), 'Hazırlık'), el('p', { class: 'case-text' }, inline(prep))) : null,

@@ -2,6 +2,8 @@
 
 Kimlik öneki: `TC-LISTE`. Katalog, sıra ve paket seçimi, satın alma formu, 15 dakikalık rezervasyon, ödeme, "Liste sıralamalarım", otomatik yenileme ve paket değişikliği, sonraki dönem cevapları, hemen yükseltme, firmaya özel liste talepleri. Okuma kuralları: `README.md`.
 
+**Sürüm:** 1.6.3 (8) ve sonrası (`67e597e2`): Liste satışı bu sürümde geldi; dosyadaki bütün senaryolar için geçerli.
+
 **Ortak ön koşullar**
 - Ödeme kuralları `payments-subscription.md`'deki gibidir: yalnız test ortamı (apiv3), yalnız Stripe test kartı, Stripe sayfasında test modu etiketi görülmeden ödeme yapılmaz.
 - Liste satışı yalnız hekim ve kurum yöneticisine açıktır (`useCanQueryListSales`). Hasta ve kurum üyesinde bölüm görünmez.

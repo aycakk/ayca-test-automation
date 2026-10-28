@@ -6,6 +6,7 @@ name: "Bilinen hata: misafir Talebim bağlantısını açınca giriş istenmeli"
 tags:
   - known-bug
   - deeplink
+# since: 1.6.4 (12) 176ba1db
 ---
 - runFlow: ../../subflows/enter-as-guest.yaml
 - runFlow:

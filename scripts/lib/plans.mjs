@@ -63,6 +63,19 @@ export const packageInfo = (root, env, id) => {
   return { env, id, full: info.commit_full || null, version: info.version || null, commitDate: info.commit_date ?? null };
 };
 
+// Every package of the library, oldest code first.
+export const libraryPackages = root =>
+  ['test', 'prod']
+    .flatMap(env => {
+      try {
+        return fs.readdirSync(path.join(root, 'build', 'packages', env)).map(id => packageInfo(root, env, id));
+      } catch {
+        return [];
+      }
+    })
+    .filter(pkg => pkg?.full)
+    .sort((a, b) => (a.commitDate ?? '').localeCompare(b.commitDate ?? ''));
+
 // The package in use for an environment: build/ios-sim/<env> links to it.
 export const inUsePackage = (root, env) => {
   try {
@@ -137,9 +150,9 @@ export const planFlowEntries = (plan, automationOf) => {
 
 // A case automated since the scan moves to the plan's automated side, unless
 // a flow it names is set aside there: then it is still tested by hand.
-export const automatedCases = (plan, automationOf) => {
-  const setAside = new Set((plan?.setAside ?? []).map(item => item.flow));
-  return new Set(
+// setAside: the set-aside flow files (default: the plan's own list).
+export const automatedCases = (plan, automationOf, setAside = new Set((plan?.setAside ?? []).map(item => item.flow))) =>
+  new Set(
     (plan?.manual ?? [])
       .filter(item => {
         const automation = automationOf(item.id);
@@ -147,7 +160,6 @@ export const automatedCases = (plan, automationOf) => {
       })
       .map(item => item.id),
   );
-};
 
 // The tests in a run summary (scripts/summarize-run.sh): "Geçen testler" lists
 // "- <name> (<time>)", the failure section ("Kalan testler", or "Hâlâ var olan

@@ -30,6 +30,7 @@ Kimlik öneki: `TC-LEAD`. Lead havuzu (maskeli hasta talepleri), lead satın alm
 
 ### TC-LEAD-001 · Lead havuzu ve maskeli ayrıntı
 
+- **Sürüm:** 1.6.4 (12) ve sonrası (`176ba1db`): lead hakları (hak sayısı, kapanma) bu sürümde geldi.
 - **Öncelik:** P0 · **Rol:** Hekim; kurum yöneticisi · **İlgili risk:** #5
 - **Ön koşul ve test verisi:** Havuzda farklı durumlarda lead'ler: hiç satılmamış, kısmen satılmış, kotası dolmuş, zamanı "En kısa sürede" (acil) olan.
 - **Teknik:** Denklik sınıfları: lead kartının durumu.
@@ -74,6 +75,7 @@ Kimlik öneki: `TC-LEAD`. Lead havuzu (maskeli hasta talepleri), lead satın alm
 
 ### TC-LEAD-003 · Aylık paket hakkı ve cüzdan bölünmesi
 
+- **Sürüm:** 1.6.4 (11) ve sonrası (`34971c65`): aylık paket hakkı ve cüzdan bölünmesi bu sürümde geldi.
 - **Öncelik:** P0 · **Rol:** Kurum yöneticisi (aylık lead hakkı veren ücretli plan) · **İlgili risk:** #5, #1
 - **Ön koşul ve test verisi:** Paket hakkı ve fiyatı bilinen üç lead (geliştiriciyle ayarlanabilir): hak = fiyat, hak = fiyat − 1, hak = 0.
 - **Teknik:** Sınır değer analizi: kalan paket hakkı fiyata eşit, bir eksik, sıfır.
@@ -116,6 +118,7 @@ Kimlik öneki: `TC-LEAD`. Lead havuzu (maskeli hasta talepleri), lead satın alm
 
 ### TC-LEAD-005 · Satın alınamayan lead'ler
 
+- **Sürüm:** 1.6.4 (12) ve sonrası (`176ba1db`): satın alınamama nedenleri bu sürümde geldi.
 - **Öncelik:** P1 · **Rol:** Hekim; kurum yöneticisi · **İlgili risk:** #5
 - **Ön koşul ve test verisi:** Her satır için uygun lead ya da hesap durumu (geliştirici desteği).
 - **Teknik:** Denklik sınıfları: satın alma engelinin nedeni.

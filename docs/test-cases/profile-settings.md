@@ -340,6 +340,7 @@ Ayrıca "Şifremi unuttum" bağlantısına dokun.
 
 ### TC-PROFIL-015 · Hesap silme engelleri
 
+- **Sürüm:** 1.6.3 (8) ve sonrası (`67e597e2`): liste aboneliği engeli Liste satışıyla geldi.
 - **Öncelik:** P1 · **Rol:** Hekim; kurum yöneticisi · **İlgili risk:** #13, #1, #3
 - **Ön koşul ve test verisi:** Her satır için tek kullanımlık hesap ya da test ortamında hazırlanmış durum: ücretli aktif abonelik, deneme aboneliği, iptal emri verilmiş abonelik, bir ve iki liste satışı, kurumun tek yöneticisi.
 - **Teknik:** Karar tablosu: hesabın durumu × silme ekranının davranışı.
