@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+name: Misafir olarak devam et ana sekmeleri hesapsız açıyor
+# TC-GIRIS-016 (qa-automation LGN-016). No sign-in request.
+tags:
+  - regression
+  - prod-safe
+---
+# TC-GIRIS-016 1. Karşılamada "Misafir olarak devam et"
+- runFlow: ../../subflows/enter-as-guest.yaml
+# TC-GIRIS-016 1. Ana sekmeler ve giriş daveti
+- assertVisible: "Ana Sayfa"
+- assertVisible: "Keşfet"
+- assertVisible: "Topluluk"
+- assertVisible: "Mesajlar"
+- assertVisible: "Sen"
+- assertVisible: "Giriş yap"
+- assertNotVisible: "Giriş / Kayıt"
+- takeScreenshot: misafir-ana-sayfa

@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+name: Kimlik uyarısı yazmaya başlayınca kayboluyor
+# TC-GIRIS-010 (qa-automation LGN-010). Client-side only.
+tags:
+  - regression
+  - prod-safe
+---
+# TC-GIRIS-010 1. Boş formla "Giriş Yap": uyarı çıkar
+- runFlow: ../../subflows/open-sign-in.yaml
+- runFlow: ../../subflows/submit-sign-in.yaml
+- assertVisible: "E-posta, kullanıcı adı veya telefon zorunludur"
+# TC-GIRIS-010 2. Kimlik alanına bir harf: uyarı kaybolur
+- tapOn: "E-posta veya kullanıcı adı"
+- inputText: "q"
+- assertNotVisible: "E-posta, kullanıcı adı veya telefon zorunludur"
+- takeScreenshot: uyari-kayboldu

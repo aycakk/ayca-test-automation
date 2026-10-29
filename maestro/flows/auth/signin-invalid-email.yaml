@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+name: Geçersiz e-posta biçimi girişte reddediliyor
+# TC-GIRIS-004 (qa-automation LGN-004). Client-side check.
+tags:
+  - regression
+  - prod-safe
+---
+# TC-GIRIS-004 1. "abc@" ile "Giriş Yap"
+- runFlow:
+    file: ../../subflows/signin-identifier-error.yaml
+    env:
+      IDENT: "abc@"
+      EXPECTED: "Lütfen geçerli bir e-posta adresi girin"
+- takeScreenshot: gecersiz-eposta

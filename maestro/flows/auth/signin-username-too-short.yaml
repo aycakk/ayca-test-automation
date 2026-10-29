@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+name: Üç karakterden kısa kullanıcı adı girişte reddediliyor
+# TC-GIRIS-005 (qa-automation LGN-005). Boundary: 2 characters, the minimum is 3.
+tags:
+  - regression
+  - prod-safe
+---
+# TC-GIRIS-005 1. "ab" ile "Giriş Yap"
+- runFlow:
+    file: ../../subflows/signin-identifier-error.yaml
+    env:
+      IDENT: "ab"
+      EXPECTED: "Kullanıcı adı en az 3 karakter olmalıdır\\."
+- takeScreenshot: kisa-kullanici-adi

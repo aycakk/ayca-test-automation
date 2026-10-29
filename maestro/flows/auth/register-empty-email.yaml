@@ -1,0 +1,15 @@
+appId: ${APP_ID}
+name: Kayıtta boş e-posta reddediliyor
+# TC-GIRIS-102 (qa-automation REG-002). The message mentions username and
+# phone on an e-mail-only field (noted in the case).
+tags:
+  - regression
+  - prod-safe
+---
+# TC-GIRIS-102 1. E-posta boşken "Hesap oluştur"
+- runFlow:
+    file: ../../subflows/register-email-error.yaml
+    env:
+      IDENT: ""
+      EXPECTED: "E-posta, kullanıcı adı veya telefon zorunludur"
+- takeScreenshot: kayit-bos-eposta

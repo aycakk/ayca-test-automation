@@ -7,6 +7,7 @@
 // browser), then http://localhost:4747. Port: PANEL_PORT.
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawn, execFile, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -28,8 +29,13 @@ import {
 } from '../scripts/lib/plans.mjs';
 import { automationOf, caseSections, fileLabel, sectionLabel } from '../scripts/lib/cases.mjs';
 import { flowLabel, packageHas, missingReason } from '../scripts/lib/since.mjs';
+import { platformOf, platformInfo, envValue, INSTALLED_ID } from '../scripts/lib/platform.mjs';
+import { StoreError, playDownload, playMissing, playReleases, storeConfig, testflightBuilds, testflightMissing } from '../scripts/lib/store.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// iOS simulator or Android phone, from .env (scripts/lib/platform.mjs); read
+// once: after changing PLATFORM, restart the dashboard (scripts/dashboard.sh restart).
+const PLATFORM = platformOf(ROOT);
 const PORT = Number(process.env.PANEL_PORT) || 4747;
 const PUBLIC_DIR = path.join(ROOT, 'dashboard', 'public');
 const REPORTS_DIR = path.join(ROOT, 'reports');
@@ -50,6 +56,10 @@ const CHILD_ENV = {
 const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 const ALLOWED_ORIGINS = new Set([...ALLOWED_HOSTS].map(host => `http://${host}`));
 
+// The package build of each platform; "Paketi hazırla" picks one (default: PLATFORM's).
+const BUILD_SCRIPTS = { android: 'build-android.sh', ios: 'build-ios-sim.sh' };
+const BUILD_SCRIPT = BUILD_SCRIPTS[PLATFORM.key];
+
 // Everything the dashboard can start. Requests name one of these (or a flow
 // file from maestro/flows), never a command.
 const ACTIONS = {
@@ -61,9 +71,10 @@ const ACTIONS = {
   'language-tour': { label: 'Dil kontrolü', script: 'language-tour.sh', args: ['test'] },
   'api-readiness': { label: 'Sunucu kontrolü', script: 'api-readiness.sh', args: [] },
   nightly: { label: 'Hepsi (gece turu)', script: 'nightly.sh', args: [] },
-  // A package for the library: the commit the tester wrote, built for one backend.
-  'build-test': { label: 'Test paketi', script: 'build-ios-sim.sh', args: ['test'], takesCommit: true, needsCommit: true },
-  'build-prod': { label: 'Canlı test paketi', script: 'build-ios-sim.sh', args: ['prod'], takesCommit: true, needsCommit: true },
+  // A package for the library: the commit the tester wrote, built for one backend
+  // and for the platform in use (an APK on Android, a simulator app on iOS).
+  'build-test': { label: 'Test paketi', script: BUILD_SCRIPT, args: ['test'], takesCommit: true, needsCommit: true },
+  'build-prod': { label: 'Canlı test paketi', script: BUILD_SCRIPT, args: ['prod'], takesCommit: true, needsCommit: true },
 };
 
 // The app's areas, in the order the dashboard shows them. An area's automated
@@ -256,31 +267,139 @@ const isActive = () => {
   return Boolean(current && !current.finishedAt);
 };
 
-const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mode }) => {
+// A "Telefonda" run needs the phone connected and its app read.
+const requirePhone = () => {
+  if (PLATFORM.key !== 'android') throw new HttpError(400, "Telefonda çalıştırma yalnız Android'de var.");
+  if (!phoneValue.connected) throw new HttpError(409, 'Telefon bağlı değil: kabloyu ve USB hata ayıklamayı kontrol et.');
+  if (!phoneValue.installed) throw new HttpError(409, phoneValue.checking ? 'Telefondaki uygulama okunuyor; birkaç saniye sonra yeniden dene.' : 'Telefonda MediFinder kurulu değil.');
+};
+
+// ── Run targets ──────────────────────────────────────────────────────────
+// The run form (dashboard/public/app.js) says where tests run and with what:
+// { device: simulator|physical, platform: android|ios, source: library|installed,
+//   env: test|prod, package, replace }. Checked here again; the answer is what
+// run-ios-tests.sh needs: its first argument (the env, or "installed" for the
+// app already on the device, whose backend then decides the env), the device
+// (ANDROID_SERIAL), a package other than the one in use (PACKAGE) and leave to
+// replace a phone's own app (REPLACE_APP, only after the form's warning).
+const resolveTarget = target => {
+  const device = target?.device === 'physical' ? 'physical' : 'simulator';
+  const source = target?.source === 'installed' ? 'installed' : 'library';
+  if (target?.platform === 'ios') return resolveIosTarget(device, source, target);
+  if (PLATFORM.key !== 'android') throw new HttpError(409, "Bu Mac'te testler iOS'ta koşuyor (.env: PLATFORM).");
+  let serial;
+  let app;
+  if (device === 'physical') {
+    if (!phoneValue.connected) throw new HttpError(409, 'Telefon bağlı değil: kabloyu ve USB hata ayıklamayı kontrol et.');
+    serial = phoneValue.serial;
+    app = phoneValue;
+  } else {
+    if (emulatorValue.exists === false) throw new HttpError(409, 'Emülatör yok: scripts/android-emulator.sh ile oluştur.');
+    serial = EMULATOR_SERIAL;
+    app = emulatorValue.connected ? emulatorApp : null;
+  }
+  if (source === 'installed') {
+    if (!app?.installed) {
+      throw new HttpError(409, device === 'physical'
+        ? 'Telefonda MediFinder kurulu değil ya da henüz okunmadı.'
+        : 'Emülatördeki uygulama okunamadı: emülatör kapalı ya da üzerinde MediFinder yok.');
+    }
+    return { platform: 'android', device, source, serial, env: app.env === 'test' ? 'test' : 'prod', arg: 'installed', childEnv: { ANDROID_SERIAL: serial } };
+  }
+  const env = target?.env === 'prod' ? 'prod' : 'test';
+  const id = target?.package ? String(target.package) : null;
+  if (id && (!PACKAGE_ID.test(id) || !findPackage(env, id))) throw new HttpError(400, 'Seçilen paket kütüphanede yok.');
+  if (!id && (!buildInfo(env) || buildInfo(env).installed)) {
+    throw new HttpError(409, `Kullanımda ${env === 'test' ? 'test' : 'canlı test'} paketi yok: Paketler'den hazırla ya da seç.`);
+  }
+  if (device === 'physical' && target?.replace !== true) {
+    throw new HttpError(409, 'Telefona paket kurmak için formdaki onay gerekir: telefondaki uygulama kaldırılır.');
+  }
+  return {
+    platform: 'android',
+    device,
+    source,
+    serial,
+    env,
+    arg: env,
+    childEnv: { ANDROID_SERIAL: serial, ...(id ? { PACKAGE: id } : {}), ...(device === 'physical' ? { REPLACE_APP: '1' } : {}) },
+  };
+};
+// iOS: the simulator "MF QA iPhone 17" with a package from the iOS library,
+// which every run installs afresh after restarting the simulator
+// (run-ios-tests.sh with PLATFORM=ios). The iPhone waits for the maestro-runner
+// pilot (a Team ID and a build signed for it).
+const resolveIosTarget = (device, source, target) => {
+  if (device === 'physical') throw new HttpError(409, 'iPhone henüz hazır değil: maestro-runner pilotu (Team ID ve bu iPhone için imzalı paket) bekliyor.');
+  if (!iosSimValue.xcode) throw new HttpError(409, 'Xcode yok: iOS simülatörü için Xcode gerekir.');
+  if (!iosSimValue.exists) throw new HttpError(409, 'iOS simülatörü yok: scripts/ios-simulator.sh ile oluştur.');
+  if (source === 'installed') throw new HttpError(409, 'iOS simülatöründe yalnız bilgisayarda derlenmiş paketle koşulur: her koşu paketi temiz kurar.');
+  const env = target?.env === 'prod' ? 'prod' : 'test';
+  const id = target?.package ? String(target.package) : null;
+  if (id && (!PACKAGE_ID.test(id) || !findPackage(env, id, 'ios'))) throw new HttpError(400, 'Seçilen iOS paketi kütüphanede yok.');
+  if (!id && !buildInfo(env, 'ios')) {
+    throw new HttpError(409, `Kullanımda iOS ${env === 'test' ? 'test' : 'canlı test'} paketi yok: Paketler'den iOS için hazırla.`);
+  }
+  return { platform: 'ios', device, source, env, arg: env, childEnv: { PLATFORM: 'ios', ...(id ? { PACKAGE: id } : {}) } };
+};
+const targetLabel = where =>
+  where.platform === 'ios'
+    ? 'iOS simülatörü'
+    : where.device === 'physical'
+      ? where.source === 'installed' ? 'telefondaki uygulama' : 'telefon, bilgisayardaki paket'
+      : where.source === 'installed' ? 'emülatördeki uygulama' : 'emülatör';
+
+const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mode, target, platform }) => {
   if (isActive()) throw new HttpError(409, 'Başka bir çalıştırma sürüyor; bitmesini bekle ya da durdur.');
+  // Where the tests run: the run form's target, or for older requests the env
+  // alone (test and prod install the package in use on the default device,
+  // phone uses the phone's app). Only test-case runs take a target.
+  const testCases = action === 'area' || action === 'flow' || ACTIONS[action]?.script === 'run-ios-tests.sh';
+  let where = null;
+  if (target && testCases) {
+    where = resolveTarget(target);
+    env = where.env;
+  } else if (env === 'phone' && (action === 'area' || action === 'flow')) {
+    requirePhone();
+    where = { device: 'physical', source: 'installed', env: phoneEnv(), arg: 'phone', childEnv: {} };
+    env = where.env;
+  }
+  const arg = where?.arg ?? env;
+  const suffix = where ? ` · ${targetLabel(where)}` : env === 'prod' ? ' (canlı)' : '';
+  // Flows tagged for the other platform than the one the tests run on.
+  const runPlatform = where?.platform ?? PLATFORM.key;
+  const skipTag = runPlatform === 'ios' ? 'android-only' : 'ios-only';
   let spec;
   if (action === 'area') {
     const area = listAreas().find(item => item.key === areaKey);
     if (!area) throw new HttpError(400, 'Bilinmeyen alan.');
     if (env !== 'test' && env !== 'prod') throw new HttpError(400, 'Ortam test ya da prod olmalı.');
     const flows = listFlows().filter(flow => flow.folder === area.key);
-    const runnable = flows.filter(flow =>
-      env === 'prod' ? flow.tags.includes('prod-safe') : !flow.tags.includes('known-bug') && accountReady(flow),
+    // As run-ios-tests.sh picks them: no known bugs, no flows of the other platform.
+    const runnable = flows.filter(
+      flow =>
+        !flow.tags.includes('known-bug') &&
+        !flow.tags.includes(skipTag) &&
+        accountReady(flow) &&
+        (env !== 'prod' || flow.tags.includes('prod-safe')),
     );
     if (!runnable.length) throw new HttpError(400, `${area.name} alanında ${env === 'prod' ? 'canlıda çalışabilecek' : 'çalıştırılacak'} test yok.`);
-    spec = { label: env === 'prod' ? `${area.name} (canlı)` : area.name, script: 'run-ios-tests.sh', args: [env, area.key], total: runnable.length };
+    spec = { label: `${area.name}${suffix}`, script: 'run-ios-tests.sh', args: [arg, area.key], total: runnable.length };
   } else if (action === 'flow') {
     const flow = listFlows().find(f => f.file === file);
     if (!flow) throw new HttpError(400, 'Test bulunamadı.');
     if (env !== 'test' && env !== 'prod') throw new HttpError(400, 'Ortam test ya da prod olmalı.');
     if (env === 'prod' && !flow.tags.includes('prod-safe')) {
-      throw new HttpError(400, 'Bu test canlıda çalışamaz: canlıda yalnızca prod-safe etiketli testler çalışır.');
+      throw new HttpError(400, where?.source === 'installed'
+        ? 'Cihazdaki uygulama canlı sunucuya bağlı: bu test veri yazdığı için orada çalışmaz.'
+        : 'Bu test canlıda çalışamaz: canlıda yalnızca prod-safe etiketli testler çalışır.');
     }
+    if (flow.tags.includes(skipTag)) throw new HttpError(400, `Bu test ${LIBRARIES[runPlatform].name}'da çalışmaz (${skipTag}).`);
     if (env === 'test' && !accountReady(flow)) {
-      const commands = missingRoles(flow).map(role => `scripts/accounts.sh set ${role}`).join(', ');
-      throw new HttpError(400, `Bu test için önce test hesabı gerekir: Terminal'de ${commands}`);
+      const keys = missingRoles(flow).map(role => `MAESTRO_${role.toUpperCase().replace(/-/g, '_')}_EMAIL / _PASSWORD`).join(', ');
+      throw new HttpError(400, `Bu test için önce test hesabı gerekir: .env dosyasına ${keys} satırlarını yaz.`);
     }
-    spec = { label: flow.name, script: 'run-ios-tests.sh', args: [env, `maestro/flows/${flow.file}`], total: 1 };
+    spec = { label: `${flow.name}${where ? suffix : ''}`, script: 'run-ios-tests.sh', args: [arg, `maestro/flows/${flow.file}`], total: 1 };
   } else if (action === 'plan-run') {
     // A test plan's flows on the package it tests: those not run in the plan
     // yet ("pending"), those whose latest result failed ("failed"), or all.
@@ -310,11 +429,17 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
     const known = ACTIONS[action];
     if (!known) throw new HttpError(400, 'Bilinmeyen işlem.');
     spec = { ...known, args: [...known.args] };
+    // A package build for one platform's library: its own script (PLATFORM by default).
+    const buildPlatform = known.takesCommit ? platformKey(platform) : null;
+    if (buildPlatform) {
+      spec.script = BUILD_SCRIPTS[buildPlatform];
+      spec.childEnv = { PLATFORM: buildPlatform };
+    }
     if (known.needsCommit && !commit) throw new HttpError(400, "Geliştiricinin gönderdiği paketin commit'ini yaz.");
     if (known.takesCommit && commit) {
       if (!/^[0-9A-Za-z][0-9A-Za-z._/-]{0,79}$/.test(commit)) throw new HttpError(400, 'Geçersiz commit ya da dal adı.');
       spec.args.push(commit);
-      if (known.needsCommit) spec.label = `${known.label} ${commit.slice(0, 8)}`;
+      if (known.needsCommit) spec.label = `${LIBRARIES[buildPlatform].name} ${known.label.toLocaleLowerCase('tr')} ${commit.slice(0, 8)}`;
     }
     if (known.tag) {
       // As in run-ios-tests.sh: known bugs run only in their own suite.
@@ -322,7 +447,20 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
         f => f.tags.includes(known.tag) && accountReady(f) && (known.tag === 'known-bug' || !f.tags.includes('known-bug')),
       ).length;
     }
-    env = ['test', 'prod'].includes(known.args[0]) ? known.args[0] : null;
+    // A suite of test cases from the run form: its tag on the chosen device. A
+    // suite belongs to one backend (the package checks to test, Canlı kontrol
+    // to live), so the device's app must talk to that one.
+    const suiteEnv = ['test', 'prod'].includes(known.args[0]) ? known.args[0] : null;
+    if (where) {
+      if (env !== suiteEnv) {
+        throw new HttpError(409, suiteEnv === 'test'
+          ? `${known.label} test sunucusunda koşar; seçilen uygulama canlı sunucuya bağlı. Canlıda Canlı kontrol'ü çalıştır.`
+          : 'Canlı kontrol canlı sunucuda koşar; seçilen uygulama test sunucusuna bağlı.');
+      }
+      spec.args = [arg, known.tag];
+      spec.label = `${known.label}${suffix}`;
+    }
+    env = suiteEnv;
   }
 
   fs.mkdirSync(PANEL_DIR, { recursive: true });
@@ -332,8 +470,10 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
   // Own process group, so "Durdur" can stop the script and everything it started.
   const child = spawn('/bin/bash', [path.join(ROOT, 'scripts', spec.script), ...spec.args], {
     cwd: ROOT,
-    // PACKAGE: run-ios-tests.sh installs that package instead of the one in use.
-    env: spec.package ? { ...CHILD_ENV, PACKAGE: spec.package } : CHILD_ENV,
+    // PACKAGE: run-ios-tests.sh installs that package instead of the one in use;
+    // the target adds the device and, after the form's warning, REPLACE_APP;
+    // a build names its platform.
+    env: { ...CHILD_ENV, ...(spec.package ? { PACKAGE: spec.package } : {}), ...(where?.childEnv ?? {}), ...(spec.childEnv ?? {}) },
     detached: true,
     stdio: ['ignore', fd, fd],
   });
@@ -343,6 +483,7 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
     key: action,
     label: spec.label,
     env,
+    target: where ? { platform: where.platform ?? PLATFORM.key, device: where.device, source: where.source } : null,
     file: action === 'flow' ? file : null,
     planId: spec.planId ?? null,
     script: spec.script,
@@ -392,12 +533,16 @@ const phaseOf = (run, text, active) => {
   if (/Waiting for another run to finish/.test(text) && !testsStarted) {
     return 'Sırada: başka bir çalıştırmanın (ör. gece turu) bitmesi bekleniyor';
   }
-  if (run.script === 'build-ios-sim.sh') {
+  if (Object.values(BUILD_SCRIPTS).includes(run.script)) {
     const step = [...text.matchAll(/^(\d)\/3 /gm)].at(-1)?.[1];
     return step ? `Derleniyor: adım ${step}/3` : 'Derleme hazırlanıyor';
   }
   if (!testsStarted && (run.script === 'run-ios-tests.sh' || run.script === 'language-tour.sh')) {
-    return 'Hazırlanıyor: simülatör yeniden başlatılıyor, uygulama kuruluyor';
+    if ((run.target?.platform ?? PLATFORM.key) === 'ios') return 'Hazırlanıyor: simülatör yeniden başlatılıyor, uygulama kuruluyor';
+    const device = run.target?.device === 'physical' || run.key === 'phone' ? 'telefon' : 'emülatör';
+    return run.target?.source === 'installed'
+      ? `Hazırlanıyor: ${device} kontrol ediliyor, cihazdaki uygulama okunuyor`
+      : `Hazırlanıyor: ${device} kontrol ediliyor, paket kuruluyor`;
   }
   return 'Çalışıyor';
 };
@@ -412,6 +557,7 @@ const runView = () => {
     key: current.key,
     label: current.label,
     env: current.env,
+    target: current.target ?? null,
     file: current.file,
     startedAt: current.startedAt,
     finishedAt: current.finishedAt,
@@ -432,8 +578,10 @@ const runView = () => {
 // ── Environment facts ────────────────────────────────────────────────────
 
 // A build's build-info.txt (build-ios-sim.sh) as an object; runs copy it too.
-const readInfo = dir => {
-  const text = readText(path.join(dir, 'build-info.txt'));
+// readInfo(dir, file): the key=value lines of a run's or package's
+// build-info.txt (or another such file, e.g. a run's target.txt).
+const readInfo = (dir, file = 'build-info.txt') => {
+  const text = readText(path.join(dir, file));
   if (!text) return null;
   const info = {};
   for (const line of text.split('\n')) {
@@ -448,13 +596,23 @@ const readInfo = dir => {
 // build/packages/<env>/<id>/, <id> the commit's first 8 characters. The one in
 // use, which runs install unless they name another, is linked from
 // build/ios-sim/<env>.
-const PACKAGES_DIR = path.join(ROOT, 'build', 'packages');
+// On Android the folders are build/packages-android/ and build/android/<env>,
+// and the package in use can be the app already on the phone (INSTALLED_ID).
+// Android's library also keeps Google Play builds, <id> play-<versionCode>
+// (scripts/packages.sh from-phone, or a download below): no commit, so no
+// test plan picks them.
+// Both platforms' libraries are listed, whatever .env's PLATFORM says: each
+// package carries its platform, and the run form can install either (an APK on
+// an Android device, a simulator app on the iOS simulator). PLATFORM stays the
+// platform of the nightly run, the test plans and requests without a target.
+const LIBRARIES = Object.fromEntries(['android', 'ios'].map(key => [key, platformInfo(ROOT, key)]));
 const PACKAGE_ENVS = ['test', 'prod'];
-const PACKAGE_ID = /^[0-9a-f]{8}$/;
+const PACKAGE_ID = /^([0-9a-f]{8}|play-\d+)$/;
+const platformKey = value => (value === 'ios' || value === 'android' ? value : PLATFORM.key);
 
-const inUseId = env => {
+const inUseId = (env, platform = PLATFORM.key) => {
   try {
-    return path.basename(fs.readlinkSync(path.join(ROOT, 'build', 'ios-sim', env)));
+    return path.basename(fs.readlinkSync(path.join(LIBRARIES[platform].inUseDir, env)));
   } catch {
     return null;
   }
@@ -473,50 +631,355 @@ const folderSize = (dir, key) => {
   return sizes.get(key);
 };
 
-const describePackage = (env, id, info) => ({
+const describePackage = (env, id, info, platform = PLATFORM.key) => ({
+  platform,
   env,
   id,
   full: info.commit_full || null,
   version: info.version || null,
-  commitDate: info.commit_date ?? null,
+  commitDate: info.commit_date || null,
   builtAt: info.built_at ?? null,
-  inUse: inUseId(env) === id,
+  inUse: inUseId(env, platform) === id,
+  // A store build: where it came from and the OTA channel it asks on launch.
+  store: info.store || null,
+  source: info.store ? info.source || null : null,
+  ota: info.ota || null,
 });
 
-// Newest code first.
+// The platform in use first, then the other; newest code first in each.
 const listPackages = () =>
-  PACKAGE_ENVS.flatMap(env => {
-    let ids = [];
-    try {
-      ids = fs.readdirSync(path.join(PACKAGES_DIR, env)).filter(id => PACKAGE_ID.test(id));
-    } catch {}
-    return ids.flatMap(id => {
-      const dir = path.join(PACKAGES_DIR, env, id);
-      const info = readInfo(dir);
-      if (!info || !fs.existsSync(path.join(dir, 'MediFinder.app'))) return [];
-      return [{ ...describePackage(env, id, info), size: folderSize(dir, `${env}/${id}/${info.built_at}`) }];
-    });
-  }).sort((a, b) => (b.commitDate ?? '').localeCompare(a.commitDate ?? '') || (b.builtAt ?? '').localeCompare(a.builtAt ?? ''));
+  [PLATFORM.key, ...Object.keys(LIBRARIES).filter(key => key !== PLATFORM.key)].flatMap(platform =>
+    PACKAGE_ENVS.flatMap(env => {
+      const library = LIBRARIES[platform];
+      let ids = [];
+      try {
+        ids = fs.readdirSync(path.join(library.packagesDir, env)).filter(id => PACKAGE_ID.test(id));
+      } catch {}
+      return ids.flatMap(id => {
+        const dir = path.join(library.packagesDir, env, id);
+        const info = readInfo(dir);
+        if (!info || !fs.existsSync(path.join(dir, library.packageFile))) return [];
+        return [{ ...describePackage(env, id, info, platform), size: folderSize(dir, `${platform}/${env}/${id}/${info.built_at}`) }];
+      });
+    }).sort((a, b) => (b.commitDate ?? '').localeCompare(a.commitDate ?? '') || (b.builtAt ?? '').localeCompare(a.builtAt ?? '')),
+  );
 
-const findPackage = (env, id) => listPackages().find(pkg => pkg.env === env && pkg.id === id) ?? null;
+const findPackage = (env, id, platform = PLATFORM.key) => listPackages().find(pkg => pkg.platform === platform && pkg.env === env && pkg.id === id) ?? null;
 
 // The package in use for an environment, for the sidebar and the run cards.
-const buildInfo = env => {
-  const info = readInfo(path.join(ROOT, 'build', 'ios-sim', env));
+const buildInfo = (env, platform = PLATFORM.key) => {
+  const info = readInfo(path.join(LIBRARIES[platform].inUseDir, env));
   if (!info) return null;
-  const id = inUseId(env) ?? (info.commit_full || info.commit || '').slice(0, 8);
-  return { ...describePackage(env, id, info), commit: info.commit, xcode: info.xcode };
+  const id = inUseId(env, platform) ?? (info.commit_full || info.commit || '').slice(0, 8);
+  return {
+    ...describePackage(env, id, info, platform),
+    commit: info.commit,
+    xcode: info.xcode,
+    installed: id === INSTALLED_ID,
+    source: info.source ?? null,
+  };
 };
 
-// "use" and "remove" go through scripts/packages.sh, as in the Terminal; its
-// Turkish messages become the error the page shows.
-const packageCommand = (command, env, id) => {
+// The test device as the sidebar shows it, and the phone for the "Telefonda"
+// buttons. iOS: the simulator is started by each run. Android: asked in the
+// background every few seconds and kept here, so a slow adb never holds up a
+// page request. The phone's facts come from scripts/packages.sh phone, which
+// reads the backend of a newly installed build from its APK.
+const deviceFallbackName = () => (String(PLATFORM.serial ?? '').startsWith('emulator-') ? 'Android emülatörü' : PLATFORM.deviceName);
+let deviceValue = PLATFORM.key === 'android'
+  ? { platform: 'android', name: deviceFallbackName(), serial: PLATFORM.serial, state: 'yok', connected: false }
+  : { platform: PLATFORM.key, name: PLATFORM.deviceName, connected: true };
+let phoneValue = { connected: false, checking: true };
+let devicePolling = false;
+let phonePolling = false;
+const pollDevice = () => {
+  if (PLATFORM.key !== 'android' || devicePolling) return;
+  devicePolling = true;
+  execFile('adb', ['-s', PLATFORM.serial || '-', 'get-state'], { env: CHILD_ENV, timeout: 4000 }, (error, stdout) => {
+    const state = error ? '' : String(stdout).trim();
+    const done = model => {
+      devicePolling = false;
+      deviceValue = { platform: 'android', name: model ? `${model} (Android)` : deviceFallbackName(), serial: PLATFORM.serial, state: state || 'yok', connected: state === 'device' };
+    };
+    if (state !== 'device') return done(null);
+    execFile('adb', ['-s', PLATFORM.serial, 'shell', 'getprop', 'ro.product.model'], { env: CHILD_ENV, timeout: 4000 }, (err, out) => done(err ? null : String(out).trim()));
+  });
+};
+const pollPhone = () => {
+  // Not while a run works the device: the run reads the phone's app itself.
+  if (PLATFORM.key !== 'android' || phonePolling || isActive()) return;
+  phonePolling = true;
+  execFile('/bin/bash', [path.join(ROOT, 'scripts', 'packages.sh'), 'phone'], { cwd: ROOT, env: CHILD_ENV, timeout: 180000 }, (error, stdout) => {
+    phonePolling = false;
+    try {
+      phoneValue = JSON.parse(String(stdout).trim().split('\n').at(-1));
+    } catch {
+      phoneValue = { connected: false };
+    }
+  });
+};
+if (PLATFORM.key === 'android') {
+  setTimeout(() => {
+    pollDevice();
+    pollPhone();
+  }, 0);
+  setInterval(pollDevice, 8000).unref();
+  setInterval(pollPhone, 20000).unref();
+}
+const deviceState = () => deviceValue;
+
+// ── Store packages ───────────────────────────────────────────────────────
+// The developers' own builds in the stores (scripts/lib/store.mjs), read in the
+// background once .env names their keys: Google Play's internal testing track
+// and TestFlight. A Play build enters the library as Play's unprotected APKs
+// (downloadPlayBuild) or as the phone's own copy (copyFromPhone), the latter
+// only when Play's protection is off (it never opens outside Play otherwise);
+// a TestFlight build cannot be downloaded at all, so its builds are only listed.
+const STORE_POLL = 30 * 60 * 1000;
+const STORE_DIR = path.join(ROOT, 'build', 'store');
+const storeValue = {
+  play: { configured: false, missing: null, releases: null, error: null, checking: false, checkedAt: null, downloading: null, downloadError: null, downloadDone: null },
+  testflight: { configured: false, missing: null, builds: null, error: null, checking: false, checkedAt: null },
+  phoneCopy: { running: false, error: null, done: null },
+};
+const lastLine = text => String(text ?? '').trim().split('\n').at(-1);
+const readStore = async (entry, missing, rows, field) => {
+  Object.assign(entry, { missing, configured: !missing });
+  if (missing) return Object.assign(entry, { [field]: null, error: null });
+  if (entry.checking) return;
+  entry.checking = true;
+  try {
+    entry[field] = await rows();
+    entry.error = null;
+  } catch (error) {
+    entry.error = error instanceof StoreError ? error.message : 'Okunamadı.';
+  } finally {
+    entry.checking = false;
+    entry.checkedAt = new Date().toISOString();
+  }
+};
+const pollStore = () => {
+  const config = storeConfig(ROOT);
+  readStore(storeValue.play, playMissing(config.play), () => playReleases(config.play), 'releases');
+  readStore(storeValue.testflight, testflightMissing(config.testflight), () => testflightBuilds(config.testflight), 'builds');
+};
+setTimeout(pollStore, 2000);
+setInterval(pollStore, STORE_POLL).unref();
+
+const downloadPlayBuild = versionCode => {
+  const play = storeValue.play;
+  const config = storeConfig(ROOT).play;
+  if (PLATFORM.key !== 'android') throw new HttpError(409, 'Play paketleri yalnız Android emülatöründe koşar.');
+  if (playMissing(config)) throw new HttpError(409, `Google Play bağlı değil: ${playMissing(config)}.`);
+  if (play.downloading) throw new HttpError(409, 'Bir indirme sürüyor; bitince dene.');
+  Object.assign(play, { downloading: versionCode, downloadError: null, downloadDone: null });
+  const dir = path.join(STORE_DIR, `play-${versionCode}`);
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir, { recursive: true });
+  playDownload(config, versionCode, dir)
+    .then(
+      files =>
+        new Promise((resolve, reject) =>
+          execFile(
+            '/bin/bash',
+            [path.join(ROOT, 'scripts', 'packages.sh'), 'import-apk', files.base, 'Google Play (indirildi)', ...files.splits],
+            { cwd: ROOT, env: CHILD_ENV, timeout: 120000 },
+            (error, stdout, stderr) => (error ? reject(new StoreError(lastLine(stderr) || 'Kütüphaneye alınamadı.')) : resolve(stdout)),
+          ),
+        ),
+    )
+    .then(stdout => (play.downloadDone = lastLine(stdout)))
+    .catch(error => (play.downloadError = error instanceof StoreError ? error.message : 'İndirilemedi.'))
+    .finally(() => {
+      fs.rmSync(dir, { recursive: true, force: true });
+      play.downloading = null;
+    });
+};
+
+const copyFromPhone = () => {
+  const copy = storeValue.phoneCopy;
+  if (PLATFORM.key !== 'android') throw new HttpError(409, "Telefondaki paket yalnız Android'de alınır.");
+  if (copy.running) throw new HttpError(409, 'Telefondan alınıyor.');
+  // A run may be working the phone.
+  if (isActive()) throw new HttpError(409, 'Bir çalıştırma sürüyor; bitince al.');
+  Object.assign(copy, { running: true, error: null, done: null });
+  execFile('/bin/bash', [path.join(ROOT, 'scripts', 'packages.sh'), 'from-phone'], { cwd: ROOT, env: CHILD_ENV, timeout: 300000 }, (error, stdout, stderr) =>
+    Object.assign(copy, { running: false, error: error ? lastLine(stderr) || 'Telefondan alınamadı.' : null, done: error ? null : lastLine(stdout) }),
+  );
+};
+
+// The four kinds of test device the sidebar lists, each asked in the
+// background like the phone above: the iOS simulator "MF QA iPhone 17"
+// (xcrun simctl), the Android emulator MF_QA_Pixel (adb), a physical iPhone
+// paired with this Mac (xcrun devicectl, with the MediFinder build installed
+// on it once it is connected) and the physical Android phone (phoneValue).
+const IOS_SIM_NAME = 'MF QA iPhone 17';
+const IOS_BUNDLE_ID = 'com.medifinder.dev';
+const EMULATOR_SERIAL = String(PLATFORM.serial ?? '').startsWith('emulator-') ? PLATFORM.serial : 'emulator-5554';
+const EMULATOR_AVD = path.join(os.homedir(), '.android', 'avd', 'MF_QA_Pixel.avd');
+const ANDROID_SDK = process.env.ANDROID_HOME || '/opt/homebrew/share/android-commandlinetools';
+// The emulator's Android version, also while it is off: its system image's
+// build.prop (the image the AVD's config.ini names), e.g. "Android 16".
+const emulatorOs = () => {
+  try {
+    const config = fs.readFileSync(path.join(EMULATOR_AVD, 'config.ini'), 'utf8');
+    const sysdir = config.match(/^image\.sysdir\.1\s*=\s*(.+)$/m)?.[1]?.trim();
+    const prop = sysdir ? fs.readFileSync(path.join(ANDROID_SDK, sysdir, 'build.prop'), 'utf8') : '';
+    const release = prop.match(/^ro\.system\.build\.version\.release=(.+)$/m)?.[1]?.trim();
+    const api = config.match(/^target\s*=\s*android-(\d+)/m)?.[1];
+    return release ? `Android ${release}` : api ? `Android API ${api}` : null;
+  } catch {
+    return null;
+  }
+};
+let iosSimValue = { checking: true };
+let emulatorValue = { checking: true };
+let iphoneValue = { checking: true };
+const polling = new Set();
+const pollOnce = (key, work) => {
+  if (polling.has(key)) return;
+  polling.add(key);
+  work(() => polling.delete(key));
+};
+const readJsonFile = file => {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+};
+
+const pollIosSim = () =>
+  pollOnce('ios-sim', done =>
+    execFile('xcrun', ['simctl', 'list', 'devices', '-j'], { env: CHILD_ENV, timeout: 20000, maxBuffer: 16 << 20 }, (error, stdout) => {
+      done();
+      const iosPackage = readInfo(path.join(ROOT, 'build', 'ios-sim', 'test'));
+      const pkg = iosPackage ? { version: iosPackage.version ?? null, id: (iosPackage.commit_full || iosPackage.commit || '').slice(0, 8) } : null;
+      if (error) {
+        iosSimValue = { xcode: false, package: pkg };
+        return;
+      }
+      let found = null;
+      try {
+        for (const [runtime, list] of Object.entries(JSON.parse(stdout).devices ?? {})) {
+          const match = list.find(item => item.name === IOS_SIM_NAME && item.isAvailable !== false);
+          if (match) found = { state: match.state, os: runtime.split('.').pop().replace(/^iOS-/, 'iOS ').replace(/-/g, '.') };
+        }
+      } catch {}
+      iosSimValue = { xcode: true, name: IOS_SIM_NAME, exists: Boolean(found), booted: found?.state === 'Booted', os: found?.os ?? null, package: pkg };
+    }),
+  );
+
+const pollEmulator = () =>
+  pollOnce('emulator', done =>
+    execFile('adb', ['-s', EMULATOR_SERIAL, 'get-state'], { env: CHILD_ENV, timeout: 4000 }, (error, stdout) => {
+      done();
+      emulatorValue = {
+        serial: EMULATOR_SERIAL,
+        avd: 'MF_QA_Pixel',
+        exists: fs.existsSync(EMULATOR_AVD),
+        os: emulatorOs(),
+        connected: !error && String(stdout).trim() === 'device',
+        default: PLATFORM.key === 'android' && PLATFORM.serial === EMULATOR_SERIAL,
+      };
+    }),
+  );
+
+const pollIphone = () =>
+  pollOnce('iphone', done => {
+    fs.mkdirSync(PANEL_DIR, { recursive: true });
+    const listFile = path.join(PANEL_DIR, 'devicectl-devices.json');
+    const appsFile = path.join(PANEL_DIR, 'devicectl-apps.json');
+    execFile('xcrun', ['devicectl', 'list', 'devices', '--json-output', listFile], { env: CHILD_ENV, timeout: 20000 }, error => {
+      // devicectl lists simulators too ("reality": "simulated"): physical iPhones only.
+      const phones = (readJsonFile(listFile)?.result?.devices ?? []).filter(
+        item => item.hardwareProperties?.platform === 'iOS' && item.hardwareProperties?.reality !== 'simulated',
+      );
+      if (error && !phones.length) {
+        done();
+        iphoneValue = { xcode: false };
+        return;
+      }
+      // The connected one first, else the one seen last.
+      const connectedOf = item => item.connectionProperties?.tunnelState === 'connected';
+      phones.sort((a, b) => connectedOf(b) - connectedOf(a) || String(b.connectionProperties?.lastConnectionDate ?? '').localeCompare(String(a.connectionProperties?.lastConnectionDate ?? '')));
+      const phone = phones[0];
+      if (!phone) {
+        done();
+        iphoneValue = { xcode: true, paired: false };
+        return;
+      }
+      const base = {
+        xcode: true,
+        paired: phone.connectionProperties?.pairingState === 'paired',
+        connected: connectedOf(phone),
+        name: phone.deviceProperties?.name ?? null,
+        model: phone.hardwareProperties?.marketingName ?? phone.hardwareProperties?.productType ?? null,
+        os: phone.deviceProperties?.osVersionNumber ?? null,
+        developerMode: phone.deviceProperties?.developerModeStatus ?? null,
+        lastSeen: phone.connectionProperties?.lastConnectionDate ?? null,
+      };
+      if (!base.connected) {
+        done();
+        iphoneValue = base;
+        return;
+      }
+      execFile('xcrun', ['devicectl', 'device', 'info', 'apps', '--device', phone.identifier, '--bundle-id', IOS_BUNDLE_ID, '--json-output', appsFile], { env: CHILD_ENV, timeout: 30000 }, () => {
+        done();
+        const app = readJsonFile(appsFile)?.result?.apps?.[0] ?? null;
+        iphoneValue = { ...base, app: app ? { version: app.version ?? app.bundleShortVersion ?? null, build: app.bundleVersion ?? null } : null };
+      });
+    });
+  });
+
+// The app on the emulator, read like the phone's (scripts/packages.sh device):
+// the run form's "Cihazdaki paket" there. Only while the emulator is on, and
+// not while a run works the device.
+let emulatorApp = null;
+const pollEmulatorApp = () => {
+  if (PLATFORM.key !== 'android' || !emulatorValue.connected || isActive()) return;
+  pollOnce('emulator-app', done =>
+    execFile('/bin/bash', [path.join(ROOT, 'scripts', 'packages.sh'), 'device', EMULATOR_SERIAL], { cwd: ROOT, env: CHILD_ENV, timeout: 180000 }, (error, stdout) => {
+      done();
+      try {
+        emulatorApp = JSON.parse(String(stdout).trim().split('\n').at(-1));
+      } catch {
+        emulatorApp = null;
+      }
+    }),
+  );
+};
+
+setTimeout(() => {
+  pollIosSim();
+  pollEmulator();
+  pollIphone();
+}, 0);
+setInterval(pollEmulator, 8000).unref();
+setInterval(pollEmulatorApp, 15000).unref();
+setInterval(pollIosSim, 30000).unref();
+setInterval(pollIphone, 30000).unref();
+// The phone poller runs on Android only; on iOS the phone row still shows.
+const devicesState = () => ({
+  iosSim: iosSimValue,
+  androidEmulator: { ...emulatorValue, app: emulatorValue.connected ? emulatorApp : null },
+  iphone: iphoneValue,
+  androidPhone: phoneValue,
+});
+// The phone app's backend decides what a "Telefonda" run may start: env "test"
+// for apiv3, "prod" (prod-safe flows only) for the live one or an unknown one.
+const phoneState = () => (PLATFORM.key === 'android' ? phoneValue : null);
+const phoneEnv = () => (phoneValue.env === 'test' ? 'test' : 'prod');
+
+// "use" and "remove" go through scripts/packages.sh, as in the Terminal (with
+// the package's PLATFORM); its Turkish messages become the error the page shows.
+const packageCommand = (command, env, id, platform = PLATFORM.key) => {
   if (!PACKAGE_ENVS.includes(env) || !PACKAGE_ID.test(id)) throw new HttpError(400, 'Geçersiz paket.');
-  if (!findPackage(env, id)) throw new HttpError(404, 'Paket kütüphanede yok.');
+  if (!findPackage(env, id, platform)) throw new HttpError(404, 'Paket kütüphanede yok.');
   try {
     execFileSync('/bin/bash', [path.join(ROOT, 'scripts', 'packages.sh'), command, env, id], {
       cwd: ROOT,
-      env: CHILD_ENV,
+      env: { ...CHILD_ENV, PLATFORM: platform },
       encoding: 'utf8',
       timeout: 20000,
     });
@@ -682,16 +1145,10 @@ const setManual = (id, body) => {
 let accountsCache = { at: 0, roles: [] };
 const savedAccounts = () => {
   if (Date.now() - accountsCache.at < 30000) return accountsCache.roles;
+  // From .env (scripts/accounts.sh); only whether a role is filled in, never its values.
   const roles = ROLES.filter(role => {
-    try {
-      execFileSync('/usr/bin/security', ['find-generic-password', '-s', 'ayca-test-automation', '-a', `${role}-password`], {
-        stdio: 'ignore',
-        timeout: 3000,
-      });
-      return true;
-    } catch {
-      return false;
-    }
+    const prefix = `MAESTRO_${role.toUpperCase().replace(/-/g, '_')}_`;
+    return Boolean(envValue(ROOT, `${prefix}EMAIL`) && envValue(ROOT, `${prefix}PASSWORD`));
   });
   accountsCache = { at: Date.now(), roles };
   return roles;
@@ -746,13 +1203,16 @@ const describeRun = (id, flows) => {
   const named = KIND_LABELS[kind] ?? areaName(kind) ?? areaList ?? planLabel;
   const flow = named ? null : flows.find(f => path.basename(f.file).replace(/\.ya?ml$/, '').normalize('NFC') === stem);
   const result = summaryResult(readText(path.join(REPORTS_DIR, id, 'summary.md')) ?? '');
-  // The package the run tested: run-ios-tests.sh copies its build-info.txt.
+  // The package the run tested: run-ios-tests.sh copies its build-info.txt,
+  // and writes where it ran (target.txt; runs before the run form have none).
   const info = readInfo(path.join(REPORTS_DIR, id));
+  const where = readInfo(path.join(REPORTS_DIR, id), 'target.txt');
   return {
     id,
     when: `${year}-${month}-${day}T${hour}:${minute}:00`,
+    target: where ? { kind: where.kind ?? null, source: where.source ?? null, model: where.model || null, platform: where.platform ?? null } : null,
     env,
-    package: info ? { version: info.version || null, id: (info.commit_full || info.commit || '').slice(0, 8) } : null,
+    package: info ? { version: info.version || null, id: (info.commit_full || info.commit || '').slice(0, 8) || (info.store ? 'Google Play' : '') } : null,
     kind,
     label: named ?? flow?.name ?? kind.normalize('NFC'),
     single: !named,
@@ -897,6 +1357,10 @@ const SUBFLOW_NAMES = {
   'open-deeplink': 'Bağlantıyı aç',
   'open-sign-in': 'Giriş ekranını aç',
   'search-count': 'Arama sonucunu say',
+  'sign-in': 'Test hesabıyla giriş',
+  'dismiss-keyboard': 'Klavyeyi kapat',
+  'dismiss-autofill-save': '"Giriş bilgileri kaydedilsin mi?" penceresini kapat',
+  'dismiss-location-settings': 'Konum ayarı penceresini kapat',
 };
 
 // Every step of a test in words, from Maestro's commands.json: bookkeeping
@@ -970,6 +1434,10 @@ const reproSteps = (runDir, kind, name) => {
   };
 };
 
+// The device's system log Maestro keeps for each test: the simulator's, or
+// Android's logcat (compress_device_logs gzips the large ones).
+const DEVICE_LOGS = ['device-simulator.log.gz', 'device-simulator.log', 'device-logcat.txt.gz', 'device-logcat.txt'];
+
 // "2026-10-27 10:59:39.851553+0300 …" → epoch ms.
 const logTime = line => {
   const m = line.match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)\.(\d{3})\d*([+-]\d\d)(\d\d)/);
@@ -982,7 +1450,7 @@ const logTime = line => {
 // step that was running then. Query strings are dropped: they can hold tokens.
 const activityCache = new Map();
 const appActivity = (testDir, steps) => {
-  const file = ['device-simulator.log.gz', 'device-simulator.log'].map(name => path.join(testDir, 'logs', name)).find(candidate => fs.existsSync(candidate));
+  const file = DEVICE_LOGS.map(name => path.join(testDir, 'logs', name)).find(candidate => fs.existsSync(candidate));
   if (!file) return null;
   const key = `${file}:${fs.statSync(file).mtimeMs}`;
   if (activityCache.has(key)) return activityCache.get(key);
@@ -996,6 +1464,11 @@ const appActivity = (testDir, steps) => {
   // The index (in steps) of the step that was running at a time.
   const timed = steps.map((step, index) => ({ step, index })).filter(({ step }) => step.at && !step.group);
   const stepAt = time => (time ? timed.findLast(({ step }) => step.at <= time)?.index ?? null : null);
+  if (/device-logcat/.test(file)) {
+    const activity = logcatActivity(text, stepAt);
+    activityCache.set(key, activity);
+    return activity;
+  }
   const statuses = {};
   const failures = [];
   const crashes = [];
@@ -1030,6 +1503,25 @@ const appActivity = (testDir, steps) => {
   return activity;
 };
 
+// Android's logcat (Maestro keeps it per test as device-logcat.txt): crash
+// traces only. A release build logs no network calls, so there is no network
+// list on Android (network: false tells the page so).
+const logcatTime = line => {
+  const m = line.match(/^(\d\d)-(\d\d) (\d\d:\d\d:\d\d)\.(\d{3})/);
+  if (!m) return null;
+  return Date.parse(`${new Date().getFullYear()}-${m[1]}-${m[2]}T${m[3]}.${m[4]}`);
+};
+const logcatActivity = (text, stepAt) => {
+  const crashes = [];
+  for (const line of text.split('\n')) {
+    if (!/FATAL EXCEPTION|AndroidRuntime: |Fatal signal|ReactNativeJS.*(Unhandled|Error:)|ANR in /.test(line)) continue;
+    if (!line.includes(PLATFORM.appId) && !/AndroidRuntime|Fatal signal|ReactNativeJS/.test(line)) continue;
+    const time = logcatTime(line);
+    crashes.push({ time, step: stepAt(time), text: line.replace(/^\S+ \S+\s+\d+\s+\d+ \w /, '').slice(0, 300) });
+  }
+  return { total: 0, statuses: {}, failures: [], crashes: crashes.slice(0, 20), network: false };
+};
+
 // Maestro's own log of the test, without the Java class names.
 const maestroLog = testDir => {
   const text = readText(path.join(testDir, 'logs', 'maestro.log'));
@@ -1054,7 +1546,7 @@ const caseDetail = (id, name) => {
   const flow = flows.find(item => item.name.normalize('NFC') === name) ??
     flows.find(item => path.basename(item.file).replace(/\.ya?ml$/, '') === read.flow);
   const test = parseTests(summary).find(item => item.name === name) ?? { name, status: 'none' };
-  const logs = ['maestro.log', 'device-xctest.log', 'device-simulator.log.gz', 'device-simulator.log']
+  const logs = ['maestro.log', 'device-xctest.log', ...DEVICE_LOGS]
     .map(file => path.join(testDir, 'logs', file))
     .filter(file => fs.existsSync(file))
     .map(file => ({ name: path.basename(file), url: reportUrl(file), size: fs.statSync(file).size }));
@@ -1350,8 +1842,22 @@ const handle = async (req, res) => {
     if (route === '/api/packages/use' || route === '/api/packages/remove') {
       // A run may be installing the package this would delete.
       if (route.endsWith('remove') && isActive()) throw new HttpError(409, 'Bir çalıştırma sürüyor; bitince sil.');
-      packageCommand(route.endsWith('use') ? 'use' : 'remove', String(body.env ?? ''), String(body.id ?? ''));
+      packageCommand(route.endsWith('use') ? 'use' : 'remove', String(body.env ?? ''), String(body.id ?? ''), platformKey(body.platform));
       return sendJson(res, 200, { packages: listPackages() });
+    }
+    if (route === '/api/packages/from-phone') {
+      copyFromPhone();
+      return sendJson(res, 200, { store: storeValue });
+    }
+    if (route === '/api/store/refresh') {
+      pollStore();
+      return sendJson(res, 200, { store: storeValue });
+    }
+    if (route === '/api/store/play/download') {
+      const versionCode = Number(body.versionCode);
+      if (!Number.isInteger(versionCode) || versionCode <= 0) throw new HttpError(400, 'Geçersiz sürüm.');
+      downloadPlayBuild(versionCode);
+      return sendJson(res, 200, { store: storeValue });
     }
     if (route === '/api/plans') return sendJson(res, 200, { plan: requestPlan(body) });
     const planAction = route.match(/^\/api\/plans\/([0-9a-f]{8}-[0-9a-f]{8})\/(cancel|rescan|manual)$/);
@@ -1387,8 +1893,18 @@ const handle = async (req, res) => {
       run: runView(),
       busy: busyLocks(),
       builds: { test: buildInfo('test'), prod: buildInfo('prod') },
+      // The other platform's packages in use (the run form installs them there).
+      otherBuilds: Object.fromEntries(
+        Object.keys(LIBRARIES)
+          .filter(key => key !== PLATFORM.key)
+          .map(key => [key, { test: buildInfo('test', key), prod: buildInfo('prod', key) }]),
+      ),
+      device: deviceState(),
+      phone: phoneState(),
+      devices: devicesState(),
       plan: activePlan(),
       accounts: savedAccounts(),
+      store: storeValue,
     });
   }
   if (route === '/api/packages') return sendJson(res, 200, { packages: listPackages() });

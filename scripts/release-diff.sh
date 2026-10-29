@@ -2,13 +2,14 @@
 # Prints the raw facts about what changed in mf-mobile between two commits:
 # commits, changed areas, screens, routes, API paths, Turkish UI texts,
 # dependencies and native settings. Values of env files and Info.plist keys are
-# never printed. Input for the release-report skill (.claude/skills/release-report).
+# never printed. Input for the test-plan skill (.claude/skills/test-plan).
 #
 # Usage: scripts/release-diff.sh <old-commit> <new-commit>
 set -euo pipefail
 
 [[ $# -eq 2 ]] || { echo "Usage: $0 <old-commit> <new-commit>" >&2; exit 1; }
-APP_REPO="${APP_REPO:-$HOME/Desktop/Projects/mf-mobile}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/scripts/lib/platform.sh"
 g() { git -C "$APP_REPO" "$@"; }
 OLD="$(g rev-parse --verify --quiet "$1^{commit}")" || { echo "Unknown commit: $1" >&2; exit 1; }
 NEW="$(g rev-parse --verify --quiet "$2^{commit}")" || { echo "Unknown commit: $2" >&2; exit 1; }

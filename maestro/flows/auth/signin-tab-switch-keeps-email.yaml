@@ -1,0 +1,52 @@
+appId: ${APP_ID}
+name: Sekme değişince e-posta kalıyor, şifre ve uyarı siliniyor
+# TC-GIRIS-023 (qa-automation LGN-023). From the code: handleAuthModeChange
+# (WelcomeScreen.tsx) clears the password and the errors on a tab change and
+# keeps the identifier. The only submit has an empty password (client-side stop).
+tags:
+  - regression
+  - prod-safe
+env:
+  EMAIL: qa.tab@example.com
+---
+# TC-GIRIS-023 1. Giriş Yap sekmesi: e-posta, boş şifreyle uyarı, sonra şifre
+- runFlow: ../../subflows/open-sign-in.yaml
+- tapOn: "E-posta veya kullanıcı adı"
+- inputText: ${EMAIL}
+- runFlow:
+    file: ../../subflows/dismiss-keyboard.yaml
+    env:
+      UNCOVERED: "Google ile devam et"
+- runFlow: ../../subflows/submit-sign-in.yaml
+- assertVisible: "Şifre zorunludur"
+- tapOn: "Şifre"
+- inputText: "Dummy123!"
+- runFlow:
+    file: ../../subflows/dismiss-keyboard.yaml
+    env:
+      UNCOVERED: "Google ile devam et"
+- assertVisible: "•••••••••"
+# TC-GIRIS-023 2. Kayıt Ol sekmesi: e-posta duruyor, şifre alanı ve uyarı yok
+- tapOn:
+    text: "Kayıt Ol"
+    selected: false
+- assertVisible:
+    text: "Kayıt Ol"
+    selected: true
+- assertVisible: ${EMAIL}
+- assertVisible: "Hesap oluştur"
+- assertNotVisible: "Şifre zorunludur"
+- assertNotVisible: "Show password"
+- assertNotVisible: "Şifreni mi unuttun\\?"
+# TC-GIRIS-023 3. Giriş Yap sekmesine dönüş: e-posta duruyor, şifre boş
+- tapOn:
+    text: "Giriş Yap"
+    selected: false
+- assertVisible:
+    text: "Giriş Yap"
+    selected: true
+- assertVisible: ${EMAIL}
+- assertVisible: "Şifre"
+- assertNotVisible: "•••••••••"
+- assertVisible: "Şifreni mi unuttun\\?"
+- takeScreenshot: sekme-degisimi

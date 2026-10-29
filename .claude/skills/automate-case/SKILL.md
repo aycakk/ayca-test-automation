@@ -10,12 +10,12 @@ The tester queues writable cases on the dashboard (Test planı page, or a case's
 
 ## Before writing
 
-1. Read AGENTS.md "Conventions": selectors by Turkish text, bottom sheets, iOS password prompts, the notification sheet on every 5th launch, deep links, password handling, what `prod-safe` means.
+1. Read AGENTS.md "Conventions": selectors by Turkish text, bottom sheets, iOS password prompts, the notification sheet on every 5th launch, deep links, password handling, what `prod-safe` means, and the platform rules (`appId: ${APP_ID}`, `when: platform:`, `subflows/dismiss-keyboard.yaml` instead of `hideKeyboard`). `PLATFORM` in `.env` says which device the flow runs on here (Android on the current Mac); write it so it runs on both when the screen is the same.
 2. Read the case: role, preconditions, steps, expected results, and its "Otomasyon" line. In scope are `Yazılabilir` cases and `Kısmen` cases with "Kalanı yazılabilir". For anything else, say why and skip it.
 3. Check the blockers again against today's facts:
-   - Role accounts: `scripts/accounts.sh list` shows which roles are saved; never print e-mails or passwords. When the case needs an account that is not saved (a clinic member, a second patient), ask the tester to create it, say what it needs, and go on with the other ids. They save it with `scripts/accounts.sh set <role>`.
+   - Role accounts: `scripts/accounts.sh list` shows which roles are saved; never print e-mails or passwords. When the case needs an account that is not saved (a clinic member, a second patient), ask the tester to create it, say what it needs, and go on with the other ids. They write it into `.env` (`MAESTRO_<ROLE>_EMAIL` and `_PASSWORD`; keys in `.env.example`).
    - Data the flow would write on the shared test backend (apiv3), every night: reading, signing out, messages between our own patient and practitioner accounts, and changes to our own accounts that the flow puts back need no question. Anything other people can see (quote requests, posts, comments, likes, reviews, applications, payments, lead purchases) needs the tester's yes first: ask once per case and say exactly what would be written.
-4. Find the screens and their exact Turkish texts in the app's code, at the commit of the test package in use (`commit_full` in `$(scripts/packages.sh path test)/build-info.txt`): `docs/app-map.md` maps routes to screens; read `src/i18n/tr.json` and the screen components with `git -C ~/Desktop/Projects/mf-mobile show <commit>:<path>`. Never modify mf-mobile.
+4. Find the screens and their exact Turkish texts in the app's code, at the commit of the test package in use (`commit_full` in `$(scripts/packages.sh path test)/build-info.txt`): `docs/app-map.md` maps routes to screens; read `src/i18n/tr.json` and the screen components with `git -C "$APP_REPO" show <commit>:<path>` (`APP_REPO` in `.env`). On Android with the phone's own app in use there is no commit: use the newest commit of the app's `dev` branch and check the texts on the phone. Never modify mf-mobile.
 5. Reuse what exists: the flows in the same area folder and `maestro/subflows/`.
 
 ## Writing the flow
@@ -30,7 +30,7 @@ The tester queues writable cases on the dashboard (Test planı page, or a case's
 
 ## Running
 
-- Run it with `scripts/run-ios-tests.sh test maestro/flows/<area>/<file>.yaml`, never a bare Maestro command for signed-in flows: the run script blanks the passwords afterwards. The simulator is shared: wait while `scripts/dashboard.sh busy` says a run is going.
+- Run it with `scripts/run-ios-tests.sh test maestro/flows/<area>/<file>.yaml`, never a bare Maestro command for signed-in flows: the run script blanks the passwords afterwards. The test device is shared: wait while `scripts/dashboard.sh busy` says a run is going. On Android the run stops when Maestro Studio or a Maestro MCP holds the phone; then ask the tester to close it, never kill it yourself.
 - It must pass three runs in a row. Fix flakiness with waits on elements, not sleeps.
 - Test plans: `node scripts/test-plan.mjs plans-with <TC-id>` lists the ready plans that list the case, with the package each tests. Make the three runs on the package of the newest such plan (`PACKAGE=<target8> scripts/run-ios-tests.sh test maestro/flows/<area>/<file>.yaml`), and run it once on every other plan's package; a live test package only takes prod-safe flows. Record each run in its plan with `node scripts/test-plan.mjs record-run <plan-id> reports/<run> --by claude`. Then "Koşulmayanları çalıştır" on the plan page does not run it again.
 - A plan's package can be older than the one you wrote the flow for. A flow whose label that package lacks is set aside on the plan page by itself: do not run it there. When it fails there for another reason the package's age explains (check with `node scripts/test-plan.mjs check-texts <plan-id>` and the code at its commit), it is not a bug: fix the label if a later app version brought the difference, or else set the flow aside in that plan with `node scripts/test-plan.mjs set-aside <plan-id> <area/file.yaml> "<why, in Turkish>"`. Either way the plan page shows it greyed and keeps the case on its manual side.
@@ -47,6 +47,6 @@ The tester queues writable cases on the dashboard (Test planı page, or a case's
 
 ## Rules
 
-- Passwords, e-mail addresses and name-based usernames never go into flows, docs or the chat; they come from the Keychain.
+- Passwords, e-mail addresses and name-based usernames never go into flows, docs or the chat; they come from `.env`.
 - Never tap 112 or "Hesabı sil". Flows stop before "Gönder" when a step needs an e-mailed code.
 - Messages only between our own test accounts.

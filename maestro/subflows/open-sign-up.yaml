@@ -1,0 +1,12 @@
+# Fresh start on the sign-up form: the sign-in screen (open-sign-in.yaml), then
+# its "Kayıt Ol" tab (the tab, above the e-mail field, not a "Kayıt ol" link).
+appId: ${APP_ID}
+---
+- runFlow: open-sign-in.yaml
+- tapOn:
+    text: "Kayıt Ol"
+    above:
+      text: "E-posta veya kullanıcı adı"
+- extendedWaitUntil:
+    visible: "E-posta adresiniz"
+    timeout: 5000

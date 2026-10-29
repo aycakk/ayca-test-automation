@@ -2,7 +2,7 @@
 # results screen ("163 sonuç") in output.count. Start on the home screen.
 # The count is read after the search finishes: the live suggestions update
 # while typing and can still show the count of a shorter, earlier query.
-appId: com.medifinder.dev
+appId: ${APP_ID}
 ---
 - tapOn: "Doktor, klinik ya da tedavi ara"
 - inputText: ${QUERY}

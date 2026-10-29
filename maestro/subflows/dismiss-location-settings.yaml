@@ -1,0 +1,23 @@
+# Android only: closes Google's location settings dialog ("Konum Doğruluğu" /
+# "Location Accuracy", from Google Play services) with "Hayır, teşekkürler" /
+# "No thanks", if it comes. The app asks for it when it wants the location and
+# the device's location or Location Accuracy is off; while it is up Maestro
+# cannot see the app behind it. Declining sends nothing to Google and the app
+# goes on without a precise location. Never tap "Etkinleştir" / "Turn on": it
+# would agree to Google's location data collection on the device.
+# Call it right after the step that opens the home screen.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: "Hayır, teşekkürler|No thanks"
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            visible: "Hayır, teşekkürler|No thanks"
+          commands:
+            - tapOn: "Hayır, teşekkürler|No thanks"

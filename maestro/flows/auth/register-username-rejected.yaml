@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+name: Kayıtta kullanıcı adı kabul edilmiyor, yalnız e-posta
+# TC-GIRIS-104 (qa-automation REG-004). Sign-up takes an e-mail only.
+tags:
+  - regression
+  - prod-safe
+---
+# TC-GIRIS-104 1. "testuser" ile "Hesap oluştur"
+- runFlow:
+    file: ../../subflows/register-email-error.yaml
+    env:
+      IDENT: "testuser"
+      EXPECTED: "Lütfen geçerli bir e-posta adresi girin"
+- takeScreenshot: kayit-kullanici-adi

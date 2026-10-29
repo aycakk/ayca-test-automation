@@ -1,0 +1,11 @@
+# Taps the "Giriş Yap" button of the sign-in form (not the tab of the same
+# name: the button is the one below "Şifreni mi unuttun?") and lets the screen
+# settle. Start on the sign-in screen.
+appId: ${APP_ID}
+---
+- tapOn:
+    text: "Giriş Yap"
+    below:
+      text: "Şifreni mi unuttun\\?"
+- waitForAnimationToEnd:
+    timeout: 3000

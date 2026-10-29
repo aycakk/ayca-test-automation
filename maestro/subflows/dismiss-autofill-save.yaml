@@ -1,0 +1,24 @@
+# Android only: closes the system's "save sign-in info?" dialog (Samsung Pass,
+# Google) with its cancel button, if it is showing. It comes when a screen
+# with a filled e-mail and password goes away; while it is up Maestro cannot
+# see the app behind it. Matched by the framework's ids, so it does not depend
+# on the provider or the phone's language. Never taps "Save" (it would keep
+# test data in the phone owner's password manager) or "Never for this app" (a
+# lasting device setting).
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - runFlow:
+          when:
+            visible:
+              id: "android:id/autofill_save"
+          commands:
+            - tapOn:
+                id: "android:id/autofill_save_no"
+            - waitForAnimationToEnd:
+                timeout: 3000

@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+name: Kayıt Ol sekmesi yalnız e-postayla hesap oluşturma formunu gösteriyor
+# TC-GIRIS-101 (qa-automation REG-001). Nothing is submitted.
+tags:
+  - smoke
+  - prod-safe
+---
+# TC-GIRIS-101 1. Giriş ekranında "Kayıt Ol" sekmesi
+- runFlow: ../../subflows/open-sign-up.yaml
+- assertVisible:
+    text: "Kayıt Ol"
+    selected: true
+- assertVisible: "E-posta adresiniz"
+- assertVisible: "Hesap oluştur"
+- assertVisible: "Google ile devam et"
+- assertNotVisible: "Şifre"
+- assertNotVisible: "Şifreni mi unuttun\\?"
+- takeScreenshot: kayit-ol

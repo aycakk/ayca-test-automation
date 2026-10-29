@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+name: Elli karakterden uzun kullanıcı adı doğru sınırla reddediliyor
+# TC-GIRIS-007 (qa-automation LGN-007). Boundary: 51 characters, the limit is 50
+# (src/constants/username.ts). Known bug BUG-001: the message says 150. This
+# flow expects the right message, so it fails until the copy is fixed; then it
+# becomes a regression flow (qa-automation asserted today's wrong text instead).
+tags:
+  - known-bug
+  - prod-safe
+---
+# TC-GIRIS-007 1. 51 karakterlik kullanıcı adıyla "Giriş Yap"
+- runFlow:
+    file: ../../subflows/signin-identifier-error.yaml
+    env:
+      IDENT: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      EXPECTED: "Kullanıcı adı en fazla 50 karakter olmalıdır\\."
+- takeScreenshot: uzun-kullanici-adi

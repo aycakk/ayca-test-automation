@@ -58,6 +58,9 @@ const ICONS = {
   minus: '<path d="M5 12h14"/>',
   trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
   clipboard: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  download: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
 };
 
 // The test groups on the overview, in two sections: what checks a package
@@ -66,10 +69,10 @@ const ICONS = {
 // first section's header.
 const SUITES = [
   { key: 'smoke', kind: 'smoke', env: 'test', group: 'package', title: 'Smoke testi', desc: 'Paket test edilmeye değer mi?', icon: 'zap', minutes: 3, tip: 'Temel ekranlar açılıyor mu? Yeni bir pakette ilk koşulan test; kalırsa paket geliştiriciye geri gider.' },
-  { key: 'regression', kind: 'regression', env: 'test', group: 'package', title: 'Regresyon testi', desc: 'Eskiden çalışan bozuldu mu?', icon: 'shield', minutes: 9, tip: 'Riskli alanların derin kontrolü: arama, profil, giriş ekranları, bağlantılar, topluluk.' },
-  { key: 'signed-in', kind: 'signed-in', env: 'test', group: 'package', title: 'Hesaplı testler', desc: 'Hasta, hekim, klinik hesaplarıyla', icon: 'user', minutes: 15, needsAccount: true, tip: "Test hesaplarıyla giriş yapan testler: Sen paneli, ayarlar, mesajlar, roller. Hesaplar bu Mac'in Anahtar Zinciri'nde." },
+  { key: 'regression', kind: 'regression', env: 'test', group: 'package', title: 'Regresyon testi', desc: 'Eskiden çalışan bozuldu mu?', icon: 'shield', minutes: 9, tip: 'Riskli alanların derin kontrolü: regression etiketli bütün testler (bugün giriş ve kayıt).' },
+  { key: 'signed-in', kind: 'signed-in', env: 'test', group: 'package', title: 'Hesaplı testler', desc: 'Hasta, hekim, klinik hesaplarıyla', icon: 'user', minutes: 15, needsAccount: true, tip: "Test hesaplarıyla giriş yapan testler. Hesaplar projenin .env dosyasında (MAESTRO_<ROL>_EMAIL ve _PASSWORD); yazılı hesap yoksa bu grup çalışmaz." },
   { key: 'known-bug', kind: 'known-bug', env: 'test', group: 'package', title: 'Bilinen hatalar', desc: 'Açık hatalar düzeldi mi?', icon: 'bug', minutes: 2, tip: 'Bildirilen hataların doğru davranışını bekleyen testler: kalmaları beklenir, geçen hata düzelmiştir.' },
-  { key: 'language-tour', kind: 'language-tour', env: 'test', group: 'extra', title: 'Dil kontrolü', desc: '16 dilde ekran metinleri', icon: 'globe', minutes: 6, tip: 'Uygulama 16 dilde açılır; karşılama ve ana sayfa metinleri çeviri dosyalarıyla karşılaştırılır.' },
+  { key: 'language-tour', kind: 'language-tour', env: 'test', group: 'extra', title: 'Dil kontrolü', desc: '16 dilde ekran metinleri', icon: 'globe', minutes: 6, tip: 'Uygulama 16 dilde açılır; karşılama ve ana sayfa metinleri çeviri dosyalarıyla karşılaştırılır. Yalnız iOS simülatöründe çalışır.' },
   { key: 'api-readiness', kind: 'api-readiness', env: null, group: 'extra', title: 'Sunucu kontrolü', desc: 'API uçları test ve canlıda var mı?', icon: 'server', minutes: 2, tip: 'Uygulamanın çağırdığı API uçları test ve canlı sunucuda var mı? Canlıda eksik uç yayını durdurur.' },
   { key: 'prod', kind: 'prod-safe', env: 'prod', group: 'extra', title: 'Canlı kontrol', desc: 'Canlı sunucuda, veri yazmadan', icon: 'radio', minutes: 3, prod: true, tip: 'Veri yazmayan testler canlı test paketiyle canlı sunucuda: mağazaya göndermeden önceki son kontrol.' },
   { key: 'nightly', kind: 'nightly', env: null, title: 'Hepsi', icon: 'layers', minutes: 30, confirm: true, tip: 'Gece turunun aynısı: kullanımdaki paketlerle bütün grupları sırayla çalıştırır.' },
@@ -404,7 +407,7 @@ const missingRoles = flow => {
 };
 const accountReady = flow => missingRoles(flow).length === 0;
 const accountHint = flow =>
-  `Önce ${roleNames(missingRoles(flow))} test hesabı gerekir: Terminal'de ${missingRoles(flow).map(role => `scripts/accounts.sh set ${role}`).join(', ')}`;
+  `Önce ${roleNames(missingRoles(flow))} test hesabı gerekir: .env dosyasında ${missingRoles(flow).map(role => `MAESTRO_${role.toUpperCase().replace(/-/g, '_')}_EMAIL / _PASSWORD`).join(', ')} satırlarını doldur`;
 
 const latestFor = suite => {
   if (suite.kind === 'nightly') {
@@ -503,28 +506,341 @@ const start = async (body, question) => {
 
 const startSuite = suite => {
   let question = suite.confirm ? `${suite.title} yaklaşık ${suite.minutes} dakika sürer. Başlatılsın mı?` : null;
-  if (simulatorBusy()) question = BUSY_QUESTION;
+  if (simulatorBusy()) question = BUSY_QUESTION_TEXT();
   start({ action: suite.key }, question);
 };
 
 const simulatorBusy = () => Boolean(state.server?.busy.simulator || state.server?.busy.nightly || state.server?.busy.build);
-const BUSY_QUESTION = 'Simülatör şu an başka bir çalıştırmada (gece turu ya da Terminal). Sıraya girip o bitince başlasın mı?';
+// The test device: the iOS simulator or the Android phone (/api/state device).
+const isAndroid = () => state.server?.device?.platform === 'android';
+const onEmulator = () => isAndroid() && String(state.server?.device?.serial ?? '').startsWith('emulator-');
+const deviceWord = () => (!isAndroid() ? 'Simülatör' : onEmulator() ? 'Emülatör' : 'Telefon');
+const BUSY_QUESTION_TEXT = () => `${deviceWord()} şu an başka bir çalıştırmada (gece turu ya da Terminal). Sıraya girip o bitince başlasın mı?`;
 
-// The flows an area run includes: known bugs never, signed-in ones only with an account.
-const runnableIn = (area, env) =>
-  state.flows.filter(
-    flow =>
-      flow.folder === area.key &&
-      (env === 'prod'
-        ? flow.tags.includes('prod-safe')
-        : !flow.tags.includes('known-bug') && accountReady(flow)),
-  );
-
-const startArea = (area, env) => {
-  const count = runnableIn(area, env).length;
-  const question = simulatorBusy() ? BUSY_QUESTION : env === 'prod' ? `${area.name}: ${count} test canlı sunucuda (yalnızca veri yazmayanlar) çalışsın mı?` : null;
-  start({ action: 'area', area: area.key, env }, question);
+// The phone and the app installed on it (/api/state phone). Its backend is read
+// from the APK; on the live one (or one that could not be read) only prod-safe
+// flows run there.
+const phone = () => state.server?.phone ?? null;
+const phoneEnv = () => (phone()?.env === 'test' ? 'test' : 'prod');
+const phoneBackend = () => {
+  const url = phone()?.api_url ?? '';
+  if (phoneEnv() === 'test') return `test sunucusuna bağlı (${url.replace(/^https?:\/\//, '')}): bütün testler çalışır`;
+  if (/^https?:/.test(url)) return `canlı sunucuya bağlı (${url.replace(/^https?:\/\//, '')}): yalnızca veri yazmayan testler çalışır`;
+  return 'sunucusu okunamadı: güvenli tarafta kalınır, yalnızca veri yazmayan testler çalışır';
 };
+const phoneTip = () => {
+  const info = phone();
+  if (!isAndroid()) return null;
+  if (!info?.connected) return 'Telefon bağlı değil: kabloyu ve USB hata ayıklamayı kontrol et.';
+  if (!info.installed) return info.checking ? 'Telefondaki uygulama okunuyor…' : 'Telefonda MediFinder kurulu değil.';
+  return `Telefondaki uygulama: ${info.version ?? 'sürüm ?'} (${info.source ?? 'kurulu'}), ${phoneBackend()}.`;
+};
+
+// ── Run form ────────────────────────────────────────────────────────────────
+// Every run of test cases (a test, an area, a test suite of the overview)
+// starts from one form: the device (simulator or physical), its platform, the
+// package (built on this Mac, from the library, or the one already on the
+// device) and the backend. The last choice comes back next time; what cannot
+// run now is greyed out with the reason. The server checks it all again
+// (resolveTarget in server.mjs).
+
+const RUN_CHOICE = { device: 'simulator', platform: 'android', source: 'library', env: 'test' };
+const RUN_ROWS = ['device', 'platform', 'source', 'env'];
+const loadRunChoice = () => {
+  try {
+    const saved = JSON.parse(storage.get('runChoice') ?? '{}');
+    return Object.fromEntries(RUN_ROWS.map(row => [row, typeof saved[row] === 'string' ? saved[row] : RUN_CHOICE[row]]));
+  } catch {
+    return { ...RUN_CHOICE };
+  }
+};
+// The overview's test suites the form runs; each belongs to one backend.
+const FORM_SUITES = { smoke: 'test', regression: 'test', 'signed-in': 'test', 'known-bug': 'test', prod: 'prod' };
+
+// The flows a scope covers on a backend, as run-ios-tests.sh picks them: known
+// bugs only in their own suite, flows of the other platform never, signed-in
+// ones only with an account, on the live backend only prod-safe ones.
+const scopeFlows = (scope, env, platform = primaryPlatform()) => {
+  let flows;
+  if (scope.kind === 'flow') flows = [scope.flow];
+  else if (scope.kind === 'area') flows = state.flows.filter(flow => flow.folder === scope.area.key && !flow.tags.includes('known-bug'));
+  else flows = state.flows.filter(flow => flow.tags.includes(scope.suite.kind) && (scope.suite.kind === 'known-bug' || !flow.tags.includes('known-bug')));
+  const otherPlatform = flows.filter(flow => flow.tags.includes(platform === 'ios' ? 'android-only' : 'ios-only'));
+  flows = flows.filter(flow => !otherPlatform.includes(flow));
+  const unsafe = env === 'prod' ? flows.filter(flow => !flow.tags.includes('prod-safe')) : [];
+  const allowed = flows.filter(flow => !unsafe.includes(flow));
+  return {
+    runnable: allowed.filter(accountReady),
+    unsafe: unsafe.length,
+    noAccount: allowed.filter(flow => !accountReady(flow)).length,
+    otherPlatform: otherPlatform.length,
+  };
+};
+
+// The tests an area's run button stands for: all but known bugs and the other
+// platform's (which ones run then depends on the form's answers).
+const areaRunCount = area => {
+  const flows = scopeFlows({ kind: 'area', area }, 'test');
+  return flows.runnable.length + flows.noAccount;
+};
+
+// The platform the tests run on by default (PLATFORM in .env), and one
+// platform's packages in the library (each package names its platform).
+const primaryPlatform = () => state.server?.device?.platform ?? 'android';
+const libraryOf = platform => state.packages.filter(pkg => (pkg.platform ?? primaryPlatform()) === platform);
+
+// The app on the chosen Android device: the phone's, or the emulator's while it is on.
+const deviceApp = choice => {
+  if (choice.platform === 'ios') return null;
+  const devices = state.server?.devices ?? {};
+  return choice.device === 'physical' ? devices.androidPhone ?? null : devices.androidEmulator?.app ?? null;
+};
+const phoneModel = () => String(phone()?.device || 'telefon').replace(/ \(Android [^)]*\)$/, '');
+
+// Which answer of each row can run now, and why not.
+const runOptions = (choice, scope) => {
+  const devices = state.server?.devices ?? {};
+  const emu = devices.androidEmulator ?? {};
+  const sim = devices.iosSim ?? {};
+  const phoneInfo = devices.androidPhone ?? {};
+  const ios = choice.platform === 'ios';
+  const app = deviceApp(choice);
+  const appEnv = app?.installed ? (app.env === 'test' ? 'test' : 'prod') : null;
+  const suiteEnv = scope.kind === 'suite' ? FORM_SUITES[scope.suite.key] : null;
+  const has = env => libraryOf(choice.platform).some(pkg => pkg.env === env);
+  const ok = (yes, why) => ({ ok: Boolean(yes), why: yes ? null : why });
+  // The iOS simulator runs a package from the iOS library; the iPhone waits for the pilot.
+  const simReady = Boolean(sim.xcode && sim.exists);
+  const iosWhy =
+    choice.device === 'physical'
+      ? 'iPhone henüz hazır değil: maestro-runner pilotu (Team ID ve bu iPhone için imzalı paket) bekliyor'
+      : !sim.xcode
+        ? 'Xcode yok: iOS simülatörü için Xcode gerekir'
+        : !sim.exists
+          ? 'iOS simülatörü yok: scripts/ios-simulator.sh ile oluştur'
+          : "Kütüphanede iOS paketi yok: Paketler'den iOS için hazırla";
+  const installedWhy =
+    choice.device === 'physical'
+      ? phoneInfo.connected
+        ? 'Telefonda MediFinder yok ya da henüz okunuyor'
+        : 'Telefon bağlı değil'
+      : emu.connected
+        ? 'Emülatörde MediFinder yok ya da henüz okunuyor'
+        : 'Emülatör kapalı: üzerindeki uygulama okunamıyor (bilgisayardaki paketle koşmak onu açar)';
+  const appServer = appEnv === 'test' ? 'test' : 'canlı';
+  // A suite belongs to one backend: the device's app must talk to that one.
+  const suiteClash = Boolean(suiteEnv && appEnv && suiteEnv !== appEnv);
+  const clashWhy = suiteClash ? `${scope.suite.title} ${suiteEnv === 'test' ? 'test' : 'canlı'} sunucusunda koşar; cihazdaki uygulama ${appServer} sunucusuna bağlı` : null;
+  return {
+    device: {
+      simulator: ok(emu.exists !== false || simReady, 'Simülatör yok: scripts/android-emulator.sh ya da scripts/ios-simulator.sh ile oluştur'),
+      physical: ok(phoneInfo.connected, 'Telefon bağlı değil: kabloyu ve USB hata ayıklamayı kontrol et'),
+    },
+    platform: {
+      android: ok(
+        isAndroid() && (choice.device === 'physical' ? phoneInfo.connected : emu.exists !== false),
+        !isAndroid() ? "Bu Mac'te testler iOS'ta koşuyor (.env: PLATFORM)" : choice.device === 'physical' ? 'Telefon bağlı değil' : 'Emülatör yok',
+      ),
+      ios: ok(choice.device === 'simulator' && simReady && libraryOf('ios').length, iosWhy),
+    },
+    source: {
+      library: ok(libraryOf(choice.platform).length, ios ? "Kütüphanede iOS paketi yok: Paketler'den iOS için hazırla" : "Kütüphanede paket yok: Paketler'den hazırla"),
+      installed: ok(
+        !ios && app?.installed && !suiteClash,
+        ios ? 'iOS simülatöründe yalnız bilgisayarda derlenmiş paketle koşulur: her koşu paketi temiz kurar' : clashWhy ?? installedWhy,
+      ),
+    },
+    env:
+      choice.source === 'installed'
+        ? {
+            test: ok(appEnv === 'test', `Cihazdaki uygulama ${appServer} sunucusuna bağlı (paketin içinden okundu)`),
+            prod: ok(appEnv === 'prod', `Cihazdaki uygulama ${appServer} sunucusuna bağlı (paketin içinden okundu)`),
+          }
+        : {
+            test: ok(has('test') && suiteEnv !== 'prod', suiteEnv === 'prod' ? 'Canlı kontrol canlı sunucuda koşar' : 'Kütüphanede test paketi yok'),
+            prod: ok(has('prod') && suiteEnv !== 'test', suiteEnv === 'test' ? `${scope.suite.title} test sunucusunda koşar; canlıda Canlı kontrol'ü çalıştır` : 'Kütüphanede canlı test paketi yok'),
+          },
+    app,
+    appEnv,
+    suiteEnv,
+  };
+};
+
+// Each row in order keeps its answer when it can run, else takes the first that can.
+const normalizeRunChoice = (choice, scope) => {
+  const next = { ...choice };
+  for (const row of RUN_ROWS) {
+    const options = runOptions(next, scope)[row];
+    if (!options[next[row]]?.ok) next[row] = Object.keys(options).find(key => options[key].ok) ?? next[row];
+  }
+  return next;
+};
+
+const openRunForm = scope => {
+  let choice = normalizeRunChoice(loadRunChoice(), scope);
+  // Phone + a package from this Mac removes the phone's own app: one tick to agree.
+  let agreed = false;
+  // The package picked for this run, per backend; the one in use by default.
+  const picked = {};
+  const holder = el('div', { class: 'run-form' });
+  const title = scope.kind === 'flow' ? scope.flow.name : scope.kind === 'area' ? scope.area.name : scope.suite.title;
+  const sub = scope.kind === 'flow' ? 'Tek test' : scope.kind === 'area' ? 'Alanın otomatik testleri' : scope.suite.desc;
+
+  const draw = () => {
+    choice = normalizeRunChoice(choice, scope);
+    const opts = runOptions(choice, scope);
+    const { app, appEnv } = opts;
+    const env = choice.source === 'installed' ? appEnv ?? 'prod' : choice.env;
+    const ios = choice.platform === 'ios';
+    const library = libraryOf(choice.platform).filter(pkg => pkg.env === env);
+    const pickKey = `${choice.platform}:${env}`;
+    const pkg = library.find(item => item.id === picked[pickKey]) ?? library.find(item => item.inUse) ?? library[0] ?? null;
+    const flows = scopeFlows(scope, env, choice.platform);
+    const count = flows.runnable.length;
+    const onPhone = choice.device === 'physical' && !ios;
+    const replacesApp = onPhone && choice.source === 'library';
+    const emu = state.server?.devices?.androidEmulator ?? {};
+    const sim = state.server?.devices?.iosSim ?? {};
+
+    const set = (row, value) => {
+      choice = { ...choice, [row]: value };
+      draw();
+    };
+    const seg = (row, items) =>
+      el(
+        'div',
+        { class: 'seg', role: 'group' },
+        items.map(([key, label, extra]) =>
+          el(
+            'button',
+            { type: 'button', 'aria-pressed': String(choice[row] === key), disabled: !opts[row][key].ok, title: opts[row][key].why, onclick: () => set(row, key) },
+            label,
+            extra ?? null,
+          ),
+        ),
+      );
+    const line = (n, label, control, ...detail) =>
+      el('div', { class: 'run-row' }, el('span', { class: 'run-num' }, n), el('span', { class: 'run-label' }, label), el('div', { class: 'run-control' }, control, ...detail));
+
+    const deviceDetail = ios
+      ? `"${sim.name ?? 'MF QA iPhone 17'}" simülatörü${sim.os ? ` (${sim.os})` : ''} · ${sim.booted ? 'açık' : 'kapalı'}; her koşu yeniden başlatır`
+      : onPhone
+        ? `${phoneModel()} · ${phone()?.connected ? 'bağlı' : 'bağlı değil'}`
+        : `Android emülatörü (${emu.avd ?? 'MF_QA_Pixel'}) · ${emu.connected ? 'açık' : 'kapalı, koşu açar'}`;
+    const appText = app?.installed
+      ? [app.version ?? 'sürüm ?', app.source === 'Play Store' ? 'Google Play' : app.source === 'adb' ? 'bilgisayardan kuruldu' : app.source, appEnv === 'test' ? 'test sunucusu' : 'canlı sunucu', app.ota && !['off', '?'].includes(app.ota) ? `OTA: ${app.ota}` : null]
+          .filter(Boolean)
+          .join(' · ')
+      : opts.source.installed.why;
+    const packageDetail =
+      choice.source === 'library'
+        ? library.length
+          ? el(
+              'select',
+              {
+                'aria-label': 'Paket',
+                onchange: event => {
+                  picked[pickKey] = event.target.value;
+                  draw();
+                },
+              },
+              library.map(item => el('option', { value: item.id, selected: item.id === pkg?.id }, `${packageName(item)} · ${packageWhen(item)}${item.inUse ? ' (kullanımda)' : ''}`)),
+            )
+          : el('span', { class: 'run-detail' }, `Kütüphanede ${envInfo(env).title.toLocaleLowerCase('tr')} yok.`)
+        : el('span', { class: 'run-detail' }, `${onPhone ? 'Telefonda' : 'Emülatörde'}: ${appText}`);
+
+    // What the run will do, and what to know before it starts.
+    const notes = [];
+    const note = (text, tone = 'info') => notes.push(el('p', { class: `package-warn ${tone === 'info' ? 'info' : ''}` }, icon(tone === 'info' ? 'about' : 'warn'), text));
+    if (isRunning()) note('Başka bir çalıştırma sürüyor: bitince başlat.', 'warn');
+    else if (simulatorBusy()) note('Cihaz şu an başka bir işte (gece turu ya da Terminal): koşu sıraya girer, o bitince başlar.');
+    if (env === 'prod') note(`Canlı sunucuda yalnız veri yazmayan testler koşar${flows.unsafe ? `: ${flows.unsafe} test atlanır` : ''}.`);
+    if (flows.noAccount) note(`${flows.noAccount} test hesap gerektiriyor, .env'de hesap yok: ${count ? 'atlanır' : 'koşamaz'}.`, 'warn');
+    if (flows.otherPlatform) note(ios ? `${flows.otherPlatform} test Android'e özel: iOS'ta koşmaz.` : `${flows.otherPlatform} test iOS'a özel: Android'de koşmaz.`);
+    if (ios) note('Simülatör her koşuda yeniden başlatılır ve paket temiz kurulur.');
+    else if (choice.source === 'library' && !onPhone && !emu.connected) note('Emülatör kapalı: koşu onu açar (1–2 dk).');
+    if (onPhone && choice.source === 'installed') note('Her test uygulamanın verisini siler: telefondaki MediFinder oturumu kapanır.', 'warn');
+    const confirm = replacesApp
+      ? el(
+          'label',
+          { class: 'run-confirm' },
+          el('input', {
+            type: 'checkbox',
+            checked: agreed,
+            onchange: event => {
+              agreed = event.target.checked;
+              draw();
+            },
+          }),
+          el(
+            'span',
+            {},
+            "Anladım: telefondaki MediFinder kaldırılır (Play Store sürümü ve verisi dahil, oturum kapanır) ve bu paket kurulur. Play sürümüne dönmek için onu Play'den yeniden kurarım.",
+          ),
+        )
+      : null;
+
+    const where = ios ? 'iOS simülatöründe' : onPhone ? `Telefonda (${phoneModel()})` : 'Android emülatöründe';
+    const what =
+      choice.source === 'installed'
+        ? `cihazdaki ${app?.version ?? 'uygulama'} ile`
+        : pkg
+          ? `bilgisayardaki ${envInfo(env).title.toLocaleLowerCase('tr')} ${packageName(pkg)} ile`
+          : 'paket olmadan';
+    const summary = `${where}, ${what}, ${env === 'prod' ? 'canlı sunucuda' : 'test sunucusunda'} ${count} test koşacak.`;
+    // The first row with no answer that can run says why the button waits.
+    const stuck = RUN_ROWS.find(row => !opts[row][choice[row]]?.ok);
+    const blocked = isRunning()
+      ? 'Başka bir çalıştırma sürüyor'
+      : stuck
+        ? opts[stuck][choice[stuck]]?.why ?? 'Bu seçim şu an koşamaz'
+        : !count
+          ? 'Bu seçimle koşacak test yok'
+          : choice.source === 'library' && !pkg
+            ? 'Kütüphanede bu ortam için paket yok'
+            : replacesApp && !agreed
+              ? 'Önce telefondaki uygulamanın kaldırılacağını onayla'
+              : null;
+
+    const run = () => {
+      if (blocked) return;
+      storage.set('runChoice', JSON.stringify(choice));
+      const body = scope.kind === 'flow' ? { action: 'flow', file: scope.flow.file } : scope.kind === 'area' ? { action: 'area', area: scope.area.key } : { action: scope.suite.key };
+      body.target = {
+        ...choice,
+        env,
+        package: choice.source === 'library' && pkg && !pkg.inUse ? pkg.id : null,
+        replace: replacesApp && agreed,
+      };
+      start(body);
+    };
+
+    holder.replaceChildren(
+      ...[
+        line(1, 'Cihaz', seg('device', [['simulator', 'Simülatör'], ['physical', 'Fiziksel']]), el('span', { class: 'run-detail' }, deviceDetail)),
+        line(2, 'Platform', seg('platform', [['android', 'Android'], ['ios', 'iOS']])),
+        line(3, 'Paket', seg('source', [['library', 'Bilgisayarda derlenmiş'], ['installed', 'Cihazdaki']]), packageDetail),
+        line(4, 'Ortam', seg('env', [['test', 'Test', envChip('test')], ['prod', 'Canlı', envChip('prod')]])),
+        notes.length ? el('div', { class: 'run-notes' }, notes) : null,
+        confirm,
+        el('p', { class: 'run-summary' }, icon('play'), summary),
+        el(
+          'div',
+          { class: 'run-actions' },
+          el('button', { type: 'button', class: 'btn', onclick: () => $('#detail').close() }, 'İptal'),
+          el('button', { type: 'button', class: 'btn primary', disabled: Boolean(blocked), title: blocked ?? summary, onclick: run }, icon('play'), 'Çalıştır'),
+        ),
+      ].filter(Boolean),
+    );
+  };
+
+  showDialog([el('span', { class: 'd-icon' }, icon('play')), el('div', {}, el('div', { class: 'd-title' }, title), el('div', { class: 'd-sub' }, sub))], [holder]);
+  draw();
+  // Devices come and go while the form is open: it follows the page's refresh.
+  state.runForm = { holder, draw, key: runFormKey() };
+};
+// What the form shows from the server; a change redraws an open form.
+const runFormKey = () => JSON.stringify([state.server?.devices, state.packages.map(pkg => [pkg.platform, pkg.env, pkg.id, pkg.inUse]), isRunning(), simulatorBusy(), state.server?.accounts]);
 
 const stop = async () => {
   if (!window.confirm('Çalışan test durdurulsun mu?')) return;
@@ -538,32 +854,167 @@ const stop = async () => {
 
 // ── Top bar ─────────────────────────────────────────────────────────────────
 
+// One test device in the sidebar's device box: a status dot (on, off, needs
+// setup, or live backend), the platform and one short line; the tooltip has
+// the details, what runs there and how to fix what is missing.
+const deviceRow = ({ platform, status, line, app, tip, onclick }) =>
+  el(
+    onclick ? 'button' : 'div',
+    { type: onclick ? 'button' : null, class: `dev-row ${status}`, title: tip, onclick },
+    el('span', { class: 'dev-dot' }),
+    el(
+      'span',
+      { class: 'dev-main' },
+      el('span', { class: 'dev-title' }, platform),
+      el('span', { class: 'dev-sub' }, line),
+      app ? el('span', { class: 'dev-sub dev-app' }, app) : null,
+    ),
+  );
+const deviceGroup = (title, rows) => el('div', { class: 'dev-group' }, el('div', { class: 'dev-group-head' }, title), el('div', { class: 'dev-card' }, rows));
+
+// What the device box's dots mean, for its ⓘ button (tooltip and window).
+const DEVICE_LEGEND = [
+  ['on', 'Yeşil', 'Cihaz açık ya da bağlı: test başlatılabilir.'],
+  ['off', 'Gri', 'Cihaz kapalı ya da bağlı değil. Emülatör ilk koşuda kendiliğinden açılır; telefon ve iPhone kabloyla bağlanıp kilidi açılınca yeşile döner.'],
+  ['warn', 'Sarı', 'Kurulum eksik: ör. simülatör ya da emülatör oluşturulmamış, Xcode yok ya da telefonda MediFinder kurulu değil. Satırın üstüne gelince ne yapılacağı yazar.'],
+  ['prod', 'Turuncu', 'Telefondaki uygulama canlı sunucuya bağlı: telefonda yalnız veri yazmayan testler çalışır.'],
+];
+const showDeviceLegend = () =>
+  showDialog(
+    [
+      el('span', { class: 'd-icon' }, icon('about')),
+      el('div', {}, el('div', { class: 'd-title' }, 'Cihaz durumları'), el('div', { class: 'd-sub' }, 'Menünün altındaki Cihazlar kutusu nasıl okunur')),
+    ],
+    [
+      el(
+        'div',
+        { class: 'legend' },
+        DEVICE_LEGEND.map(([status, name, text]) =>
+          el('div', { class: `dev-row ${status}` }, el('span', { class: 'dev-dot' }), el('span', { class: 'dev-main' }, el('span', { class: 'dev-title' }, name), el('span', { class: 'dev-sub' }, text))),
+        ),
+      ),
+      el(
+        'section',
+        { class: 'section' },
+        el('h3', {}, icon('phone'), 'Testler nerede koşar'),
+        el(
+          'ul',
+          { class: 'legend-list' },
+          el('li', {}, 'Her ▶ bir form açar: cihaz (simülatör ya da fiziksel), platform, paket (bilgisayarda derlenmiş ya da cihazdaki) ve ortam (test ya da canlı).'),
+          el('li', {}, 'Simülatör › Android (emülatör): bilgisayardaki paket her koşuda temiz kurulur; cihazdaki paketle hiçbir şey kurulmaz.'),
+          el('li', {}, 'Fiziksel › Android (telefon): cihazdaki uygulama olduğu gibi kullanılır, her test verisini siler; bilgisayardaki paket seçilirse telefondaki uygulama onayınla kaldırılıp bu paket kurulur.'),
+          el('li', {}, 'iOS simülatör ve iPhone: henüz hazır değil; formda görünür ama seçilemez.'),
+        ),
+      ),
+    ],
+  );
+
+const shortDate = iso => (iso ? new Date(iso).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : null);
+
+// The four kinds of device (/api/state devices), grouped: simulators (iOS
+// simulator, Android emulator) and physical devices (iPhone, Android phone).
+const deviceRows = server => {
+  const { iosSim = {}, androidEmulator: emu = {}, iphone = {}, androidPhone: phoneInfo = {} } = server.devices ?? {};
+  const { test, prod } = server.builds;
+  const packageText = pkg => (pkg ? (pkg.installed ? 'telefondaki' : pkg.version ?? pkg.id) : 'yok');
+  const checking = 'Bakılıyor…';
+
+  const iosSimRow = deviceRow({
+    platform: 'iOS',
+    status: iosSim.checking ? 'off' : !iosSim.xcode || !iosSim.exists ? 'warn' : iosSim.booted ? 'on' : 'off',
+    line: iosSim.checking ? checking : !iosSim.xcode ? 'Xcode yok' : !iosSim.exists ? 'Simülatör yok' : `${iosSim.booted ? 'Açık' : 'Kapalı'} · ${iosSim.os ?? ''}`,
+    tip: [
+      `"${iosSim.name ?? 'MF QA iPhone 17'}" simülatörü (Türkçe).`,
+      iosSim.package ? `iOS paketi: ${iosSim.package.version ?? iosSim.package.id}.` : 'iOS paketi yok (scripts/build-ios-sim.sh).',
+      iosSim.exists === false ? 'Oluşturmak için: scripts/ios-simulator.sh' : null,
+      isAndroid() ? 'Çalıştırma formunda Simülatör › iOS: henüz hazır değil.' : 'Çalıştırma formunda Simülatör › iOS burada koşar.',
+    ].filter(Boolean).join('\n'),
+  });
+
+  const emuRow = deviceRow({
+    platform: 'Android',
+    status: emu.checking ? 'off' : !emu.exists ? 'warn' : emu.connected ? 'on' : 'off',
+    line: emu.checking ? checking : !emu.exists ? 'Emülatör yok' : [emu.connected ? 'Açık' : 'Kapalı', emu.os].filter(Boolean).join(' · '),
+    tip: [
+      `${emu.avd ?? 'MF_QA_Pixel'} emülatörü (Pixel 7, Android 16; Türkçe, konum İstanbul).`,
+      isAndroid() ? `Kullanımdaki paketler: test ${packageText(test)}, canlı ${packageText(prod)}.` : null,
+      isAndroid() ? 'Çalıştırma formunda Simülatör › Android burada koşar; kapalıysa koşu onu kendisi açar.' : null,
+      emu.exists === false ? 'Oluşturmak için: scripts/android-emulator.sh' : null,
+      isAndroid() ? 'Tıkla: Paketler' : null,
+    ].filter(Boolean).join('\n'),
+    onclick: isAndroid() ? () => showTab('packages') : null,
+  });
+
+  const iphoneApp = iphone.app ? `${iphone.app.version ?? '?'}${iphone.app.build ? ` (${iphone.app.build})` : ''}` : 'MediFinder yok';
+  const iphoneRow = deviceRow({
+    platform: 'iOS',
+    status: iphone.checking ? 'off' : !iphone.xcode ? 'warn' : iphone.connected ? 'on' : 'off',
+    line: iphone.checking
+      ? checking
+      : !iphone.xcode
+        ? 'Xcode yok'
+        : !iphone.paired
+          ? 'Eşleşmiş iPhone yok'
+          : [iphone.connected ? 'Bağlı' : 'Bağlı değil', iphone.os ? `iOS ${iphone.os}` : null].filter(Boolean).join(' · '),
+    app: iphone.connected ? iphoneApp : null,
+    tip: [
+      iphone.paired ? `${iphone.name ?? 'iPhone'} · ${iphone.model ?? ''} · iOS ${iphone.os ?? '?'}${iphone.developerMode ? ` · Geliştirici Modu ${iphone.developerMode === 'enabled' ? 'açık' : 'kapalı'}` : ''}` : 'Bu Mac\'le eşleşmiş iPhone yok.',
+      iphone.paired && !iphone.connected && iphone.lastSeen ? `Son bağlantı: ${shortDate(iphone.lastSeen)}. Kabloyla bağlayıp kilidini açınca bağlı görünür.` : null,
+      iphone.connected ? (iphone.app ? `Üzerindeki MediFinder: ${iphoneApp}.` : 'Üzerinde MediFinder kurulu değil.') : null,
+      'iPhone testleri için maestro-runner pilotu bekliyor (Team ID ve bu cihaz için imzalı IPA).',
+    ].filter(Boolean).join('\n'),
+  });
+
+  const phoneModel = String(phoneInfo.device || phoneInfo.serial || 'Telefon').replace(/ \(Android [^)]*\)$/, '');
+  const phoneOs = String(phoneInfo.device ?? '').match(/\((Android [^)]*)\)/)?.[1] ?? null;
+  const phoneRow = deviceRow({
+    platform: 'Android',
+    status: !phoneInfo.connected ? 'off' : !phoneInfo.installed ? 'warn' : phoneEnv() === 'prod' ? 'prod' : 'on',
+    line: phoneInfo.checking && !phoneInfo.connected
+      ? checking
+      : [phoneInfo.connected ? 'Bağlı' : 'Bağlı değil', phoneOs].filter(Boolean).join(' · '),
+    app: !phoneInfo.connected ? null : !phoneInfo.installed ? 'MediFinder yok' : `${phoneInfo.version ?? '?'} · ${phoneEnv() === 'test' ? 'test sunucusu' : 'canlı sunucu'}`,
+    tip: isAndroid() ? `${phoneModel} (${phoneInfo.serial ?? 'seri numarası yok'}).\n${phoneTip()}\nÇalıştırma formunda Fiziksel › Android burada koşar.` : 'Fiziksel Android telefon (USB hata ayıklama açık).',
+  });
+
+  return el(
+    'div',
+    { class: 'devices' },
+    el(
+      'div',
+      { class: 'devices-head' },
+      el('span', {}, 'Cihazlar'),
+      el(
+        'button',
+        {
+          type: 'button',
+          class: 'info-btn',
+          'aria-label': 'Cihaz durumlarının açıklaması',
+          onclick: showDeviceLegend,
+        },
+        icon('about'),
+      ),
+    ),
+    deviceGroup('Simülatör', [iosSimRow, emuRow]),
+    deviceGroup('Fiziksel', [iphoneRow, phoneRow]),
+  );
+};
+
 const renderTop = () => {
   const server = state.server;
   if (!server) return;
-  const { test, prod } = server.builds;
   const busy = server.busy.simulator || server.busy.nightly || server.busy.build;
   const plan = server.plan;
-  redraw('top', [isRunning(), busy, test?.id, test?.version, prod?.id, plan?.id, plan?.state, plan?.stale, plan?.step], () => {
-    const simulator = isRunning()
+  const platformName = $('#platform-name');
+  if (platformName) platformName.textContent = `MediFinder ${isAndroid() ? 'Android' : 'iOS'}`;
+  redraw('top', [isRunning(), busy, JSON.stringify(server.devices ?? null), JSON.stringify(server.builds), plan?.id, plan?.state, plan?.stale, plan?.step], () => {
+    // Only while something runs: a test from the panel, or a nightly run, a
+    // Terminal run or a build, which show nowhere else.
+    const status = isRunning()
       ? el('span', { class: 'top-chip running', title: 'Bir test çalışıyor; ilerlemesi sayfanın üstündeki kartta' }, icon('spinner', 'spin'), 'Test çalışıyor')
       : busy
-        ? el('span', { class: 'top-chip busy', title: "Gece turu ya da Terminal'den başlatılan bir çalıştırma sürüyor. Panelden başlatılan yeni bir çalıştırma sıraya girer." }, icon('phone'), 'Simülatör meşgul')
-        : el('span', { class: 'top-chip', title: 'Simülatör boşta: bir test başlatılabilir' }, el('span', { class: 'dot' }), 'Hazır');
-    const build = test
-      ? el(
-          'button',
-          {
-            type: 'button',
-            class: 'top-chip',
-            title: `Kullanımdaki test paketi: testler bu kodu çalıştırır.\nKod tarihi ${formatTime(test.commitDate)}${prod ? `\nCanlı test paketi: ${packageName(prod)}` : ''}\nTıkla: Paketler`,
-            onclick: () => showTab('packages'),
-          },
-          icon('package'),
-          test.version ? el('span', {}, test.version) : null,
-          el('code', {}, test.id),
-        )
-      : null;
+        ? el('span', { class: 'top-chip busy', title: "Gece turu ya da Terminal'den başlatılan bir çalıştırma ya da derleme sürüyor. Panelden başlatılan yeni bir çalıştırma sıraya girer." }, icon('spinner', 'spin'), 'Meşgul')
+        : null;
     const scanning = plan?.state === 'scanning' && !plan.stale;
     const planChip = plan
       ? el(
@@ -581,7 +1032,7 @@ const renderTop = () => {
           plan.stale ? 'Claude yazmıyor' : scanning ? 'Claude tarıyor' : 'Plan bekliyor',
         )
       : null;
-    $('#top-chips').replaceChildren(...[simulator, planChip, build].filter(Boolean));
+    $('#top-chips').replaceChildren(...[deviceRows(server), status, planChip].filter(Boolean));
   });
 };
 
@@ -721,9 +1172,14 @@ const suiteTile = (suite, last, runningKey) => {
         type: 'button',
         class: 'play',
         'aria-label': `${suite.title} çalıştır`,
-        title: noAccount ? "Önce bir test hesabı gerekir: Terminal'de scripts/accounts.sh set patient (hekim için practitioner)" : `Çalıştır · yaklaşık ${suite.minutes} dk`,
+        title: noAccount
+          ? 'Önce bir test hesabı gerekir: .env dosyasında MAESTRO_PATIENT_EMAIL ve MAESTRO_PATIENT_PASSWORD (hekim için MAESTRO_PRACTITIONER_*)'
+          : FORM_SUITES[suite.key]
+            ? `Çalıştır · yaklaşık ${suite.minutes} dk; cihazı ve paketi formda seç`
+            : `Çalıştır · yaklaşık ${suite.minutes} dk`,
         disabled: !state.server || isRunning() || noAccount,
-        onclick: () => startSuite(suite),
+        // Test suites start from the run form; the language tour and the server check need no device choice.
+        onclick: () => (FORM_SUITES[suite.key] ? openRunForm({ kind: 'suite', suite }) : startSuite(suite)),
       },
       icon('play'),
     ),
@@ -799,6 +1255,16 @@ const renderTabs = () => {
   for (const tab of TABS) $(`#tab-${tab.key}`).hidden = state.tab !== tab.key;
 };
 
+// Where a run happened (its target.txt; older runs have none): the device and
+// whether the package came from the library or was on the device.
+const targetChip = target => {
+  if (!target?.kind) return null;
+  const ios = target.platform === 'ios';
+  const device = target.kind === 'physical' ? (ios ? 'iPhone' : 'Telefon') : ios ? 'Simülatör' : 'Emülatör';
+  const how = target.source === 'installed' ? 'cihazdaki uygulamayla' : 'bilgisayardaki paketle';
+  return el('span', { class: 'chip', title: [target.model, how].filter(Boolean).join(' · ') }, target.source === 'installed' ? `${device} · cihazdaki` : device);
+};
+
 // One run in the history: its result; it opens the run's summary.
 const historyRow = run =>
   el(
@@ -810,6 +1276,7 @@ const historyRow = run =>
       { class: 'row-main' },
       el('span', { class: 'row-title' }, run.label),
       run.env === 'prod' ? el('span', { class: 'chip prod' }, 'CANLI') : null,
+      targetChip(run.target),
       run.single ? el('span', { class: 'chip' }, 'tek test') : null,
       run.package?.version ? el('span', { class: 'chip', title: `Test edilen paket: ${run.package.version} · ${run.package.id}` }, run.package.version) : null,
     ),
@@ -917,29 +1384,16 @@ const testRow = (flow, back) => {
     needsAccount
       ? el('span', { class: 'mini', title: `${accountRoles(flow).length > 1 ? 'Test hesaplarıyla' : 'Test hesabıyla'} çalışır (${roleNames(accountRoles(flow)) || 'hasta'})` }, icon('user'))
       : null,
-    prodSafe
-      ? el(
-          'button',
-          {
-            type: 'button',
-            class: 'icon-btn prod',
-            title: 'Canlıda çalıştır (veri yazmaz)',
-            'aria-label': `${flow.name}: canlıda çalıştır`,
-            disabled: isRunning(),
-            onclick: () => start({ action: 'flow', env: 'prod', file: flow.file }),
-          },
-          icon('radio'),
-        )
-      : null,
+    prodSafe ? el('span', { class: 'mini', title: 'Veri yazmaz: canlı sunucuda da koşabilir' }, icon('radio')) : null,
     el(
       'button',
       {
         type: 'button',
         class: 'icon-btn go',
-        title: accountReady(flow) ? 'Çalıştır (test ortamı)' : accountHint(flow),
+        title: isRunning() ? 'Başka bir çalıştırma sürüyor' : 'Çalıştır: cihazı, paketi ve ortamı formda seç',
         'aria-label': `${flow.name}: çalıştır`,
-        disabled: isRunning() || !accountReady(flow),
-        onclick: () => start({ action: 'flow', env: 'test', file: flow.file }),
+        disabled: isRunning(),
+        onclick: () => openRunForm({ kind: 'flow', flow }),
       },
       icon('play'),
     ),
@@ -1028,7 +1482,7 @@ const scenarioList = view => {
       const flows = view.flows.filter(flow => flow.folder === area.key);
       const cases = view.manual.filter(item => item.area === area.key);
       const failing = flows.filter(flow => testStatus(flow) === 'fail').length;
-      const runnable = flows.length ? runnableIn(area, 'test').length : 0;
+      const runnable = flows.length ? areaRunCount(area) : 0;
       return el(
         'section',
         { class: 'group' },
@@ -1046,10 +1500,10 @@ const scenarioList = view => {
                 {
                   type: 'button',
                   class: 'icon-btn go',
-                  title: `${area.name}: alanın ${runnable} otomatik testini çalıştır (filtreler çalıştırmayı etkilemez)`,
+                  title: `${area.name}: alanın ${runnable} otomatik testini çalıştır; cihazı, paketi ve ortamı formda seç (filtreler çalıştırmayı etkilemez)`,
                   'aria-label': `${area.name} testlerini çalıştır`,
                   disabled: isRunning(),
-                  onclick: () => startArea(area, 'test'),
+                  onclick: () => openRunForm({ kind: 'area', area }),
                 },
                 icon('play'),
               )
@@ -1072,7 +1526,7 @@ const renderAreas = () => {
     () => {
       const kinds = [
         { key: 'all', title: 'Tümü', count: view.counts.auto + view.counts.manual, tip: 'Otomatik ve manuel senaryolar birlikte' },
-        { key: 'auto', title: 'Otomatik', count: view.counts.auto, tip: 'Maestro testleri (maestro/flows): simülatörde kendiliğinden çalışır' },
+        { key: 'auto', title: 'Otomatik', count: view.counts.auto, tip: 'Maestro testleri (maestro/flows): test cihazında kendiliğinden çalışır' },
         { key: 'manual', title: 'Manuel', count: view.counts.manual, tip: 'Yazılı manuel senaryolar (docs/test-cases): adım adım cihazda denenir' },
       ];
       $('#kind-filter').replaceChildren(
@@ -1127,7 +1581,7 @@ const renderAreas = () => {
       }
       const cards = state.areas.map(area => {
         const flows = state.flows.filter(flow => flow.folder === area.key);
-        const runnable = runnableIn(area, 'test').length;
+        const runnable = areaRunCount(area);
         return el(
           'article',
           { class: `tile area ${flows.length ? areaStatus(flows) : 'empty-area'}` },
@@ -1156,9 +1610,9 @@ const renderAreas = () => {
               type: 'button',
               class: 'play',
               'aria-label': `${area.name} testlerini çalıştır`,
-              title: runnable ? `${runnable} testi çalıştır` : 'Bu alanda çalıştırılacak otomatik test yok',
+              title: runnable ? `${runnable} testi çalıştır: cihazı, paketi ve ortamı formda seç` : 'Bu alanda çalıştırılacak otomatik test yok',
               disabled: !state.server || isRunning() || !runnable,
-              onclick: () => startArea(area, 'test'),
+              onclick: () => openRunForm({ kind: 'area', area }),
             },
             icon('play'),
           ),
@@ -1201,7 +1655,22 @@ const PACKAGE_ENVS = [
   },
 ];
 const envInfo = key => PACKAGE_ENVS.find(item => item.key === key);
-const packageName = pkg => `${pkg.version ?? 'sürüm ?'} · ${pkg.id}`;
+// Android: the app already on the phone, when it is the package in use
+// (scripts/packages.sh use-installed <env>); it is not built, so it has no commit.
+const installedRow = env => {
+  const pkg = state.server?.builds?.[env];
+  if (!pkg?.installed) return null;
+  return el(
+    'p',
+    { class: 'package-sub', title: 'Koşular bir şey kurmaz; telefondaki uygulamayı olduğu gibi açar. Sürümü her koşuda telefondan yeniden okunur.' },
+    icon('phone'),
+    ` Kullanımda: telefondaki uygulama · ${pkg.version ?? 'sürüm ?'} · ${pkg.source ?? 'kurulu'}`,
+  );
+};
+const packageName = pkg => `${pkg.version ?? 'sürüm ?'} · ${pkg.store ? 'Google Play' : pkg.id}`;
+// A package's date in a list: its code's commit date, or for a store build the
+// day it was taken (it has no commit).
+const packageWhen = pkg => (pkg.store ? `alındı ${formatTime(pkg.builtAt)}` : `kod ${formatTime(pkg.commitDate)}`);
 const envChip = env => el('span', { class: `chip ${env === 'prod' ? 'prod' : ''}`, title: envInfo(env).tip }, envInfo(env).server);
 
 const showTab = key => {
@@ -1222,43 +1691,73 @@ const packageAction = async (path, body, question) => {
   await refreshState();
 };
 
+// The platform a package is built for: an Android APK (emulator, phone) or an
+// iOS simulator app; "Paketi hazırla" starts with the platform in use.
+const PLATFORM_NAMES = { android: 'Android', ios: 'iOS' };
+const buildPlatform = () => state.buildPlatform ?? primaryPlatform();
+
 const preparePackage = () => {
   const commit = state.buildCommit.trim();
   const env = envInfo(state.buildEnv);
+  const platform = buildPlatform();
   const question = simulatorBusy()
     ? BUSY_QUESTION
-    : `${commit} için ${env.title.toLocaleLowerCase('tr')} hazırlansın mı?\nDerleme birkaç dakika sürer, ilk derleme 15–25 dakika. Paket kütüphanede kalır.`;
-  start({ action: `build-${env.key}`, commit }, question);
+    : `${commit} için ${PLATFORM_NAMES[platform]} ${env.title.toLocaleLowerCase('tr')} hazırlansın mı?\nDerleme birkaç dakika sürer, ilk derleme 15–40 dakika. Paket kütüphanede kalır.`;
+  start({ action: `build-${env.key}`, commit, platform }, question);
 };
 
 // The package a typed commit names, when it is already in the library.
 const existingPackage = (env, commit) =>
   env && /^[0-9a-f]{7,40}$/i.test(commit)
-    ? state.packages.find(pkg => pkg.env === env && (pkg.full ?? pkg.id).startsWith(commit.toLowerCase())) ?? null
+    ? libraryOf(buildPlatform()).find(pkg => pkg.env === env && (pkg.full ?? pkg.id).startsWith(commit.toLowerCase())) ?? null
     : null;
 
+const OTA_TIP = channel =>
+  `Bu paket her açılışta "${channel}" kanalından OTA güncellemesi arar: geliştiriciler o kanala güncelleme yayınlarsa, derlendiği koddan farklı kod çalıştırır. Bu Mac'te derlenen paketlerde OTA kapalıdır.`;
+
+// A package of the library: one built here (its commit and dates), or a
+// Google Play build taken from the store (its backend, where it came from and
+// its OTA channel).
 const packageRow = pkg =>
   el(
     'div',
     { class: `pkg-row ${pkg.inUse ? 'current' : ''}` },
-    el('span', { class: 'pkg-version', title: "Sürüm ve build numarası, TestFlight'taki gibi" }, pkg.version ?? '—'),
-    el('code', { title: pkg.full ? `Commit ${pkg.full}` : null }, pkg.id),
+    el('span', { class: 'pkg-version', title: pkg.store ? "Sürüm ve sürüm kodu, Google Play'deki gibi" : "Sürüm ve build numarası, TestFlight'taki gibi" }, pkg.version ?? '—'),
+    // Only the other platform's packages say which they are; the rest are the platform in use's.
+    (pkg.platform ?? primaryPlatform()) !== primaryPlatform()
+      ? el('span', { class: 'chip', title: pkg.platform === 'ios' ? 'iOS simülatörü için derlendi' : 'Android için derlendi: emülatöre ya da telefona kurulur' }, PLATFORM_NAMES[pkg.platform])
+      : null,
+    pkg.store ? envChip(pkg.env) : el('code', { title: pkg.full ? `Commit ${pkg.full}` : null }, pkg.id),
     el(
       'span',
       { class: 'pkg-meta' },
-      el('span', { title: 'Paketteki kodun commit tarihi' }, `kod ${formatTime(pkg.commitDate)}`),
-      el('span', { title: "Bu Mac'te derlendiği zaman" }, `derlendi ${formatTime(pkg.builtAt)}`),
+      pkg.store
+        ? el('span', { title: "Bu Mac'e alındığı zaman" }, `${/telefondan/.test(pkg.source ?? '') ? 'telefondan alındı' : "Play'den indirildi"} ${formatTime(pkg.builtAt)}`)
+        : el('span', { title: 'Paketteki kodun commit tarihi' }, `kod ${formatTime(pkg.commitDate)}`),
+      pkg.store ? null : el('span', { title: "Bu Mac'te derlendiği zaman" }, `derlendi ${formatTime(pkg.builtAt)}`),
       pkg.size ? el('span', { title: 'Diskte kapladığı yer' }, fileSize(pkg.size)) : null,
+      pkg.store && pkg.ota && pkg.ota !== 'off' ? el('span', { title: OTA_TIP(pkg.ota) }, `OTA: ${pkg.ota}`) : null,
     ),
     pkg.inUse
-      ? el('span', { class: 'pill pass', title: "Genel bakış'taki ve Senaryolar'daki testler bu paketi kurar; gece turu da bunu test eder" }, icon('check'), 'Kullanımda')
+      ? el(
+          'span',
+          {
+            class: 'pill pass',
+            title:
+              (pkg.platform ?? primaryPlatform()) === primaryPlatform()
+                ? "Çalıştırma formunda bu paket hazır seçili gelir; gece turu da bunu test eder"
+                : `Çalıştırma formunda ${PLATFORM_NAMES[pkg.platform]} için bu paket hazır seçili gelir`,
+          },
+          icon('check'),
+          'Kullanımda',
+        )
       : el(
           'button',
           {
             type: 'button',
             class: 'btn small',
-            title: "Genel bakış'taki ve Senaryolar'daki testler ve gece turu bu paketi kursun",
-            onclick: () => packageAction('/api/packages/use', { env: pkg.env, id: pkg.id }),
+            title: 'Çalıştırma formunda bu paket hazır seçili gelsin',
+            onclick: () => packageAction('/api/packages/use', { env: pkg.env, id: pkg.id, platform: pkg.platform }),
           },
           'Kullan',
         ),
@@ -1272,13 +1771,309 @@ const packageRow = pkg =>
           ? 'Kullanımdaki paket silinemez; önce başka bir paketi kullan'
           : isRunning()
             ? 'Bir çalıştırma sürüyor; bitince sil'
-            : 'Paketi kütüphaneden siler ve diskte yer açar; aynı commit gerekirse yeniden hazırlanır',
+            : pkg.store
+              ? 'Paketi kütüphaneden siler ve diskte yer açar; gerekirse yeniden alınır'
+              : 'Paketi kütüphaneden siler ve diskte yer açar; aynı commit gerekirse yeniden hazırlanır',
         disabled: pkg.inUse || isRunning(),
-        onclick: () => packageAction('/api/packages/remove', { env: pkg.env, id: pkg.id }, `${envInfo(pkg.env).title} ${packageName(pkg)} silinsin mi?`),
+        onclick: () =>
+          packageAction('/api/packages/remove', { env: pkg.env, id: pkg.id, platform: pkg.platform }, `${PLATFORM_NAMES[pkg.platform ?? primaryPlatform()]} ${envInfo(pkg.env).title.toLocaleLowerCase('tr')} ${packageName(pkg)} silinsin mi?`),
       },
       icon('trash'),
     ),
   );
+
+// ── Store packages ──────────────────────────────────────────────────────────
+
+// A heading of the Paketler page: which packages follow, where they come from
+// in one line, and an ⓘ that explains more in a window.
+const packagesHead = (title, sub, label, onInfo) =>
+  el(
+    'div',
+    { class: 'pkg-section-head' },
+    el('span', { class: 'package-label' }, title),
+    el('span', { class: 'pkg-section-sub' }, sub, el('button', { type: 'button', class: 'info-btn', 'aria-label': label, onclick: onInfo }, icon('about'))),
+  );
+
+const showBuiltInfo = () =>
+  showDialog(
+    [el('span', { class: 'd-icon' }, icon('about')), el('div', {}, el('div', { class: 'd-title' }, 'Bu paketler nedir?'), el('div', { class: 'd-sub' }, 'Derlenen paketler'))],
+    [
+      el(
+        'ul',
+        { class: 'legend-list' },
+        el('li', {}, el('strong', {}, 'Nereden: '), "Yazdığın commit, uygulamanın kodundan (mf-mobile) bu Mac'te derlenir. Paket burada kalır, hiçbir yere yüklenmez."),
+        el(
+          'li',
+          {},
+          el('strong', {}, 'Mağaza paketlerinden farkı: '),
+          "Google Play dahili test ve TestFlight paketlerini geliştiriciler kendi anahtarlarıyla imzalayıp yükler. Buradakiler ",
+          isAndroid() ? 'hata ayıklama anahtarıyla imzalıdır' : 'simülatör için derlenir (cihazda çalışmaz)',
+          ', OTA güncellemesi almaz (tam olarak o commit\'in kodunu çalıştırır), analitik ve bildirimler kapalıdır.',
+        ),
+        el(
+          'li',
+          {},
+          el('strong', {}, 'Mağazadaki paketi denemek için: '),
+          isAndroid()
+            ? "Çalıştırma formunda Fiziksel › Cihazdaki seçilirse testler telefondaki uygulamada koşar. Google Play paketleri, aşağıdaki Mağaza paketleri'nden kütüphaneye alınıp emülatörde de koşabilir."
+            : 'TestFlight paketi yalnız cihazdaki TestFlight uygulamasıyla kurulur.',
+        ),
+      ),
+    ],
+  );
+
+const showStoreInfo = () =>
+  showDialog(
+    [el('span', { class: 'd-icon' }, icon('about')), el('div', {}, el('div', { class: 'd-title' }, 'Mağaza paketleri'), el('div', { class: 'd-sub' }, "Geliştiricilerin Google Play'e ve TestFlight'a yüklediği paketler"))],
+    [
+      el(
+        'ul',
+        { class: 'legend-list' },
+        el(
+          'li',
+          {},
+          el('strong', {}, 'Google Play dahili test: '),
+          "Dahili test kanalındaki sürümler listelenir. İndir, o sürümün Play'in anahtarıyla imzalı APK'larını kütüphaneye alır. Alınan paket emülatörde koşar: çalıştırma formunda Bilgisayarda derlenmiş'i, ortamda paketin sunucusunu seç (api ise yalnız veri yazmayan testler koşar).",
+        ),
+        el(
+          'li',
+          {},
+          el('strong', {}, 'Play koruması: '),
+          "Google Play paketi dahili test dahil her kanalda korumayla dağıtır: korumalı paket yalnız Play'in kurduğu cihazda açılır. Bu yüzden İndir, Play'in korumasız sürümünü alır; telefondaki paket ise kopyalanamaz; çalıştırma formunda Fiziksel › Cihazdaki ile telefonda koşar. Telefondan al yalnız korumasız paketlerde çıkar.",
+        ),
+        el('li', {}, el('strong', {}, 'TestFlight: '), 'Build\'ler yalnız listelenir. Apple TestFlight paketini indirmeye izin vermez: paket yalnız cihazdaki TestFlight uygulamasıyla kurulur ve simülatörde çalışmaz.'),
+        el(
+          'li',
+          {},
+          el('strong', {}, 'OTA: '),
+          'Mağaza paketleri her açılışta OTA güncellemesi arar ("production" kanalı). Geliştiriciler o kanala güncelleme yayınlarsa uygulama, derlendiği koddan farklı kod çalıştırır.',
+        ),
+      ),
+      el(
+        'section',
+        { class: 'section' },
+        el('h3', {}, icon('key'), 'Nasıl bağlanır'),
+        el(
+          'ul',
+          { class: 'legend-list' },
+          el(
+            'li',
+            {},
+            el('strong', {}, 'Google Play: '),
+            "Play Console yöneticisi bir servis hesabı açar ve Play Console › Kullanıcılar ve izinler'de bu hesaba MediFinder için izin verir. Hesabın JSON anahtar dosyasını bu Mac'te repo dışında bir yere koy (ör. ~/.config/mf-qa/) ve yolunu .env'de PLAY_SERVICE_ACCOUNT_JSON'a yaz.",
+          ),
+          el(
+            'li',
+            {},
+            el('strong', {}, 'TestFlight: '),
+            "App Store Connect yöneticisi Kullanıcılar ve Erişim › Entegrasyonlar'da bir API anahtarı oluşturur. .p8 dosyasını repo dışında sakla; .env'e ASC_ISSUER_ID, ASC_KEY_ID ve ASC_KEY_FILE (dosyanın yolu) yaz.",
+          ),
+          el('li', {}, 'Sonra kartın yenile düğmesine bas. Anahtarlar ve dosyalar asla bu repoya ya da sohbete girmez.'),
+        ),
+      ),
+    ],
+  );
+
+// "İndir", "Telefondan al" and the refresh buttons answer with the stores'
+// state; the library list follows when the work ends (refreshState).
+const storeAction = async (path, body = {}) => {
+  try {
+    const { store } = await api(path, body);
+    if (state.server) state.server.store = store;
+  } catch (error) {
+    window.alert(error.message);
+  }
+  await refreshState();
+};
+
+const PLAY_STATES = {
+  PUBLISHED: 'Yayında',
+  DRAFT: 'Taslak',
+  IN_REVIEW: 'İncelemede',
+  NOT_SENT_FOR_REVIEW: 'İncelemeye gönderilmedi',
+  APPROVED_NOT_PUBLISHED: 'Onaylandı, yayında değil',
+  NOT_APPROVED: 'Reddedildi',
+};
+const TESTFLIGHT_STATES = {
+  IN_BETA_TESTING: ['pass', 'Dahili testte'],
+  READY_FOR_BETA_TESTING: ['info', 'Teste hazır'],
+  PROCESSING: ['info', 'İşleniyor'],
+  PROCESSING_EXCEPTION: ['fail', 'İşlenemedi'],
+  MISSING_EXPORT_COMPLIANCE: ['warn', 'Uyum bilgisi eksik'],
+  IN_EXPORT_COMPLIANCE_REVIEW: ['info', 'Uyum incelemesinde'],
+  EXPIRED: ['', 'Süresi doldu'],
+};
+
+// A store card's head: the store, what it offers, whether it is connected, and
+// a button that reads it again.
+const storeHead = (iconName, title, sub, entry) =>
+  el(
+    'div',
+    { class: 'package-head' },
+    el('span', { class: 'row-icon' }, icon(iconName)),
+    el('div', { class: 'package-title' }, el('strong', {}, title), el('span', { class: 'package-sub' }, sub)),
+    entry.configured
+      ? el('span', { class: `pill ${entry.error ? 'warn' : 'pass'}`, title: entry.checkedAt ? `Son okuma: ${formatTime(entry.checkedAt)}` : null }, entry.error ? 'Okunamadı' : 'Bağlı')
+      : el('span', { class: 'pill', title: entry.missing ?? null }, 'Bağlı değil'),
+    entry.configured
+      ? el(
+          'button',
+          { type: 'button', class: 'icon-btn', 'aria-label': `${title}: yeniden oku`, title: 'Yeniden oku', disabled: entry.checking, onclick: () => storeAction('/api/store/refresh') },
+          entry.checking ? icon('spinner', 'spin') : icon('refresh'),
+        )
+      : null,
+  );
+
+// What a card says instead of its list: not connected, or the store's refusal.
+const storeNote = entry =>
+  !entry.configured
+    ? el(
+        'p',
+        { class: 'package-sub store-note' },
+        `Bağlı değil: ${entry.missing ?? 'anahtar yok'}. `,
+        el('button', { type: 'button', class: 'link-btn', onclick: showStoreInfo }, 'Nasıl bağlanır?'),
+      )
+    : entry.error
+      ? el('p', { class: 'package-warn' }, icon('warn'), entry.error)
+      : null;
+
+const playCard = () => {
+  const store = state.server?.store ?? {};
+  const play = store.play ?? {};
+  const copy = store.phoneCopy ?? {};
+  const taken = versionCode => libraryOf('android').find(pkg => pkg.id === `play-${versionCode}`) ?? null;
+  const inLibrary = pkg => el('span', { class: 'pill info', title: `Kütüphanede: ${packageName(pkg)}, ${envInfo(pkg.env).title.toLocaleLowerCase('tr')}` }, icon('check'), 'Kütüphanede');
+
+  const releases = (play.releases ?? []).flatMap(release =>
+    (release.versionCodes.length ? release.versionCodes : [null]).map(versionCode => {
+      const pkg = versionCode ? taken(versionCode) : null;
+      return el(
+        'div',
+        { class: 'pkg-row' },
+        el('span', { class: 'pkg-version', title: "Play Console'daki sürüm adı" }, release.name ?? String(versionCode ?? '—')),
+        versionCode ? el('code', { title: 'Sürüm kodu (versionCode)' }, versionCode) : null,
+        el('span', { class: 'pkg-meta' }, el('span', {}, PLAY_STATES[release.state] ?? release.state ?? '')),
+        !versionCode
+          ? null
+          : pkg
+            ? inLibrary(pkg)
+            : play.downloading === versionCode
+              ? el('span', { class: 'pill info' }, icon('spinner', 'spin'), 'İndiriliyor…')
+              : el(
+                  'button',
+                  {
+                    type: 'button',
+                    class: 'btn small',
+                    title: !isAndroid()
+                      ? 'Play paketleri yalnız Android emülatöründe koşar'
+                      : play.downloading
+                        ? 'Bir indirme sürüyor; bitince dene'
+                        : "Play'in bu sürümden ürettiği tek parça APK'yı kütüphaneye indirir; sunucusu paketin içinden okunur",
+                    disabled: !isAndroid() || Boolean(play.downloading),
+                    onclick: () => storeAction('/api/store/play/download', { versionCode }),
+                  },
+                  icon('download'),
+                  'İndir',
+                ),
+      );
+    }),
+  );
+
+  // The Play build on the phone (Android), which can be copied without a key.
+  const phoneInfo = state.server?.phone;
+  let phoneRow = null;
+  if (isAndroid() && phoneInfo?.connected && phoneInfo.installed) {
+    const versionCode = Number(String(phoneInfo.version ?? '').match(/\((\d+)\)/)?.[1]) || null;
+    const fromPlay = phoneInfo.source === 'Play Store';
+    const pkg = versionCode ? taken(versionCode) : null;
+    phoneRow = el(
+      'div',
+      { class: 'pkg-row' },
+      el('span', { class: 'pkg-version' }, icon('phone'), ` Telefondaki ${phoneInfo.version ?? ''}`),
+      el(
+        'span',
+        { class: 'pkg-meta' },
+        el('span', {}, fromPlay ? 'Google Play' : `${phoneInfo.source ?? 'kurulu'} (Play'den değil)`),
+        el('span', {}, phoneInfo.env === 'test' ? 'test sunucusu' : 'canlı sunucu'),
+        phoneInfo.ota && phoneInfo.ota !== 'off' && phoneInfo.ota !== '?' ? el('span', { title: OTA_TIP(phoneInfo.ota) }, `OTA: ${phoneInfo.ota}`) : null,
+      ),
+      pkg
+        ? inLibrary(pkg)
+        : phoneInfo.protected === 'yes'
+          ? el(
+              'span',
+              {
+                class: 'pill',
+                title: "Google Play bu paketi korumayla dağıtıyor: yalnız Play'in kurduğu cihazda açılır, kopyası emülatörde açılmaz. Bu sürüm çalıştırma formunda Fiziksel › Cihazdaki ile telefonda koşar; emülatör için Play'in korumasız sürümü Google Play bağlantısıyla indirilir.",
+              },
+              'Play korumalı',
+            )
+          : copy.running
+          ? el('span', { class: 'pill info' }, icon('spinner', 'spin'), 'Alınıyor…')
+          : el(
+              'button',
+              {
+                type: 'button',
+                class: 'btn small',
+                title: !fromPlay
+                  ? "Telefondaki uygulama Google Play'den kurulmamış"
+                  : isRunning()
+                    ? 'Bir çalıştırma sürüyor; bitince al'
+                    : 'Telefondaki Play paketini (ana APK ve parçaları) kütüphaneye kopyalar; telefonda hiçbir şey değişmez',
+                disabled: !fromPlay || isRunning(),
+                onclick: () => storeAction('/api/packages/from-phone'),
+              },
+              icon('phone'),
+              'Telefondan al',
+            ),
+    );
+  }
+
+  const library = state.packages.filter(pkg => pkg.store);
+  return el(
+    'section',
+    { class: 'package store-card' },
+    storeHead('play', 'Google Play · dahili test', 'Geliştiricilerin dahili test kanalına yüklediği sürümler', play),
+    storeNote(play),
+    play.configured && !play.error && play.releases && !play.releases.length ? el('p', { class: 'package-sub store-note' }, 'Dahili test kanalında sürüm yok.') : null,
+    play.configured && !play.releases && play.checking ? el('p', { class: 'package-sub store-note' }, 'Okunuyor…') : null,
+    releases.length ? el('div', { class: 'store-list' }, releases) : null,
+    phoneRow ? el('div', { class: 'store-list' }, phoneRow) : null,
+    play.downloadError ? el('p', { class: 'package-warn' }, icon('warn'), play.downloadError) : null,
+    copy.error ? el('p', { class: 'package-warn' }, icon('warn'), copy.error) : null,
+    library.length
+      ? el('div', { class: 'store-list' }, el('div', { class: 'pkg-group-head' }, el('span', { class: 'package-label' }, 'Kütüphanede'), el('span', { class: 'group-count' }, library.length)), library.map(packageRow))
+      : null,
+  );
+};
+
+const testflightCard = () => {
+  const testflight = state.server?.store?.testflight ?? {};
+  const builds = (testflight.builds ?? []).map(build => {
+    const [tone, label] = build.expired ? TESTFLIGHT_STATES.EXPIRED : TESTFLIGHT_STATES[build.internalState] ?? ['', build.processingState === 'VALID' ? 'Hazır' : build.processingState ?? '—'];
+    return el(
+      'div',
+      { class: 'pkg-row' },
+      el('span', { class: 'pkg-version', title: "Sürüm ve build numarası, TestFlight'taki gibi" }, `${build.version ?? '?'} (${build.build ?? '?'})`),
+      el(
+        'span',
+        { class: 'pkg-meta' },
+        build.uploadedDate ? el('span', { title: "App Store Connect'e yüklendiği zaman" }, `yüklendi ${formatTime(build.uploadedDate)}`) : null,
+        build.expirationDate && !build.expired ? el('span', { title: 'Bu tarihten sonra TestFlight\'tan kurulamaz' }, `bitiş ${shortDate(build.expirationDate)}`) : null,
+      ),
+      el('span', { class: `pill ${tone}` }, label),
+    );
+  });
+  return el(
+    'section',
+    { class: 'package store-card' },
+    storeHead('send', 'TestFlight', 'Listelenir, indirilemez: yalnız cihazdaki TestFlight uygulamasıyla kurulur', testflight),
+    storeNote(testflight),
+    testflight.configured && !testflight.error && testflight.builds && !testflight.builds.length ? el('p', { class: 'package-sub store-note' }, "TestFlight'ta build yok.") : null,
+    testflight.configured && !testflight.builds && testflight.checking ? el('p', { class: 'package-sub store-note' }, 'Okunuyor…') : null,
+    builds.length ? el('div', { class: 'store-list' }, builds) : null,
+  );
+};
 
 const renderPackages = () => {
   const box = $('#tab-packages');
@@ -1286,7 +2081,8 @@ const renderPackages = () => {
   if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
   const run = state.server?.run;
   const building = run?.active && run.key?.startsWith('build-') ? run : null;
-  redraw('packages', [state.packages, state.buildEnv, isRunning(), building?.label, building?.phase, state.loaded], () => {
+  const phoneInfo = state.server?.phone;
+  redraw('packages', [state.packages, state.buildEnv, buildPlatform(), isRunning(), building?.label, building?.phase, state.loaded, state.server?.builds?.prod?.version, state.server?.builds?.test?.version, state.server?.store, phoneInfo?.connected, phoneInfo?.version, phoneInfo?.env, phoneInfo?.ota, phoneInfo?.protected], () => {
     const button = el('button', { type: 'button', class: 'btn primary' }, icon('package'), 'Paketi hazırla');
     const note = el('p', { class: 'package-warn info' });
     // The button follows the form as the commit is typed, without redrawing the input.
@@ -1304,7 +2100,7 @@ const renderPackages = () => {
               : null;
       if (blocked) button.setAttribute('aria-disabled', 'true');
       else button.removeAttribute('aria-disabled');
-      button.dataset.tip = blocked ?? `${commit} ${envInfo(state.buildEnv).title.toLocaleLowerCase('tr')} olarak derlenir ve kütüphanede kalır`;
+      button.dataset.tip = blocked ?? `${commit} ${PLATFORM_NAMES[buildPlatform()]} ${envInfo(state.buildEnv).title.toLocaleLowerCase('tr')} olarak derlenir ve kütüphanede kalır`;
       note.replaceChildren(icon('about'), found ? `Bu paket zaten var: ${packageName(found)}, derlendi ${formatTime(found.builtAt)}.` : '');
       note.hidden = !found;
     };
@@ -1321,6 +2117,25 @@ const renderPackages = () => {
       },
       onkeydown: event => event.key === 'Enter' && button.click(),
     });
+    const platforms = el(
+      'div',
+      { class: 'seg', role: 'group', 'aria-label': 'Platform' },
+      Object.entries(PLATFORM_NAMES).map(([key, name]) =>
+        el(
+          'button',
+          {
+            type: 'button',
+            'aria-pressed': String(buildPlatform() === key),
+            title: key === 'ios' ? 'iOS simülatörü için uygulama (Xcode ve CocoaPods ile)' : 'Android APK: emülatöre ya da telefona kurulur',
+            onclick: () => {
+              state.buildPlatform = key;
+              renderPackages();
+            },
+          },
+          name,
+        ),
+      ),
+    );
     const envs = el(
       'div',
       { class: 'seg', role: 'group', 'aria-label': 'Ortam' },
@@ -1341,8 +2156,9 @@ const renderPackages = () => {
         ),
       ),
     );
+    // Both platforms' packages, the platform in use first (each row says which).
     const groups = PACKAGE_ENVS.map(item => {
-      const list = state.packages.filter(pkg => pkg.env === item.key);
+      const list = state.packages.filter(pkg => pkg.env === item.key && !pkg.store);
       const pending =
         building?.key === `build-${item.key}`
           ? el('div', { class: 'pkg-row pending' }, icon('spinner', 'spin'), el('span', {}, building.label), el('span', { class: 'package-sub' }, building.phase))
@@ -1352,10 +2168,12 @@ const renderPackages = () => {
         { class: 'pkg-group' },
         el('div', { class: 'pkg-group-head' }, el('span', { class: 'package-label', title: item.tip }, item.group), envChip(item.key), el('span', { class: 'group-count' }, list.length)),
         pending,
-        list.length ? list.map(packageRow) : pending ? null : el('p', { class: 'empty' }, state.loaded ? 'Henüz paket yok.' : 'Yükleniyor…'),
+        installedRow(item.key),
+        list.length ? list.map(packageRow) : pending || installedRow(item.key) ? null : el('p', { class: 'empty' }, state.loaded ? 'Henüz paket yok.' : 'Yükleniyor…'),
       );
     });
     box.replaceChildren(
+      packagesHead('Derlenen paketler', "Bu Mac'te koddan derlenir, burada saklanır · mağaza paketi değildir", 'Bu paketler nedir?', showBuiltInfo),
       el(
         'section',
         { class: 'package' },
@@ -1363,12 +2181,15 @@ const renderPackages = () => {
           'div',
           { class: 'package-head' },
           el('span', { class: 'row-icon' }, icon('package')),
-          el('div', { class: 'package-title' }, el('strong', {}, 'Paketi hazırla'), el('span', { class: 'package-sub' }, "Commit'i yaz, ortamı seç: paket derlenir ve burada kalır.")),
+          el('div', { class: 'package-title' }, el('strong', {}, 'Paketi hazırla'), el('span', { class: 'package-sub' }, "Commit'i yaz, platformu ve ortamı seç: paket o commit'ten derlenir.")),
         ),
-        el('div', { class: 'pkg-form' }, input, envs, button),
+        el('div', { class: 'pkg-form' }, input, platforms, envs, button),
         note,
       ),
       ...groups,
+      packagesHead('Mağaza paketleri', "Geliştiricilerin Google Play'e ve TestFlight'a yüklediği paketler", 'Mağaza paketleri nedir?', showStoreInfo),
+      playCard(),
+      testflightCard(),
     );
     sync();
   });
@@ -1376,9 +2197,20 @@ const renderPackages = () => {
 
 // The packages the overview's suites, the areas and the nightly run install.
 const renderInUse = () => {
-  redraw('in-use', [state.packages, state.loaded], () => {
+  const builds = state.server?.builds ?? {};
+  redraw('in-use', [state.packages, state.loaded, builds.test?.version, builds.prod?.version, builds.test?.installed, builds.prod?.installed], () => {
     const picker = item => {
-      const list = state.packages.filter(pkg => pkg.env === item.key);
+      const list = libraryOf(primaryPlatform()).filter(pkg => pkg.env === item.key);
+      const installed = builds[item.key]?.installed ? builds[item.key] : null;
+      // Android: the app already on the phone is in use (scripts/packages.sh use-installed).
+      if (installed && !list.length) {
+        return el(
+          'div',
+          { class: 'in-use-item' },
+          el('span', { class: 'package-label', title: item.tip }, item.title),
+          el('span', { title: `Telefondaki uygulama (${installed.source ?? 'kurulu'}), olduğu gibi kullanılıyor; koşular bir şey kurmaz.` }, `${installed.version ?? 'sürüm ?'} · telefondaki uygulama`),
+        );
+      }
       if (!list.length) {
         return el(
           'div',
@@ -1397,7 +2229,7 @@ const renderInUse = () => {
             title: `${item.tip}\nSeçtiğin paket bu sayfadaki testlerde, Senaryolar'da ve gece turunda kurulur.`,
             onchange: event => packageAction('/api/packages/use', { env: item.key, id: event.target.value }),
           },
-          list.map(pkg => el('option', { value: pkg.id, selected: pkg.inUse }, `${packageName(pkg)} · kod ${formatTime(pkg.commitDate)}`)),
+          list.map(pkg => el('option', { value: pkg.id, selected: pkg.inUse }, `${packageName(pkg)} · ${packageWhen(pkg)}`)),
         ),
       );
     };
@@ -1432,7 +2264,7 @@ const AUTOMATION_LOOK = {
 const BLOCKER_LOOK = {
   'erişilebilirlik düzeltmesi': { label: 'Erişilebilirlik', tip: 'İçerik alttan açılan bir pencerede; Maestro göremiyor. Geliştirici ekibinin düzeltmesi bekleniyor.' },
   'gerçek cihaz': { label: 'Gerçek cihaz', tip: 'Push, dışarıdan açılan bağlantı, kamera ya da mikrofon gibi simülatörün yapamadığı bir adım var.' },
-  'test hesabı': { label: 'Hesap gerekli', tip: "Bu rolün test hesabı yok ya da aynı rolden ikinci bir hesap gerekiyor. Hesabı açınca Claude Anahtar Zinciri'ne kaydettirir." },
+  'test hesabı': { label: 'Hesap gerekli', tip: "Bu rolün test hesabı yok ya da aynı rolden ikinci bir hesap gerekiyor. Hesabı açınca .env dosyasına yazılır (MAESTRO_<ROL>_*)." },
   'test verisi': { label: 'Veri gerekli', tip: 'Test sunucusunda gereken veri yok (ücretli plan, havuzda lead gibi) ve test onu kendisi üretemiyor.' },
   'e-posta kodu': { label: 'E-posta kodu', tip: 'Bir adım e-postayla gelen bir kodu ya da bağlantıyı istiyor.' },
   'onay gerekli': { label: 'Onayın gerekli', tip: 'Test, kendi test hesaplarımızın dışında görünen veri yazar (teklif isteği, gönderi, ödeme). Otomatikleştirmeye sen karar verirsin.' },
@@ -1472,9 +2304,12 @@ const planPick = key => {
 const planName = status => `${status.base.version ?? status.base.id} → ${status.target.version ?? status.target.id}`;
 const planUrl = id => `/?plan=${id}`;
 
+// Packages a plan can compare: the platform in use's, with a commit (not store builds).
+const planPackages = () => libraryOf(primaryPlatform()).filter(pkg => pkg.full);
+
 // The test package in use against the newest older one.
 const planDefaults = () => {
-  const tests = state.packages.filter(pkg => pkg.env === 'test');
+  const tests = planPackages().filter(pkg => pkg.env === 'test');
   const target = tests.find(pkg => pkg.inUse) ?? tests[0];
   const base = tests.find(pkg => target && pkg.id !== target.id && (pkg.commitDate ?? '') <= (target.commitDate ?? ''));
   return [base ? planKey(base) : '', target ? planKey(target) : ''];
@@ -1486,7 +2321,7 @@ const packageSelect = (value, label, onchange) =>
     { 'aria-label': label, onchange },
     el('option', { value: '', disabled: true, selected: !value }, 'Paket seç'),
     PACKAGE_ENVS.map(item => {
-      const list = state.packages.filter(pkg => pkg.env === item.key);
+      const list = planPackages().filter(pkg => pkg.env === item.key);
       return list.length
         ? el('optgroup', { label: item.group }, list.map(pkg => el('option', { value: planKey(pkg), selected: planKey(pkg) === value }, `${packageName(pkg)} · ${formatTime(pkg.commitDate)}`)))
         : null;
@@ -1795,7 +2630,7 @@ const newPlanCard = () => {
       ),
     ),
     planNoticeBox(),
-    state.loaded && state.packages.length < 2
+    state.loaded && planPackages().length < 2
       ? el('p', { class: 'package-sub' }, 'Karşılaştırmak için en az iki paket gerekir. ', el('button', { type: 'button', class: 'link-btn', onclick: () => showTab('packages') }, "Paketler'den hazırla"))
       : null,
   );
@@ -2322,7 +3157,7 @@ const bugReport = ({ commit, env, report, test, moment }) => {
     '| Öncelik | Bu sürümde / Sonraki sürümde / Uygun bir zamanda |',
     `| Paket | commit \`${commit ?? '<hash>'}\` |`,
     `| Ortam | ${env === 'prod' ? 'Canlı (api)' : 'Test (apiv3)'} |`,
-    '| Cihaz | Simülatör "MF QA iPhone 17" (iOS 26.3) |',
+    `| Cihaz | ${isAndroid() ? `${state.server?.device?.name ?? 'Android telefon'}, uygulama dili Türkçe` : 'Simülatör "MF QA iPhone 17" (iOS 26.3)'} |`,
     `| Dil ve hesap | Türkçe; ${test.tags?.includes('signed-in') ? `${roleNames(accountRoles(test)) || 'hasta'} (test ${accountRoles(test).length > 1 ? 'hesapları' : 'hesabı'})` : 'misafir'} |`,
     '| Sıklık | Her seferinde / Bazen / Bir kez görüldü |',
     `| İlgili test | ${test.file ? `\`maestro/flows/${test.file}\`` : '—'} |`,
@@ -2523,6 +3358,8 @@ const LOG_NAMES = {
   'device-xctest.log': 'XCTest günlüğü',
   'device-simulator.log.gz': 'Simülatör günlüğü (sıkıştırılmış)',
   'device-simulator.log': 'Simülatör günlüğü',
+  'device-logcat.txt.gz': 'Android günlüğü, logcat (sıkıştırılmış)',
+  'device-logcat.txt': 'Android günlüğü (logcat)',
 };
 const seconds = ms => (ms >= 1000 ? `${(ms / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} sn` : `${ms} ms`);
 const clock = ms => new Date(ms).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -2565,7 +3402,7 @@ const openCase = async (runId, name, back) => {
     ...dialogHead(
       status,
       LANGUAGE_NAMES[test.name] ? `${LANGUAGE_NAMES[test.name]} (${test.name})` : test.name,
-      run.env === 'prod' ? el('span', { class: 'chip prod' }, 'CANLI') : null,
+      [run.env === 'prod' ? el('span', { class: 'chip prod' }, 'CANLI') : null, targetChip(run.target)].filter(Boolean),
       `${run.label} · ${formatTime(run.when)}`,
     ),
   ].filter(Boolean);
@@ -2661,7 +3498,10 @@ const openCase = async (runId, name, back) => {
     ),
   );
 
-  const network = activity
+  // Android's logcat has no network calls from a release build (network: false).
+  const network = activity && activity.network === false
+    ? el('p', { class: 'note' }, icon('about'), "Ağ istekleri Android'de günlükte yok; çökme izleri logcat'ten okunur.")
+    : activity
     ? el(
         'details',
         { class: 'more', open: activity.failures.length > 0 },
@@ -2724,8 +3564,7 @@ const openArea = key => {
   if (!area) return;
   const flows = state.flows.filter(flow => flow.folder === key);
   const back = () => openArea(key);
-  const runnable = runnableIn(area, 'test').length;
-  const readOnly = runnableIn(area, 'prod').length;
+  const runnable = areaRunCount(area);
   const status = flows.length ? areaStatus(flows) : 'none';
   const levels = Object.entries(TAG_NAMES)
     .map(([tag, name]) => [name, flows.filter(flow => flow.tags.includes(tag)).length])
@@ -2740,8 +3579,14 @@ const openArea = key => {
       el(
         'div',
         { class: 'actions' },
-        runnable ? el('button', { type: 'button', class: 'btn primary', disabled: isRunning(), onclick: () => startArea(area, 'test') }, icon('play'), `${runnable} testi çalıştır`) : null,
-        readOnly ? el('button', { type: 'button', class: 'btn', disabled: isRunning(), onclick: () => startArea(area, 'prod') }, icon('radio'), `Canlıda çalıştır (${readOnly})`) : null,
+        runnable
+          ? el(
+              'button',
+              { type: 'button', class: 'btn primary', title: 'Cihazı, paketi ve ortamı formda seç', disabled: isRunning(), onclick: () => openRunForm({ kind: 'area', area }) },
+              icon('play'),
+              `${runnable} testi çalıştır`,
+            )
+          : null,
         area.manual ? el('button', { type: 'button', class: 'btn', onclick: () => openCases(key, back) }, icon('doc'), `Manuel senaryolar (${area.manual})`) : null,
       ),
       flows.length
@@ -2857,8 +3702,23 @@ const refreshState = async () => {
   const watch = JSON.stringify([plan?.id, plan?.state, plan?.updatedAt]);
   if (state.planWatch !== undefined && watch !== state.planWatch) loadPlans();
   state.planWatch = watch;
+  // A Play build copied from the phone or downloaded joins the library when the work ends.
+  const store = state.server?.store;
+  const storeBusy = Boolean(store?.phoneCopy?.running || store?.play?.downloading);
+  if (state.storeBusy && !storeBusy) {
+    try {
+      state.packages = (await api('/api/packages')).packages;
+    } catch {}
+  }
+  state.storeBusy = storeBusy;
   renderAll();
-  timer = setTimeout(refreshState, active ? 2000 : 8000);
+  // An open run form follows the devices and the library (openRunForm).
+  const form = state.runForm;
+  if (form?.holder.isConnected && $('#detail').open && runFormKey() !== form.key) {
+    form.key = runFormKey();
+    form.draw();
+  }
+  timer = setTimeout(refreshState, active || storeBusy ? 2000 : 8000);
 };
 
 // ── Wiring ─────────────────────────────────────────────────────────────────

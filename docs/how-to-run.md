@@ -1,6 +1,65 @@
-# Testleri çalıştırma (iOS)
+# Testleri çalıştırma
 
 Bu belge, MediFinder testlerinin bu Mac'te nasıl derlenip çalıştırıldığını anlatır. En kolay yol test paneli; aşağıdaki komutlar da aynı işi Terminal'den yapar ve proje klasöründe (`ayca-test-automation`) çalıştırılır.
+
+## Bu Mac: Android telefon
+
+Proje ilk Mac'te iOS simülatöründe kuruldu. Bu Mac'te testler USB ile bağlı Android telefonda (Samsung SM-A176U1) çalışıyor. Hangi cihazın kullanılacağını proje kökündeki `.env` dosyası söyler; bu dosya git'e girmez, örneği `.env.example`'da:
+
+| Anahtar | Ne işe yarar |
+|---|---|
+| `PLATFORM` | `android` (telefon) ya da `ios` (simülatör) |
+| `ANDROID_SERIAL` | Telefonun seri numarası (`adb devices` listesindeki) |
+| `APP_REPO` | Uygulama reposunun (mf-mobile) bu Mac'teki yeri |
+| `MAESTRO_<ROL>_EMAIL`, `_PASSWORD`, `_USERNAME` | Test hesapları (aşağıda "Test hesapları") |
+
+`.env`'i değiştirdikten sonra paneli yeniden başlat: `scripts/dashboard.sh restart`.
+
+**Bir çalıştırmadan önce telefonda:**
+- Telefon kabloyla bağlı, USB hata ayıklama açık ve ekran kilidi açık olmalı. Çalıştırma bunları kontrol eder ve eksik olanı söyleyip durur.
+- Telefonu başka bir Maestro kullanmamalı: **Maestro Studio** ya da telefona bağlı bir Claude oturumunun Maestro aracı açıkken her test bir saniyede "Device server died" diye kalır. Çalıştırma bunu görürse başlamadan durur; o programı kapatıp yeniden başlat.
+- Uygulamanın dili her çalıştırmada Türkçe yapılır (Ayarlar > Uygulamalar > MediFinder > Dil ile aynı ayar). Telefonun kendi dili değişmez. Testler Türkçe yazılarla öğe bulur.
+- Her test uygulamanın verisini siler: telefondaki MediFinder'da açık bir oturum varsa kapanır. Android, veriyle birlikte uygulamanın dil ayarını da sildiği için telefonda testler tek tek koşar: her testten önce script uygulamanın verisini siler ve dilini Türkçe yapar (emülatörde gerekmez, sistem dili Türkçe).
+- Konum telefonun kendi konumudur; simülatördeki gibi İstanbul'a ayarlanamaz.
+
+**Emülatör (sanal telefon):** telefon kullanılmadığında testler `MF_QA_Pixel` emülatöründe koşar (Pixel 7, Android 16). Açmak için:
+
+```bash
+scripts/android-emulator.sh
+```
+
+Emülatör ekranda bir pencere olarak açılır. Sistem dili Türkçe, konumu açık ve İstanbul'dadır. Testleri ona yönlendirmek için `.env`'de `ANDROID_SERIAL=emulator-5554` yazar; telefona dönmek için telefonun seri numarası yazılır. Kapatmak: `scripts/android-emulator.sh stop`.
+
+**Paket:** test sunucusuna (apiv3) bağlanan Android paketi kaynak koddan derlenir:
+
+```bash
+scripts/build-android.sh test <commit>
+```
+
+İlk derleme yaklaşık 25 dakika, sonrakiler birkaç dakika sürer. Paket `build/packages-android/<test|prod>/<commit>/MediFinder.apk` olarak kütüphanede kalır. Analitik, push ve OTA güncellemeleri kapalıdır. Şirketin imza anahtarıyla değil, debug anahtarıyla imzalanır; bu yüzden Play Store'dan kurulu uygulamanın üzerine kurulamaz, emülatöre sorunsuz kurulur.
+
+**Çalıştırma formu.** Her testin satırında, her alanda ve Genel bakış'taki test gruplarında tek bir ▶ var; tıklayınca bir form açılır. Form son seçimini hatırlar; aynı koşuyu tekrarlamak ▶ ve Çalıştır demektir. Şu an seçilemeyen bir seçenek gri görünür, üstüne gelince nedeni yazar.
+
+| Soru | Seçenekler |
+|---|---|
+| 1 Cihaz | **Simülatör** (Android'de emülatör `MF_QA_Pixel`, kapalıysa koşu onu açar; iOS'ta "MF QA iPhone 17", her koşuda yeniden başlatılır) ya da **Fiziksel** (USB'deki telefon, `PHONE_SERIAL`) |
+| 2 Platform | **Android** ya da **iOS**. iOS yalnız simülatörde koşar; iPhone maestro-runner pilotunu (Team ID ve bu iPhone için imzalı paket) bekliyor |
+| 3 Paket | **Bilgisayarda derlenmiş**: o platformun kütüphanesinden, kullanımdaki paket hazır seçili gelir, istersen bu koşu için başkasını seçersin. **Cihazdaki**: cihazda kurulu uygulama olduğu gibi kullanılır, hiçbir şey kurulmaz (yalnız Android; iOS simülatörü her koşuda paketi temiz kurar) |
+| 4 Ortam | **Test** (apiv3) ya da **Canlı** (api). Canlıda yalnız veri yazmayan (`prod-safe`) testler koşar |
+
+Formun altında bir özet cümle yazar: nerede, hangi paketle, hangi sunucuda kaç test koşacak. Canlıda atlanan ve hesap gerektirdiği için atlanan testlerin sayısı da orada görünür. Bazı kurallar:
+
+- **Cihazdaki paket**te ortam seçilmez: uygulamanın hangi sunucuya bağlı olduğu paketin içinden okunur ve form onu gösterir. Geliştiricinin her derlemesinde değişebildiği için varsayılmaz: cihazda yeni bir sürüm görüldüğünde paketi (APK) bir kez Mac'e alınır, içindeki sunucu adresi okunur ve paket silinir. `apiv3` ise bütün testler, `api` ise ya da adres okunamazsa yalnız veri yazmayan testler çalışır.
+- **Telefonda cihazdaki paket**: her test uygulamanın verisini siler, telefondaki MediFinder oturumu kapanır. Form bunu uyarı olarak gösterir.
+- **Telefonda bilgisayarda derlenmiş paket**: telefondaki MediFinder (Play Store sürümü ve verisi dahil) kaldırılır, bu paket kurulur. Form bir onay kutusu ister; işaretlenmeden Çalıştır açılmaz. Play sürümüne dönmek için onu Play'den yeniden kur.
+- **Test grupları** kendi ortamında koşar: Smoke, Regresyon, Hesaplı testler ve Bilinen hatalar test sunucusunda, Canlı kontrol canlı sunucuda. Cihazdaki uygulama başka sunucuya bağlıysa form "Cihazdaki"yi kapatır ve nedenini yazar.
+- Geçmiş'te her koşunun yanında cihazı yazar ("Emülatör", "Telefon · cihazdaki", iOS'ta "Simülatör").
+
+Terminal'den aynısı: `scripts/run-ios-tests.sh test|prod|installed <alan|etiket|test.yaml>`. Cihaz `ANDROID_SERIAL` ile seçilir (ör. `ANDROID_SERIAL=R5GL65T2LKF scripts/run-ios-tests.sh installed auth`); `phone`, telefondaki uygulamanın kısa yoludur. Telefona kütüphaneden paket kurmak yalnız `REPLACE_APP=1` ile olur. iOS simülatöründe: `PLATFORM=ios scripts/run-ios-tests.sh test auth`.
+
+**maestro-runner (deneme):** aynı Maestro testlerini fiziksel iPhone'da da koşturabilen, Maestro uyumlu bir koşucu. Şu an deneme aşamasında; `scripts/maestro-runner.sh` ile çalışır, kullanım istatistiği göndermez. Sonuçları `docs/STATUS.md`'de.
+
+**Dil turu** yalnızca iOS'ta var: dili iOS açılış ayarlarıyla değiştiriyor.
 
 ## Test paneli
 
@@ -8,8 +67,15 @@ Uygulamalar klasöründeki **MF Test Paneli**'ni aç (Spotlight'ta "MF Test Pane
 
 - **İpuçları**: bir düğmenin, etiketin, sayının ya da simgenin üstüne gelince ne olduğu ve ne yaptığı hemen yazar. Basılamayan bir düğmede nedenini söyler (ör. "Kullanımdaki paket silinemez; önce başka bir paketi kullan").
 - **Yerleşim**: solda menü (Genel bakış, Paketler, Test planı, Senaryolar, Geçmiş), sağda seçili sayfa. Dar pencerede menü sayfanın üstüne geçer. Simülatörün durumu ve kullanımdaki test paketi (sürümü ve commit'i) menünün altındadır; pakete tıklamak Paketler'i açar.
+- **Cihazlar** (menünün altı): iki grup, her grupta iOS ve Android. Her satırda cihazın durumu ve işletim sistemi sürümü yazar (ör. "Kapalı · iOS 27.0", "Bağlı · Android 16"); cihaz bağlı değilken son görüldüğü sürüm kalır. **Simülatör**: iOS simülatör ("MF QA iPhone 17") ve Android emülatör (MF_QA_Pixel; tıklayınca Paketler açılır). **Fiziksel**: bu Mac'le eşleşmiş iPhone ve Android telefon; bağlıyken ikinci satırda üzerindeki MediFinder'ın sürümü (iPhone'da build numarasıyla, telefonda bağlı olduğu sunucuyla, ör. "1.6.5 (245) · canlı sunucu"). Hangisinde koşulacağını çalıştırma formu sorar. Nokta yeşilse cihaz açık ya da bağlı, griyse kapalı ya da bağlı değil, sarıysa kurulum eksik, turuncuysa telefondaki uygulama canlı sunucuya bağlı. Başlığın yanındaki ⓘ düğmesine tıklayınca bu renkleri ve testlerin hangi cihazda nasıl koştuğunu açıklayan bir pencere açılır (üstüne gelince bir şey göstermez); bir satırın üstüne gelince ayrıntısı (model, paketler, son bağlantı) ve eksiğin nasıl giderileceği yazar. Kutunun altında yalnız bir iş sürerken bir rozet çıkar: "Test çalışıyor" ya da gece turu, Terminal koşusu ya da derleme için "Meşgul".
 - **Kullanımdaki paketler** (Genel bakış'ın en üstü): testlerin simülatöre kurduğu iki paket. Test paketi test sunucusuna (apiv3) bağlanır, TestFlight paketleri gibi; canlı test paketi canlı sunucuya (api), App Store'daki uygulama gibi. Açılır listeden kütüphanedeki başka bir paketi seçince Genel bakış'taki gruplar, Senaryolar ve gece turu o paketi kurar.
-- **Paketler**: paket kütüphanesi. Commit'i yaz, ortamı seç (Test paketi ya da Canlı test paketi), "Paketi hazırla"ya bas: paket derlenir (birkaç dakika, ilk derleme 15–25 dk) ve kütüphanede kalır. Aynı commit ve ortamla hazırlanmış paket yeniden derlenmez. İki grup var, Test paketleri ve Canlı test paketleri; her satırda sürüm ve build numarası (ör. 1.6.5 (19)), commit, kod tarihi, derlenme zamanı ve boyut. "Kullan" o paketi kullanıma alır, çöp kutusu siler (kullanımdaki silinemez). Yeni hazırlanan paket, kodu kullanımdakinden yeniyse kendiliğinden kullanıma geçer; karşılaştırma için hazırlanan eski bir paket kullanımdakini değiştirmez.
+- **Paketler**: paket kütüphanesi, iki bölüm.
+  - **Derlenen paketler** ("Bu Mac'te koddan derlenir, burada saklanır · mağaza paketi değildir"; ⓘ mağaza paketlerinden farkını açıklar: hata ayıklama anahtarıyla imzalı, OTA güncellemesi almaz, analitik ve bildirimler kapalı). Commit'i yaz, platformu (Android APK ya da iOS simülatör uygulaması) ve ortamı (Test paketi ya da Canlı test paketi) seç, "Paketi hazırla"ya bas: paket derlenir (birkaç dakika; ilk derleme Android'de 15–25, iOS'ta 20–40 dk) ve kütüphanede kalır. Aynı commit, platform ve ortamla hazırlanmış paket yeniden derlenmez. İki grup var, Test paketleri ve Canlı test paketleri; her satırda sürüm ve build numarası (ör. 1.6.5 (19)), platform (Android ya da iOS), commit, kod tarihi, derlenme zamanı ve boyut. Kullanımdaki paket her platform için ayrıdır. "Kullan" o paketi kullanıma alır, çöp kutusu siler (kullanımdaki silinemez). Yeni hazırlanan paket, kodu kullanımdakinden yeniyse kendiliğinden kullanıma geçer; karşılaştırma için hazırlanan eski bir paket kullanımdakini değiştirmez.
+  - **Mağaza paketleri**: geliştiricilerin Google Play'e ve TestFlight'a yüklediği paketler (ⓘ ayrıntıyı ve bağlanma adımlarını açıklar). Bir mağaza bağlı değilse kartında "Bağlı değil" ve eksik olan yazar.
+    - **Google Play · dahili test**: dahili test kanalındaki sürümler (ad, sürüm kodu, durum); her sürümde **İndir**, Play'in o sürüm için ürettiği, Play'in anahtarıyla imzalı APK'ları kütüphaneye alır. Sunucusu paketin içinden okunur (apiv3 test, api canlı); alınan paket kartın altında "Kullan" ve çöp kutusuyla durur ve kullanıma alınınca emülatörde koşar. Play paketleri dahili test dahil her kanalda **korumalı** dağıtır: korumalı paket yalnız Play'in kurduğu cihazda açılır. Bu yüzden İndir korumasız sürümü alır, telefondaki paket ise kopyalanmaz ("Play korumalı") ve çalıştırma formunda Fiziksel › Cihazdaki ile telefonda koşar. "Telefondan al" yalnız telefonda korumasız bir paket varken çıkar.
+    - **TestFlight**: son build'ler (sürüm ve build numarası, yükleme ve bitiş tarihi, durum). İndirilemez: Apple TestFlight paketini indirmeye izin vermez; paket yalnız cihazdaki TestFlight uygulamasıyla kurulur ve simülatörde çalışmaz.
+    - **OTA**: mağaza paketleri her açılışta "production" kanalından OTA güncellemesi arar; geliştiriciler o kanala güncelleme yayınlarsa uygulama derlendiği koddan farklı kod çalıştırır. Satırdaki "OTA: production" bunu söyler; derlenen paketlerde OTA kapalıdır.
+    - **Bağlamak için**: Google Play'de Play Console yöneticisi bir servis hesabı açar ve Play Console › Kullanıcılar ve izinler'de ona MediFinder için izin verir; hesabın JSON anahtar dosyasının yolunu `.env`'de `PLAY_SERVICE_ACCOUNT_JSON`'a yaz. TestFlight'ta App Store Connect yöneticisi Kullanıcılar ve Erişim › Entegrasyonlar'da bir API anahtarı oluşturur; `.env`'e `ASC_ISSUER_ID`, `ASC_KEY_ID` ve `.p8` dosyasının yolunu `ASC_KEY_FILE`'a yaz. Anahtar dosyaları repo dışında kalır (ör. `~/.config/mf-qa/`); sonra kartın yenile düğmesine bas.
 - **Test planı**: iki paketin karşılaştırmasını Claude yapar; panel isteği kaydeder, ilerlemeyi ve sonucu gösterir. Her plan `docs/test-plans/<önceki>-<yeni>/` klasöründe kalır (biçimi `docs/test-plans/README.md`'de).
   - **İstemek**: "Önceki paket" ile "Test edilecek paket"i seç, **Claude ile tara**'ya bas. Panel planı açar ve `/test-plan <önceki> <yeni>` satırını verir; satırı Claude Code'a yapıştır. Aynı iki paket için plan zaten varsa panel uyarır: **Kaydı aç** onu yeni sekmede açar, yeniden taratmana gerek kalmaz. Bir plan beklerken ya da taranırken yenisi istenemez; Claude başlamadan "İptal" isteği geri alır.
   - **Tarama sürerken**: kartta "Claude tarıyor" ve Claude'un o anki adımı yazar (ör. "3/5 Otomatik senaryolar seçiliyor"); kenar çubuğunda da görünür. Claude 20 dakika yazmazsa kart "Claude bir süredir yazmadı" der; satırı yeniden yapıştırabilir ya da iptal edebilirsin.
@@ -43,12 +109,18 @@ Geliştiricilere iletilecek hatalar `docs/bug-reports/` klasöründe, her biri a
 
 ## Kurulu olanlar
 
+Bu Mac (Android):
+- Maestro 2.12 ve Java 17 (Homebrew ile), adb
+- Xcode 27.1 ve iOS simülatörü "MF QA iPhone 17" (iPhone 17, iOS 27.0; dil ve bölge Türkçe). Oluşturmak ya da açmak için `scripts/ios-simulator.sh` (`create`, `start`, `stop`). Xcode'daki iOS 27.1 ortamı yalnız iPhone Duo'yu desteklediği için script iPhone 17'yi destekleyen en yeni ortamı seçer.
+- Uygulama reposu: `.env`'deki `APP_REPO`
+
+İlk Mac (iOS):
 - Xcode 27.1 (`/Applications/Xcode-27.1.0.app`). Uygulama yalnızca bununla derleniyor; Mac'in varsayılan Xcode'u 26.2 olarak kaldı ve diğer projeler onu kullanıyor.
 - Java 17, CocoaPods ve Maestro 2.12 (Homebrew ile kuruldu)
 - Test simülatörü: "MF QA iPhone 17" (iOS 26.3, dil ve bölge Türkçe)
 - Uygulama reposu: `~/Desktop/Projects/mf-mobile`
 
-## 1. Uygulamayı derle
+## 1. Uygulamayı derle (iOS)
 
 ```bash
 scripts/build-ios-sim.sh test
@@ -103,7 +175,7 @@ Her çalıştırma `reports/<tarih>_<saat>-<ortam>-<etiket>/` klasörünü oluş
 | `regression` | Riskli alanlara daha derin bakan testler; yalnızca test ortamında çalışır |
 | `prod-safe` | Canlı ortamda da çalışabilir. Sunucunun kaydettiği hiçbir şeyi tetiklemez: mesaj, talep, gönderi ve ödemenin yanında arama da yapmaz (popüler aramaları etkiler), profil de açmaz (profil görüntülenme sayısını artırır) |
 | `known-bug` | Bilinen hatalar. Test doğru davranışı bekler, bu yüzden hata düzelene kadar kalır. Geçerse hata düzelmiş görünüyordur: testin etiketi `regression` yapılır, test kendi alan klasöründe kalır. Başka etiketleri de olsa (ör. `signed-in`, `deeplink`) yalnızca bu grupta çalışır |
-| `signed-in` | Test hesabıyla giriş yapar. Yanında hesabın rolü de yazar: `as-patient` (hasta), `as-practitioner` (hekim), `as-provider-admin` (kurum yöneticisi), `as-provider-member` (kurum üyesi). O rolün hesabı Anahtar Zinciri'nde yoksa çalışmaz |
+| `signed-in` | Test hesabıyla giriş yapar. Yanında hesabın rolü de yazar: `as-patient` (hasta), `as-practitioner` (hekim), `as-provider-admin` (kurum yöneticisi), `as-provider-member` (kurum üyesi). O rolün hesabı `.env`'de yoksa çalışmaz |
 | `deeplink` | Derin bağlantı testleri. Farklı alanlarda dururlar; hepsi birlikte `scripts/run-ios-tests.sh test deeplink` ile çalışır (bilinen hata olan bağlantı testi hariç) |
 
 ## Testler alanlara göre düzenli
@@ -112,104 +184,7 @@ Her test, uygulamanın ilgili alanının klasöründe durur: `maestro/flows/<ala
 
 Yeni test yazarken önce alanını seç (klasör), sonra etiketlerini ekle. Bir alanın testleri `scripts/run-ios-tests.sh test <alan>` ile ya da panelde Senaryolar sayfasından birlikte çalışır.
 
-### Açılış (`maestro/flows/onboarding/`)
-
-| Dosya | Ne kontrol ediyor | Grup | Canlıda |
-|---|---|---|---|
-| `app-launch.yaml` | Uygulama açılıyor, karşılama ekranı görünüyor | Smoke | Evet |
-
-### Giriş ve oturum (`maestro/flows/auth/`)
-
-| Dosya | Ne kontrol ediyor | Grup | Canlıda |
-|---|---|---|---|
-| `deeplink-login-link-invalid.yaml` | Geçersiz giriş bağlantısı "Giriş yapılamadı" uyarısı ve giriş ekranına dönüş düğmesi gösteriyor | Regresyon | Hayır |
-| `deeplink-reset-password.yaml` | Şifre sıfırlama bağlantısı "Şifre Sıfırla" ekranını açıyor (uydurma kodla; form gönderilmez) | Regresyon | Hayır |
-| `forgot-password-screen.yaml` | "Şifreni mi unuttun?" ekranı açılıyor ve yazılan e-postayı taşıyor; bağlantı istenmez | Regresyon | Evet |
-| `guest-auth-guard.yaml` | Misafir "Sen" sekmesine dokununca giriş penceresi açılıyor | Smoke | Evet |
-| `patient-sign-in.yaml` | Hasta hesabıyla giriş yapılıyor; Sen sekmesi kişisel paneli açıyor, İşletmem yok; uygulama yeniden açılınca oturum sürüyor (hasta hesabı) | Girişli | Hayır |
-| `patient-sign-out.yaml` | "Çıkış yap" penceresinde "Vazgeç" oturumu koruyor; "Çıkış yap" misafire döndürüyor (üstte "Giriş yap", Sen giriş istiyor); uygulama yeniden açılınca da misafir (hasta hesabı) | Girişli | Hayır |
-| `register-tab.yaml` | Kayıt Ol sekmesi e-postayla hesap oluşturma formunu gösteriyor; form gönderilmez | Regresyon | Evet |
-| `sign-in-screen.yaml` | Giriş ve kayıt ekranı açılıyor | Smoke | Evet |
-| `signin-empty-form.yaml` | Boş formla giriş denenince zorunlu alan uyarısı çıkıyor | Regresyon | Evet |
-| `signin-username-length-message.yaml` | 50 karakteri aşan kullanıcı adında uyarı "en fazla 50 karakter" demeli (bugün "150" diyor) | Bilinen hata | Hayır |
-| `signin-wrong-password.yaml` | Hatalı şifreyle giriş yapılamıyor, hata mesajı çıkıyor (`example.com` adresiyle, yalnızca test ortamında) | Regresyon | Hayır |
-
-### Ana sayfa (`maestro/flows/home/`)
-
-| Dosya | Ne kontrol ediyor | Grup | Canlıda |
-|---|---|---|---|
-| `guest-home.yaml` | Misafir ana sayfası: arama kutusu, hızlı erişim, yakınımdakiler, alt sekmeler, önerilen uzmanlar | Smoke | Evet |
-| `location-denied.yaml` | Konum izni verilmeyince ana sayfa izin istiyor ve yine de liste gösteriyor | Regresyon | Hayır |
-
-### Arama ve keşif (`maestro/flows/search/`)
-
-| Dosya | Ne kontrol ediyor | Grup | Canlıda |
-|---|---|---|---|
-| `explore-category.yaml` | Keşfet'te Doktor kategorisi en yakın uzmanları listeliyor | Regresyon | Hayır |
-| `explore-tab.yaml` | Keşfet: kategoriler, popüler aramalar, ülkeler | Smoke | Evet |
-| `search-empty-state.yaml` | Sonuç olmayan aramada "Sonuç bulunamadı" mesajı çıkıyor | Regresyon | Hayır |
-| `search-result-tabs.yaml` | Uzmanlar, Kuruluşlar ve Gönderiler sekmeleri dolu geliyor | Regresyon | Hayır |
-| `search-to-profile.yaml` | "diş" araması sonuç veriyor, ilk uzmanın profili açılıyor | Smoke | Hayır |
-| `search-turkish-i.yaml` | "İstanbul", "istanbul" ve "ISTANBUL" aramaları aynı sayıda sonuç veriyor (Türkçedeki İ/ı sorunu) | Regresyon | Hayır |
-
-### Uzman profili (`maestro/flows/profile/`)
-
-| Dosya | Ne kontrol ediyor | Grup | Canlıda |
-|---|---|---|---|
-| `profile-tabs-and-guard.yaml` | Profilin Hakkında, Medya ve Akış sekmeleri açılıyor; misafir "Takip et"e basınca giriş penceresi çıkıyor | Regresyon | Hayır |
-
-### Topluluk (`maestro/flows/community/`)
-
-| Dosya | Ne kontrol ediyor | Grup | Canlıda |
-|---|---|---|---|
-| `community-create-guard.yaml` | Misafir toplulukta "+" ile gönderi eklemek isteyince giriş penceresi açılıyor | Regresyon | Hayır |
-| `community-feed-filters.yaml` | Topluluk filtreleri (Soru-Cevap, Deneyimler, Öncesi & Sonrası) yalnızca kendi türündeki gönderileri gösteriyor | Regresyon | Hayır |
-| `community-post-detail.yaml` | Akıştaki gönderinin ayrıntısı açılıyor; misafir yorum kutusuna dokununca giriş penceresi açılıyor | Regresyon | Hayır |
-| `community-tab.yaml` | Topluluk akışı misafire açılıyor | Smoke | Hayır |
-| `deeplink-post-mixed-media.yaml` | Fotoğraf ve video karışık bir gönderi de bağlantıyla açılıyor (bir kez "Bu gönderi artık mevcut değil" hatası görüldü, sonra tekrarlanmadı) | Regresyon | Hayır |
-| `deeplink-post.yaml` | Paylaşılan gönderi bağlantısı gönderiyi açıyor. Gönderiyi test sunucusundan o an seçer (tek fotoğraflı, sade başlıklı) | Regresyon | Hayır |
-
-### Teklif ve Talebim (`maestro/flows/quote/`)
-
-| Dosya | Ne kontrol ediyor | Grup | Canlıda |
-|---|---|---|---|
-| `deeplink-my-request-other-patient.yaml` | Hasta başkasının talep bağlantısını açınca "Talep bulunamadı – Bu talep bu hesaba ait değil ya da artık yok." görüyor, "Tekrar dene" yok (hasta hesabı) | Girişli, bağlantı | Hayır |
-| `deeplink-my-request-guest.yaml` | Misafir "Talebim" bağlantısını açınca giriş penceresi çıkmalı (bugün yalnızca başlığı olan boş bir ekran açılıyor) | Bilinen hata | Hayır |
-| `quote-sheet.yaml` | "Ücretsiz teklif al" formu açılıyor, gönderilmiyor | Smoke | Evet |
-
-### Mesajlar (`maestro/flows/messaging/`)
-
-| Dosya | Ne kontrol ediyor | Grup | Canlıda |
-|---|---|---|---|
-| `patient-inbox.yaml` | Hastanın gelen kutusu ("Henüz mesaj yok"), "+" ile yeni sohbet ekranı, olmayan bir kişi için "Kullanıcı bulunamadı" ve geri dönüş; mesaj gönderilmez (hasta hesabı) | Girişli | Hayır |
-| `patient-practitioner-message.yaml` | Hasta, kendi hekim hesabımızı kullanıcı adıyla bulup mesaj gönderiyor; hekimde okunmamış sayaçları çıkıyor, sohbeti açınca sıfırlanıyor. Hasta mesajı siliyor ("İptal" önce), hekimde mesaj duruyor (BUG-028), hekim sohbeti siliyor; iki gelen kutusu da boş kalıyor, mesajlar sunucuda gizli duruyor (BUG-030). Hasta ve hekim hesaplarıyla, kullanıcı adları kayıtlı olmalı; her çalıştırmada hekim hesabına bir mesaj gider | Girişli | Hayır |
-
-### Acil durum (`maestro/flows/emergency/`)
-
-| Dosya | Ne kontrol ediyor | Grup | Canlıda |
-|---|---|---|---|
-| `emergency-sheet.yaml` | Acil durum penceresi açılıyor (112'ye asla dokunulmaz) | Smoke | Evet |
-
-### Roller ve ekip (`maestro/flows/roles/`)
-
-| Dosya | Ne kontrol ediyor | Grup | Canlıda |
-|---|---|---|---|
-| `deeplink-team-invite-invalid.yaml` | Geçersiz ekip daveti bağlantısı "Bu davet linki geçerli değil." uyarısı gösteriyor | Regresyon | Hayır |
-| `practitioner-business-menu.yaml` | Hekimin Sen sekmesi plan ve kredi gösteriyor; İşletmem satırları, ayarlar ve Planım'daki "Liste sıralamaları" doğru (TC-ROL-003; hekim hesabı) | Girişli | Hayır |
-| `practitioner-cannot-reapply.yaml` | Onaylı hekim yeniden "Bağımsız hekim" seçemiyor: kart "Zaten bağımsız hekim profiliniz var." diyor; hiçbir şey gönderilmez (hekim hesabı) | Girişli | Hayır |
-| `provider-admin-business-menu.yaml` | Kurum yöneticisi klinik kimliğine geçiyor: onay yazısı yok; İşletmem'de "Ekip" var, "Gönderilerim" ve "Gelen davetler" yok; Ekip ekranında koltuk bilgisi, "Üye davet et" ve "Üyeleri yönet" var. Davet gönderilmez (TC-ROL-004; kurum yöneticisi hesabı) | Girişli | Hayır |
-| `practitioner-atlas-articles-message.yaml` | İşletmem'de "Atlas Makaleleri" kredi mesajı göstermemeli (bugün "Kredi satın alma çok yakında" diyor, BUG-024; hekim hesabı) | Bilinen hata | Hayır |
-
-### Hesap ve ayarlar (`maestro/flows/account/`)
-
-| Dosya | Ne kontrol ediyor | Grup | Canlıda |
-|---|---|---|---|
-| `patient-settings.yaml` | Hastanın Ayarlar menüsü ("Profesyonel bilgiler" yok), Hesap bilgileri, Bilgilerim ("Biyografi" yok), Uygulama ayarları; hiçbir şey değiştirilmez, "Hesabı sil"e dokunulmaz (hasta hesabı) | Girişli | Hayır |
-| `patient-you-panel.yaml` | Hastanın Sen panosu ("Ana" rozeti, profil tamamlama, boş Konsültasyonlar, İlaçlar ve Randevular), Sağlığım menüsü ve boş konsültasyon listesi (hasta hesabı) | Girişli | Hayır |
-
-Derin bağlantı testleri bağlantıyı simülatörde açar ve iOS'un "“MediFinder” ile Açılsın mı?" sorusuna "Aç" der (`maestro/subflows/open-deeplink.yaml`). Bildirimden ya da e-postadan gelen bağlantıların gerçek cihazda denenmesi manuel senaryolarda kalır.
-
-Alttan açılan pencerelerin (giriş, teklif, acil durum) içi şu an telefonun erişilebilirlik altyapısına kapalı. Bu yüzden testler yalnızca pencerenin açıldığını kontrol edebiliyor, içerik ekran görüntüsünde görülüyor. Ayrıntı ve geliştiricilerden istenen düzeltme: `docs/testid-request.md`.
+Her alanın testleri panelde Senaryolar sayfasında görünür; `maestro/flows/` altına eklenen yeni test orada kendiliğinden çıkar.
 
 ## Sunucu hazırlık kontrolü
 
@@ -223,19 +198,22 @@ Raporda en önemli bölüm **"Canlıda olmayan uçlar"**: o commit canlıya çı
 
 ## Test hesapları (giriş gerektiren testler)
 
-Test hesabı açtığında (uygulamanın Kayıt Ol ekranından ya da ekipten), hesabı bu Mac'in Anahtar Zinciri'ne rolüyle kaydet:
+Test hesapları proje kökündeki `.env` dosyasında durur (git'e girmez). Bir hesap açtığında (uygulamanın Kayıt Ol ekranından ya da ekipten) `.env`'i bir metin düzenleyicide aç ve rolünün satırlarını doldur:
 
-```bash
-scripts/accounts.sh set patient
+```
+MAESTRO_PATIENT_EMAIL=...
+MAESTRO_PATIENT_PASSWORD=...
 ```
 
-E-posta ve şifre sorulur; şifre yazılırken görünmez. Hesap repoya, rapora ya da sohbete girmez. Roller: `patient` (hasta), `practitioner` (onaylı hekim), `provider-admin` (kurum yöneticisi), `provider-member` (kurum üyesi). Kayıtlı hesapları görmek için `scripts/accounts.sh list`.
+Roller: `PATIENT` (hasta), `PRACTITIONER` (onaylı hekim), `PROVIDER_ADMIN` (kurum yöneticisi), `PROVIDER_MEMBER` (kurum üyesi). Mesaj testi gibi bir hesabı adıyla arayan testler için hesabın herkese açık kullanıcı adı da yazılır: `MAESTRO_PATIENT_USERNAME=...`. Hangi rollerin dolu olduğunu görmek için (değerler gösterilmez):
 
-Mesaj testi gibi bir hesabı adıyla arayan testler için hesabın herkese açık kullanıcı adını da kaydet (gizli değil, ama test edenin adını taşıdığı için repoya yazılmaz): `scripts/accounts.sh username practitioner <kullanıcı adı>` ve `scripts/accounts.sh username patient <kullanıcı adı>`. `list` kayıtlı kullanıcı adlarını da gösterir.
+```bash
+scripts/accounts.sh list
+```
 
-Bir hesabın rolü değişirse (ör. hasta hesabının hekim başvurusu onaylandı) şifreyi yeniden yazmadan taşı: `scripts/accounts.sh move patient practitioner`. Aynı hesap iki rolde de kullanılacaksa (ör. kliniği de yöneten hekim) kopyala: `scripts/accounts.sh copy practitioner provider-admin`. Hekim onayı hesabın kendisini hekim yapar, hasta görünümü kalmaz; hasta testleri için ayrı bir hesap gerekir.
+Şifreler raporlarda ve Maestro kayıtlarında `********` olarak görünür; sohbete ve repoya yazılmaz. Hekim onayı hesabın kendisini hekim yapar, hasta görünümü kalmaz; hasta testleri için ayrı bir hesap gerekir. Aynı hesap iki rolde kullanılacaksa (ör. kliniği de yöneten hekim) iki rolün satırlarına aynı değerleri yaz.
 
-Hesap kaydedildikten sonra `scripts/run-ios-tests.sh test signed-in` giriş gerektiren testleri çalıştırır: yalnızca hesabı kayıtlı rollerinkini. Gece turu da onları kendiliğinden ekler.
+Hesap yazıldıktan sonra `scripts/run-ios-tests.sh test signed-in` giriş gerektiren testleri çalıştırır: yalnızca hesabı dolu rollerinkini. Gece turu da onları kendiliğinden ekler.
 
 ## Dil turu
 
@@ -259,7 +237,7 @@ Uygulamayı 16 dilin her birinde açar. Karşılama ekranının ve ana sayfa sek
 
 ## Yeni bir paket geldiğinde
 
-1. Geliştiriciden paketin commit hash'ini al. O kod bu Mac'teki uygulama deposunda olmalı (`~/Desktop/Projects/mf-mobile`); hazırlarken GitHub'dan çekmeyi dener.
+1. Geliştiriciden paketin commit hash'ini al. O kod bu Mac'teki uygulama deposunda olmalı (`.env`'deki `APP_REPO`); hazırlarken GitHub'dan çekmeyi dener.
 2. Panelde **Paketler**'de commit'i yaz, **Test paketi**'ni seç, **Paketi hazırla**'ya bas (Terminal'den: `scripts/build-ios-sim.sh test <commit>`). Paket derlenir ve kütüphanede kalır; kodu kullanımdakinden yeniyse kullanıma geçer.
 3. Genel bakış'ta **Smoke testi**'ni çalıştır. Smoke kalırsa dur: paket test edilmeye değmez, geliştiriciye geri gönder.
 4. **Test planı**'nda önceki paketi (en son test ettiğin) ve yeni paketi seç, **Claude ile tara**'ya bas ve verilen `/test-plan <eski> <yeni>` satırını Claude'a yapıştır. Claude iki paketin kod farkını okur, adımlarını panele yazar ve planı çıkarır:
@@ -279,6 +257,7 @@ Uygulamayı 16 dilin her birinde açar. Karşılama ekranının ve ana sayfa sek
 
 - Testler `maestro/flows/<grup>/` altında YAML dosyalarıdır. Dosya adı İngilizce, `name:` alanı Türkçedir.
 - Birden çok testte tekrar eden adımlar `maestro/subflows/` altındadır. Örneğin `allow-notifications.yaml`, ilk açılışta çıkan bildirim izni penceresini kapatır; `open-deeplink.yaml` bir bağlantıyı açar.
-- Test verisini sunucudan o an okuyan küçük JavaScript dosyaları `maestro/scripts/` altındadır (ör. `find-test-post.js` bağlantı testleri için uygun bir gönderi seçer). Sabit bir gönderi numarası yazmak yerine böyle seçmek, gönderi silinince testin boş yere kalmasını önler.
-- Ekrandaki bir öğenin Maestro'da nasıl bulunacağını görmek için `scripts/maestro.sh studio` komutunu çalıştır. Tarayıcıda açılan ekranda öğeye tıklayınca ilgili komut gösterilir.
-- Uygulamada henüz `testID` yok. Öğeler ekrandaki Türkçe yazılarla bulunuyor, bu yüzden simülatörün dili Türkçe kalmalı. Uygulamadaki bir yazı değişirse ilgili test de güncellenmeli.
+- Test verisini sunucudan o an okuyan küçük JavaScript dosyaları `maestro/scripts/` altına konur (ör. bağlantı testleri için uygun bir gönderiyi seçen bir yardımcı). Sabit bir gönderi numarası yazmak yerine böyle seçmek, gönderi silinince testin boş yere kalmasını önler.
+- Ekrandaki bir öğenin Maestro'da nasıl bulunacağını görmek için `scripts/maestro.sh studio` komutunu çalıştır. Tarayıcıda açılan ekranda öğeye tıklayınca ilgili komut gösterilir. Studio açıkken telefonda test çalışmaz: işin bitince kapat.
+- Testler iki platformda da çalışacak şekilde yazılır: `appId: ${APP_ID}`, yalnız bir platformda gereken adımlar `when: platform: Android` (ya da `iOS`) koşuluyla. Klavyeyi kapatmak için `hideKeyboard` değil `subflows/dismiss-keyboard.yaml` kullanılır: Android'de `hideKeyboard` geri tuşuna basar ve klavye zaten kapalıysa ekrandan çıkar.
+- Uygulamada henüz `testID` yok. Öğeler ekrandaki Türkçe yazılarla bulunuyor, bu yüzden simülatörün dili ve telefondaki uygulamanın dili Türkçe kalmalı (çalıştırma telefonda bunu kendisi ayarlar). Uygulamadaki bir yazı değişirse ilgili test de güncellenmeli.

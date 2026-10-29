@@ -14,6 +14,7 @@
 // docs/test-plans/README.md describes the fields.
 import fs from 'node:fs';
 import path from 'node:path';
+import { platformOf } from './platform.mjs';
 
 export const PLAN_ID = /^[0-9a-f]{8}-[0-9a-f]{8}$/;
 export const PLAN_STATES = ['requested', 'scanning', 'ready', 'failed'];
@@ -50,9 +51,10 @@ const readText = file => {
   }
 };
 
-// A package of the library (build/packages/<env>/<id>/build-info.txt) as plans store it.
+// A package of the platform's library (build/packages/<env>/<id>/build-info.txt
+// on iOS, build/packages-android/… on Android) as plans store it.
 export const packageInfo = (root, env, id) => {
-  const text = readText(path.join(root, 'build', 'packages', env, id, 'build-info.txt'));
+  const text = readText(path.join(platformOf(root).packagesDir, env, id, 'build-info.txt'));
   if (!text) return null;
   const info = Object.fromEntries(
     text
@@ -68,7 +70,7 @@ export const libraryPackages = root =>
   ['test', 'prod']
     .flatMap(env => {
       try {
-        return fs.readdirSync(path.join(root, 'build', 'packages', env)).map(id => packageInfo(root, env, id));
+        return fs.readdirSync(path.join(platformOf(root).packagesDir, env)).map(id => packageInfo(root, env, id));
       } catch {
         return [];
       }
@@ -76,10 +78,11 @@ export const libraryPackages = root =>
     .filter(pkg => pkg?.full)
     .sort((a, b) => (a.commitDate ?? '').localeCompare(b.commitDate ?? ''));
 
-// The package in use for an environment: build/ios-sim/<env> links to it.
+// The package in use for an environment: build/ios-sim/<env> (Android:
+// build/android/<env>) links to it.
 export const inUsePackage = (root, env) => {
   try {
-    return packageInfo(root, env, path.basename(fs.readlinkSync(path.join(root, 'build', 'ios-sim', env))));
+    return packageInfo(root, env, path.basename(fs.readlinkSync(path.join(platformOf(root).inUseDir, env))));
   } catch {
     return null;
   }

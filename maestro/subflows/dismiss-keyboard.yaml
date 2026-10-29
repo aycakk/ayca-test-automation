@@ -1,0 +1,20 @@
+# Closes the keyboard without leaving the screen. Use it instead of a bare
+# hideKeyboard: on Android hideKeyboard sends BACK, and when the keyboard is
+# already closed that BACK leaves the screen.
+# UNCOVERED is a text the open keyboard hides on this screen (e.g. a button at
+# the bottom of the form): BACK is sent only while it is not visible, and the
+# final assert proves the screen is still there with its lower part uncovered.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+      notVisible: ${UNCOVERED}
+    commands:
+      - hideKeyboard
+- assertVisible: ${UNCOVERED}

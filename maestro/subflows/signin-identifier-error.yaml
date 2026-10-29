@@ -1,0 +1,20 @@
+# One client-side check of the sign-in form's identifier: types IDENT, taps
+# "Giriş Yap" and expects EXPECTED (a regex), with no password error and no
+# navigation. Nothing reaches the server: the form stops before the login call.
+# Called by the auth flows with IDENT and EXPECTED; never run on its own.
+appId: ${APP_ID}
+---
+- assertTrue:
+    condition: ${typeof IDENT !== 'undefined' && typeof EXPECTED !== 'undefined'}
+    label: "IDENT ve EXPECTED gerekli: bu dosya bir testten çağrılır"
+- runFlow: open-sign-in.yaml
+- tapOn: "E-posta veya kullanıcı adı"
+- inputText: ${IDENT}
+- runFlow:
+    file: dismiss-keyboard.yaml
+    env:
+      UNCOVERED: "Google ile devam et"
+- runFlow: submit-sign-in.yaml
+- assertVisible: ${EXPECTED}
+- assertNotVisible: "Şifre zorunludur"
+- assertVisible: "Medifinder.a Hoş Geldiniz"

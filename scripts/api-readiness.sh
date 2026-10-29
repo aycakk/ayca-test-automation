@@ -13,10 +13,14 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # Read-only git commands (show, archive) on the app repo; its working copy is not touched.
-SRC="${APP_REPO:-$HOME/Desktop/Projects/mf-mobile}"
-INFO="$ROOT/build/ios-sim/test/build-info.txt"
-COMMIT="${1:-$(sed -n 's/^commit_full=//p' "$INFO")}"
-[[ -n "$COMMIT" ]] || COMMIT="$(sed -n 's/^requested=//p' "$INFO")"
+source "$ROOT/scripts/lib/platform.sh"
+SRC="$APP_REPO"
+INFO="$IN_USE_DIR/test/build-info.txt"
+COMMIT="${1:-$(sed -n 's/^commit_full=//p' "$INFO" 2>/dev/null)}"
+[[ -n "$COMMIT" ]] || COMMIT="$(sed -n 's/^requested=//p' "$INFO" 2>/dev/null)"
+# No test package with a commit (e.g. Android with the phone's own app): the
+# code checked out in the app repo.
+[[ -n "$COMMIT" ]] || COMMIT=HEAD
 COMMIT="$(git -C "$SRC" rev-parse --verify "$COMMIT^{commit}")"
 RUN_DIR="$ROOT/reports/$(date '+%Y-%m-%d_%H%M')-api-readiness"
 mkdir -p "$RUN_DIR"

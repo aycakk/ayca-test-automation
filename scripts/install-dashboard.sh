@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs "MF Test Paneli" in ~/Applications: opening it starts the local test
+# Installs "MF Test Paneli" in /Applications: opening it starts the local test
 # dashboard and shows it in the browser; clicking its Dock icon shows the page
 # again. Like the nightly app it stays open while the dashboard runs, because
 # macOS grants the app the Desktop access the test scripts need. Quitting it
@@ -11,16 +11,30 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP="$HOME/Applications/MF Test Paneli.app"
+APP="/Applications/MF Test Paneli.app"
+# Where it was installed before 2026-10-29; moved so that Finder's Applications
+# folder shows it. An install or a remove clears that copy too.
+OLD_APP="$HOME/Applications/MF Test Paneli.app"
+
+# quit_app: quits a running copy (it stops the dashboard on its way out) and
+# waits for it to go; "is running" never launches the app just to quit it.
+quit_app() {
+  osascript -e 'if application "MF Test Paneli" is running then tell application "MF Test Paneli" to quit' 2>/dev/null || true
+  for _ in $(seq 1 20); do
+    pgrep -f "MF Test Paneli.app/Contents/MacOS/applet" >/dev/null || return 0
+    sleep 0.5
+  done
+}
 
 if [[ "${1:-}" == "remove" ]]; then
-  osascript -e 'tell application "MF Test Paneli" to quit' 2>/dev/null || true
-  rm -rf "$APP"
+  quit_app
+  rm -rf "$APP" "$OLD_APP"
   echo "Removed $APP"
   exit 0
 fi
 
-mkdir -p "$HOME/Applications"
+quit_app
+rm -rf "$OLD_APP"
 # osacompile ignores -s when it writes over an existing app, so start fresh.
 rm -rf "$APP"
 osacompile -s -o "$APP" -e "

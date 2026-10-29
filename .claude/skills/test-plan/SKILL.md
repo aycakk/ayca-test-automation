@@ -18,7 +18,7 @@ The dashboard's Test planı page opens a request, `docs/test-plans/<base8>-<targ
 
 ## Steps
 
-1. **"1/5 Değişiklikler okunuyor".** Run `git -C ~/Desktop/Projects/mf-mobile fetch --all`; it may fail without GitHub access, so then say how old the local copy is (`git -C ~/Desktop/Projects/mf-mobile reflog -1 --date=iso`). Make a first pass with `node scripts/affected-areas.mjs <base> <target>` and `scripts/release-diff.sh <base> <target> > build/release-diffs/<base8>-<target8>.md`. Then read the real diffs with `git -C ~/Desktop/Projects/mf-mobile diff <base> <target> -- <path>`, the risky areas first: payments, sign-in and session, roles and identities, messaging, push and deep links, anything new.
+1. **"1/5 Değişiklikler okunuyor".** Run `git -C "$APP_REPO" fetch --all`; it may fail without GitHub access, so then say how old the local copy is (`git -C "$APP_REPO" reflog -1 --date=iso`). Make a first pass with `node scripts/affected-areas.mjs <base> <target>` and `scripts/release-diff.sh <base> <target> > build/release-diffs/<base8>-<target8>.md`. Then read the real diffs with `git -C "$APP_REPO" diff <base> <target> -- <path>`, the risky areas first: payments, sign-in and session, roles and identities, messaging, push and deep links, anything new.
    - The first pass only knows which area a file belongs to. Follow changed shared code (navigation, components, the API layer) to the screens that use it.
    - A change that only bumps `MARKETING_VERSION`, `MEDIFINDER_BUILD_NUMBER` or Android's `versionCode` is not a native change.
    - `node scripts/app-code.mjs text-diff <base> <target>` lists the Turkish texts added, changed and removed; `version <commit>` and `since <app path or text>` tell when something came in. Use them instead of ad-hoc git.

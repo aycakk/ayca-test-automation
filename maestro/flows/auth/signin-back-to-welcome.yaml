@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+name: Giriş ekranından geri tuşu karşılama ekranına dönüyor
+# TC-GIRIS-017 (qa-automation LGN-017). Android's system back: the on-screen
+# back arrow has no label to select it by.
+tags:
+  - regression
+  - prod-safe
+  - android-only
+---
+# TC-GIRIS-017 1. Giriş ekranında geri
+- runFlow: ../../subflows/open-sign-in.yaml
+- back
+- extendedWaitUntil:
+    visible: "Giriş / Kayıt"
+    timeout: 5000
+- assertVisible: "Misafir olarak devam et.*"
+- assertNotVisible: "Medifinder.a Hoş Geldiniz"
+- takeScreenshot: geri-karsilama

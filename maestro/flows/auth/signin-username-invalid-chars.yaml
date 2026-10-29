@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+name: Geçersiz karakterli kullanıcı adı girişte reddediliyor
+# TC-GIRIS-006 (qa-automation LGN-006). Client-side check.
+tags:
+  - regression
+  - prod-safe
+---
+# TC-GIRIS-006 1. "ab cd!" ile "Giriş Yap"
+- runFlow:
+    file: ../../subflows/signin-identifier-error.yaml
+    env:
+      IDENT: "ab cd!"
+      EXPECTED: "Lütfen geçerli bir kullanıcı adı girin"
+- takeScreenshot: gecersiz-kullanici-adi

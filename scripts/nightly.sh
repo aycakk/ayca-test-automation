@@ -42,16 +42,27 @@ fi
 trap 'rmdir "$LOCK"' EXIT
 caffeinate -i -w $$ &
 
-# The packages in use; a group whose package is missing is left out.
+# The packages in use; a group whose package is missing is left out. On
+# Android a package can be the app already on the phone (build-info.txt only).
+source "$ROOT/scripts/lib/platform.sh"
 package_line() { # <env>
-  local info="$ROOT/build/ios-sim/$1/build-info.txt"
+  local info="$IN_USE_DIR/$1/build-info.txt" commit
   [[ -f "$info" ]] || { echo "yok"; return; }
-  echo "$(sed -n 's/^version=//p' "$info") \`$(sed -n 's/^commit=//p' "$info")\`"
+  commit="$(sed -n 's/^commit=//p' "$info")"
+  echo "$(sed -n 's/^version=//p' "$info") ${commit:+\`$commit\`}$(sed -n 's/^source=/telefondaki uygulama, /p' "$info")"
+}
+package_ok() { # <env>
+  local serial
+  [[ -e "$IN_USE_DIR/$1/$PACKAGE_FILE" ]] && return 0
+  [[ "$PLATFORM" == android && -f "$IN_USE_DIR/$1/build-info.txt" ]] || return 1
+  # The app on a device counts only on that device (see run-ios-tests.sh).
+  serial="$(sed -n 's/^serial=//p' "$IN_USE_DIR/$1/build-info.txt")"
+  [[ -z "$serial" || "$serial" == "$ANDROID_SERIAL" ]]
 }
 TEST_OK=0
 PROD_OK=0
-[[ -d "$ROOT/build/ios-sim/test/MediFinder.app" ]] && TEST_OK=1
-[[ -d "$ROOT/build/ios-sim/prod/MediFinder.app" ]] && PROD_OK=1
+package_ok test && TEST_OK=1
+package_ok prod && PROD_OK=1
 
 # Runs one step (a script that ends with "Report: <dir>") and adds its
 # summary.md to the nightly summary under <label>.
@@ -73,12 +84,12 @@ if [[ "$TEST_OK" -eq 1 ]]; then
   add_step "Regresyon" "$ROOT/scripts/run-ios-tests.sh" test regression
   # Known bugs: these flows fail until the bug is fixed (see summarize-run.sh).
   add_step "Bilinen hatalar" "$ROOT/scripts/run-ios-tests.sh" test known-bug
-  # Signed-in flows only once a test account is in the Keychain (scripts/accounts.sh);
+  # Signed-in flows only once a test account is in .env (scripts/accounts.sh);
   # the run leaves out the flows of roles without one.
   if [[ "$("$ROOT/scripts/accounts.sh" list)" == *": var"* ]]; then
     add_step "Hesaplı" "$ROOT/scripts/run-ios-tests.sh" test signed-in
   fi
-  add_step "Dil" "$ROOT/scripts/language-tour.sh" test
+  [[ "$PLATFORM" != ios ]] || add_step "Dil" "$ROOT/scripts/language-tour.sh" test
 fi
 if [[ "$PROD_OK" -eq 1 ]]; then
   add_step "Canlı" "$ROOT/scripts/run-ios-tests.sh" prod

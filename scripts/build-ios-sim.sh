@@ -23,7 +23,12 @@ case "$ENV_NAME" in
 esac
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP_REPO="${APP_REPO:-$HOME/Desktop/Projects/mf-mobile}"
+# iOS builds go to the iOS library, whatever platform .env picks for runs.
+if [[ "${PLATFORM:-}" == android || ( -z "${PLATFORM:-}" && "$(sed -n 's/^PLATFORM=//p' "$ROOT/.env" 2>/dev/null | tail -1)" == android ) ]]; then
+  echo "Bu Mac'te testler Android'de çalışıyor (.env: PLATFORM=android). iOS paketi derlemek için: PLATFORM=ios scripts/build-ios-sim.sh $ENV_NAME; Android paketi için: scripts/build-android.sh $ENV_NAME" >&2
+  exit 1
+fi
+PLATFORM=ios
 source "$ROOT/scripts/lib/packages.sh"
 REQUESTED="${2:-$(git -C "$APP_REPO" rev-parse HEAD)}"
 SRC="$ROOT/build/app-src"

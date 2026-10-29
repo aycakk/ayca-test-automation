@@ -1,0 +1,41 @@
+appId: ${APP_ID}
+name: Giriş ekranı Giriş Yap sekmesiyle açılıyor, alanlar ve düğmeler yerinde
+# TC-GIRIS-001 (qa-automation LGN-001, LGN-002, LGN-019, LGN-020). Nothing is submitted.
+# "Show password" is the toggle's accessibility label, English in the code (BUG-002).
+tags:
+  - smoke
+  - prod-safe
+---
+# TC-GIRIS-001 1. Karşılama ekranından giriş ekranı
+- runFlow: ../../subflows/open-sign-in.yaml
+# TC-GIRIS-001 1. Başlık, alt başlık, sekmeler
+- assertVisible: "Medifinder.a Hoş Geldiniz"
+- assertVisible: "Sağlık ağımıza katılmak için giriş yapın veya kayıt olun\\."
+- assertVisible:
+    text: "Giriş Yap"
+    selected: true
+- assertVisible:
+    text: "Kayıt Ol"
+    selected: false
+# TC-GIRIS-001 1. Alanlar, şifre göstergesi, bağlantı, düğmeler
+- assertVisible: "E-posta veya kullanıcı adı"
+- assertVisible: "Şifre"
+- assertVisible: "Show password"
+- assertVisible: "Şifreni mi unuttun\\?"
+- assertVisible:
+    text: "Giriş Yap"
+    below:
+      text: "Şifreni mi unuttun\\?"
+- assertVisible: "Google ile devam et"
+# TC-GIRIS-001 1. Apple ile giriş yalnız iOS'ta
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertNotVisible: "Apple ile giriş yap"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible: "Apple ile giriş yap"
+- takeScreenshot: giris-ekrani

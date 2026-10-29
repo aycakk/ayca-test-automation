@@ -1,0 +1,270 @@
+# Sourced by the scripts that build, install or run the app: which device the
+# tests run on. Needs ROOT. scripts/lib/platform.mjs holds the same facts for
+# the dashboard and the Node tools.
+#
+# PLATFORM (ios or android), ANDROID_SERIAL and APP_REPO come from the
+# environment, else from the gitignored .env at the project root (.env.example
+# lists the keys). Only these keys are read here; the test accounts in the same
+# file are read by scripts/accounts.sh alone.
+
+# env_value <key>: the key's value in .env, without quotes; empty when unset.
+env_value() {
+  [[ -f "$ROOT/.env" ]] || return 0
+  sed -n "s/^$1=//p" "$ROOT/.env" | tail -1 | sed -E "s/^['\"](.*)['\"]\$/\1/"
+}
+
+# The app under test (mf-mobile) on this Mac: APP_REPO from the environment or
+# .env; the default is where the project's first Mac kept it.
+APP_REPO="${APP_REPO:-$(env_value APP_REPO)}"
+APP_REPO="${APP_REPO/#\~/$HOME}"
+APP_REPO="${APP_REPO:-$HOME/Desktop/Projects/mf-mobile}"
+
+PLATFORM="${PLATFORM:-$(env_value PLATFORM)}"
+PLATFORM="${PLATFORM:-ios}"
+# One device per Mac: runs and the language tour take turns through this lock,
+# whatever the platform (the dashboard watches it under its old name).
+DEVICE_LOCK="$ROOT/build/.simulator.lock"
+
+case "$PLATFORM" in
+  ios)
+    PLATFORM_NAME="iOS"
+    APP_ID="com.medifinder.dev"
+    # The package library (scripts/lib/packages.sh) and the links to the
+    # packages in use: build/ios-sim/<env> → build/packages/<env>/<id>.
+    PACKAGES_DIR="$ROOT/build/packages"
+    IN_USE_DIR="$ROOT/build/ios-sim"
+    PACKAGE_FILE="MediFinder.app"
+    ;;
+  android)
+    PLATFORM_NAME="Android"
+    APP_ID="com.yeshan.medifinder"
+    PACKAGES_DIR="$ROOT/build/packages-android"
+    IN_USE_DIR="$ROOT/build/android"
+    PACKAGE_FILE="MediFinder.apk"
+    ANDROID_SERIAL="${ANDROID_SERIAL:-$(env_value ANDROID_SERIAL)}"
+    # The app's own language: the flows match its Turkish texts, while the
+    # phone keeps its system language.
+    APP_LOCALE="tr-TR"
+    ;;
+  *)
+    echo "PLATFORM must be ios or android, not \"$PLATFORM\"." >&2
+    exit 1
+    ;;
+esac
+
+# ── Android ──────────────────────────────────────────────────────────────
+
+android_adb() { adb -s "$ANDROID_SERIAL" "$@"; }
+
+# android_check_device: the phone is connected, authorized and unlocked, and no
+# other Maestro (Maestro Studio, an MCP server) holds it: with one, every flow
+# of the CLI fails within a second with "Device server died".
+android_check_device() {
+  local state
+  [[ -n "$ANDROID_SERIAL" ]] || { echo "ANDROID_SERIAL yok: .env'e telefonun seri numarasını yaz (adb devices)." >&2; return 1; }
+  state="$(adb -s "$ANDROID_SERIAL" get-state 2>/dev/null || true)"
+  # The test emulator is ours to start (scripts/android-emulator.sh).
+  if [[ "$state" != device && "$ANDROID_SERIAL" == emulator-* && -x "$ROOT/scripts/android-emulator.sh" ]]; then
+    echo "Emülatör kapalı; açılıyor (1-2 dakika)."
+    "$ROOT/scripts/android-emulator.sh" start >&2 || true
+    state="$(adb -s "$ANDROID_SERIAL" get-state 2>/dev/null || true)"
+  fi
+  case "$state" in
+    device) ;;
+    unauthorized) echo "Telefon USB hata ayıklama izni bekliyor: telefondaki pencerede \"İzin ver\"e dokun." >&2; return 1 ;;
+    *)
+      if [[ "$ANDROID_SERIAL" == emulator-* ]]; then
+        echo "Emülatör ($ANDROID_SERIAL) açılamadı: scripts/android-emulator.sh ile aç." >&2
+      else
+        echo "Telefon ($ANDROID_SERIAL) bağlı değil: kabloyu ve USB hata ayıklamayı kontrol et." >&2
+      fi
+      return 1
+      ;;
+  esac
+  # Not "| grep -q": under pipefail its early exit can fail the pipe and hide a locked screen.
+  if grep -q 'isKeyguardShowing=true' <<<"$(android_adb shell dumpsys window 2>/dev/null)"; then
+    echo "Telefonun ekran kilidi açık değil: kilidi açıp yeniden başlat." >&2
+    return 1
+  fi
+  android_check_maestro_free
+}
+
+# android_check_maestro_free: ~/.maestro/sessions has one line per Maestro
+# session, "ANDROID_<serial>_<uuid>=<heartbeat in ms>", refreshed every few
+# seconds while it lives. A fresh one for this phone means it is taken.
+android_check_maestro_free() {
+  local file="$HOME/.maestro/sessions" now line beat
+  [[ -f "$file" ]] || return 0
+  now="$(($(date +%s) * 1000))"
+  while IFS= read -r line; do
+    [[ "$line" == "ANDROID_${ANDROID_SERIAL}_"*=* ]] || continue
+    beat="${line##*=}"
+    [[ "$beat" =~ ^[0-9]+$ ]] || continue
+    if ((now - beat < 30000)); then
+      echo "Telefonu başka bir Maestro kullanıyor (Maestro Studio ya da bir MCP sunucusu). Onu kapatıp yeniden başlat." >&2
+      return 1
+    fi
+  done <"$file"
+}
+
+# android_set_app_locale: sets the app's own language (Android 13+), the same as
+# Settings > Apps > MediFinder > Language, and checks that it took.
+android_set_app_locale() {
+  android_adb shell cmd locale set-app-locales "$APP_ID" --locales "$APP_LOCALE" >/dev/null
+  if ! android_adb shell cmd locale get-app-locales "$APP_ID" | grep -q "\[$APP_LOCALE\]"; then
+    echo "Uygulamanın dili $APP_LOCALE yapılamadı." >&2
+    return 1
+  fi
+}
+
+# android_prepare_emulator: an emulator (serial emulator-*) is ours to set up,
+# unlike a phone. Its system language becomes Turkish once: the app takes its
+# language from the system when it has none of its own, and the app's own
+# language (android_set_app_locale) does not survive a flow's clearState.
+# Location is on and at Istanbul, as on the iOS simulator: "near me" lists fill,
+# and Google's location settings dialog does not cover the app.
+android_prepare_emulator() {
+  local i
+  [[ "$ANDROID_SERIAL" == emulator-* ]] || return 0
+  if [[ "$(android_adb shell getprop persist.sys.locale | tr -d '\r')" != "$APP_LOCALE" ]]; then
+    echo "Emülatörün dili $APP_LOCALE yapılıyor (bir kez)."
+    android_adb root >/dev/null 2>&1 || true
+    sleep 2
+    android_adb wait-for-device
+    android_adb shell "setprop persist.sys.locale $APP_LOCALE; setprop ctl.restart zygote"
+    sleep 5
+    for i in $(seq 1 60); do
+      android_adb shell service check package 2>/dev/null | grep -q found &&
+        android_adb shell dumpsys window 2>/dev/null | grep -q mCurrentFocus && break
+      sleep 3
+    done
+    sleep 10
+  fi
+  android_adb shell cmd location set-location-enabled true
+  android_adb emu geo fix 28.9784 41.0082 >/dev/null
+}
+
+# android_phone_serial: the phone the "Telefonda" runs use: PHONE_SERIAL from
+# the environment or .env, else the one physical device adb sees (emulators
+# are left out); empty when there is none or more than one.
+android_phone_serial() {
+  local serial="${PHONE_SERIAL:-$(env_value PHONE_SERIAL)}"
+  if [[ -z "$serial" ]]; then
+    serial="$(adb devices 2>/dev/null | awk 'NR > 1 && $2 == "device" && $1 !~ /^emulator-/ { print $1 }')"
+    [[ "$(printf '%s\n' "$serial" | grep -c .)" -eq 1 ]] || serial=""
+  fi
+  printf '%s' "$serial"
+}
+
+# android_aapt: the newest aapt2 of the Android SDK, which reads APKs.
+android_aapt() {
+  ls -d "${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1
+}
+
+# apk_api_url <apk>: the backend the APK talks to, react-native-config's API_URL
+# resource; empty when it cannot be read.
+apk_api_url() {
+  local aapt
+  aapt="$(android_aapt)"
+  [[ -n "$aapt" ]] || return 0
+  "$aapt" dump resources "$1" 2>/dev/null | grep -A1 -E 'string/API_URL\b' | grep -oE '"https?://[^"]+"' | tr -d '"' | sed -n 1p
+}
+
+# backend_env <url>: apiv3 is the test backend; api, or an address that cannot
+# be read, counts as prod, so a run never writes data on a backend it cannot name.
+backend_env() {
+  case "$(printf '%s' "$1" | sed -E 's#^https?://([^/:]+).*#\1#')" in
+    apiv3.*) echo test ;;
+    *) echo prod ;;
+  esac
+}
+
+# apk_ota <apk>: the expo-updates channel the build asks for an OTA update on
+# every launch (the store builds: "production"), so the code it runs may be
+# newer than the code it was built from; "off" when updates are disabled, as in
+# our own builds (build-android.sh).
+apk_ota() {
+  local aapt tree channel
+  aapt="$(android_aapt)"
+  [[ -n "$aapt" ]] || return 0
+  # Searched through here-strings: under pipefail, grep -q at the end of a pipe
+  # can stop the writer early (SIGPIPE) and fail the whole pipe.
+  tree="$("$aapt" dump xmltree --file AndroidManifest.xml "$1" 2>/dev/null)"
+  if ! grep -q '"expo.modules.updates.EXPO_UPDATE_URL"' <<<"$tree" ||
+    grep -A1 '"expo.modules.updates.ENABLED"' <<<"$tree" | grep -qE ':value\([^)]*\)=("false"|false)'; then
+    echo off
+    return 0
+  fi
+  channel="$(grep -A1 '"expo.modules.updates.UPDATES_CONFIGURATION_REQUEST_HEADERS_KEY"' <<<"$tree" | grep -oE 'expo-channel-name":"[^"]+' | sed 's/.*"//' | sed -n 1p)"
+  echo "${channel:-on}"
+}
+
+# apk_protected <apk>: "yes" when Google Play's automatic protection is in the
+# APK (its com.pairip components): Play delivers such builds on every track,
+# internal testing included, and they refuse to open unless Google Play
+# installed them, so a copy never runs on the emulator. "no" otherwise.
+apk_protected() {
+  local aapt
+  aapt="$(android_aapt)"
+  [[ -n "$aapt" ]] || return 0
+  if grep -q 'com\.pairip\.' <<<"$("$aapt" dump xmltree --file AndroidManifest.xml "$1" 2>/dev/null)"; then echo yes; else echo no; fi
+}
+
+# android_phone_package <dir>: the app as installed on the phone (ANDROID_SERIAL),
+# e.g. a Play Store internal-test build, described in <dir>/build-info.txt
+# together with the backend its build talks to and its OTA channel. The
+# developers' builds point at either backend and that changes from build to
+# build, so it is read from the APK itself (apk_api_url, backend_env), once per
+# installed version (versionCode and update time), with its OTA channel and
+# whether Play's protection keeps it on the phone (apk_protected). The APK is
+# pulled to a temporary folder and deleted.
+android_phone_package() {
+  local dir="$1" dump key apk tmp url="" ota="" protected=""
+  dump="$(android_adb shell dumpsys package "$APP_ID")"
+  key="$(printf '%s\n' "$dump" | sed -nE 's/^ *versionCode=([0-9]+).*/\1/p' | sed -n 1p)/$(printf '%s\n' "$dump" | sed -n 's/^ *lastUpdateTime=//p' | sed -n 1p | tr -d '\r')"
+  if [[ -f "$dir/build-info.txt" && "$(sed -n 's/^checked=//p' "$dir/build-info.txt")" == "$key" &&
+    "$(sed -n 's/^serial=//p' "$dir/build-info.txt")" == "$ANDROID_SERIAL" ]] && grep -q '^protected=' "$dir/build-info.txt"; then
+    return 0
+  fi
+  android_installed_info "$dir" || return 1
+  apk="$(android_adb shell pm path "$APP_ID" | tr -d '\r' | sed -n 's/^package://p' | grep '/base\.apk$' | sed -n 1p)"
+  tmp="$(mktemp -d)"
+  if [[ -n "$apk" ]] && android_adb pull "$apk" "$tmp/base.apk" >/dev/null 2>&1; then
+    url="$(apk_api_url "$tmp/base.apk")"
+    ota="$(apk_ota "$tmp/base.apk")"
+    protected="$(apk_protected "$tmp/base.apk")"
+  fi
+  rm -rf "$tmp"
+  {
+    echo "env=$(backend_env "$url")"
+    echo "api_url=${url:-okunamadı}"
+    echo "ota=${ota:-?}"
+    echo "protected=${protected:-?}"
+    echo "checked=$key"
+  } >>"$dir/build-info.txt"
+}
+
+# android_installed_info <dir>: writes build-info.txt for the app installed on
+# the phone (from the Play Store, or any build without a package): its version
+# and where it came from. It has no commit.
+android_installed_info() {
+  local dump name code installer updated
+  dump="$(android_adb shell dumpsys package "$APP_ID")"
+  name="$(printf '%s\n' "$dump" | sed -n 's/^ *versionName=//p' | sed -n 1p | tr -d '\r')"
+  [[ -n "$name" ]] || { echo "$APP_ID telefonda kurulu değil." >&2; return 1; }
+  code="$(printf '%s\n' "$dump" | sed -nE 's/^ *versionCode=([0-9]+).*/\1/p' | sed -n 1p)"
+  installer="$(printf '%s\n' "$dump" | sed -n 's/^ *installerPackageName=//p' | sed -n 1p | tr -d '\r')"
+  # An app installed over adb has no installer ("null").
+  [[ "$installer" != null ]] || installer=""
+  updated="$(printf '%s\n' "$dump" | sed -n 's/^ *lastUpdateTime=//p' | sed -n 1p | tr -d '\r')"
+  mkdir -p "$1"
+  {
+    echo "version=$name ($code)"
+    echo "commit="
+    echo "commit_date=$updated"
+    echo "built_at=$updated"
+    if [[ "$installer" == com.android.vending ]]; then echo "source=Play Store"; else echo "source=${installer:-adb}"; fi
+    echo "device=$(android_adb shell getprop ro.product.model | tr -d '\r') (Android $(android_adb shell getprop ro.build.version.release | tr -d '\r'))"
+    echo "serial=$ANDROID_SERIAL"
+  } >"$1/build-info.txt"
+}

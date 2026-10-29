@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+name: Kayıtta geçersiz e-posta biçimi reddediliyor, kod penceresi açılmıyor
+# TC-GIRIS-103 (qa-automation REG-003). Client-side check.
+tags:
+  - regression
+  - prod-safe
+---
+# TC-GIRIS-103 1. "abc@" ile "Hesap oluştur"
+- runFlow:
+    file: ../../subflows/register-email-error.yaml
+    env:
+      IDENT: "abc@"
+      EXPECTED: "Lütfen geçerli bir e-posta adresi girin"
+- takeScreenshot: kayit-gecersiz-eposta

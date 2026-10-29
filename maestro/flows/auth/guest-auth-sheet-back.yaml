@@ -1,0 +1,25 @@
+appId: ${APP_ID}
+name: Misafirin giriş penceresi geri tuşuyla kapanıyor, uygulama açık kalıyor
+# TC-GIRIS-018 (qa-automation LGN-018). Regression of e955b5c6 (MF-4938,
+# "Android back closes the open AuthSheet"). Android's system back.
+tags:
+  - regression
+  - prod-safe
+  - android-only
+---
+# TC-GIRIS-018 1. Misafir ana sayfasında "Giriş yap": giriş penceresi
+- runFlow: ../../subflows/enter-as-guest.yaml
+- tapOn: "Giriş yap"
+- extendedWaitUntil:
+    visible: "Bottom Sheet"
+    timeout: 5000
+- assertVisible: "Medifinder.a Hoş Geldiniz"
+- assertVisible: "E-posta veya kullanıcı adı"
+# TC-GIRIS-018 2. Geri: pencere kapanır, misafir ana sayfası
+- back
+- extendedWaitUntil:
+    notVisible: "Bottom Sheet"
+    timeout: 5000
+- assertNotVisible: "E-posta veya kullanıcı adı"
+- assertVisible: "Ana Sayfa"
+- takeScreenshot: giris-penceresi-kapandi

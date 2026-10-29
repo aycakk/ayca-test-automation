@@ -1,0 +1,15 @@
+appId: ${APP_ID}
+name: Boş formla Giriş Yap, kimlik zorunlu uyarısı veriyor
+# TC-GIRIS-003 (qa-automation LGN-003). Client-side check: nothing reaches the server.
+tags:
+  - regression
+  - prod-safe
+---
+# TC-GIRIS-003 1. Boş formla "Giriş Yap"
+- runFlow: ../../subflows/open-sign-in.yaml
+- runFlow: ../../subflows/submit-sign-in.yaml
+# TC-GIRIS-003 1. Önce kimlik denetlenir: şifre uyarısı yok, ekran değişmez
+- assertVisible: "E-posta, kullanıcı adı veya telefon zorunludur"
+- assertNotVisible: "Şifre zorunludur"
+- assertVisible: "Medifinder.a Hoş Geldiniz"
+- takeScreenshot: bos-kimlik

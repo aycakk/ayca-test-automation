@@ -1,15 +1,20 @@
 # Opens LINK (a medifinder:// link) the way another app would, and confirms
-# iOS's "“MediFinder” ile Açılsın mı?" prompt.
-appId: com.medifinder.dev
+# iOS's "“MediFinder” ile Açılsın mı?" prompt. Android opens the app directly
+# when it is the only one that handles the link.
+appId: ${APP_ID}
 ---
 - openLink: ${LINK}
-- extendedWaitUntil:
-    visible: "Aç"
-    timeout: 5000
-    optional: true
 - runFlow:
     when:
-      visible: "Aç"
+      platform: iOS
     commands:
-      - tapOn: "Aç"
+      - extendedWaitUntil:
+          visible: "Aç"
+          timeout: 5000
+          optional: true
+      - runFlow:
+          when:
+            visible: "Aç"
+          commands:
+            - tapOn: "Aç"
 - waitForAnimationToEnd

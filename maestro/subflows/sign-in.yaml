@@ -1,7 +1,7 @@
 # Signs in from a clean install with the test account passed as EMAIL and
-# PASSWORD (the Keychain values MAESTRO_<ROLE>_EMAIL and MAESTRO_<ROLE>_PASSWORD)
-# and waits for the home screen.
-appId: com.medifinder.dev
+# PASSWORD (from .env: MAESTRO_<ROLE>_EMAIL and MAESTRO_<ROLE>_PASSWORD) and
+# waits for the home screen.
+appId: ${APP_ID}
 ---
 - runFlow: open-sign-in.yaml
 - tapOn: "E-posta veya kullanıcı adı"
@@ -12,7 +12,10 @@ appId: com.medifinder.dev
 - inputText:
     text: ${PASSWORD}
     label: "Şifre yazılıyor"
-- hideKeyboard
+- runFlow:
+    file: dismiss-keyboard.yaml
+    env:
+      UNCOVERED: "Google ile devam et"
 - tapOn:
     text: "Giriş Yap"
     index: 1
@@ -22,29 +25,40 @@ appId: com.medifinder.dev
 # or up to about 20 s after it, covering it (seen 2026-10-27), so wait for
 # either and then up to 20 s more for a late prompt. iOS puts a no-break space
 # before the last word of a title ("Kaydedilsin mi?"), hence "." there.
-- extendedWaitUntil:
-    visible: "Ana Sayfa|Parola Kaydedilsin.mi\\?|Bu parola veri sızıntısında görüldü.*"
-    timeout: 30000
-- extendedWaitUntil:
-    visible: "Parola Kaydedilsin.mi\\?|Bu parola veri sızıntısında görüldü.*"
-    timeout: 20000
-    optional: true
-- runFlow:
-    when:
-      visible: "Parola Kaydedilsin.mi\\?"
-    commands:
-      - tapOn: "Sonra"
-- runFlow:
-    when:
-      visible: "Bu parola veri sızıntısında görüldü.*"
-    commands:
-      - tapOn: "Şimdi Değil"
 # The app may ask for tracking permission (ATT) right after sign-in; decline it.
 - runFlow:
     when:
-      visible: "Uygulamadan Takip Etmemesini İste"
+      platform: iOS
     commands:
-      - tapOn: "Uygulamadan Takip Etmemesini İste"
+      - extendedWaitUntil:
+          visible: "Ana Sayfa|Parola Kaydedilsin.mi\\?|Bu parola veri sızıntısında görüldü.*"
+          timeout: 30000
+      - extendedWaitUntil:
+          visible: "Parola Kaydedilsin.mi\\?|Bu parola veri sızıntısında görüldü.*"
+          timeout: 20000
+          optional: true
+      - runFlow:
+          when:
+            visible: "Parola Kaydedilsin.mi\\?"
+          commands:
+            - tapOn: "Sonra"
+      - runFlow:
+          when:
+            visible: "Bu parola veri sızıntısında görüldü.*"
+          commands:
+            - tapOn: "Şimdi Değil"
+      - runFlow:
+          when:
+            visible: "Uygulamadan Takip Etmemesini İste"
+          commands:
+            - tapOn: "Uygulamadan Takip Etmemesini İste"
+# Android may offer to save the sign-in info (Samsung Pass, Google) as the
+# form goes away; it hides the app until answered.
+- runFlow: dismiss-autofill-save.yaml
+- extendedWaitUntil:
+    visible: "Ana Sayfa|Hayır, teşekkürler|No thanks"
+    timeout: 20000
+- runFlow: dismiss-location-settings.yaml
 - extendedWaitUntil:
     visible: "Ana Sayfa"
     timeout: 20000

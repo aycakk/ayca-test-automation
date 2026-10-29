@@ -1,11 +1,11 @@
 // Read-only questions about the app's code (mf-mobile, APP_REPO) at a commit:
 // its version, whether one commit contains another, its Turkish texts. Shared
 // by the dashboard and the scripts; nothing here changes the app's repo.
-import os from 'node:os';
-import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { appRepoOf } from './platform.mjs';
 
-export const appRepo = () => process.env.APP_REPO || path.join(os.homedir(), 'Desktop', 'Projects', 'mf-mobile');
+// APP_REPO from the environment or .env (scripts/lib/platform.mjs).
+export const appRepo = () => appRepoOf();
 
 export const git = (...args) =>
   execFileSync('git', ['-C', appRepo(), ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });

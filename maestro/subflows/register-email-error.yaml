@@ -1,0 +1,26 @@
+# One client-side check of the sign-up form's e-mail: types IDENT (nothing when
+# it is empty), taps "Hesap oluştur" and expects EXPECTED (a regex). No code
+# sheet opens: an invalid e-mail never reaches the server's identifier check.
+# Called by the auth flows with IDENT and EXPECTED; never run on its own.
+appId: ${APP_ID}
+---
+- assertTrue:
+    condition: ${typeof IDENT !== 'undefined' && typeof EXPECTED !== 'undefined'}
+    label: "IDENT ve EXPECTED gerekli: bu dosya bir testten çağrılır"
+- runFlow: open-sign-up.yaml
+- runFlow:
+    when:
+      true: ${IDENT != ''}
+    commands:
+      - tapOn: "E-posta adresiniz"
+      - inputText: ${IDENT}
+      - runFlow:
+          file: dismiss-keyboard.yaml
+          env:
+            UNCOVERED: "Google ile devam et"
+- tapOn: "Hesap oluştur"
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: ${EXPECTED}
+- assertNotVisible: "Doğrulama kodunu gir(in)?"
+- assertVisible: "Hesap oluştur"

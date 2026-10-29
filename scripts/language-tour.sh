@@ -11,11 +11,16 @@ set -euo pipefail
 
 ENV_NAME="${1:-test}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/scripts/lib/platform.sh"
+if [[ "$PLATFORM" != ios ]]; then
+  echo "Dil turu yalnız iOS'ta var: dili iOS açılış argümanlarıyla değiştiriyor."
+  exit 0
+fi
 SIM_NAME="MF QA iPhone 17"
-BUNDLE_ID="com.medifinder.dev"
+BUNDLE_ID="$APP_ID"
 # The package in use, resolved once (see scripts/packages.sh).
-BUILD_DIR="$(cd "$ROOT/build/ios-sim/$ENV_NAME" 2>/dev/null && pwd -P)" || BUILD_DIR="$ROOT/build/ios-sim/$ENV_NAME"
-APP="$BUILD_DIR/MediFinder.app"
+BUILD_DIR="$(cd "$IN_USE_DIR/$ENV_NAME" 2>/dev/null && pwd -P)" || BUILD_DIR="$IN_USE_DIR/$ENV_NAME"
+APP="$BUILD_DIR/$PACKAGE_FILE"
 SRC="$ROOT/build/app-src"
 [[ -d "$APP" ]] || { echo "No build at $APP; run scripts/build-ios-sim.sh $ENV_NAME first." >&2; exit 1; }
 COMMIT="$(sed -n 's/^commit_full=//p' "$BUILD_DIR/build-info.txt")"

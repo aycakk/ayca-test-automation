@@ -2,452 +2,594 @@
 
 Kimlik öneki: `TC-GIRIS`. Karşılama ekranı, e-posta ve şifreyle giriş, kayıt ve kod doğrulama, eksik profil, şifre sıfırlama, giriş bağlantısı, çıkış, giriş penceresi (misafirde açılan `AuthSheet`) ve oturumun korunması. Okuma kuralları: `README.md`.
 
+Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) senaryolarından aktarıldı (2026-10-29). Numaralar korundu: girişte `TC-GIRIS-0nn` = `LGN-0nn`, kayıtta `TC-GIRIS-1nn` = `REG-0nn`; her senaryonun "Kaynak" satırı eski kimliği verir. Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `956a6bac`), davranışlar koddan alındı ve otomatik olanlar emülatörde koşuldu.
+
 **Ortak ön koşullar**
-- Test ortamı (apiv3): TestFlight paketi ya da simülatör test paketi (`scripts/build-ios-sim.sh test`).
-- Hesaplar Anahtar Zinciri'ndedir (`scripts/accounts.sh`). Şifre ve kod hiçbir yere yazılmaz.
-- Yeni hesap açan senaryolarda her denemede yeni bir e-posta adresi kullanılır (ekibin test posta kutusunun takma adı). Kod ve bağlantılar bu kutuya gelir.
-- "Temiz kurulum": uygulamayı silip yeniden kur. Simülatörde silmek yeterlidir.
-
-**Oturum durumları** (durum geçişi senaryolarının referansı; kaynak `src/store/authStore.ts`, `src/app/navigation/RootNavigator.tsx`)
-
-| Durum | Nasıl girilir | Uygulama ne gösterir |
-|---|---|---|
-| Temiz kurulum | İlk açılış | Karşılama ekranı (4 slayt, "Giriş / Kayıt", "Misafir olarak devam et") |
-| Misafir | "Misafir olarak devam et" ya da "Çıkış yap" | Ana sekmeler; Mesajlar ve Sen sekmeleri giriş penceresini açar. Kalıcıdır: yeniden açılışta yine misafir |
-| Oturumsuz | Karşılama > "Giriş / Kayıt"; ya da oturumun düşmesi, hesap silme, şifre sıfırlama, eksik profilden geri dönme | Giriş ekranı ("Medifinder'a Hoş Geldiniz"). Uygulama yeniden açılınca misafir olarak başlar |
-| Oturumlu, profil eksik | Giriş + hesapta ad, soyad, kullanıcı adı, ülke ya da şehir eksik | Yalnız "Profilini tamamla" ekranı |
-| Oturumlu, yeni hesap | Kayıt ya da profil tamamlama | "Hoş geldiniz" karşılaması |
-| Oturumlu | Giriş | Ana sekmeler, Ana Sayfa |
+- Test ortamı (apiv3): `scripts/build-android.sh test` ile derlenen paket. Emülatör `MF_QA_Pixel` (Türkçe, konum İstanbul) ya da uygulama dili Türkçe olan telefon.
+- Her otomatik test temiz başlar: uygulama verisi silinerek açılır, karşılama ekranı gelir.
+- Doğrulama senaryolarında yazılan e-postalar `example.com` alan adındadır; hiçbir gerçek hesaba ait olamaz. "Dummy123!" bir şifre değil, örnek metindir.
+- Hesap gerektiren senaryolar `.env`'deki hasta hesabıyla koşulur (`MAESTRO_PATIENT_*`). Şifre ve kod hiçbir yere yazılmaz.
+- "Sıfırlama Bağlantısı Gönder" ve yeni bir e-postayla "Hesap oluştur" gerçek e-posta gönderir: yalnız ekibin test posta kutusuyla ve onayla.
+- Ekrandaki geri oku etiketsiz olduğu için geri dönüşler Android'in geri tuşuyla yapılır; bu testler `android-only` etiketlidir.
 
 ## Senaryo listesi
 
 | Kimlik | Başlık | Öncelik | Otomasyon |
 |---|---|---|---|
-| TC-GIRIS-001 | E-posta ya da kullanıcı adı ve şifreyle giriş | P0 | kısmen otomatik; kalanı yazılabilir |
-| TC-GIRIS-002 | Giriş formu doğrulamaları | P1 | kısmen otomatik; kalanı yazılabilir |
-| TC-GIRIS-003 | E-postayla yeni hesap açma | P0 | engelli: e-posta kodu, erişilebilirlik düzeltmesi, onay gerekli |
-| TC-GIRIS-004 | Doğrulama kodu penceresi | P1 | engelli: erişilebilirlik düzeltmesi, e-posta kodu |
-| TC-GIRIS-005 | Kayıt formu doğrulamaları | P1 | engelli: e-posta kodu, erişilebilirlik düzeltmesi |
-| TC-GIRIS-006 | Kayıtlı e-postayla "Kayıt Ol" | P1 | yazılabilir |
-| TC-GIRIS-007 | Kullanıcı adı çakışması | P2 | engelli: e-posta kodu, erişilebilirlik düzeltmesi, onay gerekli |
-| TC-GIRIS-008 | Eksik profil kapısı | P1 | engelli: test hesabı |
-| TC-GIRIS-009 | Karşılama ekranının kalıcılığı | P2 | engelli: e-posta kodu, erişilebilirlik düzeltmesi, onay gerekli |
-| TC-GIRIS-010 | Şifremi unuttum | P1 | kısmen otomatik; kalanı yazılabilir; engel: e-posta kodu |
-| TC-GIRIS-011 | Şifre sıfırlama bağlantısıyla yeni şifre | P1 | kısmen otomatik; kalanı yazılabilir; engel: e-posta kodu |
-| TC-GIRIS-012 | Giriş bağlantısının durumları | P1 | kısmen otomatik; engel: e-posta kodu |
-| TC-GIRIS-013 | Çıkış yap: misafire dönüş | P0 | kısmen otomatik; engel: erişilebilirlik düzeltmesi |
-| TC-GIRIS-014 | Misafirken giriş penceresiyle giriş | P1 | kısmen otomatik; engel: erişilebilirlik düzeltmesi |
-| TC-GIRIS-015 | Giriş penceresinden yeni kayıt | P2 | engelli: erişilebilirlik düzeltmesi, e-posta kodu, onay gerekli |
-| TC-GIRIS-016 | Apple ile giriş | P1 | engelli: gerçek cihaz |
-| TC-GIRIS-017 | Google ile giriş | P1 | engelli: test hesabı |
-| TC-GIRIS-018 | Oturumun korunması ve oturum düşmesi | P1 | kısmen otomatik; kalanı yazılabilir; engel: test verisi |
-| TC-GIRIS-019 | Oturum açıkken başka hesabın giriş bağlantısı | P2 | engelli: e-posta kodu |
+| TC-GIRIS-001 | Giriş ekranının ilk görünümü | P1 | otomatik |
+| TC-GIRIS-003 | Boş formla giriş | P1 | otomatik |
+| TC-GIRIS-004 | Geçersiz e-posta biçimiyle giriş | P1 | otomatik |
+| TC-GIRIS-005 | Üç karakterden kısa kullanıcı adı | P1 | otomatik |
+| TC-GIRIS-006 | Geçersiz karakterli kullanıcı adı | P1 | otomatik |
+| TC-GIRIS-007 | Elli karakterden uzun kullanıcı adı | P2 | otomatik (bilinen hata) |
+| TC-GIRIS-008 | Boş şifreyle giriş | P1 | otomatik |
+| TC-GIRIS-009 | Yalnız boşluktan oluşan şifre | P2 | otomatik |
+| TC-GIRIS-010 | Uyarının yazmaya başlayınca kaybolması | P2 | otomatik |
+| TC-GIRIS-011 | Şifreyi göster ve gizle | P2 | otomatik |
+| TC-GIRIS-012 | Yanlış şifreyle giriş | P1 | engelli: test hesabı |
+| TC-GIRIS-013 | E-posta ve şifreyle giriş | P1 | engelli: test hesabı |
+| TC-GIRIS-014 | Kullanıcı adı ve şifreyle giriş | P1 | engelli: test hesabı |
+| TC-GIRIS-015 | Kimlik yazmadan "Şifremi Unuttum" | P2 | otomatik |
+| TC-GIRIS-016 | Misafir olarak devam et | P2 | otomatik |
+| TC-GIRIS-017 | Giriş ekranından geri dönüş | P2 | otomatik (Android) |
+| TC-GIRIS-018 | Misafirin giriş penceresini geri tuşuyla kapatma | P2 | otomatik (Android) |
+| TC-GIRIS-021 | Oturumun yeniden açılışta korunması | P2 | engelli: test hesabı |
+| TC-GIRIS-022 | Kimlikle şifre sıfırlama bağlantısı | P2 | engelli: test hesabı, e-posta kodu |
+| TC-GIRIS-023 | Sekme değişince formun durumu | P2 | otomatik |
+| TC-GIRIS-024 | "Şifremi Unuttum"dan geri dönüş | P2 | otomatik (Android) |
+| TC-GIRIS-101 | "Kayıt Ol" sekmesi | P1 | otomatik |
+| TC-GIRIS-102 | Kayıtta boş e-posta | P1 | otomatik |
+| TC-GIRIS-103 | Kayıtta geçersiz e-posta biçimi | P1 | otomatik |
+| TC-GIRIS-104 | Kayıtta kullanıcı adı | P2 | otomatik |
+| TC-GIRIS-105 | Kayıtlı e-postayla "Kayıt Ol" | P1 | engelli: test hesabı |
+| TC-GIRIS-106 | Yeni e-postayla kod penceresi | P1 | engelli: e-posta kodu |
+| TC-GIRIS-107 | Kod tamamlanmadan "Devam Et" | P2 | engelli: e-posta kodu |
+| TC-GIRIS-108 | Yanlış doğrulama kodu | P1 | engelli: e-posta kodu |
+| TC-GIRIS-109 | Kodu tekrar gönderme sayacı | P2 | engelli: e-posta kodu |
+| TC-GIRIS-110 | Kayıt formu doğrulamaları | P1 | engelli: e-posta kodu |
+| TC-GIRIS-111 | Kullanıcı adının kendiliğinden dolması | P2 | engelli: e-posta kodu |
+| TC-GIRIS-112 | "Kullanım Koşulları" bağlantısı | P2 | engelli: e-posta kodu |
+| TC-GIRIS-113 | Kayıt formundan geri dönüş | P2 | engelli: e-posta kodu |
+| TC-GIRIS-114 | Kaydı tamamlama | P1 | engelli: e-posta kodu, onay gerekli |
+| TC-GIRIS-115 | Kayıttan sonra keşfetme | P2 | engelli: e-posta kodu, onay gerekli |
 
----
+### TC-GIRIS-001 · Giriş ekranının ilk görünümü
 
-### TC-GIRIS-001 · E-posta ya da kullanıcı adı ve şifreyle giriş
-
-- **Öncelik:** P0 · **Rol:** Hasta · **İlgili risk:** #2
-- **Ön koşul ve test verisi:** Hasta test hesabı (`patient`); e-postası ve kullanıcı adı biliniyor, hesap dili Türkçe, profili tam. Temiz kurulum.
-- **Teknik:** Denklik sınıfları: kimlik türü e-posta ya da kullanıcı adı (telefonla giriş uygulamada kapalı).
-- **Otomasyon:** Kısmen: `maestro/flows/auth/patient-sign-in.yaml` e-postayla girişi ve Sen panosunu kontrol eder (1–5). Kalanı yazılabilir (5'te ana sayfanın üstü, 6: kullanıcı adıyla giriş).
-
-**Adımlar**
-1. Uygulamayı aç. Karşılama ekranında "Giriş / Kayıt"a dokun.
-2. "Giriş Yap" sekmesinde "E-posta veya kullanıcı adı" alanına hesabın e-postasını, "Şifre" alanına şifresini yaz.
-3. "Giriş Yap" düğmesine dokun ve istek bitene kadar ekranı izle.
-4. İzleme izni (ATT) penceresi çıkarsa "Uygulamadan Takip Etmemesini İste"yi seç.
-5. Ana Sayfa'nın üst kısmına bak, sonra "Sen" sekmesine dokun.
-6. TC-GIRIS-013 ile çıkış yap. 1–5. adımları bu kez kullanıcı adıyla tekrarla.
-
-**Beklenen sonuç**
-- İstek sürerken düğmede "Kontrol ediliyor..." yazar; alanlar, sekmeler ve "Şifreni mi unuttun?" pasiftir.
-- Giriş sonrası Ana Sayfa açılır. Başarı bildirimi çıkmaz, "Hoş geldiniz" karşılaması gelmez (mevcut hesap).
-- ATT istemi en çok bir kez çıkar; reddedince uygulama normal çalışır.
-- Ana Sayfa'nın üstünde "Giriş yap" yerine kimlik çipi ve bildirim zili vardır.
-- "Sen" sekmesi giriş penceresi yerine Sen panosunu açar ("Sağlığım", "Gönderilerim" kısayolları).
-- Kullanıcı adıyla giriş de aynı sonucu verir.
-
-### TC-GIRIS-002 · Giriş formu doğrulamaları
-
-- **Öncelik:** P1 · **Rol:** Oturumsuz · **İlgili risk:** #2
-- **Ön koşul ve test verisi:** Giriş ekranı açık. Var olmayan hesaplar için yalnız `example.com` adresleri (bu alan adı hiçbir kullanıcıya ait olamaz).
-- **Teknik:** Sınır değer analizi (kullanıcı adı 3–50 karakter) ve denklik sınıfları (boş, e-posta biçimi, kullanıcı adı biçimi).
-- **Otomasyon:** Kısmen: `maestro/flows/auth/signin-empty-form.yaml` (satır 1), `maestro/flows/auth/signin-wrong-password.yaml` (satır 9), bilinen hata testi `maestro/flows/auth/signin-username-length-message.yaml` (satır 6, BUG-004). Kalanı yazılabilir (satır 2–5, 7, 8, 10).
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-001, LGN-002, LGN-019, LGN-020
+- **Ön koşul ve test verisi:** Temiz başlangıç, karşılama ekranı.
+- **Teknik:** Ekran denetimi (smoke).
+- **Otomasyon:** Otomatik: `maestro/flows/auth/signin-screen.yaml` (1).
 
 **Adımlar**
-Her satırda alanları doldur ve "Giriş Yap" düğmesine (sekmeye değil) dokun.
-
-| # | "E-posta veya kullanıcı adı" | "Şifre" | Beklenen |
-|---|---|---|---|
-| 1 | boş | boş | "E-posta, kullanıcı adı veya telefon zorunludur" |
-| 2 | `ali@` | `x` | "Lütfen geçerli bir e-posta adresi girin" |
-| 3 | `ab` (2 karakter) | `x` | "Kullanıcı adı en az 3 karakter olmalıdır." |
-| 4 | `abc` (3 karakter) | `x` | İstemci hatası yok; istek gider, sunucunun metni görünür |
-| 5 | 50 karakterlik kullanıcı adı | `x` | İstemci hatası yok; istek gider |
-| 6 | 51 karakterlik kullanıcı adı | `x` | Uzunluk hatası çıkar (bkz. sonuç) |
-| 7 | `ali#1` | `x` | "Lütfen geçerli bir kullanıcı adı girin" |
-| 8 | `qa.olmayan.hesap@example.com` | boş ya da yalnız boşluk | "Şifre zorunludur" |
-| 9 | `qa.olmayan.hesap@example.com` | yanlış şifre | Sunucunun metni şifre alanının altında ve "Hata" başlıklı bildirimde; yoksa "Giriş yapılamadı. Bilgilerinizi kontrol edin." |
-| 10 | "Kayıt Ol" sekmesinde `ali` | — | "Lütfen geçerli bir e-posta adresi girin" |
+1. Karşılama ekranında "Giriş / Kayıt"a dokun.
 
 **Beklenen sonuç**
-- Hata metinleri ilgili alanın altında görünür. 1–3, 6–8 ve 10. satırlarda sunucuya istek gitmez.
-- Sekme değişince yazılan kimlik korunur, şifre ve hatalar temizlenir.
-- 6. satır: sınır 50 karakterdir (`src/constants/username.ts`). Bilinen metin hatası: ekranda "Kullanıcı adı en fazla 150 karakter olmalıdır." yazıyor. Metin düzelene kadar bu satır hata kaydıyla geçer.
-- 9. satırdan sonra "Şifreni mi unuttun?"a dokun: hata bildirimi sonraki ekranda da kalıp başlığı örtüyor (bilinen bulgu, `docs/STATUS.md`).
+- 1: "Medifinder'a Hoş Geldiniz" ve "Sağlık ağımıza katılmak için giriş yapın veya kayıt olun." görünür. "Giriş Yap" sekmesi seçili, "Kayıt Ol" seçili değil. "E-posta veya kullanıcı adı" ve "Şifre" alanları, şifre göstergesi, "Şifreni mi unuttun?", "Giriş Yap" düğmesi ve "Google ile devam et" vardır. "Apple ile giriş yap" yalnız iOS'ta görünür, Android'de yoktur.
 
-### TC-GIRIS-003 · E-postayla yeni hesap açma
+### TC-GIRIS-003 · Boş formla giriş
 
-- **Öncelik:** P0 · **Rol:** Oturumsuz → yeni hasta · **İlgili risk:** #2
-- **Ön koşul ve test verisi:** Temiz kurulum; daha önce kullanılmamış, kodu okunabilen bir e-posta adresi; konum izni verilmemiş.
-- **Teknik:** Durum geçişi: oturumsuz → kod doğrulandı → hesap açıldı ("Hoş geldiniz") → oturumlu.
-- **Otomasyon:** Engelli. Engel: e-posta kodu (3: doğrulama kodu); erişilebilirlik düzeltmesi (3: kod penceresi, 5: ülke ve şehir seçicileri); onay gerekli (her koşuda test sunucusunda yeni hesap açar).
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-003
+- **Ön koşul ve test verisi:** Giriş ekranı, alanlar boş.
+- **Teknik:** Denklik sınıfları: boş girdi.
+- **Otomasyon:** Otomatik: `maestro/flows/auth/signin-empty-identifier.yaml` (1).
 
 **Adımlar**
-1. "Giriş / Kayıt" → "Kayıt Ol" sekmesi.
-2. "E-posta adresiniz" alanına yeni adresi yaz, "Hesap oluştur"a dokun.
-3. "Doğrulama kodunu gir" penceresine e-postayla gelen kodu yaz, "Devam Et"e dokun.
-4. "Sizi biraz tanıyalım" ekranında Ad ve Soyad'ı yaz; kullanıcı adının kendiliğinden dolduğunu gör.
-5. Şifre ve Şifreyi Onayla alanlarına aynı 8+ karakterlik şifreyi yaz. Ülke ve Şehir seç, onay kutusunu işaretle.
-6. "Kaydı Tamamla"ya dokun.
-7. "Kişisel hesabımla devam et" kartında "MediFinder'ı keşfet"e dokun.
-8. Uygulamayı kapatıp yeniden aç. Sonra çıkış yapıp aynı e-posta ve şifreyle giriş yap.
+1. Hiçbir şey yazmadan "Giriş Yap"a dokun.
 
 **Beklenen sonuç**
-- Kod penceresi adresi gösterir; bütün haneler dolmadan "Devam Et" pasiftir, doğrularken "Doğrulanıyor..." yazar.
-- Kayıt ekranında e-posta salt okunur ve yanında yeşil tik vardır.
-- Kullanıcı adı ad ve soyaddan üretilir; Türkçe harfler sadeleşir, harfler küçüktür.
-- "Kaydı Tamamla" sonrası "Hoş geldiniz, {{name}}" ekranı: "Kişisel hesabımla devam et" ve "Profesyonel sayfa ekle" seçenekleri, kartta "@kullanıcıadı".
-- ATT istemi kayıttan sonra bir kez çıkabilir.
-- "MediFinder'ı keşfet" → Ana Sayfa, oturum açık. Yeniden açılışta oturum sürer, karşılama tekrar gelmez.
-- Yeni hesapla giriş yapılabilir.
+- 1: "E-posta, kullanıcı adı veya telefon zorunludur" görünür; aynı anda "Şifre zorunludur" görünmez (önce kimlik denetlenir). Ekran değişmez, sunucuya istek gitmez.
 
-### TC-GIRIS-004 · Doğrulama kodu penceresi
+### TC-GIRIS-004 · Geçersiz e-posta biçimiyle giriş
 
-- **Öncelik:** P1 · **Rol:** Oturumsuz · **İlgili risk:** #2
-- **Ön koşul ve test verisi:** TC-GIRIS-003'ün 1–2. adımları (yeni adresle); kod pencerede açık.
-- **Teknik:** Sınır değer analizi (hane sayısı; yeniden gönderme sayacı en çok 120 sn) ve durum geçişi (sayaç işliyor → tekrar gönderilebilir → yeniden işliyor).
-- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (kod penceresi); e-posta kodu (4–5: gelen kodla doğrulama).
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-004
+- **Ön koşul ve test verisi:** Giriş ekranı. Kimlik: `abc@`.
+- **Teknik:** Denklik sınıfları: biçimi bozuk e-posta.
+- **Otomasyon:** Otomatik: `maestro/flows/auth/signin-invalid-email.yaml` (1).
 
 **Adımlar**
-1. 5 hane yaz, "Devam Et"e bak. 6. haneyi yaz. 7. haneyi yazmayı dene. Harf yazmayı dene.
-2. Yanlış bir 6 haneli kod gir, "Devam Et".
-3. Sayacın metnini oku. Uygulamayı 30 sn arka plana alıp geri dön.
-4. Sayaç bitince "Kodu tekrar gönder"e dokun. Yeni gelen kodla doğrula.
-5. Yeni bir denemede kodu süresi dolana kadar bekletip gir.
-6. Pencereyi aşağı çekerek kapat.
+1. Kimlik alanına `abc@` yaz, "Giriş Yap"a dokun.
 
 **Beklenen sonuç**
-- 1: 5 hanede "Devam Et" pasif, 6 hanede aktif; 7. hane ve harfler kabul edilmez. Hane sayısı sunucudan gelir (gelmezse 6).
-- 2: "Geçersiz kod".
-- 3: "{{count}} saniye içinde tekrar gönder", en çok 120'den geri sayar. Arka plandan dönünce sayaç geçen süre kadar azalmıştır.
-- 4: "Tekrar gönderiliyor..." → sayaç yeniden başlar (en çok 120 sn); başarı bildirimi çıkmaz. Yeni kod kabul edilir; eski kod reddedilmeli (doğrulanmalı).
-- 5: Girilen kod silinir, "Kodu tekrar gönder" hemen açılır; sunucunun metni görünür (doğrulanmalı: metin Türkçe mi).
-- 6: Akış durur, giriş ekranında kalınır, hesap açılmaz.
-- İstemcide dakikalık kod sınırı yoktur; art arda isteklerde sunucunun metni görünmeli (doğrulanmalı).
+- 1: "Lütfen geçerli bir e-posta adresi girin" görünür; şifre uyarısı yoktur, ekran değişmez.
 
-### TC-GIRIS-005 · Kayıt formu doğrulamaları
+### TC-GIRIS-005 · Üç karakterden kısa kullanıcı adı
 
-- **Öncelik:** P1 · **Rol:** Oturumsuz · **İlgili risk:** #2
-- **Ön koşul ve test verisi:** TC-GIRIS-003'ün 1–3. adımları; "Sizi biraz tanıyalım" ekranı açık.
-- **Teknik:** Sınır değer analizi (ad 100, kullanıcı adı 3–50, şifre 8) ve denklik sınıfları (geçerli ve geçersiz karakterler).
-- **Otomasyon:** Engelli. Engel: e-posta kodu (ekrana kod doğrulanmadan gelinemiyor); erişilebilirlik düzeltmesi (kod penceresi, 15–16: ülke ve şehir seçicileri).
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-005
+- **Ön koşul ve test verisi:** Giriş ekranı. Kimlik: `ab`.
+- **Teknik:** Sınır değer analizi: en az 3 karakter; 2 karakter denenir.
+- **Otomasyon:** Otomatik: `maestro/flows/auth/signin-username-too-short.yaml` (1).
 
 **Adımlar**
-Her satırda ilgili alanı değiştir, diğerlerini geçerli bırak ve "Kaydı Tamamla"ya dokun.
-
-| # | Alan | Değer | Beklenen |
-|---|---|---|---|
-| 1 | Ad / Soyad | boş | "Ad zorunludur" / "Soyad zorunludur" |
-| 2 | Ad | 100 harf | Kabul |
-| 3 | Ad | 101 harf | "Lütfen geçerli bir ad girin." |
-| 4 | Ad | `Ali3` | "Lütfen geçerli bir ad girin." |
-| 5 | Ad | `Ayşe-Nur`, `O'Neil` | Kabul |
-| 6 | Kullanıcı adı | `ab` | "Kullanıcı adı en az 3 karakter olmalıdır." |
-| 7 | Kullanıcı adı | `abc` | Kabul |
-| 8 | Kullanıcı adı | 51 karakter yazmayı dene | 50. karakterde kesilir |
-| 9 | Kullanıcı adı | `Ali` | Küçük harfe çevrilir (`ali`) |
-| 10 | Kullanıcı adı | `ali.`, `-ali`, `ali@1` | "Yalnızca küçük harf, rakam, nokta, tire ve alt çizgi kullanılabilir." |
-| 11 | Şifre | 7 karakter | "Şifre en az 8 karakter olmalıdır." |
-| 12 | Şifre | 8 harf (`abcdefgh`) | Kabul |
-| 13 | Şifreyi Onayla | boş | "Lütfen şifreyi doğrulayın." |
-| 14 | Şifreyi Onayla | farklı | "Şifreler eşleşmiyor." |
-| 15 | Ülke | seçilmedi | "Lütfen ülke seçin." |
-| 16 | Şehir | ülkenin şehir listesi dolu, şehir seçilmedi | "Lütfen şehir seçin." |
-| 17 | Onay kutusu | işaretsiz | "Devam etmek için kullanım koşullarını ve gizlilik politikasını kabul edin." |
-
-Ayrıca: ülkeyi değiştir; onay metnindeki iki bağlantıya dokunup geri dön.
+1. Kimlik alanına `ab` yaz, "Giriş Yap"a dokun.
 
 **Beklenen sonuç**
-- Bütün hatalar aynı anda gösterilir, düzeltilen alanın hatası kalkar.
-- Ülke değişince seçili şehir silinir; şehir alanı ülke seçilmeden pasiftir.
-- Bağlantılar kullanım koşullarını ve gizlilik metnini açar; geri dönünce form korunur.
-- 12. satır: yardım metni "Harf, rakam ve özel karakterler dahil 8-32 karakter" diyor ama uygulama yalnız en az 8 karakter istiyor, üst sınır yok. Ürün kararı bekleyen tutarsızlık; ilk koşuda hata kaydına bağla.
+- 1: "Kullanıcı adı en az 3 karakter olmalıdır." görünür; ekran değişmez.
 
-### TC-GIRIS-006 · Kayıtlı e-postayla "Kayıt Ol"
+### TC-GIRIS-006 · Geçersiz karakterli kullanıcı adı
 
-- **Öncelik:** P1 · **Rol:** Oturumsuz · **İlgili risk:** #2
-- **Ön koşul ve test verisi:** Hasta test hesabının e-postası.
-- **Teknik:** Denklik sınıfları: kayıtlı ve kayıtsız e-posta.
-- **Otomasyon:** Yazılabilir: hasta hesabının e-postasıyla; kod gönderilmez, hesap açılmaz (`maestro/flows/auth/register-tab.yaml` formu göndermiyor, genişletilebilir).
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-006
+- **Ön koşul ve test verisi:** Giriş ekranı. Kimlik: `ab cd!`.
+- **Teknik:** Denklik sınıfları: izin verilmeyen karakter (boşluk, ünlem).
+- **Otomasyon:** Otomatik: `maestro/flows/auth/signin-username-invalid-chars.yaml` (1).
 
 **Adımlar**
-1. "Kayıt Ol" sekmesinde "E-posta adresiniz" alanına kayıtlı adresi yaz, "Hesap oluştur".
-2. Alanın altındaki "Giriş yap" bağlantısına dokun.
+1. Kimlik alanına `ab cd!` yaz, "Giriş Yap"a dokun.
 
 **Beklenen sonuç**
-- 1: Kod gönderilmez, pencere açılmaz; alanın altında "Bu e-posta zaten kayıtlı. Giriş yapabilirsiniz." ve "Giriş yap" bağlantısı.
+- 1: "Lütfen geçerli bir kullanıcı adı girin" görünür; ekran değişmez.
+
+### TC-GIRIS-007 · Elli karakterden uzun kullanıcı adı
+
+- **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-007
+- **Ön koşul ve test verisi:** Giriş ekranı. Kimlik: 51 tane `a`.
+- **Teknik:** Sınır değer analizi: en fazla 50 karakter (`src/constants/username.ts`); 51 karakter denenir.
+- **Otomasyon:** Otomatik: `maestro/flows/auth/signin-username-too-long.yaml` (1), `known-bug` etiketiyle: BUG-001 düzelene kadar kalır.
+
+**Adımlar**
+1. Kimlik alanına 51 karakterlik `aaaa…a` yaz, "Giriş Yap"a dokun.
+
+**Beklenen sonuç**
+- 1: Kimlik reddedilir ve "Kullanıcı adı en fazla 50 karakter olmalıdır." görünür. Bilinen hata (BUG-001): mesaj "en fazla 150 karakter" diyor; uygulanan sınır 50.
+
+### TC-GIRIS-008 · Boş şifreyle giriş
+
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-008
+- **Ön koşul ve test verisi:** Giriş ekranı. Kimlik: `qa.validation@example.com`, şifre boş.
+- **Teknik:** Denklik sınıfları: geçerli kimlik, boş şifre.
+- **Otomasyon:** Otomatik: `maestro/flows/auth/signin-empty-password.yaml` (1).
+
+**Adımlar**
+1. Kimliği yaz, şifreyi boş bırakıp "Giriş Yap"a dokun.
+
+**Beklenen sonuç**
+- 1: Yalnız "Şifre zorunludur" görünür; kimlik uyarıları ("E-posta, kullanıcı adı veya telefon zorunludur", "Lütfen geçerli bir e-posta adresi girin") yoktur. Ekran değişmez, sunucuya istek gitmez.
+
+### TC-GIRIS-009 · Yalnız boşluktan oluşan şifre
+
+- **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-009
+- **Ön koşul ve test verisi:** Giriş ekranı. Kimlik: `qa.validation@example.com`, şifre: üç boşluk.
+- **Teknik:** Denklik sınıfları: yalnız boşluk (şifre denetimden önce kırpılır).
+- **Otomasyon:** Otomatik: `maestro/flows/auth/signin-whitespace-password.yaml` (1–2).
+
+**Adımlar**
+1. Kimliği yaz, şifre alanına üç boşluk yaz.
+2. "Giriş Yap"a dokun.
+
+**Beklenen sonuç**
+- 1: Şifre alanında üç gizli karakter görünür.
+- 2: "Şifre zorunludur" görünür; ekran değişmez.
+
+### TC-GIRIS-010 · Uyarının yazmaya başlayınca kaybolması
+
+- **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-010
+- **Ön koşul ve test verisi:** Giriş ekranı.
+- **Teknik:** Durum geçişi: uyarı var → yazılınca yok.
+- **Otomasyon:** Otomatik: `maestro/flows/auth/signin-error-clears-on-typing.yaml` (1–2).
+
+**Adımlar**
+1. Boş formla "Giriş Yap"a dokun.
+2. Kimlik alanına tek bir harf (`q`) yaz.
+
+**Beklenen sonuç**
+- 1: "E-posta, kullanıcı adı veya telefon zorunludur" görünür.
+- 2: Uyarı hemen kaybolur.
+
+### TC-GIRIS-011 · Şifreyi göster ve gizle
+
+- **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-011
+- **Ön koşul ve test verisi:** Giriş ekranı. Şifre alanına örnek metin: `Dummy123!`.
+- **Teknik:** Durum geçişi: gizli → açık → gizli.
+- **Otomasyon:** Otomatik: `maestro/flows/auth/signin-password-visibility.yaml` (1–3).
+
+**Adımlar**
+1. Şifre alanına `Dummy123!` yaz.
+2. Şifre göstergesine dokun.
+3. Göstergeye bir kez daha dokun.
+
+**Beklenen sonuç**
+- 1: Şifre gizli (dokuz nokta) görünür, metin görünmez.
+- 2: `Dummy123!` açıkça görünür; düğmenin erişilebilirlik etiketi "gizle"ye döner.
+- 3: Şifre yine gizlenir; etiket "göster"e döner.
+- Not (BUG-002): düğmenin etiketleri koddan İngilizce gelir ("Show password", "Hide password"); Türkçe arayüzde ekran okuyucu İngilizce okur.
+
+### TC-GIRIS-012 · Yanlış şifreyle giriş
+
+- **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-012
+- **Ön koşul ve test verisi:** Hasta hesabının e-postası, bilerek yanlış yazılmış bir şifre. Tek deneme (hesabın kilitlenmemesi için).
+- **Teknik:** Denklik sınıfları: kayıtlı kimlik, yanlış şifre.
+- **Otomasyon:** Engelli. Engel: test hesabı (`.env`'de hasta hesabı yok).
+
+**Adımlar**
+1. Hesabın e-postasını ve yanlış bir şifreyi yazıp "Giriş Yap"a dokun.
+
+**Beklenen sonuç**
+- 1: Alanın altında sunucunun mesajı ya da "Giriş yapılamadı. Bilgilerinizi kontrol edin." ve "Giriş Başarısız" bildirimi görünür; giriş ekranında kalınır.
+
+### TC-GIRIS-013 · E-posta ve şifreyle giriş
+
+- **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-013
+- **Ön koşul ve test verisi:** Hasta hesabı (`MAESTRO_PATIENT_EMAIL`, `MAESTRO_PATIENT_PASSWORD`).
+- **Teknik:** Denklik sınıfları: kayıtlı e-posta, doğru şifre.
+- **Otomasyon:** Engelli. Engel: test hesabı (`.env`'de hasta hesabı yok; hesap yazılınca `subflows/sign-in.yaml` bunu yapar).
+
+**Adımlar**
+1. Hesabın e-postasını ve şifresini yazıp "Giriş Yap"a dokun.
+
+**Beklenen sonuç**
+- 1: Ana sekmeler açılır ("Ana Sayfa"); giriş ekranı kapanır.
+
+### TC-GIRIS-014 · Kullanıcı adı ve şifreyle giriş
+
+- **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-014
+- **Ön koşul ve test verisi:** Hasta hesabının kullanıcı adı (`MAESTRO_PATIENT_USERNAME`) ve şifresi.
+- **Teknik:** Denklik sınıfları: kimlik olarak kullanıcı adı.
+- **Otomasyon:** Engelli. Engel: test hesabı (`.env`'de hasta hesabı yok).
+
+**Adımlar**
+1. Kullanıcı adını ve şifreyi yazıp "Giriş Yap"a dokun.
+
+**Beklenen sonuç**
+- 1: Ana sekmeler açılır ("Ana Sayfa").
+
+### TC-GIRIS-015 · Kimlik yazmadan "Şifremi Unuttum"
+
+- **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-015
+- **Ön koşul ve test verisi:** Giriş ekranı, kimlik alanı boş.
+- **Teknik:** Denklik sınıfları: kimliksiz istek.
+- **Otomasyon:** Otomatik: `maestro/flows/auth/forgot-password-without-identifier.yaml` (1–2).
+
+**Adımlar**
+1. "Şifreni mi unuttun?"a dokun.
+2. "Sıfırlama Bağlantısı Gönder"e dokun.
+
+**Beklenen sonuç**
+- 1: "Şifremi Unuttum" ekranı açılır; hesap yerinde "Hesap seçilmedi" yazar.
+- 2: "Lütfen geri dönüp önce e-posta, telefon veya kullanıcı adınızı girin." görünür; ekran değişmez, e-posta gönderilmez.
+
+### TC-GIRIS-016 · Misafir olarak devam et
+
+- **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-016
+- **Ön koşul ve test verisi:** Temiz başlangıç, karşılama ekranı.
+- **Teknik:** Durum geçişi: oturumsuz → misafir.
+- **Otomasyon:** Otomatik: `maestro/flows/auth/continue-as-guest.yaml` (1).
+
+**Adımlar**
+1. Karşılama ekranında "Misafir olarak devam et"e dokun.
+
+**Beklenen sonuç**
+- 1: Alttaki sekmeler görünür: "Ana Sayfa", "Keşfet", "Topluluk", "Mesajlar", "Sen". Ana sayfanın üstünde "Giriş yap" vardır; "Giriş / Kayıt" görünmez.
+
+### TC-GIRIS-017 · Giriş ekranından geri dönüş
+
+- **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-017
+- **Ön koşul ve test verisi:** Giriş ekranı. Android (geri tuşu).
+- **Teknik:** Durum geçişi: giriş ekranı → karşılama.
+- **Otomasyon:** Otomatik: `maestro/flows/auth/signin-back-to-welcome.yaml` (1), yalnız Android.
+
+**Adımlar**
+1. Giriş ekranında geri tuşuna bas.
+
+**Beklenen sonuç**
+- 1: Karşılama ekranı geri gelir ("Giriş / Kayıt", "Misafir olarak devam et"); giriş ekranının başlığı görünmez.
+
+### TC-GIRIS-018 · Misafirin giriş penceresini geri tuşuyla kapatma
+
+- **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-018 (regresyon: `e955b5c6`, MF-4938)
+- **Ön koşul ve test verisi:** Misafir ana sayfası. Android (geri tuşu).
+- **Teknik:** Durum geçişi: pencere açık → kapalı.
+- **Otomasyon:** Otomatik: `maestro/flows/auth/guest-auth-sheet-back.yaml` (1–2), yalnız Android.
+
+**Adımlar**
+1. Ana sayfanın üstündeki "Giriş yap"a dokun.
+2. Geri tuşuna bas.
+
+**Beklenen sonuç**
+- 1: Alttan giriş penceresi açılır: "Medifinder'a Hoş Geldiniz" ve "E-posta veya kullanıcı adı" görünür.
+- 2: Pencere kapanır, uygulama kapanmaz; misafir ana sayfası ("Ana Sayfa") görünür.
+
+### TC-GIRIS-021 · Oturumun yeniden açılışta korunması
+
+- **Öncelik:** P2 · **Rol:** Hasta · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-021
+- **Ön koşul ve test verisi:** Hasta hesabıyla girilmiş oturum.
+- **Teknik:** Durum geçişi: oturumlu → uygulama kapatılıp açılır.
+- **Otomasyon:** Engelli. Engel: test hesabı (`.env`'de hasta hesabı yok).
+
+**Adımlar**
+1. Uygulamayı kapat (verisini silmeden) ve yeniden aç.
+
+**Beklenen sonuç**
+- 1: Oturum açık kalır: ana sekmeler açılır, giriş ekranı gelmez.
+
+### TC-GIRIS-022 · Kimlikle şifre sıfırlama bağlantısı
+
+- **Öncelik:** P2 · **Rol:** Hasta · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-022
+- **Ön koşul ve test verisi:** Hasta hesabının e-postası; e-posta ekibin test posta kutusuna gelir.
+- **Teknik:** Denklik sınıfları: kayıtlı kimlik.
+- **Otomasyon:** Engelli. Engel: test hesabı (`.env`'de hasta hesabı yok); e-posta kodu (bağlantı test posta kutusuna gelir).
+
+**Adımlar**
+1. Kimlik alanına hesabın e-postasını yaz, "Şifreni mi unuttun?"a dokun.
+2. "Sıfırlama Bağlantısı Gönder"e dokun.
+
+**Beklenen sonuç**
+- 1: "Şifremi Unuttum" ekranı yazılan e-postayı gösterir.
+- 2: "Bağlantı Gönderildi" bildirimi ve "Şifre sıfırlama bağlantısı e-postanıza gönderildi." görünür; e-posta test posta kutusuna gelir.
+
+### TC-GIRIS-023 · Sekme değişince formun durumu
+
+- **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-023
+- **Ön koşul ve test verisi:** Giriş ekranı. Kimlik: `qa.tab@example.com`, şifre: `Dummy123!`.
+- **Teknik:** Durum geçişi: Giriş Yap → Kayıt Ol → Giriş Yap (`handleAuthModeChange`, `WelcomeScreen.tsx`).
+- **Otomasyon:** Otomatik: `maestro/flows/auth/signin-tab-switch-keeps-email.yaml` (1–3).
+
+**Adımlar**
+1. Kimliği yaz, şifre boşken "Giriş Yap"a dokun; sonra şifreyi yaz.
+2. "Kayıt Ol" sekmesine geç.
+3. "Giriş Yap" sekmesine geri dön.
+
+**Beklenen sonuç**
+- 1: "Şifre zorunludur" görünür; şifre yazılınca alan gizli karakterlerle dolar.
+- 2: "Kayıt Ol" seçili; e-posta korunur, "Hesap oluştur" görünür. Şifre alanı, şifre uyarısı ve "Şifreni mi unuttun?" yoktur.
+- 3: "Giriş Yap" seçili; e-posta korunur, şifre alanı geri gelir ama boştur; "Şifreni mi unuttun?" görünür.
+
+### TC-GIRIS-024 · "Şifremi Unuttum"dan geri dönüş
+
+- **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation LGN-024
+- **Ön koşul ve test verisi:** Giriş ekranı. Kimlik: `qa.forgot@example.com`, şifre: `Dummy123!`. Android (geri tuşu). "Sıfırlama Bağlantısı Gönder"e dokunulmaz.
+- **Teknik:** Durum geçişi: giriş ekranı → Şifremi Unuttum → giriş ekranı.
+- **Otomasyon:** Otomatik: `maestro/flows/auth/forgot-password-back-keeps-form.yaml` (1–3), yalnız Android.
+
+**Adımlar**
+1. Kimliği ve şifreyi yaz.
+2. "Şifreni mi unuttun?"a dokun.
+3. Geri tuşuna bas.
+
+**Beklenen sonuç**
+- 1: Şifre gizli karakterlerle görünür.
+- 2: "Şifremi Unuttum" ekranı yazılan e-postayı gösterir ("Hesap seçilmedi" değil); "Sıfırlama Bağlantısı Gönder" görünür.
+- 3: Giriş ekranına dönülür; "Giriş Yap" sekmesi seçili, e-posta ve şifre yerinde durur.
+
+### TC-GIRIS-101 · "Kayıt Ol" sekmesi
+
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation REG-001
+- **Ön koşul ve test verisi:** Giriş ekranı.
+- **Teknik:** Ekran denetimi (smoke).
+- **Otomasyon:** Otomatik: `maestro/flows/auth/register-tab.yaml` (1).
+
+**Adımlar**
+1. "Kayıt Ol" sekmesine dokun.
+
+**Beklenen sonuç**
+- 1: "Kayıt Ol" seçili; "E-posta adresiniz" alanı, "Hesap oluştur" ve "Google ile devam et" görünür. Şifre alanı ve "Şifreni mi unuttun?" yoktur: kayıt yalnız e-postayla başlar.
+
+### TC-GIRIS-102 · Kayıtta boş e-posta
+
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation REG-002
+- **Ön koşul ve test verisi:** "Kayıt Ol" sekmesi, e-posta boş.
+- **Teknik:** Denklik sınıfları: boş girdi.
+- **Otomasyon:** Otomatik: `maestro/flows/auth/register-empty-email.yaml` (1).
+
+**Adımlar**
+1. E-posta boşken "Hesap oluştur"a dokun.
+
+**Beklenen sonuç**
+- 1: "E-posta, kullanıcı adı veya telefon zorunludur" görünür; kod penceresi açılmaz.
+- Olası hata: alan yalnız e-posta kabul ettiği halde mesaj kullanıcı adı ve telefondan söz ediyor (ürün kararı bekliyor).
+
+### TC-GIRIS-103 · Kayıtta geçersiz e-posta biçimi
+
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation REG-003
+- **Ön koşul ve test verisi:** "Kayıt Ol" sekmesi. E-posta: `abc@`.
+- **Teknik:** Denklik sınıfları: biçimi bozuk e-posta.
+- **Otomasyon:** Otomatik: `maestro/flows/auth/register-invalid-email.yaml` (1).
+
+**Adımlar**
+1. `abc@` yaz, "Hesap oluştur"a dokun.
+
+**Beklenen sonuç**
+- 1: "Lütfen geçerli bir e-posta adresi girin" görünür; kod penceresi ("Doğrulama kodunu gir") açılmaz.
+
+### TC-GIRIS-104 · Kayıtta kullanıcı adı
+
+- **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation REG-004
+- **Ön koşul ve test verisi:** "Kayıt Ol" sekmesi. Girdi: `testuser`.
+- **Teknik:** Denklik sınıfları: e-posta yerine kullanıcı adı.
+- **Otomasyon:** Otomatik: `maestro/flows/auth/register-username-rejected.yaml` (1).
+
+**Adımlar**
+1. `testuser` yaz, "Hesap oluştur"a dokun.
+
+**Beklenen sonuç**
+- 1: "Lütfen geçerli bir e-posta adresi girin" görünür; kod penceresi açılmaz.
+
+### TC-GIRIS-105 · Kayıtlı e-postayla "Kayıt Ol"
+
+- **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #2
+- **Kaynak:** qa-automation REG-005
+- **Ön koşul ve test verisi:** Hasta hesabının e-postası. Sunucu e-postanın kayıtlı olup olmadığına bakar; kod gönderilmez, hesap açılmaz.
+- **Teknik:** Denklik sınıfları: kayıtlı e-posta.
+- **Otomasyon:** Engelli. Engel: test hesabı (`.env`'de hasta hesabı yok).
+
+**Adımlar**
+1. "Kayıt Ol" sekmesinde kayıtlı e-postayı yaz, "Hesap oluştur"a dokun.
+2. Alanın altındaki "Giriş yap"a dokun.
+
+**Beklenen sonuç**
+- 1: "Bu e-posta zaten kayıtlı. Giriş yapabilirsiniz." ve "Giriş yap" bağlantısı görünür; kod penceresi açılmaz.
 - 2: "Giriş Yap" sekmesi açılır, e-posta korunur.
 
-### TC-GIRIS-007 · Kullanıcı adı çakışması
+### TC-GIRIS-106 · Yeni e-postayla kod penceresi
 
-- **Öncelik:** P2 · **Rol:** Oturumsuz · **İlgili risk:** #2
-- **Ön koşul ve test verisi:** İki yeni e-posta adresi; ikisinde de aynı ad ve soyad.
-- **Teknik:** Denklik sınıfları: kendiliğinden üretilmiş ve elle yazılmış kullanıcı adı.
-- **Otomasyon:** Engelli. Engel: e-posta kodu (iki yeni adres için doğrulama kodu); erişilebilirlik düzeltmesi (kod penceresi); onay gerekli (her koşuda iki yeni hesap açar).
-
-**Adımlar**
-1. İlk adresle TC-GIRIS-003'ü tamamla, üretilen kullanıcı adını not et.
-2. İkinci adresle aynı ad ve soyadı yaz, kullanıcı adına dokunmadan "Kaydı Tamamla".
-3. Üçüncü bir denemede kullanıcı adı alanına 1. adımdaki adı elle yaz, "Kaydı Tamamla".
-
-**Beklenen sonuç**
-- 2: Kayıt hatasız tamamlanır; kullanıcı adının sonuna sessizce `-2` eklenir (en çok 3 deneme).
-- 3: "Bu kullanıcı adı zaten alınmış." Kayıt tamamlanmaz.
-
-### TC-GIRIS-008 · Eksik profil kapısı
-
-- **Öncelik:** P1 · **Rol:** Profili eksik hasta · **İlgili risk:** #2
-- **Ön koşul ve test verisi:** Ad, soyad, kullanıcı adı, ülke ya da şehirden biri eksik bir hesap. En kolay yol: ilk Apple ya da Google girişinde kayıt ekranı yarıda bırakılmış hesap, ya da geliştiricinin şehri boşalttığı test hesabı (doğrulanmalı: hangisi kolay).
-- **Teknik:** Durum geçişi: oturumlu, profil eksik → (geri) oturumsuz; → (kaydet) yeni hesap karşılaması → oturumlu.
-- **Otomasyon:** Engelli. Engel: test hesabı (profili eksik bir hesap, adım 3 onu tamamladığı için her koşuda yeniden eksiltilmeli).
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation REG-006
+- **Ön koşul ve test verisi:** Ekibin test posta kutusunun daha önce kullanılmamış bir takma adı. Sunucu bu adrese kod gönderir.
+- **Teknik:** Denklik sınıfları: kayıtsız e-posta.
+- **Otomasyon:** Engelli. Engel: e-posta kodu (kod test posta kutusuna gelir; onayla koşulur).
 
 **Adımlar**
-1. Hesapla giriş yap.
-2. Ekranın sol üstündeki geri okuna dokun.
-3. Tekrar giriş yap. Eksik alanları doldur, onay kutusunu işaretle, kaydet.
-4. Karşılamada "MediFinder'ı keşfet".
+1. "Kayıt Ol" sekmesinde yeni e-postayı yaz, "Hesap oluştur"a dokun.
 
 **Beklenen sonuç**
-- 1: Ana sekmeler yerine yalnız "Profilini tamamla" ekranı açılır; iOS'ta kaydırarak geri gidilemez; şifre alanı yoktur; e-posta salt okunurdur.
-- 2: Oturum kapanır, giriş ekranı açılır.
-- 3: "Hoş geldiniz" karşılaması gelir (mevcut hesapta da).
-- 4: Ana Sayfa.
-- Açıklama metni "Daha önce girdiğin bilgiler burada değiştirilemez." diyor ama dolu alanlar düzenlenebiliyor (olası metin hatası).
+- 1: "Doğrulama kodunu gir" penceresi açılır ve yazılan e-postayı gösterir.
 
-### TC-GIRIS-009 · Karşılama ekranının kalıcılığı
+### TC-GIRIS-107 · Kod tamamlanmadan "Devam Et"
 
-- **Öncelik:** P2 · **Rol:** Yeni hasta · **İlgili risk:** #2
-- **Ön koşul ve test verisi:** TC-GIRIS-003'ün 6. adımına kadar gelinmiş yeni hesap.
-- **Teknik:** Durum geçişi: karşılama bekliyor → kapatıldı.
-- **Otomasyon:** Engelli. Engel: e-posta kodu (yeni hesap için doğrulama kodu); erişilebilirlik düzeltmesi (kod penceresi); onay gerekli (her koşuda yeni hesap açar).
+- **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation REG-007
+- **Ön koşul ve test verisi:** Kod penceresi açık (TC-GIRIS-106).
+- **Teknik:** Sınır değer analizi: 6 hanelik kodun 5 hanesi.
+- **Otomasyon:** Engelli. Engel: e-posta kodu (pencere ancak e-posta gönderilince açılır).
 
 **Adımlar**
-1. "Hoş geldiniz" ekranında uygulamayı kapatıp aç.
-2. "Profesyonel sayfa ekle" kartında "Sayfa ekle"ye dokun.
-3. Açılan ekrandan geri dön; uygulamayı yeniden aç.
+1. Koda 5 hane (`12345`) yaz.
 
 **Beklenen sonuç**
-- 1: Karşılama yeniden gelir.
-- 2: Ana sekmeler açılır, hemen ardından "Sayfanı bulalım" ekranı.
-- 3: Karşılama bir daha gelmez.
+- 1: "Devam Et" pasiftir; altı hane tamamlanınca etkinleşir.
 
-### TC-GIRIS-010 · Şifremi unuttum
+### TC-GIRIS-108 · Yanlış doğrulama kodu
 
-- **Öncelik:** P1 · **Rol:** Oturumsuz; hasta · **İlgili risk:** #2
-- **Ön koşul ve test verisi:** Hasta test hesabının e-postası; e-postanın geldiği kutuya erişim.
-- **Teknik:** Denklik sınıfları: kimlik dolu, boş, kayıtsız.
-- **Otomasyon:** Kısmen: `maestro/flows/auth/forgot-password-screen.yaml` ekranın açılmasını ve e-postanın taşınmasını kontrol eder, bağlantı istemez (1). Kalanı yazılabilir (2–5, adım 2 hastanın adresine sıfırlama e-postası gönderir). Engel: e-posta kodu (2: e-postanın gelişi posta kutusunda görülür).
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation REG-008
+- **Ön koşul ve test verisi:** Kod penceresi açık. Kod: `000000`.
+- **Teknik:** Denklik sınıfları: yanlış kod.
+- **Otomasyon:** Engelli. Engel: e-posta kodu.
 
 **Adımlar**
-1. Giriş ekranında hesabın e-postasını yaz, "Şifreni mi unuttun?"a dokun.
-2. "Şifremi Unuttum" ekranında "Sıfırlama Bağlantısı Gönder"e dokun.
-3. Geri dön, kimlik alanını boşalt, tekrar "Şifreni mi unuttun?" → düğmeye dokun.
-4. Kayıtsız bir `example.com` adresiyle 1–2. adımları tekrarla.
-5. Giriş yap; Sen → ayar simgesi → "Hesap bilgileri" → "Şifre" → "Şifremi unuttum".
+1. Yanlış altı haneyi yaz, "Devam Et"e dokun.
 
 **Beklenen sonuç**
-- 1: "Hesap" alanı yazılan e-postayı salt okunur gösterir.
-- 2: Düğme "Gönderiliyor..." olur, ardından "Bağlantı Gönderildi" / "Şifre sıfırlama bağlantısı e-postanıza gönderildi." Ekran yerinde kalır; e-posta birkaç dakika içinde gelir.
-- 3: Alanda "Hesap seçilmedi"; düğmeye basınca satır içinde ve "İstek Başarısız" bildiriminde "Lütfen geri dönüp önce e-posta, telefon veya kullanıcı adınızı girin."
-- 4: Sunucunun metni ya da "Bağlantı gönderilemedi" görünür. Not et: yanıt hesabın var olup olmadığını açık ediyorsa güvenlik bulgusu olarak yaz.
-- 5: Ekran hesabın e-postasıyla açılır.
+- 1: "Geçersiz kod" görünür; kayıt formuna geçilmez.
 
-### TC-GIRIS-011 · Şifre sıfırlama bağlantısıyla yeni şifre
+### TC-GIRIS-109 · Kodu tekrar gönderme sayacı
 
-- **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #2, #9
-- **Ön koşul ve test verisi:** TC-GIRIS-010 ile gelen sıfırlama e-postası. Gerçek cihazda e-postadaki bağlantının uygulamayı açması ayrıca TC-BILDIRIM-007'de denenir.
-- **Teknik:** Durum geçişi (bağlantı: geçerli → kullanıldı) ve sınır değer analizi (şifre 7 / 8 karakter).
-- **Otomasyon:** Kısmen: `maestro/flows/auth/deeplink-reset-password.yaml` uydurma kodla ekranın açıldığını kontrol eder, form gönderilmez (1). Kalanı yazılabilir (2–3, 7). Engel: e-posta kodu (4–6, 8: gerçek sıfırlama bağlantısı e-postayla gelir).
+- **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation REG-009
+- **Ön koşul ve test verisi:** Kod penceresi yeni açılmış.
+- **Teknik:** Durum geçişi: sayaç → tekrar gönderilebilir.
+- **Otomasyon:** Engelli. Engel: e-posta kodu.
 
 **Adımlar**
-1. E-postadaki bağlantıyı aç. Gerçek cihazda Mail'den dokun. Simülatörde bağlantıyı şema biçimine çevirerek aç: `https://www.medifinder.com/tr/reset-password/<kod>?uidb64=<uid>` → `medifinder://auth/reset-password?token=<kod>&uidb64=<uid>`.
-2. "Şifre Sıfırla" ekranında "Yeni Şifre"ye 7 karakter yaz ve alandan çık.
-3. 8 karakter yaz; tekrar alanına farklı bir değer yaz.
-4. İki alana aynı şifreyi yaz, "Şifreyi Güncelle"ye dokun.
-5. Giriş ekranında önce eski, sonra yeni şifreyle giriş yap.
-6. Aynı bağlantıyı yeniden aç ve yine şifre belirlemeyi dene.
-7. Bağlantıyı kodsuz aç: `medifinder://auth/reset-password`.
-8. Oturumluyken geçerli bir bağlantı açıp "Girişe Dön"e dokun.
+1. Pencereyi izle.
 
 **Beklenen sonuç**
-- 2: "Şifre en az 8 karakter olmalıdır."; 3: "Şifreler eşleşmiyor."
-- 4: "Şifre Güncellendi" / "Şifreniz başarıyla güncellendi. Lütfen giriş yapın." → giriş ekranı.
-- 5: Eski şifre reddedilir, yeniyle girilir.
-- 6: Satır içinde ve "Sıfırlama Başarısız" bildiriminde sunucunun metni ya da "Şifre sıfırlanamadı. Lütfen tekrar deneyin."
-- 7: "Geçersiz veya süresi dolmuş şifre sıfırlama bağlantısı." ve "Şifreyi Güncelle" pasif.
-- 8: Oturum kapanır (bilinen davranış: "Girişe Dön" oturumu da kapatıyor). Ürün kararı olarak not et.
+- 1: Önce "{{count}} saniye içinde tekrar gönder" geri sayar, sonra "Kodu tekrar gönder" etkinleşir.
 
-### TC-GIRIS-012 · Giriş bağlantısının durumları
+### TC-GIRIS-110 · Kayıt formu doğrulamaları
 
-- **Öncelik:** P1 · **Rol:** Misafir → hasta · **İlgili risk:** #2, #14
-- **Ön koşul ve test verisi:** Geçerli bir giriş bağlantısı: misafir teklif formunda hesap açtırınca (TC-TEKLIF-001) e-postaya ve WhatsApp'a gelir.
-- **Teknik:** Durum geçişi: geçerli → harcanmış → yeni bağlantı istendi → geçerli.
-- **Otomasyon:** Kısmen: `maestro/flows/auth/deeplink-login-link-invalid.yaml` geçersiz bağlantının hata ekranını kontrol eder (5). Engel: e-posta kodu (1–4: geçerli giriş bağlantısı e-postayla gelir).
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation REG-010
+- **Ön koşul ve test verisi:** Doğru kodla açılmış kayıt formu (`CreateProfileScreen.tsx`).
+- **Teknik:** Karar tablosu: boş ad ve soyad, kısa şifre, eşleşmeyen şifre, koşullar onaysız, ülke seçilmemiş.
+- **Otomasyon:** Engelli. Engel: e-posta kodu.
 
 **Adımlar**
-1. Misafirken bağlantıyı aç.
-2. Aynı bağlantıyı ikinci kez aç.
-3. "Yeni bağlantı gönder"e dokun.
-4. Yeni gelen bağlantıyı aç.
-5. Uydurma kodlu bağlantıyı aç: `medifinder://login-link/gecersiz`.
+1. Formu her seferinde bir eksikle gönder ("Kaydı Tamamla").
 
 **Beklenen sonuç**
-- 1: "Giriş yapılıyor…" → oturum açılır. Bağlantının `next` alanında Talebim varsa "Talebim" ekranı, yoksa ana sekmeler açılır.
-- 2: "Bu bağlantının süresi dolmuş" / "Giriş bağlantıları tek kullanımlıktır. Yeni bir bağlantı iste, hesabının e-postasına gönderelim." ve "Yeni bağlantı gönder". Alttaki düğme oturum açıksa "Ana sayfaya git", değilse "Giriş ekranına git".
-- 3: Düğme "Yeni bağlantı gönderildi" olur ve pasifleşir; "Gelen kutunu kontrol et ve yeni bağlantıya dokun."
-- 4: Giriş yapılır.
-- 5: "Giriş yapılamadı" / "Bağlantı geçersiz ya da bir sorun oluştu. Tekrar dene veya e-postanla giriş yap." ve "Giriş ekranına git".
+- 1: Her eksik için kendi mesajı görünür (doğrulanmalı: mesajlar ilk koşuda buraya işlenir); hesap açılmaz.
 
-### TC-GIRIS-013 · Çıkış yap: misafire dönüş
+### TC-GIRIS-111 · Kullanıcı adının kendiliğinden dolması
 
-- **Öncelik:** P0 · **Rol:** Hasta · **İlgili risk:** #2, #13
-- **Ön koşul ve test verisi:** Hasta test hesabıyla oturum açık. "Ücretsiz teklif al" formu 2. adıma kadar doldurulup kapatılmış (taslak var).
-- **Teknik:** Durum geçişi: oturumlu → misafir → (yeniden açılış) misafir.
-- **Otomasyon:** Kısmen: `maestro/flows/auth/patient-sign-out.yaml` (1–3, 5). Engel: erişilebilirlik düzeltmesi (4: teklif formunun taslağı, 6: Hesabım penceresi).
+- **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation REG-011
+- **Ön koşul ve test verisi:** Kayıt formu.
+- **Teknik:** Denklik sınıfları: ad ve soyad girilmiş.
+- **Otomasyon:** Engelli. Engel: e-posta kodu.
 
 **Adımlar**
-1. Sen → ayar simgesi → "Ayarlar" → "Çıkış yap". Açılan pencerede "Vazgeç".
-2. Tekrar "Çıkış yap" → "Çıkış yap".
-3. Mesajlar ve Sen sekmelerine dokun.
-4. Ana Sayfa'da "Ücretsiz teklif al"a dokun.
-5. Uygulamayı kapatıp aç.
-6. Tekrar giriş yap; bu kez Ana Sayfa'daki kimlik çipi → "Hesabım" → "Çıkış yap" → "Çıkış yap".
+1. Ad ve soyadı yaz.
 
 **Beklenen sonuç**
-- 1: Pencere "Çıkış yapmak istiyor musun?" / "Hesabına istediğin zaman yeniden giriş yapabilirsin."; "Vazgeç" oturumu korur.
-- 2: Ana Sayfa misafir görünümüyle açılır: üstte "Giriş yap", "Senin için" bölümü yok. Sunucuya istek gitmez.
-- 3: Giriş penceresi açılır.
-- 4: Taslak silinmiştir; form "Adım 1 / 4"ten boş başlar.
-- 5: Karşılama değil, misafir ana sekmeleri açılır; uygulama dili korunur.
-- 6: Pencere "Çıkış yapılsın mı?" / "Teklif ve mesaj bildirimleri bu cihazda durur. Tekrar giriş yaparak devam edebilirsin."; sonuç 2. adımla aynı.
+- 1: Kullanıcı adı alanı küçük harflerle kendiliğinden dolar.
 
-### TC-GIRIS-014 · Misafirken giriş penceresiyle giriş
+### TC-GIRIS-112 · "Kullanım Koşulları" bağlantısı
 
-- **Öncelik:** P1 · **Rol:** Misafir → hasta · **İlgili risk:** #2
-- **Ön koşul ve test verisi:** Misafir; hasta test hesabı.
-- **Teknik:** Durum geçişi: misafir → giriş penceresi → oturumlu (aynı ekranda).
-- **Otomasyon:** Kısmen: pencerenin açıldığını `maestro/flows/auth/guest-auth-guard.yaml`, `maestro/flows/profile/profile-tabs-and-guard.yaml`, `maestro/flows/community/community-create-guard.yaml` ve `maestro/flows/community/community-post-detail.yaml` kontrol eder (1). Engel: erişilebilirlik düzeltmesi (2–4: giriş penceresinin içeriği).
+- **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation REG-012
+- **Ön koşul ve test verisi:** Kayıt formu.
+- **Teknik:** Durum geçişi: form → belge → form.
+- **Otomasyon:** Engelli. Engel: e-posta kodu.
 
 **Adımlar**
-1. Ana Sayfa'da "diş" ara, ilk uzmanın profilini aç, "Takip et"e dokun.
-2. Açılan pencerede e-posta ve şifreyle "Giriş Yap".
-3. Tekrar "Takip et"e dokun.
-4. Çıkış yap; başka bir aksiyonla pencereyi aç, bir şey yaz ve pencereyi aşağı çekerek kapat; yeniden aç.
+1. "Kullanım Koşulları"na dokun.
+2. Belgeyi kapat.
 
 **Beklenen sonuç**
-- 2: Pencere kapanır, aynı profil ekranında kalınır. Takip kendiliğinden yapılmaz (bilinen davranış; tetikleyen aksiyonun sürdürülmesi ürün kararıdır).
-- 3: Düğme "Takip ediliyor" olur.
-- Hesabın profili eksikse ekran "Profilini tamamla"ya döner.
-- 4: Pencere kapanınca yazılanlar kaybolur (doğrulanmalı).
+- 1: Kullanım koşulları belgesi açılır.
+- 2: Forma dönülür, yazılanlar korunur (doğrulanmalı).
 
-### TC-GIRIS-015 · Giriş penceresinden yeni kayıt
+### TC-GIRIS-113 · Kayıt formundan geri dönüş
 
-- **Öncelik:** P2 · **Rol:** Misafir → yeni hasta · **İlgili risk:** #2, #14
-- **Ön koşul ve test verisi:** Misafir; teklif formu 3. adıma kadar doldurulup kapatılmış; yeni bir e-posta adresi.
-- **Teknik:** Durum geçişi: misafir → kod doğrulandı → oturumsuz kayıt akışı.
-- **Otomasyon:** Engelli. Engel: erişilebilirlik düzeltmesi (giriş ve kod pencereleri, teklif formu); e-posta kodu (1: doğrulama kodu); onay gerekli (her koşuda yeni hesap açar).
+- **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation REG-013
+- **Ön koşul ve test verisi:** Kayıt formu, bazı alanlar dolu.
+- **Teknik:** Durum geçişi: form → giriş ekranı.
+- **Otomasyon:** Engelli. Engel: e-posta kodu.
 
 **Adımlar**
-1. Bir profilde "Takip et" → pencerede "Kayıt Ol" → yeni adres → "Hesap oluştur" → kod → "Devam Et".
-2. "Sizi biraz tanıyalım" ekranında geri dön; bir kez daha geri dön.
-3. Kaydı tamamla, Ana Sayfa'da "Ücretsiz teklif al"ı aç.
+1. Geri dön.
 
 **Beklenen sonuç**
-- 1: Pencere kapanır, tam ekran kayıt akışına geçilir; bulunulan profil ekranı kaybolur (bilinen davranış).
-- 2: Önce tam ekran giriş ekranı, sonra karşılama ekranı açılır.
-- 3: Misafirken doldurulan teklif taslağı silinmiştir (kayıt sırasında oturum sıfırlanıyor). Kullanıcının verisini kaybettiği için ürün sorusu olarak not et.
+- 1: Giriş ekranı açılır; kayıt taslağı silinir.
 
-### TC-GIRIS-016 · Apple ile giriş
+### TC-GIRIS-114 · Kaydı tamamlama
 
-- **Öncelik:** P1 · **Rol:** Oturumsuz → hasta · **İlgili risk:** #2
-- **Ön koşul ve test verisi:** Gerçek iPhone, TestFlight paketi; uygulamada hiç kullanılmamış bir test Apple kimliği.
-- **Teknik:** Durum geçişi: ilk giriş (kayıt) → sonraki giriş (doğrudan).
-- **Otomasyon:** Engelli. Engel: gerçek cihaz (Apple ile giriş ve test Apple kimliği).
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #2
+- **Kaynak:** qa-automation REG-014
+- **Ön koşul ve test verisi:** Doğru kodla açılmış form; test posta kutusunun yeni bir takma adı. Gerçek bir hesap açar.
+- **Teknik:** Durum geçişi: misafir → yeni hesap.
+- **Otomasyon:** Engelli. Engel: e-posta kodu; onay gerekli (test sunucusunda gerçek hesap açılır).
 
 **Adımlar**
-1. Giriş ekranında "Apple ile giriş yap" → Apple penceresinde vazgeç.
-2. Tekrar dene ve onayla (bir denemede e-postayı gizle, ayrı bir denemede paylaş).
-3. Açılan kayıt ekranında Ad, Soyad, Ülke, Şehir, onay → "Kaydı Tamamla".
-4. Çıkış yap, tekrar Apple ile gir.
+1. Bütün alanları doldur, koşulları onayla, "Kaydı Tamamla"ya dokun.
 
 **Beklenen sonuç**
-- 1: Hiçbir mesaj çıkmaz, giriş ekranında kalınır.
-- 3: Kayıt ekranında şifre alanları yoktur; e-posta geldiyse kilitlidir. Kayıt sonrası "Hoş geldiniz" ekranı.
-- 4: Doğrudan Ana Sayfa (kayıt ekranı gelmez).
-- Hata olursa düğmelerin altında "Apple ile giriş tamamlanamadı. Lütfen tekrar deneyin veya e-posta/telefon ile devam edin." Metindeki telefon seçeneği uygulamada yok (olası metin hatası).
+- 1: "Hoş geldiniz, {{name}}" karşılaması açılır.
 
-### TC-GIRIS-017 · Google ile giriş
+### TC-GIRIS-115 · Kayıttan sonra keşfetme
 
-- **Öncelik:** P1 · **Rol:** Oturumsuz → hasta · **İlgili risk:** #2
-- **Ön koşul ve test verisi:** Uygulamada hiç kullanılmamış bir test Google hesabı.
-- **Teknik:** Durum geçişi: ilk giriş (kayıt) → sonraki giriş.
-- **Otomasyon:** Engelli: 1 (vazgeçme) bugün yazılabilir. Engel: test hesabı (2–3: uygulamada hiç kullanılmamış test Google hesabı, sayfası sistem tarayıcısında açılır).
+- **Öncelik:** P2 · **Rol:** Hasta · **İlgili risk:** #2
+- **Kaynak:** qa-automation REG-015
+- **Ön koşul ve test verisi:** TC-GIRIS-114 tamamlanmış.
+- **Teknik:** Durum geçişi: karşılama → ana sekmeler.
+- **Otomasyon:** Engelli. Engel: e-posta kodu; onay gerekli (TC-GIRIS-114'e bağlı).
 
 **Adımlar**
-1. "Google ile devam et" → hesap seçicide vazgeç.
-2. Tekrar dene, test hesabını seç; kayıt ekranını tamamla.
-3. Çıkış yap, tekrar Google ile gir.
+1. "MediFinder'ı keşfet"e dokun.
 
 **Beklenen sonuç**
-- 1: Mesaj çıkmaz.
-- 2: Kayıt ekranında şifre alanı yok, e-posta kilitli; kayıt sonrası "Hoş geldiniz".
-- 3: Doğrudan Ana Sayfa.
-- Hata metni: "Google ile giriş tamamlanamadı. Lütfen tekrar deneyin veya e-posta/telefon ile devam edin."
+- 1: Ana sekmeler açılır ("Ana Sayfa").
 
-### TC-GIRIS-018 · Oturumun korunması ve oturum düşmesi
+## Otomasyona alınmayanlar
 
-- **Öncelik:** P1 · **Rol:** Hasta; kurum yöneticisi · **İlgili risk:** #2, #8
-- **Ön koşul ve test verisi:** Kurum yöneticisi test hesabı (kişisel ve kurum kimliği var). 4. adım için geliştirici desteği: hesabın oturumunu sunucuda sonlandırmak.
-- **Teknik:** Durum geçişi: oturumlu → (yeniden açılış) oturumlu; oturumlu → (oturum düştü) oturumsuz → (yeniden açılış) misafir.
-- **Otomasyon:** Kısmen: `maestro/flows/auth/patient-sign-in.yaml` (2, hasta hesabıyla). Kalanı yazılabilir (1–3 kurum kimliğiyle, 3 için 30 dk bekleme). Engel: test verisi (4–5: oturumu geliştirici sunucuda sonlandırır).
-
-**Adımlar**
-1. Giriş yap, kurum kimliğine geç (TC-ROL-006).
-2. Uygulamayı kapatıp aç.
-3. Uygulamayı 30 dakika arka planda bırakıp geri dön, bir listeyi yenile.
-4. Geliştirici oturumu sunucuda sonlandırsın; uygulamada bir ekranı aşağı çekerek yenile.
-5. Uygulamayı kapatıp aç.
-
-**Beklenen sonuç**
-- 2–3: Oturum ve aktif kimlik korunur; karşılama ya da giriş ekranı gelmez; veriler yenilenir.
-- 4: Giriş ekranına düşülür. Kullanıcıya hiçbir açıklama gösterilmiyor (olası hata: sessiz oturum düşmesi). Aynı sonuç mesaj soketi 4001 koduyla kapanınca da beklenir.
-- 5: Misafir olarak açılır.
-- Eski sürümün üzerine güncellemede oturumun korunması: TC-BILDIRIM-012.
-
-### TC-GIRIS-019 · Oturum açıkken başka hesabın giriş bağlantısı
-
-- **Öncelik:** P2 · **Rol:** Hasta A, hasta B · **İlgili risk:** #2
-- **Ön koşul ve test verisi:** A hesabıyla oturum açık; B hesabı için geçerli bir giriş bağlantısı (TC-GIRIS-012).
-- **Teknik:** Durum geçişi: A oturumlu → B'nin bağlantısı → ?
-- **Otomasyon:** Engelli. Engel: e-posta kodu (B hesabının geçerli giriş bağlantısı e-postayla gelir).
-
-**Adımlar**
-1. B'nin bağlantısını aç.
-2. Sen, Mesajlar, Sağlığım > Konsültasyonlar ve hesap menüsündeki ada bak.
-3. 5 dakika sonra aynı ekranları tekrar kontrol et.
-
-**Beklenen sonuç**
-- Doğru davranış: ya B'ye temiz geçiş (A'nın hiçbir verisi görünmez) ya da geçişten önce onay istenir.
-- Kod önceki oturumu kapatmadan token'ları değiştiriyor; profil verisi 5 dakikalık önbellek süresince A'nınki kalabilir, aktif kimlik ve üyelikler A'dan kalabilir (olası hata). Gözlenen sonucu ekran görüntüsüyle yaz.
+| Konu | Neden |
+|---|---|
+| Telefonla giriş ve eski kayıt ekranı (`SignUp`) | `PHONE_LOGIN_ENABLED=false`: uygulamada ulaşılamaz |
+| Apple ile giriş | Yalnız iOS; Apple hesabı ister |
+| Google ile girişin tamamlanması | Google'ın kendi hesap ekranı; yalnız düğmenin varlığı denetlenir (TC-GIRIS-001) |
+| Ekrandaki geri okları | Etiketsiz: seçmek için koordinat gerekir; Android'de geri tuşu kullanılır |

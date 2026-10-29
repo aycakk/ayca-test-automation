@@ -1,14 +1,26 @@
-# Waits for the first screen after launch and answers the iOS notification
+# Waits for the first screen after launch and answers the notification
 # permission dialog if it is there. Test builds switch push (OneSignal) off,
 # so the dialog normally never comes; builds with push on show it after the
-# splash, which can take well over 10 s on a busy Mac.
-appId: com.medifinder.dev
+# splash, which can take well over 10 s on a busy Mac. The dialog is the
+# system's, in the device's own language: "İzin Ver" on the Turkish iOS
+# simulator; on Android its button is matched by the system's id, whatever the
+# phone's language.
+appId: ${APP_ID}
 ---
 - extendedWaitUntil:
-    visible: "Giriş / Kayıt|İzin Ver"
+    visible: "Giriş / Kayıt|Ana Sayfa|İzin Ver|Allow|İzin ver"
     timeout: 30000
 - runFlow:
     when:
+      platform: iOS
       visible: "İzin Ver"
     commands:
       - tapOn: "İzin Ver"
+- runFlow:
+    when:
+      platform: Android
+      visible:
+        id: "com.android.permissioncontroller:id/permission_allow_button"
+    commands:
+      - tapOn:
+          id: "com.android.permissioncontroller:id/permission_allow_button"

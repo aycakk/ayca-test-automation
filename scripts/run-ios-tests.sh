@@ -1,28 +1,40 @@
 #!/usr/bin/env bash
-# Installs a simulator build of MediFinder and runs Maestro flows on the
-# dedicated test simulator.
+# Installs a build of MediFinder and runs Maestro flows on a test device of the
+# platform in use (scripts/lib/platform.sh, PLATFORM in .env): the dedicated
+# iOS simulator, or an Android device, the emulator or the phone on USB
+# (ANDROID_SERIAL, from the environment or .env).
 #
-# Usage: scripts/run-ios-tests.sh [test|prod] [tag|area[,area…]|flow.yaml|list.flows]
+# Usage: scripts/run-ios-tests.sh [test|prod|installed|phone] [tag|area[,area…]|flow.yaml|list.flows]
 #   test (default): runs the flows with the given tag (default: smoke; "all" runs
 #     every flow except known-bug ones), the flows of one or more areas (folders
 #     in maestro/flows, e.g. community or messaging,profile; known bugs left
 #     out), or one flow file
 #   prod: runs only flows tagged "prod-safe" (read-only): all of them, those of
 #     the areas given, or the one flow given if it carries that tag
+#   installed (Android): the app as installed on ANDROID_SERIAL, e.g. a Play
+#     Store internal-test build on the phone; nothing is installed. The backend
+#     its build talks to is read from the APK and decides what may run: apiv3
+#     as a test run, the live backend (or one that cannot be read) as a prod run
+#   phone (Android): installed, on the phone (PHONE_SERIAL in .env)
 #   list.flows: the flows it names, one path per line relative to maestro/flows
 #     (the dashboard writes one for a test plan); the report is named after it
 # Signed-in flows also carry the role of the account they use (as-patient,
 # as-practitioner, as-provider-admin, as-provider-member); runs leave out the
 # flows whose account is not saved (scripts/accounts.sh).
-# The app installed is the package in use (build/ios-sim/<env>), or the one
-# PACKAGE=<commit> names from the package library (scripts/packages.sh).
+# The app installed is the package in use (build/ios-sim/<env> on iOS,
+# build/android/<env> on Android), or the one PACKAGE=<commit|play-N> names
+# from the package library (scripts/packages.sh). On the emulator it replaces
+# whatever is there; on a phone only with REPLACE_APP=1 (the dashboard's run
+# form asks first), as that removes the phone's own app, data included.
 # Output: reports/<date>_<time>-<env>-<tag, area or flow name>/ with the HTML
-# report, screenshots, logs and the build info of the app that was tested.
+# report, screenshots, logs, the build info of the app that was tested and the
+# device it ran on (target.txt).
 set -euo pipefail
 
 ENV_NAME="${1:-test}"
 TAG="${2:-smoke}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/scripts/lib/platform.sh"
 FLOW=""
 AREA=""
 FLOW_LIST=()
@@ -50,6 +62,23 @@ AREA_DIRS=()
 for area in ${AREA//,/ }; do AREA_DIRS+=("$ROOT/maestro/flows/$area"); done
 has_tag() { grep -qE "^[[:space:]]*-[[:space:]]*$2[[:space:]]*\$" "$1"; }
 flow_has_tag() { has_tag "$FLOW" "$1"; }
+# The app already on the device: nothing is installed, and its backend decides
+# what may run. The record of it (android_phone_package) is kept per device.
+INSTALLED_RUN=""
+if [[ "$ENV_NAME" == phone || "$ENV_NAME" == installed ]]; then
+  [[ "$PLATFORM" == android ]] || { echo "Cihazdaki uygulamayla çalıştırma yalnız Android'de var." >&2; exit 1; }
+  if [[ "$ENV_NAME" == phone ]]; then
+    ANDROID_SERIAL="$(android_phone_serial)"
+    [[ -n "$ANDROID_SERIAL" ]] || { echo "Bağlı telefon yok ya da birden çok: .env'e PHONE_SERIAL yaz (adb devices)." >&2; exit 1; }
+  fi
+  android_check_device
+  DEVICE_DIR="$PACKAGES_DIR/phone/$ANDROID_SERIAL"
+  android_phone_package "$DEVICE_DIR" || exit 1
+  ENV_NAME="$(sed -n 's/^env=//p' "$DEVICE_DIR/build-info.txt" | tail -1)"
+  echo "Cihazdaki uygulama: $(sed -n 's/^version=//p' "$DEVICE_DIR/build-info.txt"), sunucu $(sed -n 's/^api_url=//p' "$DEVICE_DIR/build-info.txt") ($ENV_NAME)."
+  INSTALLED_RUN=1
+fi
+
 case "$ENV_NAME" in
   test) ;;
   prod) # never run flows that write data against production
@@ -64,18 +93,51 @@ case "$ENV_NAME" in
   *) echo "Usage: $0 [test|prod] [tag|area[,area…]|flow.yaml|list.flows]" >&2; exit 1 ;;
 esac
 
+# A flow tagged android-only (e.g. Android's system back) never runs on iOS,
+# and one tagged ios-only never runs on Android.
+if [[ "$PLATFORM" == ios ]]; then PLATFORM_SKIP="android-only"; else PLATFORM_SKIP="ios-only"; fi
+if [[ -n "$FLOW" ]] && flow_has_tag "$PLATFORM_SKIP"; then
+  echo "$(basename "$FLOW") is tagged $PLATFORM_SKIP, so it does not run on $PLATFORM." >&2
+  exit 1
+fi
+if [[ ${#FLOW_LIST[@]} -gt 0 ]]; then
+  KEPT=()
+  for file in "${FLOW_LIST[@]}"; do
+    if has_tag "$file" "$PLATFORM_SKIP"; then echo "Left out $(basename "$file"): $PLATFORM_SKIP" >&2; else KEPT+=("$file"); fi
+  done
+  [[ ${#KEPT[@]} -gt 0 ]] || { echo "No listed flow runs on $PLATFORM." >&2; exit 1; }
+  FLOW_LIST=("${KEPT[@]}")
+fi
+
 SIM_NAME="MF QA iPhone 17"
-BUNDLE_ID="com.medifinder.dev"
 # Resolved once, so switching the package in use during a run changes nothing.
-if [[ -n "${PACKAGE:-}" ]]; then
+if [[ -n "$INSTALLED_RUN" ]]; then
+  BUILD_DIR="$DEVICE_DIR"
+elif [[ -n "${PACKAGE:-}" ]]; then
   BUILD_DIR="$("$ROOT/scripts/packages.sh" path "$ENV_NAME" "$PACKAGE")"
 else
-  BUILD_DIR="$(cd "$ROOT/build/ios-sim/$ENV_NAME" 2>/dev/null && pwd -P)" || BUILD_DIR="$ROOT/build/ios-sim/$ENV_NAME"
+  BUILD_DIR="$(cd "$IN_USE_DIR/$ENV_NAME" 2>/dev/null && pwd -P)" || BUILD_DIR="$IN_USE_DIR/$ENV_NAME"
 fi
-APP="$BUILD_DIR/MediFinder.app"
-[[ -d "$APP" ]] || { echo "No build at $APP; run scripts/build-ios-sim.sh $ENV_NAME first." >&2; exit 1; }
+APP="$BUILD_DIR/$PACKAGE_FILE"
+# The app already on the device: nothing to install (the "installed" source, or
+# the older scripts/packages.sh use-installed).
+INSTALLED=""
+if [[ -n "$INSTALLED_RUN" ]] || [[ "$PLATFORM" == android && "$(basename "$BUILD_DIR")" == installed ]]; then
+  INSTALLED=1
+elif [[ ! -e "$APP" ]]; then
+  if [[ "$PLATFORM" == android ]]; then
+    if [[ "$ENV_NAME" == prod ]]; then
+      echo "No prod package for Android. The app on the phone (a Play Store build talks to the live backend) can be used as it is: scripts/packages.sh use-installed prod" >&2
+    else
+      echo "No test package for Android: it needs a build that talks to the test backend (apiv3). An app on the phone that does, e.g. from an internal track, can be used as it is: scripts/packages.sh use-installed test" >&2
+    fi
+  else
+    echo "No build at $APP; run scripts/build-ios-sim.sh $ENV_NAME first." >&2
+  fi
+  exit 1
+fi
 
-# Test accounts from the Keychain (scripts/accounts.sh), only for runs whose
+# Test accounts from .env (scripts/accounts.sh), only for runs whose
 # flows sign in: Maestro reads MAESTRO_* variables and copies them into its files.
 signs_in() {
   local file
@@ -85,6 +147,7 @@ signs_in() {
     return 1
   fi
   for file in "$ROOT"/maestro/flows/*/*.yaml; do
+    [[ -f "$file" ]] || continue
     [[ -z "$AREA" || ",$AREA," == *",$(basename "$(dirname "$file")"),"* ]] || continue
     has_tag "$file" signed-in || continue
     [[ -n "$AREA" || "$TAG" == "all" ]] && return 0
@@ -102,7 +165,7 @@ for role in patient practitioner provider-admin provider-member; do
   [[ -z "${!password_var:-}" ]] || continue
   MISSING="$MISSING,as-$role"
   if [[ -n "$FLOW" ]] && flow_has_tag "as-$role"; then
-    echo "No $role test account yet; add one with: scripts/accounts.sh set $role" >&2
+    echo "No $role test account yet; fill in its MAESTRO_* lines in .env (see .env.example)." >&2
     exit 1
   fi
 done
@@ -120,47 +183,143 @@ if [[ ${#FLOW_LIST[@]} -gt 0 && -n "$MISSING" ]]; then
 fi
 if [[ "$MISSING" == "as-patient,as-practitioner,as-provider-admin,as-provider-member" ]]; then
   if [[ "$TAG" == "signed-in" ]]; then
-    echo "No test accounts yet; add one with: scripts/accounts.sh set <role>" >&2
+    echo "No test accounts yet; fill in the MAESTRO_* lines in .env (see .env.example)." >&2
     exit 1
   fi
   MISSING="$MISSING,signed-in"
 fi
 
-# Runs share the test simulator: one at a time.
+# The flows this run would start, the same way Maestro picks them: by file, by
+# list, or by folder and tags. None (e.g. a tag no flow carries yet) ends the
+# run here, without touching the device.
+selected_flows() {
+  local file tag
+  if [[ -n "$FLOW" ]]; then echo "$FLOW"; return; fi
+  if [[ ${#FLOW_LIST[@]} -gt 0 ]]; then printf '%s\n' "${FLOW_LIST[@]}"; return; fi
+  find "$ROOT/maestro/flows" -name '*.yaml' -type f | while IFS= read -r file; do
+    if [[ -n "$AREA" ]]; then
+      [[ ",$AREA," == *",$(basename "$(dirname "$file")"),"* ]] || continue
+    fi
+    if [[ "$ENV_NAME" == prod ]]; then
+      has_tag "$file" prod-safe || continue
+    else
+      [[ -n "$AREA" || "$TAG" == all ]] || has_tag "$file" "$TAG" || continue
+    fi
+    [[ "$TAG" == known-bug ]] || ! has_tag "$file" known-bug || continue
+    for tag in ${MISSING//,/ }; do has_tag "$file" "$tag" && continue 2; done
+    has_tag "$file" "$PLATFORM_SKIP" && continue
+    echo "$file"
+  done
+}
+if [[ -z "$(selected_flows)" ]]; then
+  echo "Bu seçimde çalışacak flow yok ($ENV_NAME, $TAG): maestro/flows altında bu etikette ya da alanda test yok."
+  exit 0
+fi
+
+# Runs share the test device: one at a time.
 source "$ROOT/scripts/lib/lock.sh"
-acquire_lock "$ROOT/build/.simulator.lock" 3600
-
-UDID="$(xcrun simctl list devices | grep -F "$SIM_NAME (" | grep -oE '[0-9A-F-]{36}' | sed -n 1p)"
-[[ -n "$UDID" ]] || { echo "Simulator \"$SIM_NAME\" not found." >&2; exit 1; }
-# Restart the simulator for a clean state: system prompts left over from an
-# interrupted run (e.g. "“MediFinder” ile Açılsın mı?" after a deep link)
-# survive app reinstalls and would block every flow.
-xcrun simctl shutdown "$UDID" 2>/dev/null || true
-xcrun simctl boot "$UDID"
-xcrun simctl bootstatus "$UDID" -b >/dev/null
-# The simulator defaults to Cupertino; the app's "near me" lists need a location in Turkey (Istanbul).
-xcrun simctl location "$UDID" set 41.0082,28.9784
-
-# Fresh install per run: no data, login or permission answers left from earlier runs.
-xcrun simctl uninstall "$UDID" "$BUNDLE_ID" 2>/dev/null || true
-xcrun simctl install "$UDID" "$APP"
-# Right after a restart Maestro's driver may not answer yet, and every flow then
-# fails within seconds; one hierarchy call starts it and waits until it is up.
-"$ROOT/scripts/maestro.sh" --device "$UDID" hierarchy >/dev/null 2>&1 || true
+acquire_lock "$DEVICE_LOCK" 3600
 
 RUN_DIR="$ROOT/reports/$(date '+%Y-%m-%d_%H%M')-$ENV_NAME-$TAG"
-mkdir -p "$RUN_DIR"
-cp "$BUILD_DIR/build-info.txt" "$RUN_DIR/"
+
+if [[ "$PLATFORM" == ios ]]; then
+  UDID="$(xcrun simctl list devices | grep -F "$SIM_NAME (" | grep -oE '[0-9A-F-]{36}' | sed -n 1p)"
+  [[ -n "$UDID" ]] || { echo "Simulator \"$SIM_NAME\" not found." >&2; exit 1; }
+  DEVICE="$UDID"
+  # Restart the simulator for a clean state: system prompts left over from an
+  # interrupted run (e.g. "“MediFinder” ile Açılsın mı?" after a deep link)
+  # survive app reinstalls and would block every flow.
+  xcrun simctl shutdown "$UDID" 2>/dev/null || true
+  xcrun simctl boot "$UDID"
+  xcrun simctl bootstatus "$UDID" -b >/dev/null
+  # The simulator defaults to Cupertino; the app's "near me" lists need a location in Turkey (Istanbul).
+  xcrun simctl location "$UDID" set 41.0082,28.9784
+
+  # Fresh install per run: no data, login or permission answers left from earlier runs.
+  xcrun simctl uninstall "$UDID" "$APP_ID" 2>/dev/null || true
+  xcrun simctl install "$UDID" "$APP"
+  mkdir -p "$RUN_DIR"
+  cp "$BUILD_DIR/build-info.txt" "$RUN_DIR/"
+else
+  # A real phone is not restarted: the run checks that it is reachable and
+  # free, closes the app and starts from the home screen. Each flow clears the
+  # app's data itself (launchApp clearState). A phone's location is its own; an
+  # emulator gets Turkish and Istanbul (android_prepare_emulator).
+  android_check_device
+  android_prepare_emulator
+  DEVICE="$ANDROID_SERIAL"
+  android_adb shell am force-stop "$APP_ID"
+  android_adb shell input keyevent KEYCODE_HOME
+  mkdir -p "$RUN_DIR"
+  if [[ -n "$INSTALLED" ]]; then
+    # The app on one device is not a package for another: a Play Store app
+    # registered on the phone must not stand for whatever the emulator holds.
+    from_serial="$(sed -n 's/^serial=//p' "$BUILD_DIR/build-info.txt" | tail -1)"
+    if [[ -n "$from_serial" && "$from_serial" != "$ANDROID_SERIAL" ]]; then
+      echo "The $ENV_NAME package in use is the app on device $from_serial, but the tests run on $ANDROID_SERIAL. Use a package built for this device, or point ANDROID_SERIAL in .env at $from_serial." >&2
+      exit 1
+    fi
+    # Its version as the phone has it now: the Play Store may have updated it
+    # (an "installed" run has just read it, backend included).
+    [[ -n "$INSTALLED_RUN" ]] || android_installed_info "$BUILD_DIR"
+    cp "$BUILD_DIR/build-info.txt" "$RUN_DIR/"
+  else
+    # An emulator gets a fresh install, as the iOS simulator does; it also lets
+    # a test package with a lower versionCode replace a live one, and a Google
+    # Play build replace one of ours (another signature). A phone gets one only
+    # when the run form said so (REPLACE_APP=1): it removes the phone's own app,
+    # a Play Store build and its data included. Without -g: flows that check a
+    # refused permission need it unanswered.
+    if [[ "$ANDROID_SERIAL" == emulator-* || "${REPLACE_APP:-}" == 1 ]]; then
+      android_adb uninstall "$APP_ID" >/dev/null 2>&1 || true
+    fi
+    # A Google Play build taken from a phone is a base APK and its splits.
+    install_args=(install -r "$APP")
+    if compgen -G "$BUILD_DIR/splits/*.apk" >/dev/null; then
+      install_args=(install-multiple -r "$APP" "$BUILD_DIR"/splits/*.apk)
+    fi
+    if ! android_adb "${install_args[@]}" >"$RUN_DIR/install.log" 2>&1; then
+      if grep -q INSTALL_FAILED_UPDATE_INCOMPATIBLE "$RUN_DIR/install.log"; then
+        echo "Telefondaki uygulamanın imzası farklı (ör. Play Store sürümü). Panelin çalıştırma formunda telefonu ve bilgisayardaki paketi seçip onaylarsan o kaldırılır ve bu paket kurulur." >&2
+      else
+        cat "$RUN_DIR/install.log" >&2
+      fi
+      exit 1
+    fi
+    cp "$BUILD_DIR/build-info.txt" "$RUN_DIR/"
+  fi
+  android_set_app_locale
+fi
+# Where the run happened, for the dashboard's history: the kind of device, its
+# model, and whether the package came from the library or was on the device.
+{
+  echo "platform=$PLATFORM"
+  if [[ "$PLATFORM" == ios ]]; then
+    echo "kind=simulator"
+    echo "model=$SIM_NAME"
+  elif [[ "$ANDROID_SERIAL" == emulator-* ]]; then
+    echo "kind=simulator"
+    echo "model=$(android_adb shell getprop ro.boot.qemu.avd_name 2>/dev/null | tr -d '\r')"
+  else
+    echo "kind=physical"
+    echo "model=$(android_adb shell getprop ro.product.model 2>/dev/null | tr -d '\r')"
+  fi
+  echo "serial=$DEVICE"
+  if [[ -n "$INSTALLED" ]]; then echo "source=installed"; else echo "source=library"; fi
+} >"$RUN_DIR/target.txt"
+# Right after a restart Maestro's driver may not answer yet, and every flow then
+# fails within seconds; one hierarchy call starts it and waits until it is up.
+"$ROOT/scripts/maestro.sh" --device "$DEVICE" hierarchy >/dev/null 2>&1 || true
 
 # Left out of "all" and area runs: known bugs (they fail until fixed) and the
 # signed-in flows whose account is not saved.
-SKIP="known-bug${MISSING:+,$MISSING}"
+SKIP="known-bug,$PLATFORM_SKIP${MISSING:+,$MISSING}"
 if [[ -n "$FLOW" ]]; then
   TARGET=("$FLOW")
 elif [[ ${#FLOW_LIST[@]} -gt 0 ]]; then
   TARGET=("${FLOW_LIST[@]}")
 elif [[ -n "$AREA" && "$ENV_NAME" == prod ]]; then
-  TARGET=("${AREA_DIRS[@]}" --include-tags prod-safe)
+  TARGET=("${AREA_DIRS[@]}" --include-tags prod-safe --exclude-tags "$SKIP")
 elif [[ -n "$AREA" ]]; then
   TARGET=("${AREA_DIRS[@]}" --exclude-tags "$SKIP")
 elif [[ "$TAG" == "all" ]]; then
@@ -168,19 +327,51 @@ elif [[ "$TAG" == "all" ]]; then
 else
   # A known bug can carry other tags too (signed-in, deeplink); it runs only
   # with the known-bug tag.
-  EXCLUDE="$MISSING"
-  [[ "$TAG" == "known-bug" ]] || EXCLUDE="known-bug${EXCLUDE:+,$EXCLUDE}"
+  EXCLUDE="$PLATFORM_SKIP${MISSING:+,$MISSING}"
+  [[ "$TAG" == "known-bug" ]] || EXCLUDE="known-bug,$EXCLUDE"
   TARGET=("$ROOT/maestro" --include-tags "$TAG" --exclude-tags "$EXCLUDE")
 fi
 
 # Marks the start, to find Maestro's own logs of this run in ~/.maestro/tests.
 STARTED="$(mktemp)"
 status=0
-"$ROOT/scripts/maestro.sh" --device "$UDID" test "${TARGET[@]}" \
-  --format HTML-DETAILED --output "$RUN_DIR/report.html" \
-  --test-suite-name "MediFinder iOS ($ENV_NAME, $TAG)" \
-  --test-output-dir "$RUN_DIR/artifacts" \
-  -e APP_ENV="$ENV_NAME" 2>&1 | tee "$RUN_DIR/maestro.log" || status=$?
+if [[ "$PLATFORM" == android && "$ANDROID_SERIAL" != emulator-* ]]; then
+  # A phone keeps its own system language, and a flow's clearState also drops
+  # the app's own language (Android clears it with the app's data). So on a
+  # phone the run clears the app and sets its language before each flow, and
+  # the flows launch without clearing (KEEP_STATE, subflows/open-sign-in.yaml):
+  # one Maestro run per flow, the same selection as below (selected_flows).
+  n=0
+  : >"$RUN_DIR/maestro.log"
+  while IFS= read -r file <&3; do
+    n=$((n + 1))
+    android_adb shell pm clear "$APP_ID" </dev/null >/dev/null
+    android_set_app_locale </dev/null
+    "$ROOT/scripts/maestro.sh" --device "$DEVICE" test "$file" \
+      --format HTML-DETAILED --output "$RUN_DIR/report-$(printf '%02d' "$n").html" \
+      --test-suite-name "MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)" \
+      --test-output-dir "$RUN_DIR/artifacts" \
+      -e APP_ID="$APP_ID" -e PLATFORM="$PLATFORM" -e APP_ENV="$ENV_NAME" -e KEEP_STATE=true \
+      </dev/null 2>&1 | tee -a "$RUN_DIR/maestro.log" || status=$?
+  done 3< <(selected_flows)
+  # One page that links each flow's own HTML report.
+  {
+    echo "<!doctype html><meta charset=utf-8><title>MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)</title>"
+    echo "<h1>MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)</h1><p>Telefonda her test ayrı koşuldu; raporları:</p><ol>"
+    for page in "$RUN_DIR"/report-*.html; do
+      [[ -f "$page" ]] || continue
+      echo "<li><a href=\"$(basename "$page")\">$(basename "$page" .html)</a></li>"
+    done
+    echo "</ol>"
+  } >"$RUN_DIR/report.html"
+else
+  "$ROOT/scripts/maestro.sh" --device "$DEVICE" test "${TARGET[@]}" \
+    --format HTML-DETAILED --output "$RUN_DIR/report.html" \
+    --test-suite-name "MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)" \
+    --test-output-dir "$RUN_DIR/artifacts" \
+    -e APP_ID="$APP_ID" -e PLATFORM="$PLATFORM" \
+    -e APP_ENV="$ENV_NAME" 2>&1 | tee "$RUN_DIR/maestro.log" || status=$?
+fi
 
 source "$ROOT/scripts/lib/artifacts.sh"
 # shellcheck disable=SC2046 # Maestro's run folders are timestamps without spaces.

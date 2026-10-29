@@ -2,12 +2,31 @@
 # "Misafir olarak devam et", then waits for the main tabs. It waits for the
 # "Ana Sayfa" tab rather than home screen texts, which changed in the 1.6.5
 # home redesign, so older builds can use it too.
-appId: com.medifinder.dev
+appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
+# A run on a phone clears the app itself before each flow and sets the app's
+# own language, which clearState would drop again: it passes KEEP_STATE=true
+# (scripts/run-ios-tests.sh). Everywhere else the flow clears the app here.
+- runFlow:
+    when:
+      true: ${typeof KEEP_STATE === 'undefined' || KEEP_STATE != 'true'}
+    commands:
+      - launchApp:
+          clearState: true
+- runFlow:
+    when:
+      true: ${typeof KEEP_STATE !== 'undefined' && KEEP_STATE == 'true'}
+    commands:
+      - launchApp
+# Android: the "save sign-in info?" dialog a filled form can leave behind when
+# the app is stopped covers the app until it is answered.
+- runFlow: dismiss-autofill-save.yaml
 - runFlow: allow-notifications.yaml
 - tapOn: "Misafir olarak devam et.*"
+- extendedWaitUntil:
+    visible: "Ana Sayfa|Hayır, teşekkürler|No thanks"
+    timeout: 15000
+- runFlow: dismiss-location-settings.yaml
 - extendedWaitUntil:
     visible: "Ana Sayfa"
     timeout: 15000

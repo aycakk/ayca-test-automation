@@ -79,7 +79,12 @@ translate() {
   else
     echo "| Test grubu | $TAG |"
   fi
-  echo "| Paket | $(info version) commit \`$(info commit)\` ($(info commit_date)), $(info xcode) |"
+  if [[ -n "$(info source)" ]]; then
+    # The app already on an Android phone: no commit, its source instead.
+    echo "| Paket | $(info version), telefondaki uygulama ($(info source)), $(info device) |"
+  else
+    echo "| Paket | $(info version) commit \`$(info commit)\` ($(info commit_date)), $(info xcode)$(info gradle) |"
+  fi
   echo "| Rapor | \`report.html\`; ekran görüntüleri \`artifacts/\` klasöründe |"
   if [[ "$FAILED" -gt 0 ]]; then
     echo

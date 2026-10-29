@@ -2,25 +2,25 @@
 
 Bu klasör, otomasyona henüz giremeyen kritik akışların yazılı senaryolarını tutar. Bu akışlar Maestro'ya alınana kadar her sürümde bu senaryolarla elle test edilir. Hangi ekranın otomatik, hangisinin elle test edildiği ve hangisinin neden beklediği: `docs/coverage.md`.
 
-Senaryolar `mf-mobile` `9992edf8` (1.6.5, build 19) koduna göre yazıldı; tırnak içindeki ekran metinleri `src/i18n/tr.json`'dan, sınırlar, hata kodları ve durum geçişleri koddan alındı. `community.md` ve `search.md` ise 1.6.3 (`1e573e01`) test planı taramasında koddan taslak olarak yazıldı ("Durum: Taslak"). Uygulamada bir metin ya da kural değişirse ilgili senaryo da güncellenir (test planı hangi senaryoların etkilendiğini gösterir).
+Senaryolar uygulamanın koduna göre yazılır: tırnak içindeki ekran metinleri `src/i18n/tr.json`'dan, sınırlar, hata kodları ve durum geçişleri koddan alınır. Uygulamada bir metin ya da kural değişirse ilgili senaryo da güncellenir (test planı hangi senaryoların etkilendiğini gösterir).
 
 ## Dosyalar
 
 | Dosya | Kimlik öneki | Kapsam | Senaryo (P0 / P1 / P2) |
 |---|---|---|---|
-| `auth-session.md` | TC-GIRIS | Karşılama, giriş, kayıt ve kod, şifre sıfırlama, giriş bağlantısı, çıkış, oturum | 19 (3 / 12 / 4) |
-| `roles-permissions.md` | TC-ROL | Misafir korumaları, rol × işlem, kimlik değiştirme, profesyonel başvuru ve sahiplenme, ekip | 19 (4 / 12 / 3) |
-| `payments-subscription.md` | TC-ODEME | Kredi, abonelik, ödeme web görünümü ve sonucu, Planım | 15 (4 / 6 / 5) |
-| `list-sales.md` | TC-LISTE | Top 5 / Top 10 sıra satın alma, rezervasyon, abonelik ve talepler | 12 (2 / 7 / 3) |
-| `lead-pool.md` | TC-LEAD | Lead havuzu ve satın alma, gelen konsültasyonlar, İşletmem | 12 (4 / 6 / 2) |
-| `messaging.md` | TC-MESAJ | Gelen kutusu, sohbet, medya ve ses, gerçek zamanlı şerit, kurum gelen kutusu | 17 (2 / 11 / 4) |
-| `my-request-quote.md` | TC-TEKLIF | "Ücretsiz teklif al" (misafir ve girişli), Talebim, konsültasyon formu ve listesi | 20 (5 / 10 / 5) |
-| `emergency.md` | TC-ACIL | Acil durum penceresi, ülkeye göre ambulans numarası, en yakın hastane ve eczane | 7 (3 / 3 / 1) |
-| `notifications-deeplinks.md` | TC-BILDIRIM | Gerçek cihaz isteyenler: push, universal link, güncelleme; ayrıca Bildirimler sekmesi | 14 (3 / 7 / 4) |
-| `profile-settings.md` | TC-PROFIL | Sen panosu, profil düzenleme, ayarlar, destek, hesap silme | 16 (1 / 10 / 5) |
-| `community.md` | TC-TOPLULUK | Topluluk akışı ve Reels, kart, tepkiler, ayrıntı ve yorumlar, gönderi oluşturma, misafir kapısı, takip, gönderi listeleri | 17 (5 / 9 / 3) |
-| `search.md` | TC-ARAMA | Arama sonuç filtrelerinde ülke ve şehir, sonuç kartlarında şehir adı | 2 (0 / 1 / 1) |
-| **Toplam** | | | **170 (36 / 94 / 40)** |
+| `auth-session.md` | TC-GIRIS | Karşılama, giriş, kayıt ve kod, şifre sıfırlama, giriş bağlantısı, çıkış, oturum | 36 (0 / 17 / 19) |
+| `roles-permissions.md` | TC-ROL | Misafir korumaları, rol × işlem, kimlik değiştirme, profesyonel başvuru ve sahiplenme, ekip | 0 |
+| `payments-subscription.md` | TC-ODEME | Kredi, abonelik, ödeme web görünümü ve sonucu, Planım | 0 |
+| `list-sales.md` | TC-LISTE | Top 5 / Top 10 sıra satın alma, rezervasyon, abonelik ve talepler | 0 |
+| `lead-pool.md` | TC-LEAD | Lead havuzu ve satın alma, gelen konsültasyonlar, İşletmem | 0 |
+| `messaging.md` | TC-MESAJ | Gelen kutusu, sohbet, medya ve ses, gerçek zamanlı şerit, kurum gelen kutusu | 0 |
+| `my-request-quote.md` | TC-TEKLIF | "Ücretsiz teklif al" (misafir ve girişli), Talebim, konsültasyon formu ve listesi | 0 |
+| `emergency.md` | TC-ACIL | Acil durum penceresi, ülkeye göre ambulans numarası, en yakın hastane ve eczane | 0 |
+| `notifications-deeplinks.md` | TC-BILDIRIM | Gerçek cihaz isteyenler: push, universal link, güncelleme; ayrıca Bildirimler sekmesi | 0 |
+| `profile-settings.md` | TC-PROFIL | Sen panosu, profil düzenleme, ayarlar, destek, hesap silme | 0 |
+| `community.md` | TC-TOPLULUK | Topluluk akışı ve Reels, kart, tepkiler, ayrıntı ve yorumlar, gönderi oluşturma, misafir kapısı, takip, gönderi listeleri | 0 |
+| `search.md` | TC-ARAMA | Arama sonuç filtrelerinde ülke ve şehir, sonuç kartlarında şehir adı | 0 |
+| **Toplam** | | | **36 (0 / 17 / 19)** |
 
 ## Bir senaryo nasıl okunur
 
@@ -69,14 +69,14 @@ Engeller "Engel:" sonrasına yazılır; birden çoksa noktalı virgülle ayrıl�
 |---|---|---|
 | erişilebilirlik düzeltmesi | İçerik alttan açılan bir pencerede (`@gorhom/bottom-sheet`); Maestro içeriği göremiyor (`docs/testid-request.md` §1) | Geliştirici ekibi |
 | gerçek cihaz | Push, dışarıdan açılan https bağlantısı, kamera, mikrofon, Apple ile giriş, SMS, iki cihaz aynı anda gibi simülatörün yapamadıkları | Gerçek cihaz |
-| test hesabı | Rolün hesabı kayıtlı değil (bugün kurum üyesi) ya da aynı rolden ikinci bir hesap gerekiyor | Tester hesabı açar, sonra `scripts/accounts.sh set <rol>` |
+| test hesabı | Rolün hesabı `.env`'de yok ya da aynı rolden ikinci bir hesap gerekiyor | Tester hesabı açar, `.env`'e `MAESTRO_<ROL>_EMAIL` ve `_PASSWORD` satırlarını yazar |
 | test verisi | Test sunucusunda gereken veri yok ve test onu kendisi üretemiyor (ücretli plan, havuzda lead, gelen teklif…) | Tester ya da geliştirici ekibi |
 | e-posta kodu | Bir adım e-postayla gelen bir kodu ya da bağlantıyı istiyor | Tester; test sunucusu için ekipten sabit kod |
 | onay gerekli | Test, kendi test hesaplarımızın dışında görünen veri yazar (teklif isteği, gönderi, yorum, başvuru, ödeme) | Tester karar verir |
 
 Yazılabilir senaryolar ve kalanı yazılabilir Kısmen senaryolar panelde "Otomasyona ekle" düğmesini taşır. Sıraya eklenenler için panel `/automate-case TC-…` komutunu kopyalar; Claude Code'a yapıştırılınca beceri testi yazar, çalıştırır ve bu satırı "Otomatik" ya da "Kısmen" yapar (`.claude/skills/automate-case/`).
 
-Android henüz kurulmadı; senaryolar iOS içindir ve Android'de ayrıca koşulmalıdır.
+Senaryolar iki platform için yazılır. Bu Mac'te testler Android'de koşar (emülatör `MF_QA_Pixel`, ya da telefon); yalnız bir platformda geçerli adım senaryoda belirtilir ve testi `android-only` ya da `ios-only` etiketlidir.
 
 ## Test tasarım teknikleri
 
@@ -87,7 +87,7 @@ Android henüz kurulmadı; senaryolar iOS içindir ve Android'de ayrıca koşulm
 
 ## Ortam ve güvenlik kuralları
 
-- **Test ortamı:** apiv3. Gerçek cihazda TestFlight paketi, simülatörde `scripts/build-ios-sim.sh test` paketi. Simülatör paketlerinde push, analitik ve OTA kapalıdır; push senaryoları yalnız TestFlight paketiyle yapılır.
+- **Test ortamı:** apiv3. Android'de `scripts/build-android.sh test` paketi (emülatör ya da telefon), iOS'ta simülatörde `scripts/build-ios-sim.sh test` paketi, gerçek cihazda TestFlight paketi. Kaynaktan derlenen paketlerde push, analitik ve OTA kapalıdır; push senaryoları yalnız mağaza ve TestFlight paketleriyle yapılır.
 - **Canlı (App Store paketi, api.medifinder.com) yalnız okuma içindir:** mesaj, talep, gönderi, ödeme ya da hesap açma yapılmaz.
 - **Ödeme:** Yalnız test ortamı ve Stripe'ın herkese açık test kartları (`payments-subscription.md`). Stripe sayfasında test modu etiketi görünmüyorsa ödeme yapılmaz.
 - **Acil çağrı:** "112 Acil Çağrı" düğmesine gerçek cihazda asla dokunulmaz. Profillerdeki ve lead'lerdeki "Hemen ara" / "Telefonla ara"ya da gerçek cihazda dokunulmaz (gerçek bir numara aranır).
