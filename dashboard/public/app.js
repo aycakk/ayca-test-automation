@@ -1694,6 +1694,7 @@ const packageAction = async (path, body, question) => {
 // The platform a package is built for: an Android APK (emulator, phone) or an
 // iOS simulator app; "Paketi hazırla" starts with the platform in use.
 const PLATFORM_NAMES = { android: 'Android', ios: 'iOS' };
+const PLATFORM_PLACES = { android: 'Emülatöre ya da telefona kurulur', ios: 'iOS simülatörüne kurulur' };
 const buildPlatform = () => state.buildPlatform ?? primaryPlatform();
 
 const preparePackage = () => {
@@ -1723,10 +1724,6 @@ const packageRow = pkg =>
     'div',
     { class: `pkg-row ${pkg.inUse ? 'current' : ''}` },
     el('span', { class: 'pkg-version', title: pkg.store ? "Sürüm ve sürüm kodu, Google Play'deki gibi" : "Sürüm ve build numarası, TestFlight'taki gibi" }, pkg.version ?? '—'),
-    // Only the other platform's packages say which they are; the rest are the platform in use's.
-    (pkg.platform ?? primaryPlatform()) !== primaryPlatform()
-      ? el('span', { class: 'chip', title: pkg.platform === 'ios' ? 'iOS simülatörü için derlendi' : 'Android için derlendi: emülatöre ya da telefona kurulur' }, PLATFORM_NAMES[pkg.platform])
-      : null,
     pkg.store ? envChip(pkg.env) : el('code', { title: pkg.full ? `Commit ${pkg.full}` : null }, pkg.id),
     el(
       'span',
@@ -1767,20 +1764,34 @@ const packageRow = pkg =>
         type: 'button',
         class: 'icon-btn',
         'aria-label': `${packageName(pkg)} paketini sil`,
-        title: pkg.inUse
-          ? 'Kullanımdaki paket silinemez; önce başka bir paketi kullan'
-          : isRunning()
-            ? 'Bir çalıştırma sürüyor; bitince sil'
-            : pkg.store
-              ? 'Paketi kütüphaneden siler ve diskte yer açar; gerekirse yeniden alınır'
-              : 'Paketi kütüphaneden siler ve diskte yer açar; aynı commit gerekirse yeniden hazırlanır',
-        disabled: pkg.inUse || isRunning(),
-        onclick: () =>
-          packageAction('/api/packages/remove', { env: pkg.env, id: pkg.id, platform: pkg.platform }, `${PLATFORM_NAMES[pkg.platform ?? primaryPlatform()]} ${envInfo(pkg.env).title.toLocaleLowerCase('tr')} ${packageName(pkg)} silinsin mi?`),
+        title: isRunning()
+          ? 'Bir çalıştırma sürüyor; bitince sil'
+          : [
+              `Paketi kütüphaneden siler ve diskte yer açar; ${pkg.store ? 'gerekirse yeniden alınır' : 'aynı commit gerekirse yeniden hazırlanır'}.`,
+              pkg.inUse ? 'Kullanımdaki paket silinince yerine kütüphanedeki en yeni paket geçer.' : null,
+            ]
+              .filter(Boolean)
+              .join(' '),
+        disabled: isRunning(),
+        onclick: () => removePackage(pkg),
       },
       icon('trash'),
     ),
   );
+
+// Deleting the package in use puts the newest one left of its platform and
+// backend into use (scripts/packages.sh remove), so the question names it.
+const removePackage = pkg => {
+  const platform = pkg.platform ?? primaryPlatform();
+  const kind = `${PLATFORM_NAMES[platform]} ${envInfo(pkg.env).title.toLocaleLowerCase('tr')}`;
+  const next = libraryOf(platform).find(item => item.env === pkg.env && item.id !== pkg.id);
+  const after = !pkg.inUse
+    ? ''
+    : next
+      ? `\nKullanımda: yerine ${packageName(next)} kullanıma geçer.`
+      : `\nKullanımda ve yerine geçecek paket yok: yenisi hazırlanana kadar ${kind} olmaz.`;
+  packageAction('/api/packages/remove', { env: pkg.env, id: pkg.id, platform }, `${kind} ${packageName(pkg)} silinsin mi?${after}`);
+};
 
 // ── Store packages ──────────────────────────────────────────────────────────
 
@@ -2156,22 +2167,32 @@ const renderPackages = () => {
         ),
       ),
     );
-    // Both platforms' packages, the platform in use first (each row says which).
-    const groups = PACKAGE_ENVS.map(item => {
-      const list = state.packages.filter(pkg => pkg.env === item.key && !pkg.store);
+    // One part per platform, the platform in use first, each with its test and
+    // live test packages. The app on the phone in use is the platform in use's.
+    const group = (platform, item) => {
+      const list = libraryOf(platform).filter(pkg => pkg.env === item.key && !pkg.store);
       const pending =
-        building?.key === `build-${item.key}`
+        building?.key === `build-${item.key}` && (building.platform ?? primaryPlatform()) === platform
           ? el('div', { class: 'pkg-row pending' }, icon('spinner', 'spin'), el('span', {}, building.label), el('span', { class: 'package-sub' }, building.phase))
           : null;
+      const installed = platform === primaryPlatform() ? installedRow(item.key) : null;
       return el(
         'section',
         { class: 'pkg-group' },
         el('div', { class: 'pkg-group-head' }, el('span', { class: 'package-label', title: item.tip }, item.group), envChip(item.key), el('span', { class: 'group-count' }, list.length)),
         pending,
-        installedRow(item.key),
-        list.length ? list.map(packageRow) : pending || installedRow(item.key) ? null : el('p', { class: 'empty' }, state.loaded ? 'Henüz paket yok.' : 'Yükleniyor…'),
+        installed,
+        list.length ? list.map(packageRow) : pending || installed ? null : el('p', { class: 'empty' }, state.loaded ? 'Henüz paket yok.' : 'Yükleniyor…'),
       );
-    });
+    };
+    const libraries = [primaryPlatform(), ...Object.keys(PLATFORM_NAMES).filter(key => key !== primaryPlatform())].map(platform =>
+      el(
+        'section',
+        { class: 'pkg-platform', 'aria-label': `${PLATFORM_NAMES[platform]} paketleri` },
+        el('div', { class: 'pkg-platform-head' }, el('h3', {}, PLATFORM_NAMES[platform]), el('span', { class: 'package-sub' }, PLATFORM_PLACES[platform])),
+        PACKAGE_ENVS.map(item => group(platform, item)),
+      ),
+    );
     box.replaceChildren(
       packagesHead('Derlenen paketler', "Bu Mac'te koddan derlenir, burada saklanır · mağaza paketi değildir", 'Bu paketler nedir?', showBuiltInfo),
       el(
@@ -2186,7 +2207,7 @@ const renderPackages = () => {
         el('div', { class: 'pkg-form' }, input, platforms, envs, button),
         note,
       ),
-      ...groups,
+      ...libraries,
       packagesHead('Mağaza paketleri', "Geliştiricilerin Google Play'e ve TestFlight'a yüklediği paketler", 'Mağaza paketleri nedir?', showStoreInfo),
       playCard(),
       testflightCard(),

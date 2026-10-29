@@ -11,7 +11,7 @@
 #        scripts/packages.sh device <serial>               Android: the same for any device, e.g. the emulator
 #        scripts/packages.sh from-phone                    Android: the phone's Google Play build into the library
 #        scripts/packages.sh import-apk <apk> [source] [split.apk…] Android: a Google Play build into the library
-#        scripts/packages.sh remove <test|prod> <commit|play-N> deletes one not in use
+#        scripts/packages.sh remove <test|prod> <commit|play-N> deletes one (the newest left takes over its use)
 #        scripts/packages.sh path <test|prod> [commit|play-N] its folder (default: the one in use)
 set -euo pipefail
 
@@ -105,17 +105,26 @@ case "$CMD" in
   remove)
     [[ -n "${3:-}" ]] || usage
     dir="$(package_dir "$ENV_NAME" "$3")"
-    if [[ "$(basename "$dir")" == "$(in_use_id "$ENV_NAME")" ]]; then
-      echo "Kullanımdaki paket silinemez; önce başka bir paketi kullanıma al." >&2
-      exit 1
-    fi
     # A run may be installing this very package.
     if [[ -d "$DEVICE_LOCK" ]]; then
       echo "Bir test çalışıyor; bitince sil." >&2
       exit 1
     fi
+    id="$(basename "$dir")"
+    current="$(in_use_id "$ENV_NAME")"
     rm -rf "$dir"
-    echo "Silindi: $ENV_NAME $(basename "$dir")"
+    echo "Silindi: $ENV_NAME $id"
+    # The package in use: the newest one left takes its place, or none is in use.
+    if [[ "$id" == "$current" ]]; then
+      next="$(newest_package "$ENV_NAME")"
+      if [[ -n "$next" ]]; then
+        use_package "$ENV_NAME" "$next"
+        echo "Kullanıma alındı: $(info_value "$PACKAGES_DIR/$ENV_NAME/$next" version) $next"
+      else
+        rm -f "$IN_USE_DIR/$ENV_NAME"
+        echo "Kullanımda $ENV_NAME paketi kalmadı."
+      fi
+    fi
     ;;
   path)
     if [[ -n "${3:-}" ]]; then

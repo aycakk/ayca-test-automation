@@ -93,6 +93,20 @@ use_package() {
   ln -sfn "../$(basename "$PACKAGES_DIR")/$1/$(basename "$dir")" "$IN_USE_DIR/$1"
 }
 
+# newest_package <env>: the id of the newest package of the library for <env>,
+# in the dashboard's order (newest code first, then Google Play builds, the one
+# taken last first); empty when there is none. The app on the phone
+# ($INSTALLED_ID) is not a package of the library.
+newest_package() {
+  local dir id
+  for dir in "$PACKAGES_DIR/$1"/*; do
+    id="$(basename "$dir")"
+    [[ "$id" =~ ^[0-9a-f]{8}$ || "$id" =~ $STORE_ID ]] || continue
+    [[ -f "$dir/build-info.txt" && -e "$dir/$PACKAGE_FILE" ]] || continue
+    printf '%s\t%s\t%s\n' "$(info_value "$dir" commit_date)" "$(info_value "$dir" built_at)" "$id"
+  done | LC_ALL=C sort -r | sed -n 1p | cut -f3
+}
+
 # use_installed <env>: Android only. The app already on the phone (e.g. from the
 # Play Store) becomes the package in use: runs then install nothing and record
 # its version. It has no commit, so test plans cannot pick it.

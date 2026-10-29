@@ -434,6 +434,7 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
     if (buildPlatform) {
       spec.script = BUILD_SCRIPTS[buildPlatform];
       spec.childEnv = { PLATFORM: buildPlatform };
+      spec.platform = buildPlatform;
     }
     if (known.needsCommit && !commit) throw new HttpError(400, "Geliştiricinin gönderdiği paketin commit'ini yaz.");
     if (known.takesCommit && commit) {
@@ -484,6 +485,8 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
     label: spec.label,
     env,
     target: where ? { platform: where.platform ?? PLATFORM.key, device: where.device, source: where.source } : null,
+    // A package build: the library it adds to, where the Paketler page shows it.
+    platform: spec.platform ?? null,
     file: action === 'flow' ? file : null,
     planId: spec.planId ?? null,
     script: spec.script,
@@ -558,6 +561,7 @@ const runView = () => {
     label: current.label,
     env: current.env,
     target: current.target ?? null,
+    platform: current.platform ?? null,
     file: current.file,
     startedAt: current.startedAt,
     finishedAt: current.finishedAt,
