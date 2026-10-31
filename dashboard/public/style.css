@@ -486,6 +486,11 @@ button.top-chip:hover { border-color: var(--accent); color: var(--text); }
 .run-confirm input { flex: none; margin-top: 2px; }
 .run-summary { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 14px; }
 .run-summary .icon { flex: none; width: 15px; height: 15px; color: var(--accent); }
+/* In the summary's place: what keeps the run from starting, and the way out. */
+.run-summary.held { flex-wrap: wrap; background: var(--warn-soft); color: var(--warn); }
+.run-summary.held > .icon { color: var(--warn); }
+.run-summary.held span { flex: 1; min-width: 200px; }
+.run-summary .btn { flex: none; }
 .run-actions { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 560px) {
   .run-row { grid-template-columns: 24px minmax(0, 1fr); }

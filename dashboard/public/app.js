@@ -540,12 +540,16 @@ const phoneTip = () => {
 // Every run of test cases (a test, an area, a test suite of the overview)
 // starts from one form: the device (simulator or physical), its platform, the
 // package (built on this Mac, from the library, or the one already on the
-// device) and the backend. The last choice comes back next time; what cannot
-// run now is greyed out with the reason. The server checks it all again
-// (resolveTarget in server.mjs).
+// device) and the backend. The last choice comes back next time. Each row
+// checks only its own question, in this order: what cannot run is greyed out
+// with the reason, and the rows after one with no answer that can run say to
+// answer that one first. The server checks it all again (resolveTarget in
+// server.mjs).
 
 const RUN_CHOICE = { device: 'simulator', platform: 'android', source: 'library', env: 'test' };
 const RUN_ROWS = ['device', 'platform', 'source', 'env'];
+// "Önce 3. adımda paketi seç": a row's name as the object of the sentence.
+const RUN_ROW_NAMES = { device: 'cihazı', platform: 'platformu', source: 'paketi', env: 'ortamı' };
 const loadRunChoice = () => {
   try {
     const saved = JSON.parse(storage.get('runChoice') ?? '{}');
@@ -597,18 +601,23 @@ const deviceApp = choice => {
 };
 const phoneModel = () => String(phone()?.device || 'telefon').replace(/ \(Android [^)]*\)$/, '');
 
-// Which answer of each row can run now, and why not.
+// Which answer of each row can run now, and why not. Each row asks only its own
+// question: the device, the platform's device, the package (whether the
+// platform has one at all), the backend (whether it has one for it). fix:
+// "packages" when the answer is to prepare a package on the Paketler page.
 const runOptions = (choice, scope) => {
   const devices = state.server?.devices ?? {};
   const emu = devices.androidEmulator ?? {};
   const sim = devices.iosSim ?? {};
   const phoneInfo = devices.androidPhone ?? {};
   const ios = choice.platform === 'ios';
+  const platformName = PLATFORM_NAMES[choice.platform] ?? choice.platform;
   const app = deviceApp(choice);
   const appEnv = app?.installed ? (app.env === 'test' ? 'test' : 'prod') : null;
   const suiteEnv = scope.kind === 'suite' ? FORM_SUITES[scope.suite.key] : null;
   const has = env => libraryOf(choice.platform).some(pkg => pkg.env === env);
-  const ok = (yes, why) => ({ ok: Boolean(yes), why: yes ? null : why });
+  const ok = (yes, why, fix = null) => ({ ok: Boolean(yes), why: yes ? null : why, fix: yes ? null : fix });
+  const noPackage = what => `Kütüphanede ${platformName} ${what} yok: Paketler'den hazırla`;
   // The iOS simulator runs a package from the iOS library; the iPhone waits for the pilot.
   const simReady = Boolean(sim.xcode && sim.exists);
   const iosWhy =
@@ -616,9 +625,7 @@ const runOptions = (choice, scope) => {
       ? 'iPhone henüz hazır değil: maestro-runner pilotu (Team ID ve bu iPhone için imzalı paket) bekliyor'
       : !sim.xcode
         ? 'Xcode yok: iOS simülatörü için Xcode gerekir'
-        : !sim.exists
-          ? 'iOS simülatörü yok: scripts/ios-simulator.sh ile oluştur'
-          : "Kütüphanede iOS paketi yok: Paketler'den iOS için hazırla";
+        : 'iOS simülatörü yok: scripts/ios-simulator.sh ile oluştur';
   const installedWhy =
     choice.device === 'physical'
       ? phoneInfo.connected
@@ -626,12 +633,12 @@ const runOptions = (choice, scope) => {
         : 'Telefon bağlı değil'
       : emu.connected
         ? 'Emülatörde MediFinder yok ya da henüz okunuyor'
-        : 'Emülatör kapalı: üzerindeki uygulama okunamıyor (bilgisayardaki paketle koşmak onu açar)';
+        : 'Emülatör kapalı: üzerindeki uygulama okunamaz';
   const appServer = appEnv === 'test' ? 'test' : 'canlı';
   // A suite belongs to one backend: the device's app must talk to that one.
   const suiteClash = Boolean(suiteEnv && appEnv && suiteEnv !== appEnv);
   const clashWhy = suiteClash ? `${scope.suite.title} ${suiteEnv === 'test' ? 'test' : 'canlı'} sunucusunda koşar; cihazdaki uygulama ${appServer} sunucusuna bağlı` : null;
-  return {
+  const options = {
     device: {
       simulator: ok(emu.exists !== false || simReady, 'Simülatör yok: scripts/android-emulator.sh ya da scripts/ios-simulator.sh ile oluştur'),
       physical: ok(phoneInfo.connected, 'Telefon bağlı değil: kabloyu ve USB hata ayıklamayı kontrol et'),
@@ -641,10 +648,10 @@ const runOptions = (choice, scope) => {
         isAndroid() && (choice.device === 'physical' ? phoneInfo.connected : emu.exists !== false),
         !isAndroid() ? "Bu Mac'te testler iOS'ta koşuyor (.env: PLATFORM)" : choice.device === 'physical' ? 'Telefon bağlı değil' : 'Emülatör yok',
       ),
-      ios: ok(choice.device === 'simulator' && simReady && libraryOf('ios').length, iosWhy),
+      ios: ok(choice.device === 'simulator' && simReady, iosWhy),
     },
     source: {
-      library: ok(libraryOf(choice.platform).length, ios ? "Kütüphanede iOS paketi yok: Paketler'den iOS için hazırla" : "Kütüphanede paket yok: Paketler'den hazırla"),
+      library: ok(libraryOf(choice.platform).length, noPackage('paketi'), 'packages'),
       installed: ok(
         !ios && app?.installed && !suiteClash,
         ios ? 'iOS simülatöründe yalnız bilgisayarda derlenmiş paketle koşulur: her koşu paketi temiz kurar' : clashWhy ?? installedWhy,
@@ -657,21 +664,34 @@ const runOptions = (choice, scope) => {
             prod: ok(appEnv === 'prod', `Cihazdaki uygulama ${appServer} sunucusuna bağlı (paketin içinden okundu)`),
           }
         : {
-            test: ok(has('test') && suiteEnv !== 'prod', suiteEnv === 'prod' ? 'Canlı kontrol canlı sunucuda koşar' : 'Kütüphanede test paketi yok'),
-            prod: ok(has('prod') && suiteEnv !== 'test', suiteEnv === 'test' ? `${scope.suite.title} test sunucusunda koşar; canlıda Canlı kontrol'ü çalıştır` : 'Kütüphanede canlı test paketi yok'),
+            test: suiteEnv === 'prod' ? ok(false, 'Canlı kontrol canlı sunucuda koşar') : ok(has('test'), noPackage('test paketi'), 'packages'),
+            prod:
+              suiteEnv === 'test'
+                ? ok(false, `${scope.suite.title} test sunucusunda koşar; canlıda Canlı kontrol'ü çalıştır`)
+                : ok(has('prod'), noPackage('canlı test paketi'), 'packages'),
           },
-    app,
-    appEnv,
-    suiteEnv,
   };
+  // The rows after the first one with no answer that can run wait for it.
+  const waiting = RUN_ROWS.findIndex(row => !options[row][choice[row]]?.ok);
+  if (waiting >= 0) {
+    for (const row of RUN_ROWS.slice(waiting + 1)) {
+      for (const key of Object.keys(options[row])) options[row][key] = ok(false, `Önce ${waiting + 1}. adımda ${RUN_ROW_NAMES[RUN_ROWS[waiting]]} seç`);
+    }
+  }
+  return { ...options, app, appEnv, suiteEnv };
 };
 
-// Each row in order keeps its answer when it can run, else takes the first that can.
+// Each row in order keeps its answer when it can run, else takes the first that
+// can. With none, it takes one a new package would make possible, so that the
+// form points to the package to prepare (Canlı kontrol: the live one), else it
+// keeps its answer.
 const normalizeRunChoice = (choice, scope) => {
   const next = { ...choice };
   for (const row of RUN_ROWS) {
     const options = runOptions(next, scope)[row];
-    if (!options[next[row]]?.ok) next[row] = Object.keys(options).find(key => options[key].ok) ?? next[row];
+    if (options[next[row]]?.ok) continue;
+    const keys = Object.keys(options);
+    next[row] = keys.find(key => options[key].ok) ?? (options[next[row]]?.fix ? next[row] : keys.find(key => options[key].fix)) ?? next[row];
   }
   return next;
 };
@@ -722,16 +742,23 @@ const openRunForm = scope => {
     const line = (n, label, control, ...detail) =>
       el('div', { class: 'run-row' }, el('span', { class: 'run-num' }, n), el('span', { class: 'run-label' }, label), el('div', { class: 'run-control' }, control, ...detail));
 
+    // The first row with no answer that can run: the rows after it wait, and
+    // only the rows before it show what their answer means.
+    const stuck = RUN_ROWS.find(row => !opts[row][choice[row]]?.ok);
+    const answered = row => !stuck || RUN_ROWS.indexOf(row) < RUN_ROWS.indexOf(stuck);
+
+    // The device the first two answers name, said once: under the platform.
     const deviceDetail = ios
-      ? `"${sim.name ?? 'MF QA iPhone 17'}" simülatörü${sim.os ? ` (${sim.os})` : ''} · ${sim.booted ? 'açık' : 'kapalı'}; her koşu yeniden başlatır`
+      ? `"${sim.name ?? 'MF QA iPhone 17'}" simülatörü${sim.os ? ` (${sim.os})` : ''} · ${sim.booted ? 'açık' : 'kapalı'}: her koşu yeniden başlatır ve paketi temiz kurar`
       : onPhone
         ? `${phoneModel()} · ${phone()?.connected ? 'bağlı' : 'bağlı değil'}`
-        : `Android emülatörü (${emu.avd ?? 'MF_QA_Pixel'}) · ${emu.connected ? 'açık' : 'kapalı, koşu açar'}`;
+        : `Android emülatörü (${emu.avd ?? 'MF_QA_Pixel'}) · ${emu.connected ? 'açık' : 'kapalı: koşu açar (1–2 dk)'}`;
     const appText = app?.installed
       ? [app.version ?? 'sürüm ?', app.source === 'Play Store' ? 'Google Play' : app.source === 'adb' ? 'bilgisayardan kuruldu' : app.source, appEnv === 'test' ? 'test sunucusu' : 'canlı sunucu', app.ota && !['off', '?'].includes(app.ota) ? `OTA: ${app.ota}` : null]
           .filter(Boolean)
           .join(' · ')
       : opts.source.installed.why;
+    // The package: which one of the library for the backend below, or the app on the device.
     const packageDetail =
       choice.source === 'library'
         ? library.length
@@ -746,21 +773,20 @@ const openRunForm = scope => {
               },
               library.map(item => el('option', { value: item.id, selected: item.id === pkg?.id }, `${packageName(item)} · ${packageWhen(item)}${item.inUse ? ' (kullanımda)' : ''}`)),
             )
-          : el('span', { class: 'run-detail' }, `Kütüphanede ${envInfo(env).title.toLocaleLowerCase('tr')} yok.`)
+          : null
         : el('span', { class: 'run-detail' }, `${onPhone ? 'Telefonda' : 'Emülatörde'}: ${appText}`);
 
-    // What the run will do, and what to know before it starts.
+    // What to know before the run starts, once every row has an answer.
     const notes = [];
     const note = (text, tone = 'info') => notes.push(el('p', { class: `package-warn ${tone === 'info' ? 'info' : ''}` }, icon(tone === 'info' ? 'about' : 'warn'), text));
-    if (isRunning()) note('Başka bir çalıştırma sürüyor: bitince başlat.', 'warn');
-    else if (simulatorBusy()) note('Cihaz şu an başka bir işte (gece turu ya da Terminal): koşu sıraya girer, o bitince başlar.');
-    if (env === 'prod') note(`Canlı sunucuda yalnız veri yazmayan testler koşar${flows.unsafe ? `: ${flows.unsafe} test atlanır` : ''}.`);
-    if (flows.noAccount) note(`${flows.noAccount} test hesap gerektiriyor, .env'de hesap yok: ${count ? 'atlanır' : 'koşamaz'}.`, 'warn');
-    if (flows.otherPlatform) note(ios ? `${flows.otherPlatform} test Android'e özel: iOS'ta koşmaz.` : `${flows.otherPlatform} test iOS'a özel: Android'de koşmaz.`);
-    if (ios) note('Simülatör her koşuda yeniden başlatılır ve paket temiz kurulur.');
-    else if (choice.source === 'library' && !onPhone && !emu.connected) note('Emülatör kapalı: koşu onu açar (1–2 dk).');
-    if (onPhone && choice.source === 'installed') note('Her test uygulamanın verisini siler: telefondaki MediFinder oturumu kapanır.', 'warn');
-    const confirm = replacesApp
+    if (simulatorBusy() && !isRunning()) note('Cihaz şu an başka bir işte (gece turu ya da Terminal): koşu sıraya girer, o bitince başlar.');
+    if (!stuck) {
+      if (env === 'prod') note(`Canlı sunucuda yalnız veri yazmayan testler koşar${flows.unsafe ? `: ${flows.unsafe} test atlanır` : ''}.`);
+      if (flows.noAccount) note(`${flows.noAccount} test hesap gerektiriyor, .env'de hesap yok: ${count ? 'atlanır' : 'koşamaz'}.`, 'warn');
+      if (flows.otherPlatform) note(ios ? `${flows.otherPlatform} test Android'e özel: iOS'ta koşmaz.` : `${flows.otherPlatform} test iOS'a özel: Android'de koşmaz.`);
+      if (onPhone && choice.source === 'installed') note('Her test uygulamanın verisini siler: telefondaki MediFinder oturumu kapanır.', 'warn');
+    }
+    const confirm = replacesApp && !stuck
       ? el(
           'label',
           { class: 'run-confirm' },
@@ -788,19 +814,23 @@ const openRunForm = scope => {
           ? `bilgisayardaki ${envInfo(env).title.toLocaleLowerCase('tr')} ${packageName(pkg)} ile`
           : 'paket olmadan';
     const summary = `${where}, ${what}, ${env === 'prod' ? 'canlı sunucuda' : 'test sunucusunda'} ${count} test koşacak.`;
-    // The first row with no answer that can run says why the button waits.
-    const stuck = RUN_ROWS.find(row => !opts[row][choice[row]]?.ok);
-    const blocked = isRunning()
-      ? 'Başka bir çalıştırma sürüyor'
+    // The summary line says what will run, or in its place the first thing in
+    // the way: a run going on, the first row with no answer, no test to run.
+    const hold = isRunning()
+      ? { why: 'Başka bir çalıştırma sürüyor: bitince başlat' }
       : stuck
-        ? opts[stuck][choice[stuck]]?.why ?? 'Bu seçim şu an koşamaz'
+        ? opts[stuck][choice[stuck]]
         : !count
-          ? 'Bu seçimle koşacak test yok'
-          : choice.source === 'library' && !pkg
-            ? 'Kütüphanede bu ortam için paket yok'
-            : replacesApp && !agreed
-              ? 'Önce telefondaki uygulamanın kaldırılacağını onayla'
-              : null;
+          ? { why: 'Bu seçimle koşacak test yok' }
+          : null;
+    const blocked = hold?.why ?? (replacesApp && !agreed ? 'Önce telefondaki uygulamanın kaldırılacağını onayla' : null);
+    // The Paketler page, ready to prepare a package for this platform and backend.
+    const openPackages = () => {
+      state.buildPlatform = choice.platform;
+      state.buildEnv = choice.env;
+      $('#detail').close();
+      showTab('packages');
+    };
 
     const run = () => {
       if (blocked) return;
@@ -817,13 +847,21 @@ const openRunForm = scope => {
 
     holder.replaceChildren(
       ...[
-        line(1, 'Cihaz', seg('device', [['simulator', 'Simülatör'], ['physical', 'Fiziksel']]), el('span', { class: 'run-detail' }, deviceDetail)),
-        line(2, 'Platform', seg('platform', [['android', 'Android'], ['ios', 'iOS']])),
-        line(3, 'Paket', seg('source', [['library', 'Bilgisayarda derlenmiş'], ['installed', 'Cihazdaki']]), packageDetail),
+        line(1, 'Cihaz', seg('device', [['simulator', 'Simülatör'], ['physical', 'Fiziksel']])),
+        line(2, 'Platform', seg('platform', [['android', 'Android'], ['ios', 'iOS']]), answered('platform') ? el('span', { class: 'run-detail' }, deviceDetail) : null),
+        line(3, 'Paket', seg('source', [['library', 'Bilgisayarda derlenmiş'], ['installed', 'Cihazdaki']]), answered('source') ? packageDetail : null),
         line(4, 'Ortam', seg('env', [['test', 'Test', envChip('test')], ['prod', 'Canlı', envChip('prod')]])),
         notes.length ? el('div', { class: 'run-notes' }, notes) : null,
         confirm,
-        el('p', { class: 'run-summary' }, icon('play'), summary),
+        hold
+          ? el(
+              'p',
+              { class: 'run-summary held' },
+              icon('about'),
+              el('span', {}, `${hold.why}.`),
+              hold.fix === 'packages' ? el('button', { type: 'button', class: 'btn small', onclick: openPackages }, icon('package'), "Paketler'e git") : null,
+            )
+          : el('p', { class: 'run-summary' }, icon('play'), summary),
         el(
           'div',
           { class: 'run-actions' },

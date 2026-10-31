@@ -38,16 +38,16 @@ scripts/build-android.sh test <commit>
 
 İlk derleme yaklaşık 25 dakika, sonrakiler birkaç dakika sürer. Paket `build/packages-android/<test|prod>/<commit>/MediFinder.apk` olarak kütüphanede kalır. Analitik, push ve OTA güncellemeleri kapalıdır. Şirketin imza anahtarıyla değil, debug anahtarıyla imzalanır; bu yüzden Play Store'dan kurulu uygulamanın üzerine kurulamaz, emülatöre sorunsuz kurulur.
 
-**Çalıştırma formu.** Her testin satırında, her alanda ve Genel bakış'taki test gruplarında tek bir ▶ var; tıklayınca bir form açılır. Form son seçimini hatırlar; aynı koşuyu tekrarlamak ▶ ve Çalıştır demektir. Şu an seçilemeyen bir seçenek gri görünür, üstüne gelince nedeni yazar.
+**Çalıştırma formu.** Her testin satırında, her alanda ve Genel bakış'taki test gruplarında tek bir ▶ var; tıklayınca bir form açılır. Form son seçimini hatırlar; aynı koşuyu tekrarlamak ▶ ve Çalıştır demektir. Sorular sırayla kontrol edilir ve her soru yalnız kendi konusuna bakar: Platform cihazın hazır olup olmadığına, Paket o platformun kütüphanesinde paket olup olmadığına, Ortam o ortam için paket olup olmadığına. Şu an seçilemeyen bir seçenek gri görünür, üstüne gelince nedeni yazar. Bir soruda koşabilecek seçenek yoksa sonraki soruların seçenekleri "Önce 3. adımda paketi seç" gibi o soruyu gösterir.
 
 | Soru | Seçenekler |
 |---|---|
-| 1 Cihaz | **Simülatör** (Android'de emülatör `MF_QA_Pixel`, kapalıysa koşu onu açar; iOS'ta "MF QA iPhone 17", her koşuda yeniden başlatılır) ya da **Fiziksel** (USB'deki telefon, `PHONE_SERIAL`) |
-| 2 Platform | **Android** ya da **iOS**. iOS yalnız simülatörde koşar; iPhone maestro-runner pilotunu (Team ID ve bu iPhone için imzalı paket) bekliyor |
-| 3 Paket | **Bilgisayarda derlenmiş**: o platformun kütüphanesinden, kullanımdaki paket hazır seçili gelir, istersen bu koşu için başkasını seçersin. **Cihazdaki**: cihazda kurulu uygulama olduğu gibi kullanılır, hiçbir şey kurulmaz (yalnız Android; iOS simülatörü her koşuda paketi temiz kurar) |
+| 1 Cihaz | **Simülatör** ya da **Fiziksel** (USB'deki telefon, `PHONE_SERIAL`) |
+| 2 Platform | **Android** ya da **iOS**. iOS yalnız simülatörde koşar; iPhone maestro-runner pilotunu (Team ID ve bu iPhone için imzalı paket) bekliyor. Altında seçilen cihaz ve durumu bir kez yazar: Android emülatörü `MF_QA_Pixel` (kapalıysa "koşu açar (1–2 dk)"), iOS'ta "MF QA iPhone 17" (her koşu yeniden başlatır ve paketi temiz kurar) ya da telefon |
+| 3 Paket | **Bilgisayarda derlenmiş**: o platformun kütüphanesinden, kullanımdaki paket hazır seçili gelir, istersen bu koşu için başkasını seçersin; platformun kütüphanesi boşsa seçilemez. **Cihazdaki**: cihazda kurulu uygulama olduğu gibi kullanılır, hiçbir şey kurulmaz (yalnız Android; iOS simülatörü her koşuda paketi temiz kurar) |
 | 4 Ortam | **Test** (apiv3) ya da **Canlı** (api). Canlıda yalnız veri yazmayan (`prod-safe`) testler koşar |
 
-Formun altında bir özet cümle yazar: nerede, hangi paketle, hangi sunucuda kaç test koşacak. Canlıda atlanan ve hesap gerektirdiği için atlanan testlerin sayısı da orada görünür. Bazı kurallar:
+Formun altında bir özet cümle yazar: nerede, hangi paketle, hangi sunucuda kaç test koşacak; canlıda atlanan ve hesap gerektirdiği için atlanan testlerin sayısı üstündeki notlarda görünür. Koşu başlayamıyorsa özetin yerinde sıradaki ilk eksik yazar (ör. "Kütüphanede Android paketi yok: Paketler'den hazırla."); eksik bir paketse yanındaki **Paketler'e git** formu kapatır ve Paketler'i o platform ve ortam seçili açar. Hiçbir seçeneği koşamayan soruda form, paket hazırlanınca koşabilecek seçeneği seçili gösterir (ör. Canlı kontrol'de Canlı). Bazı kurallar:
 
 - **Cihazdaki paket**te ortam seçilmez: uygulamanın hangi sunucuya bağlı olduğu paketin içinden okunur ve form onu gösterir. Geliştiricinin her derlemesinde değişebildiği için varsayılmaz: cihazda yeni bir sürüm görüldüğünde paketi (APK) bir kez Mac'e alınır, içindeki sunucu adresi okunur ve paket silinir. `apiv3` ise bütün testler, `api` ise ya da adres okunamazsa yalnız veri yazmayan testler çalışır.
 - **Telefonda cihazdaki paket**: her test uygulamanın verisini siler, telefondaki MediFinder oturumu kapanır. Form bunu uyarı olarak gösterir.
