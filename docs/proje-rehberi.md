@@ -35,7 +35,7 @@ Panel, bu Mac'te çalışan küçük bir web sayfasıdır: http://localhost:4747
 
 | Sayfa | Ne işe yarar |
 |---|---|
-| **Genel bakış** | Test grupları ve kullanımdaki paketler. Her grup bir kart: ne kontrol ettiği, son sonucu ve ▶ düğmesi. |
+| **Genel bakış** | Test grupları. Her grup bir kart: ne kontrol ettiği, son sonucu ve ▶ düğmesi. Formdan geçmeyen düğmeler (Hepsini çalıştır, Dil ve Sunucu kontrolü) hangi paketle koşacaklarını kendileri söyler. |
 | **Paketler** | Paket kütüphanesi. Commit yazıp paket hazırlarsın; paketler Android ve iOS diye, her birinde test ve canlı diye ayrılır. Altta mağaza paketleri: Google Play dahili test ve TestFlight. |
 | **Hesaplar** | Giriş yapan testlerin hesapları: test ve canlı ortam için, role göre (hasta, hekim, kurum yöneticisi, kurum üyesi). Ekle, düzenle, şifre değiştir, sil. |
 | **Test planı** | İki paketi karşılaştırır: kodda ne değişti, hangi testler koşulmalı, hangi manuel senaryolar denenmeli. Planı Claude çıkarır. |
@@ -227,7 +227,7 @@ Commit'ler senin adınla atılır ("Ayça Kayacalı"). Claude kod değiştirmede
 | Senaryo (TC-…) | Yazılı test: adımlar ve beklenen sonuçlar |
 | Paket | Uygulamanın cihaza kurulabilen hali: Android'de APK, iOS simülatöründe .app |
 | Commit | Uygulama kodunun belirli bir anı; paket bir commit'ten derlenir |
-| Kullanımdaki paket | Formda hazır seçili gelen paket; formdan geçmeyen koşular da onu kurar |
+| Kullanımdaki paket | Paketler'de "Kullan" ile seçilen paket. Formda hazır seçili gelir; formdan geçmeyen koşular (Hepsini çalıştır, Dil ve Sunucu kontrolü, gece turu, Terminal) onu kurar |
 | Emülatör / simülatör | Bilgisayarda çalışan sanal telefon (Android'de emülatör, iOS'ta simülatör) |
 | apiv3 / api | Test sunucusu / canlı sunucu |
 | prod-safe | Canlıda koşabilen, veri yazmayan test |

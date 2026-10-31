@@ -557,9 +557,42 @@ const start = async (body, question) => {
   }
 };
 
+// What "Hepsini çalıştır" runs and with which packages: like the nightly run,
+// it leaves out the groups whose package or account is missing (nightly.sh).
+const runAllText = all => {
+  const test = inUseText('test');
+  const prod = inUseText('prod');
+  return [
+    `Bütün gruplar kullanımdaki paketlerle sırayla koşar (yaklaşık ${all.minutes} dk):`,
+    test ? `• Test paketi: ${test}` : '• Test paketi yok: Smoke, Regresyon, Bilinen hatalar ve Hesaplı testler atlanır',
+    test && !hasAccount('test') ? '• Test ortamında hesap yok: Hesaplı testler atlanır' : null,
+    prod ? `• Canlı test paketi: ${prod}` : '• Canlı test paketi yok: Canlı kontrol atlanır',
+    primaryPlatform() === 'ios' ? null : "• Dil kontrolü yalnız iOS'ta koşar: atlanır",
+    `• Sunucu kontrolü: ${test ? 'test paketinin' : "mf-mobile'daki güncel"} kodundaki uçlar`,
+    'Paketleri Paketler\'de "Kullan" ile değiştirirsin.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+};
+
+// A suite that starts without the form says what it uses: { text } for its
+// tooltip, or { why } when it cannot run here.
+const formlessUse = suite => {
+  if (suite.key === 'language-tour') {
+    if (primaryPlatform() !== 'ios') return { why: "Dil kontrolü yalnız iOS'ta koşar; bu Mac'te testler Android'de (.env: PLATFORM)" };
+    const ios = inUseText('test', 'ios');
+    return ios ? { text: `kullanımdaki test paketiyle: ${ios}` } : { why: "Kullanımda iOS test paketi yok: Paketler'den hazırla" };
+  }
+  if (suite.key === 'api-readiness') {
+    const test = inUseText('test');
+    return { text: test ? `kullanımdaki test paketinin kodundaki uçlar: ${test}` : "kullanımda test paketi yok: mf-mobile'daki güncel kod kontrol edilir" };
+  }
+  return null;
+};
+
 const startSuite = suite => {
-  let question = suite.confirm ? `${suite.title} yaklaşık ${suite.minutes} dakika sürer. Başlatılsın mı?` : null;
-  if (simulatorBusy()) question = BUSY_QUESTION_TEXT();
+  const about = suite.key === 'nightly' ? runAllText(suite) : suite.confirm ? `${suite.title} yaklaşık ${suite.minutes} dakika sürer.` : null;
+  const question = simulatorBusy() ? [about, BUSY_QUESTION_TEXT()].filter(Boolean).join('\n\n') : about && `${about}\nBaşlatılsın mı?`;
   start({ action: suite.key }, question);
 };
 
@@ -658,6 +691,13 @@ const areaRunCount = area => {
 // platform's packages in the library (each package names its platform).
 const primaryPlatform = () => state.server?.device?.platform ?? 'android';
 const libraryOf = platform => state.packages.filter(pkg => (pkg.platform ?? primaryPlatform()) === platform);
+// The package a run without the form installs: the one in use (Paketler ›
+// Kullan) of a platform and backend, as "1.6.5 (245) · d3c1e889"; null if none.
+const inUseText = (env, platform = primaryPlatform()) => {
+  const pkg = platform === primaryPlatform() ? state.server?.builds?.[env] : state.server?.otherBuilds?.[platform]?.[env];
+  if (!pkg) return null;
+  return pkg.installed ? `telefondaki uygulama · ${pkg.version ?? 'sürüm ?'}` : packageName(pkg);
+};
 
 // The app on the chosen Android device: the phone's, or the emulator's while it is on.
 const deviceApp = choice => {
@@ -1295,6 +1335,7 @@ const renderLive = () => {
 // One suite: name, its question, the latest result and a run button.
 const suiteTile = (suite, last, runningKey) => {
   const noAccount = suite.needsAccount && !hasAccount(suite.env);
+  const uses = formlessUse(suite);
   const running = runningKey === suite.key;
   const status = running ? 'running' : noAccount ? 'none' : last?.status ?? 'none';
   let statusText = 'henüz yok';
@@ -1331,10 +1372,12 @@ const suiteTile = (suite, last, runningKey) => {
         'aria-label': `${suite.title} çalıştır`,
         title: noAccount
           ? "Önce test ortamında bir hesap gerekir: Hesaplar sayfasından ekle"
-          : FORM_SUITES[suite.key]
-            ? `Çalıştır · yaklaşık ${suite.minutes} dk; cihazı ve paketi formda seç`
-            : `Çalıştır · yaklaşık ${suite.minutes} dk`,
-        disabled: !state.server || isRunning() || noAccount,
+          : uses?.why
+            ? uses.why
+            : FORM_SUITES[suite.key]
+              ? `Çalıştır · yaklaşık ${suite.minutes} dk; cihazı ve paketi formda seç`
+              : `Çalıştır · yaklaşık ${suite.minutes} dk${uses?.text ? `\n${uses.text.replace(/^./, letter => letter.toLocaleUpperCase('tr'))}` : ''}`,
+        disabled: !state.server || isRunning() || noAccount || Boolean(uses?.why),
         // Test suites start from the run form; the language tour and the server check need no device choice.
         onclick: () => (FORM_SUITES[suite.key] ? openRunForm({ kind: 'suite', suite }) : startSuite(suite)),
       },
@@ -1346,7 +1389,7 @@ const suiteTile = (suite, last, runningKey) => {
 const renderTiles = () => {
   const runningKey = isRunning() ? state.server.run.key : null;
   const latest = SUITES.map(latestFor);
-  redraw('tiles', [latest, runningKey, hasAccount(), Boolean(state.server), Math.floor(Date.now() / 60000)], () => {
+  redraw('tiles', [latest, runningKey, hasAccount(), Boolean(state.server), inUseText('test'), inUseText('prod'), inUseText('test', 'ios'), Math.floor(Date.now() / 60000)], () => {
     const all = SUITES.find(suite => suite.key === 'nightly');
     const allLast = latest[SUITES.indexOf(all)];
     const runAll = el(
@@ -1365,7 +1408,7 @@ const renderTiles = () => {
         {
           type: 'button',
           class: 'btn',
-          title: runningKey === 'nightly' ? 'Bütün gruplar şu an çalışıyor' : `${all.tip} Yaklaşık ${all.minutes} dakika.`,
+          title: runningKey === 'nightly' ? 'Bütün gruplar şu an çalışıyor' : runAllText(all),
           disabled: !state.server || isRunning(),
           onclick: () => startSuite(all),
         },
@@ -1902,7 +1945,7 @@ const packageRow = pkg =>
             class: 'pill pass',
             title:
               (pkg.platform ?? primaryPlatform()) === primaryPlatform()
-                ? "Çalıştırma formunda bu paket hazır seçili gelir; gece turu da bunu test eder"
+                ? 'Çalıştırma formunda hazır seçili gelir; formdan geçmeyen koşular (Hepsini çalıştır, Dil ve Sunucu kontrolü, gece turu, Terminal) bunu kurar'
                 : `Çalıştırma formunda ${PLATFORM_NAMES[pkg.platform]} için bu paket hazır seçili gelir`,
           },
           icon('check'),
@@ -1913,7 +1956,7 @@ const packageRow = pkg =>
           {
             type: 'button',
             class: 'btn small',
-            title: 'Çalıştırma formunda bu paket hazır seçili gelsin',
+            title: 'Bu paket kullanıma geçsin: formda hazır seçili gelir; Hepsini çalıştır, Dil ve Sunucu kontrolü ve gece turu bunu kurar',
             onclick: () => packageAction('/api/packages/use', { env: pkg.env, id: pkg.id, platform: pkg.platform }),
           },
           'Kullan',
@@ -2373,56 +2416,6 @@ const renderPackages = () => {
       testflightCard(),
     );
     sync();
-  });
-};
-
-// The packages the overview's suites, the areas and the nightly run install.
-const renderInUse = () => {
-  const builds = state.server?.builds ?? {};
-  redraw('in-use', [state.packages, state.loaded, builds.test?.version, builds.prod?.version, builds.test?.installed, builds.prod?.installed], () => {
-    const picker = item => {
-      const list = libraryOf(primaryPlatform()).filter(pkg => pkg.env === item.key);
-      const installed = builds[item.key]?.installed ? builds[item.key] : null;
-      // Android: the app already on the phone is in use (scripts/packages.sh use-installed).
-      if (installed && !list.length) {
-        return el(
-          'div',
-          { class: 'in-use-item' },
-          el('span', { class: 'package-label', title: item.tip }, item.title),
-          el('span', { title: `Telefondaki uygulama (${installed.source ?? 'kurulu'}), olduğu gibi kullanılıyor; koşular bir şey kurmaz.` }, `${installed.version ?? 'sürüm ?'} · telefondaki uygulama`),
-        );
-      }
-      if (!list.length) {
-        return el(
-          'div',
-          { class: 'in-use-item' },
-          el('span', { class: 'package-label', title: item.tip }, item.title),
-          el('button', { type: 'button', class: 'link-btn', onclick: () => showTab('packages') }, state.loaded ? "Yok · Paketler'den hazırla" : '…'),
-        );
-      }
-      return el(
-        'label',
-        { class: 'in-use-item' },
-        el('span', { class: 'package-label', title: item.tip }, item.title),
-        el(
-          'select',
-          {
-            title: `${item.tip}\nSeçtiğin paket bu sayfadaki testlerde, Senaryolar'da ve gece turunda kurulur.`,
-            onchange: event => packageAction('/api/packages/use', { env: item.key, id: event.target.value }),
-          },
-          list.map(pkg => el('option', { value: pkg.id, selected: pkg.inUse }, `${packageName(pkg)} · ${packageWhen(pkg)}`)),
-        ),
-      );
-    };
-    $('#in-use').replaceChildren(
-      el(
-        'span',
-        { class: 'in-use-title', title: "Bu sayfadaki test grupları, Senaryolar ve gece turu bu paketleri kurar. İki paketi karşılaştırmak için Test planı'na bak." },
-        icon('package'),
-        'Kullanımdaki paketler',
-      ),
-      ...PACKAGE_ENVS.map(picker),
-    );
   });
 };
 
@@ -4087,7 +4080,6 @@ const openNightly = async id => {
 const renderAll = () => {
   renderTop();
   renderLive();
-  renderInUse();
   renderTiles();
   renderPackages();
   renderAccounts();

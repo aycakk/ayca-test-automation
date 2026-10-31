@@ -420,20 +420,7 @@ main {
 button.top-chip { font: inherit; font-size: 13px; cursor: pointer; }
 button.top-chip:hover { border-color: var(--accent); color: var(--text); }
 
-.in-use {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 22px;
-  padding: 12px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.in-use-title { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
-.in-use-title .icon { width: 18px; height: 18px; color: var(--accent); }
-.in-use-item { display: inline-flex; align-items: center; gap: 8px; }
-.in-use select, .plan-side select {
+.plan-side select {
   max-width: 100%;
   padding: 7px 10px;
   border: 1px solid var(--line);
