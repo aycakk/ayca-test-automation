@@ -53,7 +53,7 @@ Menünün altındaki **Cihazlar** kutusu dört test cihazının durumunu göster
 | Regresyon testi | Eskiden çalışan bir şey bozuldu mu? | 9 dk |
 | Hesaplı testler | Hesapla giriş yapan testler (hasta, hekim, kurum) | 15 dk |
 | Bilinen hatalar | Açık hatalar düzeldi mi? | 2 dk |
-| Dil kontrolü | Uygulama 16 dilde doğru metni gösteriyor mu? (yalnız iOS) | 6 dk |
+| Dil kontrolü | Uygulama 16 dilde doğru metni gösteriyor mu? (her zaman iOS simülatöründe, iOS test paketiyle) | 6 dk |
 | Sunucu kontrolü | Uygulamanın çağırdığı API uçları test ve canlıda var mı? | 2 dk |
 | Canlı kontrol | Canlı sunucuda, veri yazmadan çalışan testler | 3 dk |
 
@@ -309,6 +309,7 @@ Tarama yarıda kalırsa Claude notlarını plan klasörüne yazar; yeniden başl
 | Senaryo (TC-…) | Yazılı test: adımlar ve beklenen sonuçlar |
 | Paket | Uygulamanın cihaza kurulabilen hali: Android'de APK, iOS simülatöründe .app |
 | Commit | Uygulama kodunun belirli bir anı; paket bir commit'ten derlenir |
+| Build numarası | Sürümün yanında parantezdeki sayı, ör. 1.6.5 (245). Her mağaza kendi sayacını tutar: Android'de Google Play'in sürüm kodu (versionCode, `android/app/build.gradle`), iOS'ta TestFlight'ın build numarası (Xcode projesinde). Geliştiriciler ikisini aynı commit'lerde ayrı ayrı artırır; bu yüzden aynı commit'in Android ve iOS paketinde sürüm aynı, sayı farklıdır (ör. `d3c1e889`: Android 1.6.5 (245), iOS 1.6.5 (33)). Aynı kodu gösteren commit'tir. |
 | Kullanımdaki paket | Paketler'de "Kullan" ile seçilen paket. Formda hazır seçili gelir; formdan geçmeyen koşular (Hepsini çalıştır, Dil ve Sunucu kontrolü, gece turu, Terminal) onu kurar |
 | Emülatör / simülatör | Bilgisayarda çalışan sanal telefon (Android'de emülatör, iOS'ta simülatör) |
 | apiv3 / api | Test sunucusu / canlı sunucu |

@@ -222,10 +222,10 @@ Hesap yazıldıktan sonra `scripts/run-ios-tests.sh test signed-in` giriş gerek
 ## Dil turu
 
 ```bash
-scripts/language-tour.sh test
+PLATFORM=ios scripts/language-tour.sh test
 ```
 
-Uygulamayı 16 dilin her birinde açar. Karşılama ekranının ve ana sayfa sekmesinin o dilin metinleriyle geldiğini, uygulamanın kendi çeviri dosyalarına bakarak kontrol eder. Her dil için iki ekran görüntüsü alır. Taşan ya da kesilen metinlere ve Arapçada sağdan sola düzene bu görüntülerden bakılır. Sonuç: `reports/<tarih>_<saat>-test-language-tour/summary.md`. Simülatörün kendi dili değişmez, Türkçe kalır.
+Panelde Genel bakış › **Dil kontrolü**. Dili iOS'un açılış ayarıyla değiştirdiği için her zaman iOS simülatöründe ("MF QA iPhone 17") ve kullanımdaki iOS test paketiyle koşar; testler Android'de koşan bu Mac'te de. iOS test paketi yoksa düğme gri durur ve nedenini söyler; gece turu ve Hepsini çalıştır da onu iOS test paketi varsa koşar. Uygulamayı 16 dilin her birinde açar. Karşılama ekranının ve ana sayfa sekmesinin o dilin metinleriyle geldiğini, uygulamanın kendi çeviri dosyalarına bakarak kontrol eder. Her dil için iki ekran görüntüsü alır. Taşan ya da kesilen metinlere ve Arapçada sağdan sola düzene bu görüntülerden bakılır. Sonuç: `reports/<tarih>_<saat>-test-language-tour/summary.md`. Simülatörün kendi dili değişmez, Türkçe kalır.
 
 ## Gece çalıştırması
 

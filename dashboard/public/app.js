@@ -72,7 +72,7 @@ const SUITES = [
   { key: 'regression', kind: 'regression', env: 'test', group: 'package', title: 'Regresyon testi', desc: 'Eskiden çalışan bozuldu mu?', icon: 'shield', minutes: 9, tip: 'Riskli alanların derin kontrolü: regression etiketli bütün testler (bugün giriş ve kayıt).' },
   { key: 'signed-in', kind: 'signed-in', env: 'test', group: 'package', title: 'Hesaplı testler', desc: 'Hasta, hekim, klinik hesaplarıyla', icon: 'user', minutes: 15, needsAccount: true, tip: "Test hesaplarıyla giriş yapan testler. Hesaplar Hesaplar sayfasında; test ortamında hesap yoksa bu grup çalışmaz." },
   { key: 'known-bug', kind: 'known-bug', env: 'test', group: 'package', title: 'Bilinen hatalar', desc: 'Açık hatalar düzeldi mi?', icon: 'bug', minutes: 2, tip: 'Bildirilen hataların doğru davranışını bekleyen testler: kalmaları beklenir, geçen hata düzelmiştir.' },
-  { key: 'language-tour', kind: 'language-tour', env: 'test', group: 'extra', title: 'Dil kontrolü', desc: '16 dilde ekran metinleri', icon: 'globe', minutes: 6, tip: 'Uygulama 16 dilde açılır; karşılama ve ana sayfa metinleri çeviri dosyalarıyla karşılaştırılır. Yalnız iOS simülatöründe çalışır.' },
+  { key: 'language-tour', kind: 'language-tour', env: 'test', group: 'extra', title: 'Dil kontrolü', desc: '16 dilde ekran metinleri', icon: 'globe', minutes: 6, tip: 'Uygulama 16 dilde açılır; karşılama ve ana sayfa metinleri çeviri dosyalarıyla karşılaştırılır. iOS simülatöründe, kullanımdaki iOS test paketiyle koşar: dili iOS\'un açılış ayarı değiştirir.' },
   { key: 'api-readiness', kind: 'api-readiness', env: null, group: 'extra', title: 'Sunucu kontrolü', desc: 'API uçları test ve canlıda var mı?', icon: 'server', minutes: 2, tip: 'Uygulamanın çağırdığı API uçları test ve canlı sunucuda var mı? Canlıda eksik uç yayını durdurur.' },
   { key: 'prod', kind: 'prod-safe', env: 'prod', group: 'extra', title: 'Canlı kontrol', desc: 'Canlı sunucuda, veri yazmadan', icon: 'radio', minutes: 3, prod: true, tip: 'Veri yazmayan testler canlı test paketiyle canlı sunucuda: mağazaya göndermeden önceki son kontrol.' },
   { key: 'nightly', kind: 'nightly', env: null, title: 'Hepsi', icon: 'layers', minutes: 30, confirm: true, tip: 'Gece turunun aynısı: kullanımdaki paketlerle bütün grupları sırayla çalıştırır.' },
@@ -567,7 +567,7 @@ const runAllText = all => {
     test ? `• Test paketi: ${test}` : '• Test paketi yok: Smoke, Regresyon, Bilinen hatalar ve Hesaplı testler atlanır',
     test && !hasAccount('test') ? '• Test ortamında hesap yok: Hesaplı testler atlanır' : null,
     prod ? `• Canlı test paketi: ${prod}` : '• Canlı test paketi yok: Canlı kontrol atlanır',
-    primaryPlatform() === 'ios' ? null : "• Dil kontrolü yalnız iOS'ta koşar: atlanır",
+    inUseText('test', 'ios') ? `• Dil kontrolü: iOS simülatöründe, iOS test paketi ${inUseText('test', 'ios')}` : '• iOS test paketi yok: Dil kontrolü atlanır',
     `• Sunucu kontrolü: ${test ? 'test paketinin' : "mf-mobile'daki güncel"} kodundaki uçlar`,
     'Paketleri Paketler\'de "Kullan" ile değiştirirsin.',
   ]
@@ -579,13 +579,15 @@ const runAllText = all => {
 // tooltip, or { why } when it cannot run here.
 const formlessUse = suite => {
   if (suite.key === 'language-tour') {
-    if (primaryPlatform() !== 'ios') return { why: "Dil kontrolü yalnız iOS'ta koşar; bu Mac'te testler Android'de (.env: PLATFORM)" };
+    // It sets the app's language with iOS launch arguments: the iOS simulator, whatever the platform in use.
+    const sim = state.server?.devices?.iosSim ?? {};
+    if (!sim.xcode || !sim.exists) return { why: 'Dil kontrolü iOS simülatöründe koşar: önce Xcode ve "MF QA iPhone 17" gerekir (scripts/ios-simulator.sh)' };
     const ios = inUseText('test', 'ios');
-    return ios ? { text: `kullanımdaki test paketiyle: ${ios}` } : { why: "Kullanımda iOS test paketi yok: Paketler'den hazırla" };
+    return ios ? { text: `iOS simülatöründe, kullanımdaki iOS test paketiyle: ${ios}` } : { why: "Kullanımda iOS test paketi yok: Paketler'den iOS için hazırla" };
   }
   if (suite.key === 'api-readiness') {
     const test = inUseText('test');
-    return { text: test ? `kullanımdaki test paketinin kodundaki uçlar: ${test}` : "kullanımda test paketi yok: mf-mobile'daki güncel kod kontrol edilir" };
+    return { text: test ? `Kullanımdaki test paketinin kodundaki uçlar: ${test}` : "Kullanımda test paketi yok: mf-mobile'daki güncel kod kontrol edilir" };
   }
   return null;
 };
@@ -1376,7 +1378,7 @@ const suiteTile = (suite, last, runningKey) => {
             ? uses.why
             : FORM_SUITES[suite.key]
               ? `Çalıştır · yaklaşık ${suite.minutes} dk; cihazı ve paketi formda seç`
-              : `Çalıştır · yaklaşık ${suite.minutes} dk${uses?.text ? `\n${uses.text.replace(/^./, letter => letter.toLocaleUpperCase('tr'))}` : ''}`,
+              : `Çalıştır · yaklaşık ${suite.minutes} dk${uses?.text ? `\n${uses.text}` : ''}`,
         disabled: !state.server || isRunning() || noAccount || Boolean(uses?.why),
         // Test suites start from the run form; the language tour and the server check need no device choice.
         onclick: () => (FORM_SUITES[suite.key] ? openRunForm({ kind: 'suite', suite }) : startSuite(suite)),
@@ -1926,7 +1928,18 @@ const packageRow = pkg =>
   el(
     'div',
     { class: `pkg-row ${pkg.inUse ? 'current' : ''}` },
-    el('span', { class: 'pkg-version', title: pkg.store ? "Sürüm ve sürüm kodu, Google Play'deki gibi" : "Sürüm ve build numarası, TestFlight'taki gibi" }, pkg.version ?? '—'),
+    // The number in brackets is each store's own counter: Android's versionCode, iOS's build number.
+    el(
+      'span',
+      {
+        class: 'pkg-version',
+        title:
+          (pkg.platform ?? primaryPlatform()) === 'ios'
+            ? "Sürüm ve build numarası, TestFlight'taki gibi. Build numarası her platformda ayrı sayılır: aynı commit'in Android paketinde parantezdeki sayı farklıdır."
+            : "Sürüm ve sürüm kodu (versionCode), Google Play'deki gibi. Sürüm kodu her platformda ayrı sayılır: aynı commit'in iOS paketinde parantezdeki sayı farklıdır.",
+      },
+      pkg.version ?? '—',
+    ),
     pkg.store ? envChip(pkg.env) : el('code', { title: pkg.full ? `Commit ${pkg.full}` : null }, pkg.id),
     el(
       'span',
@@ -3566,7 +3579,23 @@ const gallery = images =>
 
 // A bug report for a failed test, filled in from docs/templates/bug-report.md;
 // severity and frequency stay for the tester to choose.
-const bugReport = ({ commit, env, report, test, moment }) => {
+// The device a run used, as its target.txt says ("Android emülatörü
+// "MF_QA_Pixel" (Android 16)"); a run from before the run form has none: the
+// device in use now.
+const deviceLine = target => {
+  if (!target?.kind) {
+    const sim = state.server?.devices?.iosSim;
+    if (!isAndroid()) return `iOS simülatörü "MF QA iPhone 17"${sim?.os ? ` (${sim.os})` : ''}`;
+    return onEmulator() ? 'Android emülatörü "MF_QA_Pixel"' : state.server?.device?.name ?? 'Android telefon';
+  }
+  const ios = target.platform === 'ios';
+  const kind = target.kind === 'physical' ? (ios ? 'iPhone' : 'Android telefon') : ios ? 'iOS simülatörü' : 'Android emülatörü';
+  return [`${kind}${target.model ? ` "${target.model}"` : ''}${target.os ? ` (${target.os})` : ''}`, target.source === 'installed' ? 'cihazdaki uygulama' : null]
+    .filter(Boolean)
+    .join(', ');
+};
+
+const bugReport = ({ commit, env, report, test, moment, target }) => {
   const expected = test.name.replace(/^Bilinen hata: /, '');
   const steps = test.steps?.length
     ? test.steps.map((step, index) => `${index + 1}. ${step.text}${step.failed ? ' ← test burada kaldı' : ''}`)
@@ -3584,7 +3613,7 @@ const bugReport = ({ commit, env, report, test, moment }) => {
     '| Öncelik | Bu sürümde / Sonraki sürümde / Uygun bir zamanda |',
     `| Paket | commit \`${commit ?? '<hash>'}\` |`,
     `| Ortam | ${env === 'prod' ? 'Canlı (api)' : 'Test (apiv3)'} |`,
-    `| Cihaz | ${isAndroid() ? `${state.server?.device?.name ?? 'Android telefon'}, uygulama dili Türkçe` : 'Simülatör "MF QA iPhone 17" (iOS 26.3)'} |`,
+    `| Cihaz | ${deviceLine(target)}; uygulama dili Türkçe |`,
     `| Dil ve hesap | Türkçe; ${test.tags?.includes('signed-in') ? `${roleNames(accountRoles(test)) || 'hasta'} (test ${accountRoles(test).length > 1 ? 'hesapları' : 'hesabı'})` : 'misafir'} |`,
     '| Sıklık | Her seferinde / Bazen / Bir kez görüldü |',
     `| İlgili test | ${test.file ? `\`maestro/flows/${test.file}\`` : '—'} |`,
@@ -3693,7 +3722,7 @@ const openRun = async id => {
                   {
                     type: 'button',
                     class: 'btn small-btn',
-                    onclick: event => copyReport(event.currentTarget, bugReport({ commit, env: detail.env, report: detail.report, test, moment })),
+                    onclick: event => copyReport(event.currentTarget, bugReport({ commit, env: detail.env, report: detail.report, test, moment, target: detail.target })),
                   },
                   icon('clipboard'),
                   'Hata kaydını kopyala',
@@ -3855,7 +3884,7 @@ const openCase = async (runId, name, back) => {
           {
             type: 'button',
             class: 'btn primary',
-            onclick: event => copyReport(event.currentTarget, bugReport({ commit: run.commit, env: run.env, report: run.report, test: { ...test, steps: reproFromSteps(steps) }, moment })),
+            onclick: event => copyReport(event.currentTarget, bugReport({ commit: run.commit, env: run.env, report: run.report, test: { ...test, steps: reproFromSteps(steps) }, moment, target: run.target })),
           },
           icon('clipboard'),
           'Hata kaydını kopyala',

@@ -293,19 +293,24 @@ else
   fi
   android_set_app_locale
 fi
-# Where the run happened, for the dashboard's history: the kind of device, its
-# model, and whether the package came from the library or was on the device.
+# Where the run happened, for the dashboard's history and bug reports: the
+# kind of device, its model and system, and whether the package came from the
+# library or was on the device.
 {
   echo "platform=$PLATFORM"
   if [[ "$PLATFORM" == ios ]]; then
     echo "kind=simulator"
     echo "model=$SIM_NAME"
+    # The simulator's runtime: the "-- iOS 27.0 --" heading above its line.
+    echo "os=$(awk -v name="$SIM_NAME (" '/^-- /{runtime=$0} index($0, name) {gsub(/^-- | --$/, "", runtime); print runtime; exit}' <<<"$(xcrun simctl list devices 2>/dev/null)")"
   elif [[ "$ANDROID_SERIAL" == emulator-* ]]; then
     echo "kind=simulator"
     echo "model=$(android_adb shell getprop ro.boot.qemu.avd_name 2>/dev/null | tr -d '\r')"
+    echo "os=Android $(android_adb shell getprop ro.build.version.release 2>/dev/null | tr -d '\r')"
   else
     echo "kind=physical"
     echo "model=$(android_adb shell getprop ro.product.model 2>/dev/null | tr -d '\r')"
+    echo "os=Android $(android_adb shell getprop ro.build.version.release 2>/dev/null | tr -d '\r')"
   fi
   echo "serial=$DEVICE"
   if [[ -n "$INSTALLED" ]]; then echo "source=installed"; else echo "source=library"; fi

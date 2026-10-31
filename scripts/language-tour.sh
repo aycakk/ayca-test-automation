@@ -13,7 +13,7 @@ ENV_NAME="${1:-test}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/scripts/lib/platform.sh"
 if [[ "$PLATFORM" != ios ]]; then
-  echo "Dil turu yalnız iOS'ta var: dili iOS açılış argümanlarıyla değiştiriyor."
+  echo "Dil turu iOS simülatöründe koşar (dili iOS açılış argümanlarıyla değiştiriyor): PLATFORM=ios scripts/language-tour.sh"
   exit 0
 fi
 SIM_NAME="MF QA iPhone 17"

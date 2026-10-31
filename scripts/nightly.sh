@@ -89,7 +89,12 @@ if [[ "$TEST_OK" -eq 1 ]]; then
   if [[ "$("$ROOT/scripts/accounts.sh" list test)" == *": var"* ]]; then
     add_step "Hesaplı" "$ROOT/scripts/run-ios-tests.sh" test signed-in
   fi
-  [[ "$PLATFORM" != ios ]] || add_step "Dil" "$ROOT/scripts/language-tour.sh" test
+fi
+# The language tour sets the app's language with iOS launch arguments, so it
+# runs on the iOS simulator, whatever PLATFORM says, once an iOS test package
+# is in use.
+if [[ -e "$ROOT/build/ios-sim/test/MediFinder.app" ]]; then
+  add_step "Dil" env PLATFORM=ios "$ROOT/scripts/language-tour.sh" test
 fi
 if [[ "$PROD_OK" -eq 1 ]]; then
   add_step "Canlı" "$ROOT/scripts/run-ios-tests.sh" prod

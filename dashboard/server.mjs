@@ -70,7 +70,7 @@ const ACTIONS = {
   'known-bug': { label: 'Bilinen hatalar', script: 'run-ios-tests.sh', args: ['test', 'known-bug'], tag: 'known-bug' },
   'signed-in': { label: 'Hesaplı testler', script: 'run-ios-tests.sh', args: ['test', 'signed-in'], tag: 'signed-in' },
   prod: { label: 'Canlı kontrol', script: 'run-ios-tests.sh', args: ['prod'], tag: 'prod-safe' },
-  'language-tour': { label: 'Dil kontrolü', script: 'language-tour.sh', args: ['test'] },
+  'language-tour': { label: 'Dil kontrolü', script: 'language-tour.sh', args: ['test'], childEnv: { PLATFORM: 'ios' }, platform: 'ios' },
   'api-readiness': { label: 'Sunucu kontrolü', script: 'api-readiness.sh', args: [] },
   nightly: { label: 'Hepsi (gece turu)', script: 'nightly.sh', args: [] },
   // A package for the library: the commit the tester wrote, built for one backend
@@ -446,6 +446,10 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
       spec.args.push(commit);
       if (known.needsCommit) spec.label = `${LIBRARIES[buildPlatform].name} ${known.label.toLocaleLowerCase('tr')} ${commit.slice(0, 8)}`;
     }
+    if (action === 'language-tour') {
+      if (!iosSimValue.xcode || !iosSimValue.exists) throw new HttpError(409, 'Dil kontrolü iOS simülatöründe koşar: önce Xcode ve "MF QA iPhone 17" gerekir (scripts/ios-simulator.sh).');
+      if (!buildInfo('test', 'ios')) throw new HttpError(409, "Dil kontrolü kullanımdaki iOS test paketiyle koşar: Paketler'den iOS için hazırla.");
+    }
     if (known.tag) {
       // As in run-ios-tests.sh: known bugs run only in their own suite.
       spec.total = listFlows().filter(
@@ -489,7 +493,8 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
     label: spec.label,
     env,
     target: where ? { platform: where.platform ?? PLATFORM.key, device: where.device, source: where.source } : null,
-    // A package build: the library it adds to, where the Paketler page shows it.
+    // A package build: the library it adds to, where the Paketler page shows
+    // it; the language tour: the iOS simulator it runs on.
     platform: spec.platform ?? null,
     file: action === 'flow' ? file : null,
     planId: spec.planId ?? null,
@@ -545,7 +550,7 @@ const phaseOf = (run, text, active) => {
     return step ? `Derleniyor: adım ${step}/3` : 'Derleme hazırlanıyor';
   }
   if (!testsStarted && (run.script === 'run-ios-tests.sh' || run.script === 'language-tour.sh')) {
-    if ((run.target?.platform ?? PLATFORM.key) === 'ios') return 'Hazırlanıyor: simülatör yeniden başlatılıyor, uygulama kuruluyor';
+    if ((run.target?.platform ?? run.platform ?? PLATFORM.key) === 'ios') return 'Hazırlanıyor: simülatör yeniden başlatılıyor, uygulama kuruluyor';
     const device = run.target?.device === 'physical' || run.key === 'phone' ? 'telefon' : 'emülatör';
     return run.target?.source === 'installed'
       ? `Hazırlanıyor: ${device} kontrol ediliyor, cihazdaki uygulama okunuyor`
@@ -1255,7 +1260,7 @@ const describeRun = (id, flows) => {
   return {
     id,
     when: `${year}-${month}-${day}T${hour}:${minute}:00`,
-    target: where ? { kind: where.kind ?? null, source: where.source ?? null, model: where.model || null, platform: where.platform ?? null } : null,
+    target: where ? { kind: where.kind ?? null, source: where.source ?? null, model: where.model || null, os: where.os || null, platform: where.platform ?? null } : null,
     env,
     package: info ? { version: info.version || null, id: (info.commit_full || info.commit || '').slice(0, 8) || (info.store ? 'Google Play' : '') } : null,
     kind,
