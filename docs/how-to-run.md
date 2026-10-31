@@ -111,6 +111,8 @@ Geliştiricilere iletilecek hatalar `docs/bug-reports/` klasöründe, her biri a
 
 ## Kurulu olanlar
 
+Yeni bir Mac'te her şeyi `Kurulum.command` kurar (Finder'da çift tık); ne durumda olduğunu `scripts/doctor.sh` listeler. Taşıma adımları: Rehber › "Yeni bir Mac'e kurulum ve taşıma".
+
 Bu Mac (Android):
 - Maestro 2.12 ve Java 17 (Homebrew ile), adb
 - Xcode 27.1 ve iOS simülatörü "MF QA iPhone 17" (iPhone 17, iOS 27.0; dil ve bölge Türkçe). Oluşturmak ya da açmak için `scripts/ios-simulator.sh` (`create`, `start`, `stop`). Xcode'daki iOS 27.1 ortamı yalnız iPhone Duo'yu desteklediği için script iPhone 17'yi destekleyen en yeni ortamı seçer.

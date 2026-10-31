@@ -85,7 +85,9 @@ Bir adımda seçilebilecek bir şey yoksa sonraki adımlar "Önce 3. adımda pak
 | `scripts/lib/` | Betiklerin ve panelin **ortak parçaları (modüller)** | Bir kuralın nerede yazdığını bulmak için |
 | `scripts/tests/` | Bu projenin **kendi birim testleri** (uygulamanın değil, panelin ve betiklerin doğruluğu için) | Panelde ya da betiklerde bir şey değişince |
 | `dashboard/` | **Test Paneli**: `server.mjs` sunucu, `public/` sayfanın kendisi (`app.js`, `style.css`, `index.html`) | Panelde bir şeyi değiştirmek için |
-| `.claude/skills/` | **Claude'un becerileri**: senaryoyu otomatik teste çevirme, test planı çıkarma, hatayı Linear'a gönderme | Claude'un bu işleri nasıl yaptığını görmek için |
+| `.claude/skills/` | **Claude'un becerileri**, her biri bir slash komutu: `/automate-case`, `/test-plan`, `/linear-bug`. Ayrıntısı aşağıda "Claude becerileri" bölümünde. | Claude'un bu işleri nasıl yaptığını görmek için |
+| `Kurulum.command` | **Tek tık kurulum**: Finder'da çift tıklayınca bu Mac'e gereken her şeyi kurar (her kurulumdan önce sorar) | Projeyi yeni bir Mac'e taşıyınca ya da bir şey eksik görünce |
+| `README.md` | Projenin kapısı: ne olduğu ve nasıl başlanacağı | Projeyi ilk açan biri için |
 | `reports/` | **Koşu raporları**. Git'e girmez. | Bir koşunun bütün ayrıntısı için (panel bunları gösterir) |
 | `build/` | **Bu Mac'e özel çıktılar**: paket kütüphanesi, derleme için uygulama kodunun bir kopyası (`app-src`), panelin koşu kayıtları, araçlar. Git'e girmez. | Bir paketin dosyalarını görmek için |
 | `.env` | **Bu Mac'in ayarları**: platform, cihaz seri numaraları, mf-mobile'ın yeri, mağaza anahtarlarının yolları. Git'e girmez; anahtarların listesi `.env.example`'da. | Cihaz ya da ayar değişince |
@@ -134,6 +136,9 @@ Panel her işi bu betiklerle yapar; aynılarını Terminal'den de çalıştırab
 | `ios-simulator.sh` | iOS simülatörünü (MF QA iPhone 17) oluşturur ve açar |
 | **Hesap** | |
 | `accounts.sh` | Test hesaplarını koşulara verir; hangi rollerin hesabı olduğunu söyler (şifre göstermez) |
+| **Kurulum** | |
+| `setup.sh` | Kurulum: eksikleri sorarak kurar, kurulu olanlara dokunmaz (`Kurulum.command` bunu çalıştırır). `--check` ile yalnız kontrol eder |
+| `doctor.sh` | Kurulum kontrolü: neyin kurulu (✓), neyin eksik (✗) olduğunu ve ne yapılacağını yazar; hiçbir şeyi değiştirmez |
 | **Panel** | |
 | `dashboard.sh` | Paneli başlatır, durdurur, yeniden başlatır |
 | `install-dashboard.sh` | "MF Test Paneli" uygulamasını kurar |
@@ -161,6 +166,7 @@ Modüller, birden çok yerin kullandığı kuralları tek bir yerde tutar. Panel
 | `app.mjs` | Uygulamanın kodundan bir commit'e göre bilgi okur (sürüm, metinler) |
 | `artifacts.sh` | Koşudan sonra raporu toparlar: şifreleri `********` yapar, büyük kayıtları sıkıştırır |
 | `lock.sh` | Kilitler: aynı cihazda aynı anda tek koşu olur |
+| `setup.sh` | Kurulumun listesi: proje bu Mac'te neye ihtiyaç duyar, her biri yerinde mi (Android SDK sürümlerini uygulamanın kendi dosyasından okur) |
 
 ## Testler nasıl yazılır ve okunur
 
@@ -198,6 +204,44 @@ Her paket bu ikisinden birine bağlı derlenir: **test paketi** ya da **canlı t
 | iOS simülatörü | Bu Mac'te çalışan sanal iPhone (MF QA iPhone 17) | Her koşuda yeniden başlatılır |
 | iPhone | Gerçek iPhone | Henüz hazır değil: maestro-runner denemesini bekliyor |
 
+## Yeni bir Mac'e kurulum ve taşıma
+
+Proje başka bir Mac'e birkaç adımda taşınır; kurulumu `Kurulum.command` yapar.
+
+**1. Projeyi taşı.** İki yol var:
+
+- **Klasörü kopyala** (en kolayı): `ayca-test-automation` klasörünü AirDrop, USB bellek ya da paylaşılan bir klasörle yeni Mac'e kopyala. `build/` ve `reports/` gerekmez; büyükse dışarıda bırak. `.env` bu Mac'e özeldir; yeni Mac'te kurulum onu yeniden oluşturur.
+- **git bundle**: eski Mac'te Terminal'de `git bundle create ~/Desktop/mf-qa.bundle --all` yaz; yeni Mac'te `git clone mf-qa.bundle ayca-test-automation`. Yalnız commit'lenmiş dosyalar gelir.
+
+**2. Uygulamanın kodunu getir.** Testler paketleri mf-mobile'dan derler; yeni Mac'e mf-mobile'ı GitHub'dan klonla. Kurulum yerini sorar.
+
+**3. Kurulum.command'a çift tıkla.** Terminal açılır ve kurulum adım adım ilerler. Her kurulumdan, lisanstan ve indirmeden önce sorar; kurulu olanı atlar, yeniden çalıştırmak güvenlidir.
+
+| Adım | Ne yapar |
+|---|---|
+| Karantina | Klasör AirDrop ya da indirmeyle geldiyse macOS'un "internetten gelen" işaretini kaldırır (sorar) |
+| Xcode komut satırı araçları | git ve python3 için; macOS'un kurulum penceresini açar |
+| Homebrew | Gerisinin kurulduğu paket yöneticisi; Mac'in şifresini sorar |
+| Araçlar | Node.js, Java 17, Maestro, Android SDK araçları, adb |
+| Ayarlar | `.env`'i oluşturur, mf-mobile'ın yerini sorar; hesap dosyası varsa iznini yalnız sana açık yapar |
+| Android SDK | Google'ın lisanslarını gösterir (sen kabul edersin); uygulamanın istediği SDK, NDK ve emülatör imajını indirir (birkaç GB) |
+| Emülatör | MF_QA_Pixel'i oluşturup hazırlar (Türkçe, konum İstanbul) |
+| Panel uygulaması | "MF Test Paneli"ni Uygulamalar'a kurar ve paneli açar |
+| iOS (isteğe bağlı) | Xcode varsa: lisansı, iOS simülatör sürümü, CocoaPods ve MF QA iPhone 17 |
+| Kontrol | Projenin kendi testlerini koşar ve son durumu listeler |
+
+**4. Elle yapılacaklar** (kurulum bunları sana söyler):
+
+- **Xcode** (yalnız iOS için): App Store'dan kurulur; Apple hesabı ister, kurulum bunu yapamaz.
+- **Test hesapları**: panelin Hesaplar sayfasından yeniden ekle. Ya da eski Mac'teki `~/.config/mf-qa/accounts.json` dosyasını yeni Mac'te aynı yere koy. Dosyada şifreler var: yalnız kendine, AirDrop ile gönder.
+- **Mağaza anahtarları** (isteğe bağlı): Google Play ve App Store Connect anahtar dosyaları; yollarını `.env`'e yaz.
+- **Claude**: masaüstü uygulamasını kur, bu klasörü aç. /linear-bug için Linear bağlayıcısını bağla.
+- **Panelin ilk açılışı**: macOS, "MF Test Paneli"nin Masaüstü klasörüne erişmesine izin ister; "İzin Ver" de.
+
+**Ne durumda olduğunu görmek için** Terminal'de `scripts/doctor.sh` yaz: kurulu olanı ✓, eksiği ✗ ve ne yapılacağıyla listeler, hiçbir şeyi değiştirmez.
+
+> Neden Docker değil? iOS simülatörü ve Xcode yalnız Mac'in kendisinde çalışır; Android emülatörü donanım hızlandırma ister ve Mac'teki Docker bunu veremez; USB'deki telefon da Docker'a geçmez. Docker yalnız paneli paketleyebilirdi; zor kısım cihazlar. Bu yüzden kurulum doğrudan Mac'e yapılır.
+
 ## Güvenlik ve gizlilik
 
 - **Şifreler** yalnız Hesaplar sayfasında girilir ve repo dışında, yalnız senin okuyabildiğin bir dosyada durur. Panel kaydedilen şifreyi bir daha göstermez. Raporlarda ve Maestro'nun kayıtlarında şifreler `********` ile karartılır. Şifre ve e-posta sohbete yazılmaz.
@@ -206,15 +250,53 @@ Her paket bu ikisinden birine bağlı derlenir: **test paketi** ya da **canlı t
 - **Hiçbir şey dışarı gönderilmez:** projenin uzak bir reposu yoktur; commit'ler yalnız bu Mac'tedir.
 - Mağaza anahtarları (Google Play ve App Store Connect) da repo dışında durur; `.env` yalnız yollarını tutar.
 
-## Claude ile çalışmak
+## Claude becerileri (slash komutları)
 
-Claude bu projede üç beceriyle çalışır. İlk ikisi için panel hazır bir satır verir; onu sohbete yapıştırman yeter. Üçüncüsü için sohbette "BUG-… Linear'a aç" demen yeter:
+**Beceri**, Claude'a bu projeye özel bir işi baştan sona nasıl yapacağını anlatan bir talimat dosyasıdır. Bu projede üç beceri var; dosyaları `.claude/skills/<ad>/SKILL.md`. Her biri bir **slash komutuyla** başlar: sohbete `/` ile başlayan komutu ve yanına ne üzerinde çalışacağını yazarsın.
 
-- **/automate-case TC-…:** Yazılı bir senaryoyu otomatik teste çevirir. Testi yazar, üç kez üst üste geçene kadar dener, senaryoyu "Otomatik" yapar.
-- **/test-plan <eski> <yeni>:** İki paket arasındaki kod farkını okur; hangi testlerin koşulacağını ve hangi manuel senaryoların deneneceğini çıkarır. İlerleme Test planı sayfasında görünür.
-- **/linear-bug BUG-…:** Bir hata kaydını Linear'a gönderir.
+**Nasıl çalıştırılır:**
 
-Commit'ler senin adınla atılır ("Ayça Kayacalı"). Claude kod değiştirmeden önce soru sorabilir; sohbette her zaman Türkçe yazar.
+1. Claude'u bu proje klasöründe aç: Claude masaüstü uygulamasında Code sekmesi, klasör olarak `ayca-test-automation`. Beceriler yalnız bu klasörde açılan bir oturumda görünür.
+2. Sohbete `/` yaz: açılan listede becerileri görürsün. Ya da komutu tam yaz, ör. `/automate-case TC-GIRIS-012`.
+3. Panel bazı satırları hazır verir: Test planı sayfası `/test-plan` satırını, bir planın "Otomasyon sırası" kutusu da sıraya eklediğin senaryoların `/automate-case` satırını "kopyala" düğmesiyle panoya alır; sen sohbete yapıştırırsın.
+4. Komutu bilmesen de olur: "TC-GIRIS-012'yi otomatikleştir" ya da "BUG-001'i Linear'a aç" dersen Claude doğru beceriyi kendisi seçer.
+
+Uzun işlerde Claude adım adım ne yaptığını yazar; Test planı gibi işlerde ilerleme panelde de görünür. Bir şeyi değiştirmeden ya da veri yazmadan önce emin olmadığı her şeyi sorar. Commit'ler senin adınla atılır ("Ayça Kayacalı"). Sohbette her zaman Türkçe yazar.
+
+### /automate-case: yazılı senaryoyu otomatik teste çevirir
+
+| | |
+|---|---|
+| **Ne zaman** | Senaryolar'da durumu "Yazılabilir" olan bir senaryo (ya da "Kısmen", kalanı yazılabilir) otomatik olsun istediğinde |
+| **Nasıl** | `/automate-case TC-GIRIS-012`. Birkaçı birden: `/automate-case TC-GIRIS-012 TC-GIRIS-013`. Senaryoları "+" ile otomasyon sırasına eklersen bir test planının "Otomasyon sırası" kutusu satırı hazır verir. |
+| **Ne yapar** | Senaryoyu ve uygulamanın o ekranının kodunu okur. Testi `maestro/flows/<alan>/` içine yazar ve etiketlerini koyar. Testi üç kez üst üste geçene kadar emülatörde koşar ve gerekirse düzeltir. Senaryonun "Otomasyon:" satırını "Otomatik" yapar, kapsam ve durum belgelerini günceller. |
+| **Neye ihtiyaç duyar** | Kullanımdaki bir test paketi; giriş yapan senaryolar için Hesaplar'da o rolün test ortamı hesabı; açılabilen bir emülatör |
+| **Ne yapmaz** | E-postayla gelen kodu yazmaz (sana sorar); başkalarının görebileceği veriyi (teklif, gönderi, yorum, beğeni, ödeme) yazmadan önce izin ister; 112'yi aramaz, hesap silmez; şifre ve e-postayı test dosyalarına ya da sohbete yazmaz |
+| **Süre** | Senaryoya göre birkaç dakikadan yarım saate |
+
+Uygulama yanlış davranırsa testi ona göre eğip bükmez: bir hata kaydı yazar (`docs/bug-reports/`) ve testi "bilinen hata" olarak tutmayı sorar.
+
+### /test-plan: iki paketi karşılaştırıp test planı çıkarır
+
+| | |
+|---|---|
+| **Ne zaman** | Yeni bir commit ya da sürüm geldiğinde: neyin değiştiğini ve neyin test edilmesi gerektiğini öğrenmek için |
+| **Nasıl** | Test planı sayfasında iki paketi seç ve "Claude ile tara"ya bas; sayfa `/test-plan <eski> <yeni>` satırını verir, kopyalayıp sohbete yapıştır. Doğrudan da yazabilirsin: `/test-plan 956a6bac d3c1e889` (iki paket de kütüphanede olmalı). |
+| **Ne yapar** | Beş adımda çalışır, her adım sayfada görünür: 1. değişiklikleri okur, 2. değişen ekranları ve riskleri çıkarır, 3. koşulacak otomatik testleri seçer, 4. denenecek manuel senaryoları seçer (kapsanmayan yeni davranış için taslak senaryo yazar), 5. Türkçe raporu yazar ve sunucu kontrolünü yapar. |
+| **Sonuç** | `docs/test-plans/<eski>-<yeni>/` klasörü ve planın sayfası: otomatik testler tek tuşla koşulur, manuel senaryolara sonuç (geçti, kaldı, atlandı) işaretlenir, rapor okunur |
+| **Süre** | Değişikliğin büyüklüğüne göre 10–60 dk |
+
+Tarama yarıda kalırsa Claude notlarını plan klasörüne yazar; yeniden başlatınca kaldığı yerden devam eder.
+
+### /linear-bug: hata kaydını Linear'a gönderir
+
+| | |
+|---|---|
+| **Ne zaman** | `docs/bug-reports/` içindeki bir hata kaydını geliştiricilere iletmek istediğinde. Claude yeni bir hata bulunca "Linear'a açayım mı?" diye de sorar. |
+| **Nasıl** | `/linear-bug BUG-001`. Birkaçı birden: `/linear-bug BUG-001 BUG-002`. Ya da "BUG-001'i Linear'a aç". |
+| **Neye ihtiyaç duyar** | Claude'da Linear bağlayıcısının bağlı olması. İlk seferde Claude bağlanma kartını gösterir; bağlamayı sen yaparsın. Ayarlar (çalışma alanı, takım, öncelik eşlemesi) `docs/linear.md`'de. |
+| **Ne yapar** | Linear'da aynı numaralı bir iş var mı bakar; varsa yenisini açmaz, onu bağlar. Yoksa işi açar: başlık, açıklama, öncelik ve alan etiketi. Ekran görüntülerini, kişisel veriyi kırparak ekler. İşin numarasını kayda ve hata dizinine yazar. |
+| **Ne yapmaz** | Şifre, e-posta, telefon ya da kişisel veri göndermez; Linear'daki işleri sen istemeden değiştirmez ya da kapatmaz |
 
 ## Sözlük
 

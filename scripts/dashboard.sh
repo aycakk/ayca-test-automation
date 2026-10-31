@@ -18,7 +18,7 @@ QUIET_FILE="$ROOT/build/panel/quiet-open"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 answers() { curl -fsS -o /dev/null --max-time 3 "$URL/api/state" 2>/dev/null; }
-busy() { curl -fsS --max-time 3 "$URL/api/state" 2>/dev/null | grep -q '"active":true'; }
+busy() { [[ "$(curl -fsS --max-time 3 "$URL/api/state" 2>/dev/null)" == *'"active":true'* ]]; }
 
 case "${1:-open}" in
   open)
