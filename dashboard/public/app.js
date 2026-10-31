@@ -89,6 +89,7 @@ const TABS = [
   { key: 'plan', title: 'Test planı', icon: 'clipboard', tip: 'İki paketi karşılaştır: değişen alanlar, çalıştırılacak otomatik senaryolar ve denenecek manuel senaryolar' },
   { key: 'areas', title: 'Senaryolar', icon: 'steps', tip: 'Bütün senaryolar, otomatik ve manuel: alanlara göre kartlar; filtre ya da aramayla gruplu liste' },
   { key: 'history', title: 'Geçmiş', icon: 'history', tip: "Panelden, Terminal'den ve gece turundan başlatılan bütün çalıştırmalar" },
+  { key: 'guide', title: 'Rehber', icon: 'doc', tip: 'Proje rehberi: panelin sayfaları, klasörler, betikler ve modüller ne işe yarar' },
 ];
 // How a test's tags read in the area view.
 const TAG_NAMES = {
@@ -195,6 +196,8 @@ const state = {
   buildCommit: '',
   // Where the accounts file is and whether it reads (the Hesaplar page).
   accountsMeta: null,
+  // The document the Rehber page shows: { path, markdown, error }.
+  doc: null,
   filter: '',
   logOpen: false,
   dismissed: storage.get('dismissedRun'),
@@ -438,38 +441,67 @@ const latestFor = suite => {
 };
 
 // ── Small Markdown renderer for the full summaries (headings, tables, lists) ──
+// links(href): opens a link to another document of the project (the Rehber
+// page); without it such links stay text, and headings get no anchors.
 
-const inline = text => {
+const inline = (text, links) => {
   const out = [];
-  const pattern = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:[^)\s]+)\)/g;
+  const pattern = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)/g;
   let last = 0;
   let match;
   while ((match = pattern.exec(text))) {
+    const href = match[4];
+    const external = href !== undefined && /^https?:/.test(href);
+    if (href !== undefined && !external && !links) continue;
     if (match.index > last) out.push(text.slice(last, match.index));
-    if (match[1] !== undefined) out.push(el('strong', {}, inline(match[1])));
+    if (match[1] !== undefined) out.push(el('strong', {}, inline(match[1], links)));
     else if (match[2] !== undefined) out.push(el('code', {}, match[2]));
-    else out.push(el('a', { href: match[4], target: '_blank', rel: 'noopener' }, match[3]));
+    else if (external) out.push(el('a', { href, target: '_blank', rel: 'noopener' }, match[3]));
+    else {
+      out.push(
+        el(
+          'a',
+          {
+            href: '#',
+            onclick: event => {
+              event.preventDefault();
+              links(href);
+            },
+          },
+          match[3],
+        ),
+      );
+    }
     last = pattern.lastIndex;
   }
   if (last < text.length) out.push(text.slice(last));
   return out;
 };
 
-const markdownTable = rows => {
+const markdownTable = (rows, links) => {
   const cells = row => row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => cell.trim());
   const isSeparator = row => /^\|[\s|:-]+\|$/.test(row.trim());
   const head = cells(rows[0]);
   const table = el('table');
-  if (head.some(Boolean)) table.append(el('thead', {}, el('tr', {}, head.map(cell => el('th', {}, inline(cell))))));
+  if (head.some(Boolean)) table.append(el('thead', {}, el('tr', {}, head.map(cell => el('th', {}, inline(cell, links))))));
   const body = rows.slice(1).filter(row => !isSeparator(row));
-  table.append(el('tbody', {}, body.map(row => el('tr', {}, cells(row).map(cell => el('td', {}, inline(cell)))))));
+  table.append(el('tbody', {}, body.map(row => el('tr', {}, cells(row).map(cell => el('td', {}, inline(cell, links)))))));
   return el('div', { class: 'table-wrap' }, table);
 };
 
-const renderMarkdown = markdown => {
+// A heading's anchor, the same in the Rehber page's contents list: "Büyük resim" → "md-buyuk-resim".
+const TR_LETTERS = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' };
+const headingId = text =>
+  `md-${text
+    .toLocaleLowerCase('tr')
+    .replace(/[çğıöşü]/g, letter => TR_LETTERS[letter])
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')}`;
+
+const renderMarkdown = (markdown, links) => {
   const root = el('div', { class: 'md' });
   const lines = markdown.replace(/\r/g, '').split('\n');
-  const structural = /^(#{1,6}\s|\||\s*[-*] |\s*\d+\. )/;
+  const structural = /^(#{1,6}\s|\||\s*[-*] |\s*\d+\. |```|> )/;
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
@@ -479,22 +511,33 @@ const renderMarkdown = markdown => {
     }
     const heading = line.match(/^(#{1,6})\s+(.*)$/);
     if (heading) {
-      root.append(el(`h${Math.min(heading[1].length + 2, 6)}`, {}, inline(heading[2])));
+      root.append(el(`h${Math.min(heading[1].length + 2, 6)}`, { id: links ? headingId(heading[2]) : null }, inline(heading[2], links)));
       i++;
+    } else if (line.startsWith('```')) {
+      // A code block, as written (a diagram or commands).
+      const code = [];
+      i++;
+      while (i < lines.length && !lines[i].startsWith('```')) code.push(lines[i++]);
+      i++;
+      root.append(el('pre', { class: 'md-code' }, el('code', {}, code.join('\n'))));
+    } else if (line.startsWith('> ')) {
+      const note = [];
+      while (i < lines.length && lines[i].startsWith('> ')) note.push(lines[i++].slice(2));
+      root.append(el('p', { class: 'md-note' }, inline(note.join(' '), links)));
     } else if (line.startsWith('|')) {
       const rows = [];
       while (i < lines.length && lines[i].startsWith('|')) rows.push(lines[i++]);
-      root.append(markdownTable(rows));
+      root.append(markdownTable(rows, links));
     } else if (/^\s*([-*]|\d+\.) /.test(line)) {
       const list = el(/^\s*\d+\. /.test(line) ? 'ol' : 'ul');
       while (i < lines.length && /^\s*([-*]|\d+\.) /.test(lines[i])) {
-        list.append(el('li', {}, inline(lines[i++].replace(/^\s*([-*]|\d+\.) /, ''))));
+        list.append(el('li', {}, inline(lines[i++].replace(/^\s*([-*]|\d+\.) /, ''), links)));
       }
       root.append(list);
     } else {
       const paragraph = [];
       while (i < lines.length && lines[i].trim() && !structural.test(lines[i])) paragraph.push(lines[i++]);
-      root.append(el('p', {}, inline(paragraph.join(' '))));
+      root.append(el('p', {}, inline(paragraph.join(' '), links)));
     }
   }
   return root;
@@ -1358,7 +1401,10 @@ const renderTabs = () => {
           type: 'button',
           'aria-current': state.tab === tab.key ? 'page' : null,
           title: tab.tip,
-          onclick: () => showTab(tab.key),
+          onclick: () => {
+            if (tab.key === 'guide' && state.doc?.path !== GUIDE_PATH) loadDoc(GUIDE_PATH);
+            showTab(tab.key);
+          },
         },
         icon(tab.icon),
         tab.title,
@@ -2564,6 +2610,71 @@ const renderAccounts = () => {
         envGroup('test'),
         envGroup('prod'),
       ].filter(Boolean),
+    );
+  });
+};
+
+// ── Guide ─────────────────────────────────────────────────────────────────
+
+// The Rehber page: the project guide (docs/proje-rehberi.md) for the owner,
+// and the documents it links to, which open on the same page; the contents
+// list beside it jumps to a section.
+const GUIDE_PATH = 'docs/proje-rehberi.md';
+
+const loadDoc = async path => {
+  state.doc = { path, markdown: null, error: null };
+  renderGuide();
+  try {
+    const { markdown } = await api(`/api/doc?path=${encodeURIComponent(path)}`);
+    if (state.doc.path === path) state.doc = { path, markdown, error: null };
+  } catch (error) {
+    if (state.doc.path === path) state.doc = { path, markdown: null, error: error.message };
+  }
+  renderGuide();
+  window.scrollTo({ top: 0 });
+};
+
+// A link in a document, relative to it: "how-to-run.md" from docs/ is docs/how-to-run.md.
+const openDocLink = (from, href) => {
+  const target = new URL(href, `https://panel/${from}`).pathname.slice(1);
+  if (target.endsWith('.md')) loadDoc(target);
+};
+
+const renderGuide = () => {
+  const doc = state.doc ?? { path: GUIDE_PATH, markdown: null, error: null };
+  redraw('guide', [doc.path, doc.markdown, doc.error], () => {
+    const box = $('#tab-guide');
+    const back =
+      doc.path === GUIDE_PATH ? null : el('button', { type: 'button', class: 'link-btn guide-back', onclick: () => loadDoc(GUIDE_PATH) }, icon('back'), 'Proje rehberi');
+    if (doc.markdown === null) {
+      box.replaceChildren(
+        el('article', { class: 'guide-doc' }, back, doc.error ? el('p', { class: 'package-warn' }, icon('warn'), doc.error) : el('p', { class: 'empty' }, 'Yükleniyor…')),
+      );
+      return;
+    }
+    const sections = doc.markdown
+      .split('\n')
+      .filter(line => line.startsWith('## '))
+      .map(line => line.slice(3).trim());
+    const jump = title => event => {
+      event.preventDefault();
+      document.getElementById(headingId(title))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    box.replaceChildren(
+      el(
+        'div',
+        { class: 'guide' },
+        el(
+          'article',
+          { class: 'guide-doc' },
+          back,
+          el('div', { class: 'guide-path', title: 'Belgenin projedeki yeri' }, el('code', {}, doc.path)),
+          renderMarkdown(doc.markdown, href => openDocLink(doc.path, href)),
+        ),
+        sections.length
+          ? el('nav', { class: 'guide-toc', 'aria-label': 'Bu belgede' }, el('span', { class: 'package-label' }, 'Bu belgede'), sections.map(title => el('a', { href: `#${headingId(title)}`, onclick: jump(title) }, title)))
+          : null,
+      ),
     );
   });
 };
@@ -3980,6 +4091,7 @@ const renderAll = () => {
   renderTiles();
   renderPackages();
   renderAccounts();
+  renderGuide();
   renderPlan();
   renderHistory();
   renderAreas();
@@ -3996,6 +4108,7 @@ const loadLists = async () => {
       api('/api/accounts').catch(() => ({})),
     ]);
     state.accountsMeta = { file: accounts.file, error: accounts.error };
+    if (!state.doc) loadDoc(GUIDE_PATH);
     state.flows = flows.flows;
     state.areas = flows.areas;
     state.runs = runs.runs;

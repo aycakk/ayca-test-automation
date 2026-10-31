@@ -903,6 +903,37 @@ dialog::backdrop { background: rgba(10, 14, 22, .5); }
 .md code { padding: 1px 4px; border-radius: 4px; background: var(--surface-2); font: 12px var(--mono); }
 .md ul { padding-left: 20px; }
 .table-wrap { margin: 6px 0 12px; overflow-x: auto; }
+.md a { color: var(--accent); }
+.md-code { margin: 8px 0 14px; padding: 12px 14px; overflow-x: auto; border-radius: 10px; background: var(--surface-2); font: 12px/1.55 var(--mono); }
+.md-code code { padding: 0; background: none; font: inherit; }
+.md-note { padding: 10px 14px; border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; background: var(--info-soft); }
+
+/* The Rehber page: the document, with its contents list beside it on a wide window. */
+.guide { display: grid; grid-template-columns: minmax(0, 1fr) 230px; align-items: start; gap: 24px; }
+.guide-doc { min-width: 0; padding: 18px 26px 26px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.guide-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; color: var(--accent); }
+.guide-back .icon { width: 15px; height: 15px; }
+.guide-path { margin-bottom: 4px; color: var(--muted); font-size: 12px; }
+.guide-path code { font: 12px var(--mono); }
+.guide .md { max-width: 880px; font-size: 14px; line-height: 1.6; }
+.guide .md h3 { margin: 0 0 10px; font-size: 22px; }
+.guide .md h4 { margin: 30px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 17px; scroll-margin-top: 16px; }
+.guide .md h5 { margin: 20px 0 6px; font-size: 14px; scroll-margin-top: 16px; }
+.guide .md li code, .guide .md p code { overflow-wrap: anywhere; }
+/* A table's first column names a folder, a script or a term: kept on one line. */
+.guide .md td:first-child { white-space: nowrap; }
+/* On a narrow window a table scrolls sideways in its frame rather than squeezing its columns. */
+.guide .md table { min-width: 620px; }
+.guide-toc { position: sticky; top: 18px; display: grid; gap: 7px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-size: 13px; }
+.guide-toc a { color: var(--muted); text-decoration: none; }
+.guide-toc a:hover { color: var(--accent); }
+@media (max-width: 1100px) {
+  .guide { grid-template-columns: minmax(0, 1fr); }
+  .guide-toc { position: static; order: -1; }
+}
+@media (max-width: 640px) {
+  .guide-doc { padding: 14px 16px 18px; }
+}
 
 /* Narrow windows: the sidebar becomes a bar above the page. */
 @media (max-width: 900px) {

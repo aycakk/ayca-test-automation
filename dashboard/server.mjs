@@ -1957,6 +1957,15 @@ const handle = async (req, res) => {
   }
   if (route === '/api/packages') return sendJson(res, 200, { packages: listPackages() });
   if (route === '/api/accounts') return sendJson(res, 200, accountsView());
+  // A document of the project for the Rehber page: a Markdown file under docs/ only.
+  if (route === '/api/doc') {
+    const wanted = String(url.searchParams.get('path') ?? '');
+    const parts = wanted.split('/');
+    if (!/^docs(\/[A-Za-z0-9._-]+)+\.md$/.test(wanted) || parts.some(part => part === '.' || part === '..')) throw new HttpError(400, 'Geçersiz belge.');
+    const markdown = readText(path.join(ROOT, ...parts));
+    if (markdown === null) throw new HttpError(404, 'Belge bulunamadı.');
+    return sendJson(res, 200, { path: wanted, markdown });
+  }
   if (route === '/api/plans') return sendJson(res, 200, { plans: listPlans(ROOT).map(planRow) });
   if (route.startsWith('/api/plans/')) {
     const record = readPlanRecord(decodeURIComponent(route.slice('/api/plans/'.length)));
