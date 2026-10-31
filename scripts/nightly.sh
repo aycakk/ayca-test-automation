@@ -84,9 +84,9 @@ if [[ "$TEST_OK" -eq 1 ]]; then
   add_step "Regresyon" "$ROOT/scripts/run-ios-tests.sh" test regression
   # Known bugs: these flows fail until the bug is fixed (see summarize-run.sh).
   add_step "Bilinen hatalar" "$ROOT/scripts/run-ios-tests.sh" test known-bug
-  # Signed-in flows only once a test account is in .env (scripts/accounts.sh);
+  # Signed-in flows only once a test account is saved (scripts/accounts.sh);
   # the run leaves out the flows of roles without one.
-  if [[ "$("$ROOT/scripts/accounts.sh" list)" == *": var"* ]]; then
+  if [[ "$("$ROOT/scripts/accounts.sh" list test)" == *": var"* ]]; then
     add_step "Hesaplı" "$ROOT/scripts/run-ios-tests.sh" test signed-in
   fi
   [[ "$PLATFORM" != ios ]] || add_step "Dil" "$ROOT/scripts/language-tour.sh" test

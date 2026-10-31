@@ -513,6 +513,38 @@ button.top-chip:hover { border-color: var(--accent); color: var(--text); }
 .pkg-section-head { display: grid; gap: 2px; margin-bottom: -8px; }
 .pkg-section-head:not(:first-child) { margin-top: 14px; }
 .pkg-section-sub { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; }
+/* The Hesaplar page: one card per backend, the accounts under their role. */
+.acc-group .pkg-group-head .acc-add { margin-left: auto; }
+.acc-group .btn .icon { width: 14px; height: 14px; }
+.acc-role { display: grid; grid-template-columns: minmax(0, 1fr); padding: 4px 0 2px; border-top: 1px solid var(--line); }
+.acc-role-head { display: flex; align-items: center; gap: 8px; padding: 8px 0 2px; font-size: 13px; font-weight: 600; }
+.acc-role .acc-row { border-top: 0; padding: 6px 0; }
+.acc-email { font-weight: 600; overflow-wrap: anywhere; }
+.acc-empty { margin: 0; padding: 4px 0 8px; color: var(--muted); font-size: 13px; }
+.acc-form { display: grid; gap: 14px; min-width: min(460px, 80vw); }
+.acc-field { display: grid; gap: 6px; }
+.acc-label { font-size: 13px; font-weight: 600; }
+.acc-hint { color: var(--muted); font-size: 12px; }
+.acc-fixed { font-weight: 600; }
+.acc-field input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+.acc-field .seg { flex-wrap: wrap; justify-self: start; }
+.acc-password { display: flex; align-items: center; gap: 10px; }
+.acc-password input { flex: 1; }
+.acc-password .link-btn { flex: none; color: var(--accent); font-size: 13px; }
+/* The run form's accounts: one select per role the tests sign in as. */
+.run-accounts { display: grid; gap: 8px; }
+.run-account { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.run-account-role { min-width: 120px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.run-account select { max-width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
 /* One platform's library: its name, then its test and live test packages. */
 .pkg-platform { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .pkg-platform-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 0 2px; }

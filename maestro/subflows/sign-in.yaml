@@ -1,5 +1,5 @@
 # Signs in from a clean install with the test account passed as EMAIL and
-# PASSWORD (from .env: MAESTRO_<ROLE>_EMAIL and MAESTRO_<ROLE>_PASSWORD) and
+# PASSWORD (the role's account: MAESTRO_<ROLE>_EMAIL and MAESTRO_<ROLE>_PASSWORD) and
 # waits for the home screen.
 appId: ${APP_ID}
 ---

@@ -8,7 +8,7 @@ Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) sen
 - Test ortamı (apiv3): `scripts/build-android.sh test` ile derlenen paket. Emülatör `MF_QA_Pixel` (Türkçe, konum İstanbul) ya da uygulama dili Türkçe olan telefon.
 - Her otomatik test temiz başlar: uygulama verisi silinerek açılır, karşılama ekranı gelir.
 - Doğrulama senaryolarında yazılan e-postalar `example.com` alan adındadır; hiçbir gerçek hesaba ait olamaz. "Dummy123!" bir şifre değil, örnek metindir.
-- Hesap gerektiren senaryolar `.env`'deki hasta hesabıyla koşulur (`MAESTRO_PATIENT_*`). Şifre ve kod hiçbir yere yazılmaz.
+- Hesap gerektiren senaryolar panelin Hesaplar sayfasındaki hasta hesabıyla koşulur (koşuya `MAESTRO_PATIENT_*` olarak geçer). Şifre ve kod hiçbir yere yazılmaz.
 - "Sıfırlama Bağlantısı Gönder" ve yeni bir e-postayla "Hesap oluştur" gerçek e-posta gönderir: yalnız ekibin test posta kutusuyla ve onayla.
 - Ekrandaki geri oku etiketsiz olduğu için geri dönüşler Android'in geri tuşuyla yapılır; bu testler `android-only` etiketlidir.
 
@@ -208,7 +208,7 @@ Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) sen
 - **Kaynak:** qa-automation LGN-012
 - **Ön koşul ve test verisi:** Hasta hesabının e-postası, bilerek yanlış yazılmış bir şifre. Tek deneme (hesabın kilitlenmemesi için).
 - **Teknik:** Denklik sınıfları: kayıtlı kimlik, yanlış şifre.
-- **Otomasyon:** Engelli. Engel: test hesabı (`.env`'de hasta hesabı yok).
+- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'da test ortamı için hasta hesabı yok).
 
 **Adımlar**
 1. Hesabın e-postasını ve yanlış bir şifreyi yazıp "Giriş Yap"a dokun.
@@ -222,7 +222,7 @@ Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) sen
 - **Kaynak:** qa-automation LGN-013
 - **Ön koşul ve test verisi:** Hasta hesabı (`MAESTRO_PATIENT_EMAIL`, `MAESTRO_PATIENT_PASSWORD`).
 - **Teknik:** Denklik sınıfları: kayıtlı e-posta, doğru şifre.
-- **Otomasyon:** Engelli. Engel: test hesabı (`.env`'de hasta hesabı yok; hesap yazılınca `subflows/sign-in.yaml` bunu yapar).
+- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'da test ortamı için hasta hesabı yok; hesap yazılınca `subflows/sign-in.yaml` bunu yapar).
 
 **Adımlar**
 1. Hesabın e-postasını ve şifresini yazıp "Giriş Yap"a dokun.
@@ -236,7 +236,7 @@ Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) sen
 - **Kaynak:** qa-automation LGN-014
 - **Ön koşul ve test verisi:** Hasta hesabının kullanıcı adı (`MAESTRO_PATIENT_USERNAME`) ve şifresi.
 - **Teknik:** Denklik sınıfları: kimlik olarak kullanıcı adı.
-- **Otomasyon:** Engelli. Engel: test hesabı (`.env`'de hasta hesabı yok).
+- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'da test ortamı için hasta hesabı yok).
 
 **Adımlar**
 1. Kullanıcı adını ve şifreyi yazıp "Giriş Yap"a dokun.
@@ -310,7 +310,7 @@ Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) sen
 - **Kaynak:** qa-automation LGN-021
 - **Ön koşul ve test verisi:** Hasta hesabıyla girilmiş oturum.
 - **Teknik:** Durum geçişi: oturumlu → uygulama kapatılıp açılır.
-- **Otomasyon:** Engelli. Engel: test hesabı (`.env`'de hasta hesabı yok).
+- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'da test ortamı için hasta hesabı yok).
 
 **Adımlar**
 1. Uygulamayı kapat (verisini silmeden) ve yeniden aç.
@@ -324,7 +324,7 @@ Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) sen
 - **Kaynak:** qa-automation LGN-022
 - **Ön koşul ve test verisi:** Hasta hesabının e-postası; e-posta ekibin test posta kutusuna gelir.
 - **Teknik:** Denklik sınıfları: kayıtlı kimlik.
-- **Otomasyon:** Engelli. Engel: test hesabı (`.env`'de hasta hesabı yok); e-posta kodu (bağlantı test posta kutusuna gelir).
+- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'da test ortamı için hasta hesabı yok); e-posta kodu (bağlantı test posta kutusuna gelir).
 
 **Adımlar**
 1. Kimlik alanına hesabın e-postasını yaz, "Şifreni mi unuttun?"a dokun.
@@ -433,7 +433,7 @@ Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) sen
 - **Kaynak:** qa-automation REG-005
 - **Ön koşul ve test verisi:** Hasta hesabının e-postası. Sunucu e-postanın kayıtlı olup olmadığına bakar; kod gönderilmez, hesap açılmaz.
 - **Teknik:** Denklik sınıfları: kayıtlı e-posta.
-- **Otomasyon:** Engelli. Engel: test hesabı (`.env`'de hasta hesabı yok).
+- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'da test ortamı için hasta hesabı yok).
 
 **Adımlar**
 1. "Kayıt Ol" sekmesinde kayıtlı e-postayı yaz, "Hesap oluştur"a dokun.

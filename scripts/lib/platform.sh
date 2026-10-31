@@ -4,8 +4,8 @@
 #
 # PLATFORM (ios or android), ANDROID_SERIAL and APP_REPO come from the
 # environment, else from the gitignored .env at the project root (.env.example
-# lists the keys). Only these keys are read here; the test accounts in the same
-# file are read by scripts/accounts.sh alone.
+# lists the keys). Only these keys are read here (the test accounts live
+# elsewhere: scripts/accounts.sh).
 
 # env_value <key>: the key's value in .env, without quotes; empty when unset.
 env_value() {

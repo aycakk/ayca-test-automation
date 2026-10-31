@@ -17,10 +17,10 @@ Senaryolar uygulamanın koduna göre yazılır: tırnak içindeki ekran metinler
 | `my-request-quote.md` | TC-TEKLIF | "Ücretsiz teklif al" (misafir ve girişli), Talebim, konsültasyon formu ve listesi | 0 |
 | `emergency.md` | TC-ACIL | Acil durum penceresi, ülkeye göre ambulans numarası, en yakın hastane ve eczane | 0 |
 | `notifications-deeplinks.md` | TC-BILDIRIM | Gerçek cihaz isteyenler: push, universal link, güncelleme; ayrıca Bildirimler sekmesi | 0 |
-| `profile-settings.md` | TC-PROFIL | Sen panosu, profil düzenleme, ayarlar, destek, hesap silme | 0 |
+| `profile-settings.md` | TC-PROFIL | Sen panosu, profil düzenleme, ayarlar, destek, hesap silme | 1 (0 / 1 / 0) |
 | `community.md` | TC-TOPLULUK | Topluluk akışı ve Reels, kart, tepkiler, ayrıntı ve yorumlar, gönderi oluşturma, misafir kapısı, takip, gönderi listeleri | 0 |
 | `search.md` | TC-ARAMA | Arama sonuç filtrelerinde ülke ve şehir, sonuç kartlarında şehir adı | 0 |
-| **Toplam** | | | **36 (0 / 17 / 19)** |
+| **Toplam** | | | **37 (0 / 18 / 19)** |
 
 ## Bir senaryo nasıl okunur
 
@@ -69,7 +69,7 @@ Engeller "Engel:" sonrasına yazılır; birden çoksa noktalı virgülle ayrıl�
 |---|---|---|
 | erişilebilirlik düzeltmesi | İçerik alttan açılan bir pencerede (`@gorhom/bottom-sheet`); Maestro içeriği göremiyor (`docs/testid-request.md` §1) | Geliştirici ekibi |
 | gerçek cihaz | Push, dışarıdan açılan https bağlantısı, kamera, mikrofon, Apple ile giriş, SMS, iki cihaz aynı anda gibi simülatörün yapamadıkları | Gerçek cihaz |
-| test hesabı | Rolün hesabı `.env`'de yok ya da aynı rolden ikinci bir hesap gerekiyor | Tester hesabı açar, `.env`'e `MAESTRO_<ROL>_EMAIL` ve `_PASSWORD` satırlarını yazar |
+| test hesabı | Rolün hesabı Hesaplar sayfasında yok ya da aynı rolden ikinci bir hesap gerekiyor | Tester hesabı açar ve panelin Hesaplar sayfasına ekler (ortam, rol, e-posta, şifre) |
 | test verisi | Test sunucusunda gereken veri yok ve test onu kendisi üretemiyor (ücretli plan, havuzda lead, gelen teklif…) | Tester ya da geliştirici ekibi |
 | e-posta kodu | Bir adım e-postayla gelen bir kodu ya da bağlantıyı istiyor | Tester; test sunucusu için ekipten sabit kod |
 | onay gerekli | Test, kendi test hesaplarımızın dışında görünen veri yazar (teklif isteği, gönderi, yorum, başvuru, ödeme) | Tester karar verir |

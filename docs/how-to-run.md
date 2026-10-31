@@ -46,6 +46,7 @@ scripts/build-android.sh test <commit>
 | 2 Platform | **Android** ya da **iOS**. iOS yalnız simülatörde koşar; iPhone maestro-runner pilotunu (Team ID ve bu iPhone için imzalı paket) bekliyor. Altında seçilen cihaz ve durumu bir kez yazar: Android emülatörü `MF_QA_Pixel` (kapalıysa "koşu açar (1–2 dk)"), iOS'ta "MF QA iPhone 17" (her koşu yeniden başlatır ve paketi temiz kurar) ya da telefon |
 | 3 Paket | **Bilgisayarda derlenmiş**: o platformun kütüphanesinden, kullanımdaki paket hazır seçili gelir, istersen bu koşu için başkasını seçersin; platformun kütüphanesi boşsa seçilemez. **Cihazdaki**: cihazda kurulu uygulama olduğu gibi kullanılır, hiçbir şey kurulmaz (yalnız Android; iOS simülatörü her koşuda paketi temiz kurar) |
 | 4 Ortam | **Test** (apiv3) ya da **Canlı** (api). Canlıda yalnız veri yazmayan (`prod-safe`) testler koşar |
+| 5 Hesap | Yalnız seçilen testler giriş yapıyorsa: her rol için o ortamın hesaplarından biri (Hesaplar sayfası). Son kullandığın, yoksa varsayılan hazır seçili gelir |
 
 Formun altında bir özet cümle yazar: nerede, hangi paketle, hangi sunucuda kaç test koşacak; canlıda atlanan ve hesap gerektirdiği için atlanan testlerin sayısı üstündeki notlarda görünür. Koşu başlayamıyorsa özetin yerinde sıradaki ilk eksik yazar (ör. "Kütüphanede Android paketi yok: Paketler'den hazırla."); eksik bir paketse yanındaki **Paketler'e git** formu kapatır ve Paketler'i o platform ve ortam seçili açar. Hiçbir seçeneği koşamayan soruda form, paket hazırlanınca koşabilecek seçeneği seçili gösterir (ör. Canlı kontrol'de Canlı). Bazı kurallar:
 
@@ -198,20 +199,20 @@ Raporda en önemli bölüm **"Canlıda olmayan uçlar"**: o commit canlıya çı
 
 ## Test hesapları (giriş gerektiren testler)
 
-Test hesapları proje kökündeki `.env` dosyasında durur (git'e girmez). Bir hesap açtığında (uygulamanın Kayıt Ol ekranından ya da ekipten) `.env`'i bir metin düzenleyicide aç ve rolünün satırlarını doldur:
+Test hesapları panelin **Hesaplar** sayfasında, ortama göre ayrı tutulur: **Test ortamı** (apiv3) ve **Canlı ortam** (api), her birinde dört rol: hasta, hekim (onaylı), kurum yöneticisi, kurum üyesi. Bir hesap açtığında (uygulamanın Kayıt Ol ekranından ya da ekipten) ortamın kartındaki **Hesap ekle**'ye bas; rolü seç, e-postayı ve şifreyi yaz. Kullanıcı adı ve not isteğe bağlıdır: kullanıcı adı, hesabı adıyla arayan testler (ör. mesaj testi) ve kullanıcı adıyla giriş için; not, çalıştırma formunda hesabın yanında görünür.
 
-```
-MAESTRO_PATIENT_EMAIL=...
-MAESTRO_PATIENT_PASSWORD=...
-```
+- **Nerede durur:** bu Mac'te, repo dışında `~/.config/mf-qa/accounts.json` dosyasında. Dosyayı yalnız senin kullanıcın okuyabilir; git'e girmez, proje klasörü kopyalansa da gitmez. Başka bir yer için `.env`'e `ACCOUNTS_FILE=` yaz.
+- **Şifre:** kaydedildikten sonra panelde bir daha gösterilmez; satırda yalnız ne zaman kaydedildiği yazar. Değiştirmek için **Düzenle**'de yeni şifreyi yaz; boş bırakırsan aynı kalır. Ortam ve rol düzenlenmez; yanlışsa hesabı sil ve doğrusunu ekle.
+- **Varsayılan:** bir ortamda bir rolün ilk hesabı varsayılandır. Çalıştırma formunda hazır seçili gelir; formdan geçmeyen koşular (gece turu, test planı, Terminal) onu kullanır. Başkasını **Varsayılan yap** ile öne alırsın.
+- **Koşularda:** çalıştırma formu, seçilen testler giriş yapıyorsa 5. adımda her rol için o ortamın hesaplarından birini sordurur (son kullandığın hazır seçili gelir). Koşu hesabı Maestro'ya `MAESTRO_<ROL>_EMAIL`, `_PASSWORD` ve `_USERNAME` olarak verir. Bir rolün o ortamda hesabı yoksa o rolün testleri atlanır; hiçbir test koşamıyorsa form **Hesaplar'a git** der.
 
-Roller: `PATIENT` (hasta), `PRACTITIONER` (onaylı hekim), `PROVIDER_ADMIN` (kurum yöneticisi), `PROVIDER_MEMBER` (kurum üyesi). Mesaj testi gibi bir hesabı adıyla arayan testler için hesabın herkese açık kullanıcı adı da yazılır: `MAESTRO_PATIENT_USERNAME=...`. Hangi rollerin dolu olduğunu görmek için (değerler gösterilmez):
+Hangi rollerin hesabı olduğunu Terminal'den görmek için (değerler gösterilmez):
 
 ```bash
-scripts/accounts.sh list
+scripts/accounts.sh list test
 ```
 
-Şifreler raporlarda ve Maestro kayıtlarında `********` olarak görünür; sohbete ve repoya yazılmaz. Hekim onayı hesabın kendisini hekim yapar, hasta görünümü kalmaz; hasta testleri için ayrı bir hesap gerekir. Aynı hesap iki rolde kullanılacaksa (ör. kliniği de yöneten hekim) iki rolün satırlarına aynı değerleri yaz.
+Şifreler raporlarda ve Maestro kayıtlarında `********` olarak görünür; sohbete ve repoya yazılmaz. Hekim onayı hesabın kendisini hekim yapar, hasta görünümü kalmaz; hasta testleri için ayrı bir hesap gerekir. Aynı hesap iki rolde kullanılacaksa (ör. kliniği de yöneten hekim) her rol için ayrı ekle.
 
 Hesap yazıldıktan sonra `scripts/run-ios-tests.sh test signed-in` giriş gerektiren testleri çalıştırır: yalnızca hesabı dolu rollerinkini. Gece turu da onları kendiliğinden ekler.
 

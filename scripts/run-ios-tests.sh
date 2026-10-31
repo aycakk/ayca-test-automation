@@ -20,7 +20,9 @@
 #     (the dashboard writes one for a test plan); the report is named after it
 # Signed-in flows also carry the role of the account they use (as-patient,
 # as-practitioner, as-provider-admin, as-provider-member); runs leave out the
-# flows whose account is not saved (scripts/accounts.sh).
+# flows whose role has no account for the backend (scripts/accounts.sh).
+# ACCOUNTS=<role>=<id>,… picks the accounts (the dashboard's run form); a
+# role without one signs in with its default account.
 # The app installed is the package in use (build/ios-sim/<env> on iOS,
 # build/android/<env> on Android), or the one PACKAGE=<commit|play-N> names
 # from the package library (scripts/packages.sh). On the emulator it replaces
@@ -137,8 +139,9 @@ elif [[ ! -e "$APP" ]]; then
   exit 1
 fi
 
-# Test accounts from .env (scripts/accounts.sh), only for runs whose
-# flows sign in: Maestro reads MAESTRO_* variables and copies them into its files.
+# The backend's test accounts (scripts/accounts.sh: the dashboard's Hesaplar
+# page, outside the repo), only for runs whose flows sign in: Maestro reads
+# MAESTRO_* variables and copies them into its files.
 signs_in() {
   local file
   if [[ -n "$FLOW" ]]; then flow_has_tag signed-in; return; fi
@@ -155,7 +158,7 @@ signs_in() {
   done
   return 1
 }
-if signs_in; then eval "$("$ROOT/scripts/accounts.sh" export)"; fi
+if signs_in; then eval "$("$ROOT/scripts/accounts.sh" export "$ENV_NAME")"; fi
 
 # The roles without a saved account: their flows are left out, and a run of
 # one such flow stops here.
@@ -165,7 +168,7 @@ for role in patient practitioner provider-admin provider-member; do
   [[ -z "${!password_var:-}" ]] || continue
   MISSING="$MISSING,as-$role"
   if [[ -n "$FLOW" ]] && flow_has_tag "as-$role"; then
-    echo "No $role test account yet; fill in its MAESTRO_* lines in .env (see .env.example)." >&2
+    echo "No $role account for the $ENV_NAME backend yet; add one on the dashboard's Hesaplar page." >&2
     exit 1
   fi
 done
@@ -183,7 +186,7 @@ if [[ ${#FLOW_LIST[@]} -gt 0 && -n "$MISSING" ]]; then
 fi
 if [[ "$MISSING" == "as-patient,as-practitioner,as-provider-admin,as-provider-member" ]]; then
   if [[ "$TAG" == "signed-in" ]]; then
-    echo "No test accounts yet; fill in the MAESTRO_* lines in .env (see .env.example)." >&2
+    echo "No test accounts for the $ENV_NAME backend yet; add them on the dashboard's Hesaplar page." >&2
     exit 1
   fi
   MISSING="$MISSING,signed-in"

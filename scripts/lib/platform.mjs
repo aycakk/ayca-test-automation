@@ -3,7 +3,7 @@
 //
 // PLATFORM (ios or android), ANDROID_SERIAL and APP_REPO come from the
 // environment, else from the gitignored .env at the project root. Only these
-// keys are read; the test accounts in the same file stay with scripts/accounts.sh.
+// keys are read (the test accounts live elsewhere: scripts/accounts.sh).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

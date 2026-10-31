@@ -13,7 +13,7 @@ The tester queues writable cases on the dashboard (Test planı page, or a case's
 1. Read AGENTS.md "Conventions": selectors by Turkish text, bottom sheets, iOS password prompts, the notification sheet on every 5th launch, deep links, password handling, what `prod-safe` means, and the platform rules (`appId: ${APP_ID}`, `when: platform:`, `subflows/dismiss-keyboard.yaml` instead of `hideKeyboard`). `PLATFORM` in `.env` says which device the flow runs on here (Android on the current Mac); write it so it runs on both when the screen is the same.
 2. Read the case: role, preconditions, steps, expected results, and its "Otomasyon" line. In scope are `Yazılabilir` cases and `Kısmen` cases with "Kalanı yazılabilir". For anything else, say why and skip it.
 3. Check the blockers again against today's facts:
-   - Role accounts: `scripts/accounts.sh list` shows which roles are saved; never print e-mails or passwords. When the case needs an account that is not saved (a clinic member, a second patient), ask the tester to create it, say what it needs, and go on with the other ids. They write it into `.env` (`MAESTRO_<ROLE>_EMAIL` and `_PASSWORD`; keys in `.env.example`).
+   - Role accounts: `scripts/accounts.sh list test` (or `prod`) shows which roles have an account on that backend; never print e-mails or passwords. When the case needs an account that is not saved (a clinic member, a second patient), ask the tester to create it, say what it needs, and go on with the other ids. They add it on the dashboard's Hesaplar page (backend, role, e-mail, password).
    - Data the flow would write on the shared test backend (apiv3), every night: reading, signing out, messages between our own patient and practitioner accounts, and changes to our own accounts that the flow puts back need no question. Anything other people can see (quote requests, posts, comments, likes, reviews, applications, payments, lead purchases) needs the tester's yes first: ask once per case and say exactly what would be written.
 4. Find the screens and their exact Turkish texts in the app's code, at the commit of the test package in use (`commit_full` in `$(scripts/packages.sh path test)/build-info.txt`): `docs/app-map.md` maps routes to screens; read `src/i18n/tr.json` and the screen components with `git -C "$APP_REPO" show <commit>:<path>` (`APP_REPO` in `.env`). On Android with the phone's own app in use there is no commit: use the newest commit of the app's `dev` branch and check the texts on the phone. Never modify mf-mobile.
 5. Reuse what exists: the flows in the same area folder and `maestro/subflows/`.
@@ -47,6 +47,6 @@ The tester queues writable cases on the dashboard (Test planı page, or a case's
 
 ## Rules
 
-- Passwords, e-mail addresses and name-based usernames never go into flows, docs or the chat; they come from `.env`.
+- Passwords, e-mail addresses and name-based usernames never go into flows, docs or the chat; they come from the accounts the tester saved on the Hesaplar page.
 - Never tap 112 or "Hesabı sil". Flows stop before "Gönder" when a step needs an e-mailed code.
 - Messages only between our own test accounts.

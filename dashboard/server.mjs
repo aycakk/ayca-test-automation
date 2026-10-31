@@ -29,8 +29,9 @@ import {
 } from '../scripts/lib/plans.mjs';
 import { automationOf, caseSections, fileLabel, sectionLabel } from '../scripts/lib/cases.mjs';
 import { flowLabel, packageHas, missingReason } from '../scripts/lib/since.mjs';
-import { platformOf, platformInfo, envValue, INSTALLED_ID } from '../scripts/lib/platform.mjs';
+import { platformOf, platformInfo, INSTALLED_ID } from '../scripts/lib/platform.mjs';
 import { StoreError, playDownload, playMissing, playReleases, storeConfig, testflightBuilds, testflightMissing } from '../scripts/lib/store.mjs';
+import { AccountError, accountsFile, makeDefault, publicAccount, readAccounts, removeAccount, saveAccount } from '../scripts/lib/accounts.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // iOS simulator or Android phone, from .env (scripts/lib/platform.mjs); read
@@ -46,6 +47,7 @@ const PANEL_DIR = path.join(ROOT, 'build', 'panel');
 const CURRENT_FILE = path.join(PANEL_DIR, PORT === 4747 ? 'current.json' : `current-${PORT}.json`);
 const LOCKS = { simulator: '.simulator.lock', build: '.build.lock', nightly: '.nightly.lock' };
 const ROLES = ['patient', 'practitioner', 'provider-admin', 'provider-member'];
+const ROLE_NAMES = { patient: 'hasta', practitioner: 'hekim', 'provider-admin': 'kurum yöneticisi', 'provider-member': 'kurum üyesi' };
 // The scripts need Homebrew's tools and a UTF-8 locale; the launcher app starts us with neither.
 const CHILD_ENV = {
   ...process.env,
@@ -359,6 +361,8 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
   if (target && testCases) {
     where = resolveTarget(target);
     env = where.env;
+    const accounts = chosenAccounts(target.accounts, env);
+    if (accounts) where.childEnv = { ...where.childEnv, ACCOUNTS: accounts };
   } else if (env === 'phone' && (action === 'area' || action === 'flow')) {
     requirePhone();
     where = { device: 'physical', source: 'installed', env: phoneEnv(), arg: 'phone', childEnv: {} };
@@ -380,7 +384,7 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
       flow =>
         !flow.tags.includes('known-bug') &&
         !flow.tags.includes(skipTag) &&
-        accountReady(flow) &&
+        accountReady(flow, env) &&
         (env !== 'prod' || flow.tags.includes('prod-safe')),
     );
     if (!runnable.length) throw new HttpError(400, `${area.name} alanında ${env === 'prod' ? 'canlıda çalışabilecek' : 'çalıştırılacak'} test yok.`);
@@ -395,9 +399,9 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
         : 'Bu test canlıda çalışamaz: canlıda yalnızca prod-safe etiketli testler çalışır.');
     }
     if (flow.tags.includes(skipTag)) throw new HttpError(400, `Bu test ${LIBRARIES[runPlatform].name}'da çalışmaz (${skipTag}).`);
-    if (env === 'test' && !accountReady(flow)) {
-      const keys = missingRoles(flow).map(role => `MAESTRO_${role.toUpperCase().replace(/-/g, '_')}_EMAIL / _PASSWORD`).join(', ');
-      throw new HttpError(400, `Bu test için önce test hesabı gerekir: .env dosyasına ${keys} satırlarını yaz.`);
+    if (!accountReady(flow, env)) {
+      const roles = missingRoles(flow, env).map(role => ROLE_NAMES[role]).join(' ve ');
+      throw new HttpError(400, `Bu test için önce ${env === 'prod' ? 'canlı' : 'test'} ortamında ${roles} hesabı gerekir: Hesaplar sayfasından ekle.`);
     }
     spec = { label: `${flow.name}${where ? suffix : ''}`, script: 'run-ios-tests.sh', args: [arg, `maestro/flows/${flow.file}`], total: 1 };
   } else if (action === 'plan-run') {
@@ -445,7 +449,7 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
     if (known.tag) {
       // As in run-ios-tests.sh: known bugs run only in their own suite.
       spec.total = listFlows().filter(
-        f => f.tags.includes(known.tag) && accountReady(f) && (known.tag === 'known-bug' || !f.tags.includes('known-bug')),
+        f => f.tags.includes(known.tag) && accountReady(f, known.args[0] === 'prod' ? 'prod' : 'test') && (known.tag === 'known-bug' || !f.tags.includes('known-bug')),
       ).length;
     }
     // A suite of test cases from the run form: its tag on the chosen device. A
@@ -1030,7 +1034,7 @@ const latestManual = entries => new Map(entries.map(entry => [entry.case, entry]
 // prod-safe flows run; known bugs run only as fix checks.
 const runnableOn = (flow, env) =>
   !flow.setAside &&
-  (env === 'prod' ? flow.tags.includes('prod-safe') : accountReady(flow) && (flow.source === 'fix' || !flow.tags.includes('known-bug')));
+  (env === 'prod' ? flow.tags.includes('prod-safe') && accountReady(flow, 'prod') : accountReady(flow, 'test') && (flow.source === 'fix' || !flow.tags.includes('known-bug')));
 
 const planView = record => {
   const results = planResults(record);
@@ -1145,30 +1149,67 @@ const setManual = (id, body) => {
   return planView(readPlanRecord(id));
 };
 
-// Only whether a password is saved: `security` without -w never reads it.
-let accountsCache = { at: 0, roles: [] };
-const savedAccounts = () => {
-  if (Date.now() - accountsCache.at < 30000) return accountsCache.roles;
-  // From .env (scripts/accounts.sh); only whether a role is filled in, never its values.
-  const roles = ROLES.filter(role => {
-    const prefix = `MAESTRO_${role.toUpperCase().replace(/-/g, '_')}_`;
-    return Boolean(envValue(ROOT, `${prefix}EMAIL`) && envValue(ROOT, `${prefix}PASSWORD`));
+// ── Test accounts ────────────────────────────────────────────────────────
+// Per backend and role, outside the repo (scripts/lib/accounts.mjs); the
+// Hesaplar page adds, changes and removes them through the routes below. The
+// page only ever gets what publicAccount leaves: no password. Read again every
+// few seconds, so a change made outside the page shows too.
+const ACCOUNTS_FILE = accountsFile(ROOT);
+let accountsCache = { at: 0, list: [], error: null };
+const loadAccounts = () => {
+  if (Date.now() - accountsCache.at < 5000) return accountsCache;
+  try {
+    accountsCache = { at: Date.now(), list: readAccounts(ACCOUNTS_FILE).map(publicAccount), error: null };
+  } catch (error) {
+    accountsCache = { at: Date.now(), list: [], error: error instanceof AccountError ? error.message : 'Hesap dosyası okunamadı.' };
+  }
+  return accountsCache;
+};
+const savedAccounts = () => loadAccounts().list;
+const accountsView = () => ({
+  accounts: savedAccounts(),
+  error: loadAccounts().error,
+  file: ACCOUNTS_FILE.replace(os.homedir(), '~'),
+});
+// change(): one of the store's writes; its refusal becomes the page's message.
+const changeAccounts = change => {
+  try {
+    change();
+  } catch (error) {
+    if (error instanceof AccountError) throw new HttpError(400, error.message);
+    throw error;
+  } finally {
+    accountsCache.at = 0;
+  }
+  return accountsView();
+};
+
+// The run form's accounts, { role: id }, as run-ios-tests.sh takes them
+// (ACCOUNTS=<role>=<id>,…): each a saved account of the run's backend and role.
+const chosenAccounts = (value, env) => {
+  if (!value || typeof value !== 'object') return null;
+  const pairs = Object.entries(value).map(([role, id]) => {
+    const account = savedAccounts().find(item => item.id === id);
+    if (!ROLES.includes(role) || account?.role !== role || account.env !== env) {
+      throw new HttpError(400, 'Seçilen hesap bu ortamda yok: Hesaplar sayfasına bak.');
+    }
+    return `${role}=${id}`;
   });
-  accountsCache = { at: Date.now(), roles };
-  return roles;
+  return pairs.length ? pairs.join(',') : null;
 };
 
 // A signed-in flow names the role of each account it uses in an as-<role> tag
-// (a message between two accounts has two); it can run only once all of them
-// are saved (run-ios-tests.sh leaves it out).
+// (a message between two accounts has two); it can run on a backend only once
+// that backend has an account of each (run-ios-tests.sh leaves it out).
 const accountRoles = flow => flow.tags.filter(tag => tag.startsWith('as-')).map(tag => tag.slice(3));
-const missingRoles = flow => {
+const missingRoles = (flow, env) => {
   if (!flow.tags.includes('signed-in')) return [];
+  const saved = new Set(savedAccounts().filter(account => account.env === env).map(account => account.role));
   const roles = accountRoles(flow);
-  if (!roles.length) return savedAccounts().length ? [] : ['patient'];
-  return roles.filter(role => !savedAccounts().includes(role));
+  if (!roles.length) return saved.size ? [] : ['patient'];
+  return roles.filter(role => !saved.has(role));
 };
-const accountReady = flow => missingRoles(flow).length === 0;
+const accountReady = (flow, env) => missingRoles(flow, env).length === 0;
 
 const busyLocks = () =>
   Object.fromEntries(Object.entries(LOCKS).map(([key, dir]) => [key, fs.existsSync(path.join(ROOT, 'build', dir))]));
@@ -1849,6 +1890,9 @@ const handle = async (req, res) => {
       packageCommand(route.endsWith('use') ? 'use' : 'remove', String(body.env ?? ''), String(body.id ?? ''), platformKey(body.platform));
       return sendJson(res, 200, { packages: listPackages() });
     }
+    if (route === '/api/accounts/save') return sendJson(res, 200, changeAccounts(() => saveAccount(ACCOUNTS_FILE, body ?? {})));
+    if (route === '/api/accounts/remove') return sendJson(res, 200, changeAccounts(() => removeAccount(ACCOUNTS_FILE, String(body?.id ?? ''))));
+    if (route === '/api/accounts/default') return sendJson(res, 200, changeAccounts(() => makeDefault(ACCOUNTS_FILE, String(body?.id ?? ''))));
     if (route === '/api/packages/from-phone') {
       copyFromPhone();
       return sendJson(res, 200, { store: storeValue });
@@ -1912,6 +1956,7 @@ const handle = async (req, res) => {
     });
   }
   if (route === '/api/packages') return sendJson(res, 200, { packages: listPackages() });
+  if (route === '/api/accounts') return sendJson(res, 200, accountsView());
   if (route === '/api/plans') return sendJson(res, 200, { plans: listPlans(ROOT).map(planRow) });
   if (route.startsWith('/api/plans/')) {
     const record = readPlanRecord(decodeURIComponent(route.slice('/api/plans/'.length)));

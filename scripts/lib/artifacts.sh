@@ -2,7 +2,7 @@
 
 # scrub_passwords <path>...: Maestro copies every MAESTRO_* variable and each
 # typed text into commands.json and its logs, whatever the inputText label, so
-# the test account passwords (MAESTRO_<ROLE>_PASSWORD from .env, see scripts/accounts.sh)
+# the test account passwords (MAESTRO_<ROLE>_PASSWORD, see scripts/accounts.sh)
 # are blanked in the text files under the given paths, also JSON-escaped.
 scrub_passwords() {
   local name value escaped variant

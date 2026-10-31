@@ -70,7 +70,7 @@ const ICONS = {
 const SUITES = [
   { key: 'smoke', kind: 'smoke', env: 'test', group: 'package', title: 'Smoke testi', desc: 'Paket test edilmeye değer mi?', icon: 'zap', minutes: 3, tip: 'Temel ekranlar açılıyor mu? Yeni bir pakette ilk koşulan test; kalırsa paket geliştiriciye geri gider.' },
   { key: 'regression', kind: 'regression', env: 'test', group: 'package', title: 'Regresyon testi', desc: 'Eskiden çalışan bozuldu mu?', icon: 'shield', minutes: 9, tip: 'Riskli alanların derin kontrolü: regression etiketli bütün testler (bugün giriş ve kayıt).' },
-  { key: 'signed-in', kind: 'signed-in', env: 'test', group: 'package', title: 'Hesaplı testler', desc: 'Hasta, hekim, klinik hesaplarıyla', icon: 'user', minutes: 15, needsAccount: true, tip: "Test hesaplarıyla giriş yapan testler. Hesaplar projenin .env dosyasında (MAESTRO_<ROL>_EMAIL ve _PASSWORD); yazılı hesap yoksa bu grup çalışmaz." },
+  { key: 'signed-in', kind: 'signed-in', env: 'test', group: 'package', title: 'Hesaplı testler', desc: 'Hasta, hekim, klinik hesaplarıyla', icon: 'user', minutes: 15, needsAccount: true, tip: "Test hesaplarıyla giriş yapan testler. Hesaplar Hesaplar sayfasında; test ortamında hesap yoksa bu grup çalışmaz." },
   { key: 'known-bug', kind: 'known-bug', env: 'test', group: 'package', title: 'Bilinen hatalar', desc: 'Açık hatalar düzeldi mi?', icon: 'bug', minutes: 2, tip: 'Bildirilen hataların doğru davranışını bekleyen testler: kalmaları beklenir, geçen hata düzelmiştir.' },
   { key: 'language-tour', kind: 'language-tour', env: 'test', group: 'extra', title: 'Dil kontrolü', desc: '16 dilde ekran metinleri', icon: 'globe', minutes: 6, tip: 'Uygulama 16 dilde açılır; karşılama ve ana sayfa metinleri çeviri dosyalarıyla karşılaştırılır. Yalnız iOS simülatöründe çalışır.' },
   { key: 'api-readiness', kind: 'api-readiness', env: null, group: 'extra', title: 'Sunucu kontrolü', desc: 'API uçları test ve canlıda var mı?', icon: 'server', minutes: 2, tip: 'Uygulamanın çağırdığı API uçları test ve canlı sunucuda var mı? Canlıda eksik uç yayını durdurur.' },
@@ -85,6 +85,7 @@ const SUITE_GROUPS = [
 const TABS = [
   { key: 'overview', title: 'Genel bakış', icon: 'activity', tip: 'Test grupları ve kullanımdaki paketler: hangi testlerin nasıl geçtiği' },
   { key: 'packages', title: 'Paketler', icon: 'package', tip: "Paket kütüphanesi: commit'i yaz, ortamı seç, paketi hazırla; hangisinin kullanımda olduğunu seç" },
+  { key: 'accounts', title: 'Hesaplar', icon: 'key', tip: 'Giriş gerektiren testlerin hesapları: test ve canlı ortam için role göre ekle, şifresini değiştir, sil' },
   { key: 'plan', title: 'Test planı', icon: 'clipboard', tip: 'İki paketi karşılaştır: değişen alanlar, çalıştırılacak otomatik senaryolar ve denenecek manuel senaryolar' },
   { key: 'areas', title: 'Senaryolar', icon: 'steps', tip: 'Bütün senaryolar, otomatik ve manuel: alanlara göre kartlar; filtre ya da aramayla gruplu liste' },
   { key: 'history', title: 'Geçmiş', icon: 'history', tip: "Panelden, Terminal'den ve gece turundan başlatılan bütün çalıştırmalar" },
@@ -192,6 +193,8 @@ const state = {
   planTarget: '',
   buildEnv: null,
   buildCommit: '',
+  // Where the accounts file is and whether it reads (the Hesaplar page).
+  accountsMeta: null,
   filter: '',
   logOpen: false,
   dismissed: storage.get('dismissedRun'),
@@ -395,19 +398,26 @@ const testStatus = flow => {
 };
 
 const isRunning = () => Boolean(state.server?.run?.active);
-const hasAccount = () => Boolean(state.server?.accounts?.length);
+// The test accounts of the Hesaplar page, without passwords: per backend (test,
+// prod) and role, the first of each its default.
+const accountsOf = (env, role) => (state.server?.accounts ?? []).filter(account => account.env === env && (!role || account.role === role));
+const hasAccount = (env = 'test') => accountsOf(env).length > 0;
 const accountRoles = flow => flow.tags?.filter(tag => tag.startsWith('as-')).map(tag => tag.slice(3)) ?? [];
 const roleNames = roles => roles.map(role => ROLE_NAMES[role] ?? role).join(' ve ');
-// Whether a flow can run: guest flows always, signed-in ones once the accounts of all their roles are saved.
-const missingRoles = flow => {
+// The roles a signed-in flow signs in as; one without an as-<role> tag, as a patient.
+const signInRoles = flow => (flow.tags.includes('signed-in') ? (accountRoles(flow).length ? accountRoles(flow) : ['patient']) : []);
+const ENV_PLACES = { test: 'test ortamında', prod: 'canlı ortamda' };
+// Whether a flow can run on a backend: guest flows always, signed-in ones once
+// that backend has an account of each of their roles (any account, for one
+// without a role tag: run-ios-tests.sh leaves it out only when there is none).
+const missingRoles = (flow, env = 'test') => {
   if (!flow.tags.includes('signed-in')) return [];
   const roles = accountRoles(flow);
-  if (!roles.length) return hasAccount() ? [] : ['patient'];
-  return roles.filter(role => !state.server?.accounts?.includes(role));
+  if (!roles.length) return hasAccount(env) ? [] : ['patient'];
+  return roles.filter(role => !accountsOf(env, role).length);
 };
-const accountReady = flow => missingRoles(flow).length === 0;
-const accountHint = flow =>
-  `Önce ${roleNames(missingRoles(flow))} test hesabı gerekir: .env dosyasında ${missingRoles(flow).map(role => `MAESTRO_${role.toUpperCase().replace(/-/g, '_')}_EMAIL / _PASSWORD`).join(', ')} satırlarını doldur`;
+const accountReady = (flow, env = 'test') => missingRoles(flow, env).length === 0;
+const accountHint = (flow, env = 'test') => `Önce ${ENV_PLACES[env]} ${roleNames(missingRoles(flow, env))} hesabı gerekir: Hesaplar sayfasından ekle`;
 
 const latestFor = suite => {
   if (suite.kind === 'nightly') {
@@ -558,6 +568,15 @@ const loadRunChoice = () => {
     return { ...RUN_CHOICE };
   }
 };
+// The accounts last run with, per backend and role ("test:patient": id).
+const loadRunAccounts = () => {
+  try {
+    const saved = JSON.parse(storage.get('runAccounts') ?? '{}');
+    return saved && typeof saved === 'object' ? saved : {};
+  } catch {
+    return {};
+  }
+};
 // The overview's test suites the form runs; each belongs to one backend.
 const FORM_SUITES = { smoke: 'test', regression: 'test', 'signed-in': 'test', 'known-bug': 'test', prod: 'prod' };
 
@@ -573,11 +592,15 @@ const scopeFlows = (scope, env, platform = primaryPlatform()) => {
   flows = flows.filter(flow => !otherPlatform.includes(flow));
   const unsafe = env === 'prod' ? flows.filter(flow => !flow.tags.includes('prod-safe')) : [];
   const allowed = flows.filter(flow => !unsafe.includes(flow));
+  const roles = [...new Set(allowed.flatMap(signInRoles))];
   return {
-    runnable: allowed.filter(accountReady),
+    runnable: allowed.filter(flow => accountReady(flow, env)),
     unsafe: unsafe.length,
-    noAccount: allowed.filter(flow => !accountReady(flow)).length,
+    noAccount: allowed.filter(flow => !accountReady(flow, env)).length,
     otherPlatform: otherPlatform.length,
+    // The roles the flows sign in as, and those without an account on this backend.
+    roles,
+    missing: roles.filter(role => !accountsOf(env, role).length),
   };
 };
 
@@ -702,6 +725,9 @@ const openRunForm = scope => {
   let agreed = false;
   // The package picked for this run, per backend; the one in use by default.
   const picked = {};
+  // The account picked per backend and role ("test:patient"): the last one run
+  // with, else the default (the first of the Hesaplar page).
+  const chosen = loadRunAccounts();
   const holder = el('div', { class: 'run-form' });
   const title = scope.kind === 'flow' ? scope.flow.name : scope.kind === 'area' ? scope.area.name : scope.suite.title;
   const sub = scope.kind === 'flow' ? 'Tek test' : scope.kind === 'area' ? 'Alanın otomatik testleri' : scope.suite.desc;
@@ -716,6 +742,11 @@ const openRunForm = scope => {
     const pickKey = `${choice.platform}:${env}`;
     const pkg = library.find(item => item.id === picked[pickKey]) ?? library.find(item => item.inUse) ?? library[0] ?? null;
     const flows = scopeFlows(scope, env, choice.platform);
+    // 5: the account of each role the tests sign in as, from this backend's.
+    const accountOf = role => {
+      const own = accountsOf(env, role);
+      return own.find(account => account.id === chosen[`${env}:${role}`]) ?? own[0] ?? null;
+    };
     const count = flows.runnable.length;
     const onPhone = choice.device === 'physical' && !ios;
     const replacesApp = onPhone && choice.source === 'library';
@@ -782,7 +813,7 @@ const openRunForm = scope => {
     if (simulatorBusy() && !isRunning()) note('Cihaz şu an başka bir işte (gece turu ya da Terminal): koşu sıraya girer, o bitince başlar.');
     if (!stuck) {
       if (env === 'prod') note(`Canlı sunucuda yalnız veri yazmayan testler koşar${flows.unsafe ? `: ${flows.unsafe} test atlanır` : ''}.`);
-      if (flows.noAccount) note(`${flows.noAccount} test hesap gerektiriyor, .env'de hesap yok: ${count ? 'atlanır' : 'koşamaz'}.`, 'warn');
+      if (flows.noAccount && count) note(`${flows.noAccount} test için ${ENV_PLACES[env]} ${roleNames(flows.missing)} hesabı yok: atlanır.`, 'warn');
       if (flows.otherPlatform) note(ios ? `${flows.otherPlatform} test Android'e özel: iOS'ta koşmaz.` : `${flows.otherPlatform} test iOS'a özel: Android'de koşmaz.`);
       if (onPhone && choice.source === 'installed') note('Her test uygulamanın verisini siler: telefondaki MediFinder oturumu kapanır.', 'warn');
     }
@@ -813,16 +844,21 @@ const openRunForm = scope => {
         : pkg
           ? `bilgisayardaki ${envInfo(env).title.toLocaleLowerCase('tr')} ${packageName(pkg)} ile`
           : 'paket olmadan';
-    const summary = `${where}, ${what}, ${env === 'prod' ? 'canlı sunucuda' : 'test sunucusunda'} ${count} test koşacak.`;
+    // The roles the tests sign in as that have an account here (row 5).
+    const pickRoles = flows.roles.filter(role => accountsOf(env, role).length);
+    const withAccounts = pickRoles.length ? ` ${roleNames(pickRoles)} ${pickRoles.length > 1 ? 'hesaplarıyla' : 'hesabıyla'}` : '';
+    const summary = `${where}, ${what}, ${env === 'prod' ? 'canlı sunucuda' : 'test sunucusunda'}${withAccounts} ${count} test koşacak.`;
     // The summary line says what will run, or in its place the first thing in
     // the way: a run going on, the first row with no answer, no test to run.
     const hold = isRunning()
       ? { why: 'Başka bir çalıştırma sürüyor: bitince başlat' }
       : stuck
         ? opts[stuck][choice[stuck]]
-        : !count
-          ? { why: 'Bu seçimle koşacak test yok' }
-          : null;
+        : !count && flows.noAccount
+          ? { why: `${ENV_TITLES[env]} için ${roleNames(flows.missing)} hesabı yok: Hesaplar'dan ekle`, fix: 'accounts' }
+          : !count
+            ? { why: 'Bu seçimle koşacak test yok' }
+            : null;
     const blocked = hold?.why ?? (replacesApp && !agreed ? 'Önce telefondaki uygulamanın kaldırılacağını onayla' : null);
     // The Paketler page, ready to prepare a package for this platform and backend.
     const openPackages = () => {
@@ -831,16 +867,23 @@ const openRunForm = scope => {
       $('#detail').close();
       showTab('packages');
     };
+    const openAccounts = () => {
+      $('#detail').close();
+      showTab('accounts');
+    };
 
     const run = () => {
       if (blocked) return;
       storage.set('runChoice', JSON.stringify(choice));
+      const accounts = Object.fromEntries(pickRoles.map(role => [role, accountOf(role).id]));
+      storage.set('runAccounts', JSON.stringify({ ...loadRunAccounts(), ...Object.fromEntries(pickRoles.map(role => [`${env}:${role}`, accounts[role]])) }));
       const body = scope.kind === 'flow' ? { action: 'flow', file: scope.flow.file } : scope.kind === 'area' ? { action: 'area', area: scope.area.key } : { action: scope.suite.key };
       body.target = {
         ...choice,
         env,
         package: choice.source === 'library' && pkg && !pkg.inUse ? pkg.id : null,
         replace: replacesApp && agreed,
+        accounts,
       };
       start(body);
     };
@@ -851,6 +894,38 @@ const openRunForm = scope => {
         line(2, 'Platform', seg('platform', [['android', 'Android'], ['ios', 'iOS']]), answered('platform') ? el('span', { class: 'run-detail' }, deviceDetail) : null),
         line(3, 'Paket', seg('source', [['library', 'Bilgisayarda derlenmiş'], ['installed', 'Cihazdaki']]), answered('source') ? packageDetail : null),
         line(4, 'Ortam', seg('env', [['test', 'Test', envChip('test')], ['prod', 'Canlı', envChip('prod')]])),
+        // 5: one select per role that has accounts on this backend; a role
+        // without one is said once, in the notes or in the summary's place.
+        !stuck && pickRoles.length
+          ? line(
+              5,
+              'Hesap',
+              el(
+                'div',
+                { class: 'run-accounts' },
+                pickRoles.map(role =>
+                  el(
+                    'label',
+                    { class: 'run-account' },
+                    el('span', { class: 'run-account-role' }, roleTitle(role)),
+                    el(
+                      'select',
+                      {
+                        'aria-label': `${roleTitle(role)} hesabı`,
+                        onchange: event => {
+                          chosen[`${env}:${role}`] = event.target.value;
+                          draw();
+                        },
+                      },
+                      accountsOf(env, role).map((account, index) =>
+                        el('option', { value: account.id, selected: account.id === accountOf(role)?.id }, `${accountName(account)}${index ? '' : ' (varsayılan)'}`),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          : null,
         notes.length ? el('div', { class: 'run-notes' }, notes) : null,
         confirm,
         hold
@@ -860,6 +935,7 @@ const openRunForm = scope => {
               icon('about'),
               el('span', {}, `${hold.why}.`),
               hold.fix === 'packages' ? el('button', { type: 'button', class: 'btn small', onclick: openPackages }, icon('package'), "Paketler'e git") : null,
+              hold.fix === 'accounts' ? el('button', { type: 'button', class: 'btn small', onclick: openAccounts }, icon('key'), "Hesaplar'a git") : null,
             )
           : el('p', { class: 'run-summary' }, icon('play'), summary),
         el(
@@ -1175,7 +1251,7 @@ const renderLive = () => {
 
 // One suite: name, its question, the latest result and a run button.
 const suiteTile = (suite, last, runningKey) => {
-  const noAccount = suite.needsAccount && !hasAccount();
+  const noAccount = suite.needsAccount && !hasAccount(suite.env);
   const running = runningKey === suite.key;
   const status = running ? 'running' : noAccount ? 'none' : last?.status ?? 'none';
   let statusText = 'henüz yok';
@@ -1211,7 +1287,7 @@ const suiteTile = (suite, last, runningKey) => {
         class: 'play',
         'aria-label': `${suite.title} çalıştır`,
         title: noAccount
-          ? 'Önce bir test hesabı gerekir: .env dosyasında MAESTRO_PATIENT_EMAIL ve MAESTRO_PATIENT_PASSWORD (hekim için MAESTRO_PRACTITIONER_*)'
+          ? "Önce test ortamında bir hesap gerekir: Hesaplar sayfasından ekle"
           : FORM_SUITES[suite.key]
             ? `Çalıştır · yaklaşık ${suite.minutes} dk; cihazı ve paketi formda seç`
             : `Çalıştır · yaklaşık ${suite.minutes} dk`,
@@ -2304,6 +2380,194 @@ const renderInUse = () => {
   });
 };
 
+// ── Accounts ────────────────────────────────────────────────────────────────
+
+// The accounts signed-in tests use, per backend and role (scripts/lib/accounts.mjs
+// keeps them outside the repo). The page never gets a password back: a saved
+// one shows as the time it was set, and changes only by typing a new one.
+const ACCOUNT_ROLES = Object.keys(ROLE_NAMES);
+const roleTitle = role => (ROLE_NAMES[role] ?? role).replace(/^./, letter => letter.toLocaleUpperCase('tr'));
+const ENV_TITLES = { test: 'Test ortamı', prod: 'Canlı ortam' };
+const accountName = account => `${account.email}${account.label ? ` · ${account.label}` : ''}`;
+
+// Each change answers with the new list; the run form and the flows follow it.
+const applyAccounts = result => {
+  if (state.server) state.server.accounts = result.accounts;
+  state.accountsMeta = { file: result.file, error: result.error };
+  renderAll();
+};
+const accountAction = async (path, body, question) => {
+  if (question && !window.confirm(question)) return;
+  try {
+    applyAccounts(await api(path, body));
+  } catch (error) {
+    window.alert(error.message);
+  }
+};
+
+const showAccountsInfo = () =>
+  showDialog(
+    [el('span', { class: 'd-icon' }, icon('key')), el('div', {}, el('div', { class: 'd-title' }, 'Hesaplar nerede saklanır?'), el('div', { class: 'd-sub' }, 'Test hesapları'))],
+    [
+      el(
+        'ul',
+        { class: 'legend-list' },
+        el('li', {}, el('strong', {}, 'Nerede: '), `Bu Mac'te, repo dışında ${state.accountsMeta?.file ?? '~/.config/mf-qa/accounts.json'} dosyasında. Dosyayı yalnız senin kullanıcın okuyabilir; git'e girmez, proje klasörü kopyalansa da gitmez.`),
+        el('li', {}, el('strong', {}, 'Şifre: '), "Kaydedildikten sonra panelde bir daha gösterilmez. Değiştirmek için Düzenle'de yenisini yaz; boş bırakırsan aynı kalır."),
+        el('li', {}, el('strong', {}, 'Koşularda: '), "Hesap yalnız giriş yapan testlere verilir. Raporlarda ve Maestro'nun kayıtlarında şifre ******** ile karartılır."),
+        el('li', {}, el('strong', {}, 'Varsayılan: '), 'Her ortamda ve rolde ilk hesap varsayılandır: çalıştırma formunda hazır seçili gelir. Formdan geçmeyen koşular (gece turu, test planı, Terminal) onu kullanır.'),
+        el('li', {}, el('strong', {}, 'Canlı ortam: '), 'Canlı hesaplar gerçek sunucudadır; canlıda yalnız veri yazmayan (prod-safe) testler koşar.'),
+      ),
+    ],
+  );
+
+// The form of an account, in the window: a new one on a backend, or a saved
+// one to change (its backend and role stay; a new password only if typed).
+const openAccountForm = (env, account = null) => {
+  const values = { role: account?.role ?? 'patient', email: account?.email ?? '', username: account?.username ?? '', label: account?.label ?? '', password: '' };
+  const error = el('p', { class: 'package-warn', hidden: true });
+  const input = (key, attrs) =>
+    el('input', {
+      value: values[key],
+      autocapitalize: 'off',
+      spellcheck: 'false',
+      oninput: event => {
+        values[key] = event.target.value;
+      },
+      ...attrs,
+    });
+  const field = (label, control, hint) =>
+    el('label', { class: 'acc-field' }, el('span', { class: 'acc-label' }, label), control, hint ? el('span', { class: 'acc-hint' }, hint) : null);
+  const password = input('password', { type: 'password', autocomplete: 'new-password', placeholder: account ? 'Boş bırakırsan aynı kalır' : '' });
+  const reveal = el('button', {
+    type: 'button',
+    class: 'link-btn',
+    onclick: () => {
+      password.type = password.type === 'password' ? 'text' : 'password';
+      reveal.textContent = password.type === 'password' ? 'Göster' : 'Gizle';
+    },
+  }, 'Göster');
+  const roles = el(
+    'div',
+    { class: 'seg', role: 'group', 'aria-label': 'Rol' },
+    ACCOUNT_ROLES.map(role =>
+      el(
+        'button',
+        {
+          type: 'button',
+          'aria-pressed': String(values.role === role),
+          onclick: event => {
+            values.role = role;
+            for (const button of event.currentTarget.parentElement.children) button.setAttribute('aria-pressed', String(button === event.currentTarget));
+          },
+        },
+        roleTitle(role),
+      ),
+    ),
+  );
+  const save = async () => {
+    try {
+      applyAccounts(await api('/api/accounts/save', { id: account?.id, env, ...values }));
+      $('#detail').close();
+    } catch (failure) {
+      error.replaceChildren(icon('warn'), failure.message);
+      error.hidden = false;
+    }
+  };
+  const form = el(
+    'form',
+    {
+      class: 'acc-form',
+      onsubmit: event => {
+        event.preventDefault();
+        save();
+      },
+    },
+    account ? field('Rol', el('span', { class: 'acc-fixed' }, roleTitle(account.role))) : field('Rol', roles),
+    field('E-posta', input('email', { type: 'email', autocomplete: 'off', required: true })),
+    field('Kullanıcı adı', input('username', { type: 'text', autocomplete: 'off' }), 'İsteğe bağlı: kullanıcı adıyla giriş ve hesabı adıyla arayan testler için'),
+    field(account ? 'Yeni şifre' : 'Şifre', el('span', { class: 'acc-password' }, password, reveal), account ? `Şifre ${formatTime(account.passwordAt)} tarihinde kaydedildi` : null),
+    field('Not', input('label', { type: 'text', autocomplete: 'off', maxlength: '60', placeholder: 'ör. kendi hasta hesabım' }), 'İsteğe bağlı: formda hesabın yanında görünür'),
+    error,
+    el('div', { class: 'run-actions' }, el('button', { type: 'button', class: 'btn', onclick: () => $('#detail').close() }, 'İptal'), el('button', { type: 'submit', class: 'btn primary' }, icon('check'), 'Kaydet')),
+  );
+  showDialog(
+    [
+      el('span', { class: 'd-icon' }, icon('key')),
+      el('div', {}, el('div', { class: 'd-title' }, account ? 'Hesabı düzenle' : 'Hesap ekle'), el('div', { class: 'd-sub' }, `${ENV_TITLES[env]} · ${envInfo(env).server}${account ? ` · ${roleTitle(account.role)}` : ''}`)),
+    ],
+    [form],
+  );
+  form.querySelector('input')?.focus();
+};
+
+const accountRow = (account, isDefault) =>
+  el(
+    'div',
+    { class: 'pkg-row acc-row' },
+    el('span', { class: 'acc-email' }, account.email),
+    account.username ? el('code', { title: 'Kullanıcı adı' }, `@${account.username}`) : null,
+    el(
+      'span',
+      { class: 'pkg-meta' },
+      account.label ? el('span', { title: 'Not' }, account.label) : null,
+      el('span', { title: 'Şifrenin kaydedildiği zaman; şifre panelde gösterilmez' }, `şifre ${formatTime(account.passwordAt)}`),
+    ),
+    isDefault
+      ? el('span', { class: 'pill pass', title: 'Çalıştırma formunda hazır seçili gelir; formdan geçmeyen koşular (gece turu, test planı, Terminal) bu hesapla giriş yapar' }, icon('check'), 'Varsayılan')
+      : el('button', { type: 'button', class: 'btn small', title: 'Bu ortam ve rolde varsayılan hesap bu olsun', onclick: () => accountAction('/api/accounts/default', { id: account.id }) }, 'Varsayılan yap'),
+    el('button', { type: 'button', class: 'btn small', title: 'E-postayı, kullanıcı adını, notu ya da şifreyi değiştir', onclick: () => openAccountForm(account.env, account) }, 'Düzenle'),
+    el(
+      'button',
+      {
+        type: 'button',
+        class: 'icon-btn',
+        'aria-label': `${account.email} hesabını sil`,
+        title: 'Hesabı ve şifresini siler',
+        onclick: () => accountAction('/api/accounts/remove', { id: account.id }, `${ENV_TITLES[account.env]} · ${ROLE_NAMES[account.role]} hesabı ${account.email} silinsin mi?`),
+      },
+      icon('trash'),
+    ),
+  );
+
+const renderAccounts = () => {
+  const meta = state.accountsMeta ?? {};
+  redraw('accounts', [state.server?.accounts, meta, Boolean(state.server)], () => {
+    const envGroup = env => {
+      const list = accountsOf(env);
+      return el(
+        'section',
+        { class: 'pkg-group acc-group' },
+        el(
+          'div',
+          { class: 'pkg-group-head' },
+          el('span', { class: 'package-label', title: envInfo(env).tip }, ENV_TITLES[env]),
+          envChip(env),
+          el('span', { class: 'group-count' }, list.length),
+          el('button', { type: 'button', class: 'btn small acc-add', onclick: () => openAccountForm(env) }, icon('plus'), 'Hesap ekle'),
+        ),
+        ACCOUNT_ROLES.map(role => {
+          const own = list.filter(account => account.role === role);
+          return el(
+            'div',
+            { class: 'acc-role' },
+            el('div', { class: 'acc-role-head' }, roleTitle(role), el('span', { class: 'group-count' }, own.length)),
+            own.length ? own.map((account, index) => accountRow(account, index === 0)) : el('p', { class: 'acc-empty' }, state.server ? 'Hesap yok' : 'Yükleniyor…'),
+          );
+        }),
+      );
+    };
+    $('#tab-accounts').replaceChildren(
+      ...[
+        packagesHead('Test hesapları', "Giriş gerektiren testler bu hesaplarla giriş yapar · bu Mac'te, repo dışında saklanır", 'Hesaplar nerede saklanır?', showAccountsInfo),
+        meta.error ? el('p', { class: 'package-warn' }, icon('warn'), meta.error) : null,
+        envGroup('test'),
+        envGroup('prod'),
+      ].filter(Boolean),
+    );
+  });
+};
+
 // ── Test plan ───────────────────────────────────────────────────────────────
 
 const PRIORITIES = ['P0', 'P1', 'P2'];
@@ -2323,7 +2587,7 @@ const AUTOMATION_LOOK = {
 const BLOCKER_LOOK = {
   'erişilebilirlik düzeltmesi': { label: 'Erişilebilirlik', tip: 'İçerik alttan açılan bir pencerede; Maestro göremiyor. Geliştirici ekibinin düzeltmesi bekleniyor.' },
   'gerçek cihaz': { label: 'Gerçek cihaz', tip: 'Push, dışarıdan açılan bağlantı, kamera ya da mikrofon gibi simülatörün yapamadığı bir adım var.' },
-  'test hesabı': { label: 'Hesap gerekli', tip: "Bu rolün test hesabı yok ya da aynı rolden ikinci bir hesap gerekiyor. Hesabı açınca .env dosyasına yazılır (MAESTRO_<ROL>_*)." },
+  'test hesabı': { label: 'Hesap gerekli', tip: 'Bu rolün test hesabı yok ya da aynı rolden ikinci bir hesap gerekiyor. Hesabı açınca Hesaplar sayfasına eklenir.' },
   'test verisi': { label: 'Veri gerekli', tip: 'Test sunucusunda gereken veri yok (ücretli plan, havuzda lead gibi) ve test onu kendisi üretemiyor.' },
   'e-posta kodu': { label: 'E-posta kodu', tip: 'Bir adım e-postayla gelen bir kodu ya da bağlantıyı istiyor.' },
   'onay gerekli': { label: 'Onayın gerekli', tip: 'Test, kendi test hesaplarımızın dışında görünen veri yazar (teklif isteği, gönderi, ödeme). Otomatikleştirmeye sen karar verirsin.' },
@@ -2704,8 +2968,8 @@ const planFlowRow = (flow, record) => {
     ? null
     : prodOnly
       ? ['Yalnız test paketinde', 'Veri yazar ya da sayaç değiştirir; canlı test paketinde çalışmaz']
-      : !accountReady(flow)
-        ? ['Hesap yok', accountHint(flow)]
+      : !accountReady(flow, record.status.target.env)
+        ? ['Hesap yok', accountHint(flow, record.status.target.env)]
         : ['Bilinen hata', 'Bilinen hata testleri kendi gruplarında koşar'];
   const result = flow.result;
   // A known bug's test failing means the bug is still there.
@@ -3715,6 +3979,7 @@ const renderAll = () => {
   renderInUse();
   renderTiles();
   renderPackages();
+  renderAccounts();
   renderPlan();
   renderHistory();
   renderAreas();
@@ -3722,13 +3987,15 @@ const renderAll = () => {
 
 const loadLists = async () => {
   try {
-    const [flows, runs, nightly, packages, cases] = await Promise.all([
+    const [flows, runs, nightly, packages, cases, accounts] = await Promise.all([
       api('/api/flows'),
       api('/api/runs?limit=100'),
       api('/api/nightly'),
       api('/api/packages'),
       api('/api/test-cases'),
+      api('/api/accounts').catch(() => ({})),
     ]);
+    state.accountsMeta = { file: accounts.file, error: accounts.error };
     state.flows = flows.flows;
     state.areas = flows.areas;
     state.runs = runs.runs;
