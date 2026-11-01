@@ -121,7 +121,7 @@ Panel her işi bu betiklerle yapar; aynılarını Terminal'den de çalıştırab
 | Betik | Ne yapar |
 |---|---|
 | **Test koşma** | |
-| `run-ios-tests.sh` | Testleri koşar: paketi kurar, cihazı hazırlar, Maestro'yu çalıştırır, raporu yazar. Adı ilk Mac'ten kaldı (orada yalnız iOS vardı); Android'de de bu betik koşar. |
+| `run-ios-tests.sh` | Testleri koşar: önce sunucuya ulaşılıyor mu bakar (internetsizse durur), paketi kurar, cihazı hazırlar, Maestro'yu çalıştırır, raporu yazar. Adı ilk Mac'ten kaldı (orada yalnız iOS vardı); Android'de de bu betik koşar. |
 | `summarize-run.sh` | Bir koşunun kısa Türkçe özetini yazar |
 | `language-tour.sh` | Dil kontrolü: uygulamayı her dilde açar, metinleri karşılaştırır |
 | `api-readiness.sh` | Sunucu kontrolü: uygulamanın çağırdığı uçlar test ve canlı sunucuda var mı? |
@@ -133,7 +133,7 @@ Panel her işi bu betiklerle yapar; aynılarını Terminal'den de çalıştırab
 | `packages.sh` | Paket kütüphanesini yönetir: listeler, kullanıma alır, siler, telefondaki paketi okur |
 | **Cihaz** | |
 | `android-emulator.sh` | Android emülatörünü (MF_QA_Pixel) oluşturur, açar ve testlere hazırlar |
-| `ios-simulator.sh` | iOS simülatörünü (MF QA iPhone 17) oluşturur ve açar |
+| `ios-simulator.sh` | iOS simülatörünü (MF QA iPhone 17) oluşturur, açar ve ekranını Device Hub'da gösterir |
 | **Hesap** | |
 | `accounts.sh` | Test hesaplarını koşulara verir; hangi rollerin hesabı olduğunu söyler (şifre göstermez) |
 | **Kurulum** | |
@@ -201,7 +201,7 @@ Her paket bu ikisinden birine bağlı derlenir: **test paketi** ya da **canlı t
 |---|---|---|
 | Android emülatörü | Bu Mac'te çalışan sanal telefon (MF_QA_Pixel, Android 16, Türkçe, konum İstanbul) | Kapalıysa koşu onu açar |
 | Android telefon | USB ile bağlı gerçek telefon; üzerindeki Play Store paketiyle de koşulabilir | Bağlıyken kullanılır |
-| iOS simülatörü | Bu Mac'te çalışan sanal iPhone (MF QA iPhone 17) | Her koşuda yeniden başlatılır |
+| iOS simülatörü | Bu Mac'te çalışan sanal iPhone (MF QA iPhone 17); ekranı Xcode'un Device Hub uygulamasında görünür | Her koşuda yeniden başlatılır, Device Hub'da öne gelir |
 | iPhone | Gerçek iPhone | Henüz hazır değil: maestro-runner denemesini bekliyor |
 
 ## Yeni bir Mac'e kurulum ve taşıma

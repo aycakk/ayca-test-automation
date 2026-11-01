@@ -3,15 +3,18 @@
 # runtime that supports that model; a runtime can be made for other devices
 # only): creates it once with Turkish as its language and region,
 # because the flows match the app's Turkish texts, and starts or stops it.
-# scripts/run-ios-tests.sh and scripts/language-tour.sh find it by this name and
-# restart it for every run on their own. The iOS twin of android-emulator.sh.
+# scripts/run-ios-tests.sh and scripts/language-tour.sh find it by this name,
+# restart it for every run and show it on screen on their own. The iOS twin of
+# android-emulator.sh.
 #
 # Usage: scripts/ios-simulator.sh [create]   create it if needed (Turkish), leave it shut down
-#        scripts/ios-simulator.sh start      create it if needed, boot it and show the Simulator window
+#        scripts/ios-simulator.sh start      create it if needed, boot it and show it (Device Hub; Simulator.app before Xcode 27)
 #        scripts/ios-simulator.sh stop       shut it down
 #        scripts/ios-simulator.sh status     exit 0 if it exists
 set -euo pipefail
 
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/scripts/lib/platform.sh"
 NAME="MF QA iPhone 17"
 TYPE="com.apple.CoreSimulator.SimDeviceType.iPhone-17"
 LANGUAGE="tr-TR"
@@ -61,7 +64,7 @@ case "${1:-create}" in
     id="$(create)"
     xcrun simctl boot "$id" 2>/dev/null || true
     xcrun simctl bootstatus "$id" -b >/dev/null
-    open -a Simulator --args -CurrentDeviceUDID "$id"
+    ios_sim_show "$id"
     echo "Açık: $NAME ($id)"
     ;;
   stop)
@@ -73,7 +76,7 @@ case "${1:-create}" in
     [[ -n "$(udid)" ]]
     ;;
   *)
-    sed -n '9,12p' "$0" >&2
+    sed -n '10,13p' "$0" >&2
     exit 1
     ;;
 esac

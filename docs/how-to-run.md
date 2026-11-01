@@ -115,7 +115,7 @@ Yeni bir Mac'te her şeyi `Kurulum.command` kurar (Finder'da çift tık); ne dur
 
 Bu Mac (Android):
 - Maestro 2.12 ve Java 17 (Homebrew ile), adb
-- Xcode 27.1 ve iOS simülatörü "MF QA iPhone 17" (iPhone 17, iOS 27.0; dil ve bölge Türkçe). Oluşturmak ya da açmak için `scripts/ios-simulator.sh` (`create`, `start`, `stop`). Xcode'daki iOS 27.1 ortamı yalnız iPhone Duo'yu desteklediği için script iPhone 17'yi destekleyen en yeni ortamı seçer.
+- Xcode 27.1 ve iOS simülatörü "MF QA iPhone 17" (iPhone 17, iOS 27.0; dil ve bölge Türkçe). Oluşturmak ya da açmak için `scripts/ios-simulator.sh` (`create`, `start`, `stop`). Xcode 27'de Simulator uygulaması yok: simülatörün ekranı Xcode'un **Device Hub** uygulamasında görünür, koşular ve `start` bu simülatörün kendi penceresini orada açıp öne getirir. Xcode'daki iOS 27.1 ortamı yalnız iPhone Duo'yu desteklediği için script iPhone 17'yi destekleyen en yeni ortamı seçer.
 - Uygulama reposu: `.env`'deki `APP_REPO`
 
 İlk Mac (iOS):
@@ -160,8 +160,10 @@ scripts/run-ios-tests.sh test smoke
   - ya da tek bir test dosyası: `scripts/run-ios-tests.sh test maestro/flows/community/deeplink-post.yaml`.
 - Giriş gerektiren her test, hangi rolün hesabıyla çalıştığını etiketle söyler (`as-patient`, `as-practitioner` …); iki hesapla çalışan mesaj testi ikisini de taşır. Rollerden birinin hesabı kayıtlı değilse çalıştırmalar o testi atlar; tek başına çalıştırılırsa hangi hesabın gerektiğini söyleyip durur.
 - `prod` ile her zaman yalnızca `prod-safe` etiketli, veri yazmayan testler çalışır (alan verilirse o alanınkiler; tek test verilirse o test ancak bu etiketi taşıyorsa). Canlıda mesaj, talep, gönderi ya da ödeme oluşturan test çalışmaz.
-- Her çalıştırmada simülatör yeniden başlatılır, uygulama silinip yeniden kurulur. Testler temiz bir başlangıçla, önceki çalıştırmadan kalan oturum, izin ya da sistem penceresi olmadan başlar.
+- Her çalıştırmada simülatör yeniden başlatılır, ekranı Device Hub penceresinde öne gelir (Xcode 27; önceki Xcode'larda Simulator uygulamasında), uygulama silinip yeniden kurulur. Testler temiz bir başlangıçla, önceki çalıştırmadan kalan oturum, izin ya da sistem penceresi olmadan başlar.
 - Simülatörün konumu İstanbul'a ayarlanır, böylece "Yakınımdakiler" listeleri dolu gelir.
+- Çalıştırma cihaza dokunmadan önce bu Mac'in ortamın sunucusuna (test: apiv3.medifinder.com, canlı: api.medifinder.com) ulaşıp ulaşmadığını dener. Ulaşamazsa (internet yok ya da sunucu yanıt vermiyor) durur ve nedenini yazar: simülatör ve emülatör Mac'in bağlantısını kullanır, internetsiz bir koşuda uygulama "İnternet bağlantısı yok" ekranını gösterir ve her test bu yüzden kalır. Telefonda bu deneme yapılmaz, telefonun kendi bağlantısı vardır.
+- Konsolun ilk satırı testlerin koştuğu cihazı yazar, ör. `Cihaz: iOS simülatörü "MF QA iPhone 17" (iOS 27.0)`.
 
 ## 3. Sonuçlara bak
 

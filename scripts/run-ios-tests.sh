@@ -223,6 +223,12 @@ fi
 source "$ROOT/scripts/lib/lock.sh"
 acquire_lock "$DEVICE_LOCK" 3600
 
+# The simulator and the emulator go online through this Mac (check_backend); a
+# phone has its own connection.
+if [[ "$PLATFORM" == ios || "${ANDROID_SERIAL:-}" == emulator-* ]]; then
+  check_backend "$ENV_NAME" || exit 1
+fi
+
 RUN_DIR="$ROOT/reports/$(date '+%Y-%m-%d_%H%M')-$ENV_NAME-$TAG"
 
 if [[ "$PLATFORM" == ios ]]; then
@@ -235,6 +241,7 @@ if [[ "$PLATFORM" == ios ]]; then
   xcrun simctl shutdown "$UDID" 2>/dev/null || true
   xcrun simctl boot "$UDID"
   xcrun simctl bootstatus "$UDID" -b >/dev/null
+  ios_sim_show "$UDID"
   # The simulator defaults to Cupertino; the app's "near me" lists need a location in Turkey (Istanbul).
   xcrun simctl location "$UDID" set 41.0082,28.9784
 
@@ -295,26 +302,33 @@ else
 fi
 # Where the run happened, for the dashboard's history and bug reports: the
 # kind of device, its model and system, and whether the package came from the
-# library or was on the device.
+# library or was on the device. The run's first line names it too.
+if [[ "$PLATFORM" == ios ]]; then
+  KIND=simulator
+  KIND_NAME="iOS simülatörü"
+  MODEL="$SIM_NAME"
+  # The simulator's runtime: the "-- iOS 27.0 --" heading above its line.
+  OS="$(awk -v name="$SIM_NAME (" '/^-- /{runtime=$0} index($0, name) {gsub(/^-- | --$/, "", runtime); print runtime; exit}' <<<"$(xcrun simctl list devices 2>/dev/null)")"
+elif [[ "$ANDROID_SERIAL" == emulator-* ]]; then
+  KIND=simulator
+  KIND_NAME="Android emülatörü"
+  MODEL="$(android_adb shell getprop ro.boot.qemu.avd_name 2>/dev/null | tr -d '\r')"
+  OS="Android $(android_adb shell getprop ro.build.version.release 2>/dev/null | tr -d '\r')"
+else
+  KIND=physical
+  KIND_NAME="Android telefon"
+  MODEL="$(android_adb shell getprop ro.product.model 2>/dev/null | tr -d '\r')"
+  OS="Android $(android_adb shell getprop ro.build.version.release 2>/dev/null | tr -d '\r')"
+fi
 {
   echo "platform=$PLATFORM"
-  if [[ "$PLATFORM" == ios ]]; then
-    echo "kind=simulator"
-    echo "model=$SIM_NAME"
-    # The simulator's runtime: the "-- iOS 27.0 --" heading above its line.
-    echo "os=$(awk -v name="$SIM_NAME (" '/^-- /{runtime=$0} index($0, name) {gsub(/^-- | --$/, "", runtime); print runtime; exit}' <<<"$(xcrun simctl list devices 2>/dev/null)")"
-  elif [[ "$ANDROID_SERIAL" == emulator-* ]]; then
-    echo "kind=simulator"
-    echo "model=$(android_adb shell getprop ro.boot.qemu.avd_name 2>/dev/null | tr -d '\r')"
-    echo "os=Android $(android_adb shell getprop ro.build.version.release 2>/dev/null | tr -d '\r')"
-  else
-    echo "kind=physical"
-    echo "model=$(android_adb shell getprop ro.product.model 2>/dev/null | tr -d '\r')"
-    echo "os=Android $(android_adb shell getprop ro.build.version.release 2>/dev/null | tr -d '\r')"
-  fi
+  echo "kind=$KIND"
+  echo "model=$MODEL"
+  echo "os=$OS"
   echo "serial=$DEVICE"
   if [[ -n "$INSTALLED" ]]; then echo "source=installed"; else echo "source=library"; fi
 } >"$RUN_DIR/target.txt"
+echo "Cihaz: $KIND_NAME \"$MODEL\" ($OS)"
 # Right after a restart Maestro's driver may not answer yet, and every flow then
 # fails within seconds; one hierarchy call starts it and waits until it is up.
 "$ROOT/scripts/maestro.sh" --device "$DEVICE" hierarchy >/dev/null 2>&1 || true

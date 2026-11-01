@@ -268,3 +268,40 @@ android_installed_info() {
     echo "serial=$ANDROID_SERIAL"
   } >"$1/build-info.txt"
 }
+
+# ── iOS simulator ────────────────────────────────────────────────────────
+
+# ios_sim_show <udid>: puts the booted simulator's screen on the Mac's screen.
+# simctl boots it without a window, and a run nobody can see looks as if it
+# went to another device. Xcode 27 shows simulators in Device Hub: this link
+# opens the device's own window there (the same one again on the next run; it
+# follows the device through a restart) and brings it forward. Device Hub's
+# main window (manage/open) is not used: it shows whichever device was last
+# picked in it and boots that one too. Earlier Xcodes have Simulator.app
+# instead. On a Mac without a screen session nothing opens, and the run goes on.
+ios_sim_show() {
+  open "devices://device/open?id=$1" 2>/dev/null ||
+    open -a Simulator --args -CurrentDeviceUDID "$1" 2>/dev/null || true
+}
+
+# ── Backend ──────────────────────────────────────────────────────────────
+
+# backend_host <env>: the backend the packages of that environment talk to
+# (the app's .env and .env.prod).
+backend_host() { if [[ "$1" == prod ]]; then echo api.medifinder.com; else echo apiv3.medifinder.com; fi; }
+
+# check_backend <env>: whether this Mac reaches the environment's backend
+# (any HTTP answer counts; tried twice, 10 s each), and why not when it does
+# not. The simulator and the emulator go online through the Mac: without it the
+# app shows "İnternet bağlantısı yok" and every flow fails for a reason outside
+# the app, so a run checks first and stops before it touches the device.
+check_backend() {
+  local host try
+  host="$(backend_host "$1")"
+  for try in 1 2; do
+    curl -s -o /dev/null --max-time 10 "https://$host/" && return 0
+    [[ "$try" == 2 ]] || sleep 5
+  done
+  echo "Bu Mac $host sunucusuna ulaşamıyor: internet bağlantısı yok ya da sunucu yanıt vermiyor. Simülatör ve emülatör Mac'in bağlantısını kullanır; bağlantı gelince yeniden çalıştır." >&2
+  return 1
+}
