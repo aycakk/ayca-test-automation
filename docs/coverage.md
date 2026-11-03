@@ -4,8 +4,8 @@
 |---|---|
 | Uygulama | `mf-mobile` (ekran listesi `docs/app-map.md`'den) |
 | Ekran listesi | `docs/app-map.md` bölüm 2 (94 ekran) ve bölüm 2.13 (rota olmayan 14 global pencere ve katman) |
-| Otomatik testler | `maestro/flows/auth/`: 20 akış (smoke 2, regression 17, known-bug 1; 3'ü yalnız Android), 2026-10-29'da emülatörde koşuldu |
-| Manuel senaryolar | `docs/test-cases/auth-session.md`: 36 senaryo (20 otomatik, 16 engelli), `qa-automation`'dan aktarıldı |
+| Otomatik testler | `maestro/flows/auth/`: 20 akış (smoke 2, regression 17, known-bug 1; 3'ü yalnız Android), 2026-10-29'da emülatörde koşuldu. `maestro/flows/home/`: 1 akış (regression, yalnız Android), 2026-11-02'de emülatörde 3/3 geçti |
+| Manuel senaryolar | `docs/test-cases/auth-session.md`: 36 senaryo (20 otomatik, 16 engelli), `qa-automation`'dan aktarıldı. `home.md`: 20 senaryo (1 otomatik, 15 yazılabilir, 1 engelli, 3 elle kalır), koddan yazıldı (2026-11-02; 018–020 taslak, test planı `d3c1e889-219c80d0`). `profile-settings.md`: 1 (engelli) |
 | Platform | Android, gerçek cihaz (Samsung SM-A176U1). iOS yolu scriptlerde duruyor, bu kapsam tablosu Android içindir |
 
 **Durumlar**
@@ -20,10 +20,10 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 
 | | Ekran (94) | Global pencere ve katman (14) |
 |---|---|---|
-| Otomatik test edilen | 3 | 1 |
+| Otomatik test edilen | 4 | 1 |
 | Yalnız elle test edilen | 2 | 0 |
 | Ölü rota | 10 | 1 |
-| Boşluk | 79 | 12 |
+| Boşluk | 78 | 12 |
 
 ## Kritik akışlar
 
@@ -92,7 +92,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 
 | # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
-| 23 | `ExploreHome` | Herkes | — | — | Boşluk | — |
+| 23 | `ExploreHome` | Herkes | `home/nearby-location-denied` (Yakınımdakiler: izin reddi penceresi, yalnız Android), `home/guest-messages-shortcut-auth` (misafirde Hızlı erişim "Mesajlar": giriş penceresi) | TC-ANASAYFA-001–020 | Otomatik | yok (bugün otomatikleşebilir); üyede eczane araması: onay gerekli, gerçek cihaz; konumun Ayarlar'dan açılması (019, 020) elle kalır |
 | 24 | `SearchExplore` | Herkes | — | — | Boşluk | — |
 | 25 | `SearchFocus` (Keşfet) | Herkes | — | — | Boşluk | — |
 | 26 | `SearchResults` (Keşfet) | Herkes | — | — | Boşluk | — |

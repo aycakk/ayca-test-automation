@@ -1,0 +1,89 @@
+appId: ${APP_ID}
+name: Yakınımdakiler konum izni reddedilince Ayarlar penceresi açılıyor
+# TC-ANASAYFA-018. Android's system permission dialog, matched by its ids.
+# Maestro grants every permission at launch, so the flow relaunches the app
+# with location denied (the guest session stays) before asking for it.
+tags:
+  - regression
+  - prod-safe
+  - android-only
+# since: 1.6.6 (40) 219c80d0
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- launchApp:
+    stopApp: true
+    permissions:
+      location: deny
+- extendedWaitUntil:
+    visible: "Ana Sayfa|Hayır, teşekkürler|No thanks"
+    timeout: 15000
+- runFlow: ../../subflows/dismiss-location-settings.yaml
+- extendedWaitUntil:
+    visible: "Ana Sayfa"
+    timeout: 15000
+# TC-ANASAYFA-018 1. "Konumu aç", system dialog: "İzin verme"
+- scrollUntilVisible:
+    element: "Konumu aç"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Yakınındakileri görmek için konum izni ver"
+- tapOn: "Konumu aç"
+- extendedWaitUntil:
+    visible:
+      id: "com.android.permissioncontroller:id/permission_deny_button"
+    timeout: 10000
+- tapOn:
+    id: "com.android.permissioncontroller:id/permission_deny_button"
+- extendedWaitUntil:
+    visible: "Konum izni gerekli"
+    timeout: 10000
+- assertVisible: "Yakınındakileri görmek için Ayarlar'dan konum iznini aç."
+- assertVisible: "Ayarları Aç"
+- assertVisible: "İptal"
+- takeScreenshot: konum-izni-penceresi
+# TC-ANASAYFA-018 2. "İptal": the window closes, the row stays
+- tapOn: "İptal"
+- extendedWaitUntil:
+    notVisible: "Konum izni gerekli"
+    timeout: 5000
+- assertVisible: "Yakınındakileri görmek için konum izni ver"
+- assertVisible: "Konumu aç"
+# TC-ANASAYFA-018 3. "Konumu aç" again; Android may ask once more
+# The second dialog's "İzin verme" is permission_deny_and_dont_ask_again_button
+- tapOn: "Konumu aç"
+- extendedWaitUntil:
+    visible:
+      id: "com.android.permissioncontroller:id/permission_deny(_and_dont_ask_again)?_button"
+    optional: true
+    timeout: 5000
+- tapOn:
+    id: "com.android.permissioncontroller:id/permission_deny(_and_dont_ask_again)?_button"
+    optional: true
+- extendedWaitUntil:
+    visible: "Konum izni gerekli"
+    timeout: 10000
+# TC-ANASAYFA-018 4. A tap on the text keeps the window, one on the dimmed
+# area outside it closes it
+- tapOn: "Yakınındakileri görmek için Ayarlar'dan konum iznini aç."
+- assertVisible: "Konum izni gerekli"
+- tapOn:
+    point: "50%,8%"
+- extendedWaitUntil:
+    notVisible: "Konum izni gerekli"
+    timeout: 5000
+- assertVisible: "Konumu aç"
+# TC-ANASAYFA-018 5. After two refusals the system no longer asks: the window
+# comes straight away and closes with the back key
+- tapOn: "Konumu aç"
+- extendedWaitUntil:
+    visible: "Konum izni gerekli"
+    timeout: 10000
+- assertNotVisible:
+    id: "com.android.permissioncontroller:id/permission_deny(_and_dont_ask_again)?_button"
+- back
+- extendedWaitUntil:
+    notVisible: "Konum izni gerekli"
+    timeout: 5000
+- assertVisible: "Ana Sayfa"
+- assertVisible: "Konumu aç"
+- takeScreenshot: konum-izni-penceresi-kapandi

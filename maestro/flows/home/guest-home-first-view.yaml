@@ -1,0 +1,91 @@
+appId: ${APP_ID}
+name: Misafirin ana sayfası ilk görünümde tüm bölümleri sırayla gösteriyor
+# TC-ANASAYFA-001. Cards and popular searches come from the server and change,
+# so the flow checks the fixed texts and that each section shows something
+# other than its error ("Tekrar dene") or empty text.
+tags:
+  - regression
+  - prod-safe
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+# TC-ANASAYFA-001 1. Top of the guest home
+- extendedWaitUntil:
+    visible: "Hızlı erişim"
+    timeout: 15000
+- assertVisible: "Medifinder'a"
+- assertVisible: "Hoş geldin"
+- assertVisible: "Giriş yap"
+- assertVisible: "Doktor, klinik ya da tedavi ara"
+- assertVisible: "Acil durum"
+- assertVisible: "Atlas"
+- assertVisible: "Listeler"
+- assertVisible:
+    text: "Mesajlar"
+    below: "Hızlı erişim"
+    above: "Ana Sayfa"
+- assertNotVisible: "Bildirimler"
+- assertNotVisible: "Senin için"
+# The tab bar does not expose which tab is selected: the screenshot shows it
+- assertVisible: "Ana Sayfa"
+- takeScreenshot: misafir-ana-sayfa-ust
+- scrollUntilVisible:
+    element: "Ücretsiz teklif al"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Teklif al"
+- assertVisible: "Nasıl çalışır?"
+- assertVisible: "Yeni bir tedavi için teklif al"
+# TC-ANASAYFA-001 2. The sections in order, each with cards and no error
+- scrollUntilVisible:
+    element: "Yakınımdakiler"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+# A card's "Profil" button: the cards sit below the title, often off screen.
+# iOS reads a card as one element ("Hastane, <name>, …, Profil, Konsültasyon
+# al"), Android its button alone: the pattern takes both.
+- scrollUntilVisible:
+    element:
+      text: "(.*, )?Profil(, .*)?"
+      below: "Yakınımdakiler"
+    direction: DOWN
+    timeout: 15000
+- assertNotVisible: "Tekrar dene|Bu içerik yüklenirken bir sorun oluştu.*"
+- takeScreenshot: misafir-ana-sayfa-yakinimdakiler
+- scrollUntilVisible:
+    element: "Önerilen uzmanlar"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+# Specialist cards have no fixed text: the role chips are there and the
+# section shows neither its error nor its empty text
+- assertVisible:
+    text: "Tümü"
+    below: "Önerilen uzmanlar"
+- assertNotVisible: "Tekrar dene|Bu içerik yüklenirken bir sorun oluştu.*|Bu kategoride henüz sonuç yok"
+- takeScreenshot: misafir-ana-sayfa-onerilen-uzmanlar
+- scrollUntilVisible:
+    element: "Alana göre keşfet"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+# An area card, read whole on iOS like the cards above
+- scrollUntilVisible:
+    element: "(.*, )?Doktor ve klinikleri gör"
+    direction: DOWN
+    timeout: 10000
+- assertNotVisible: "Tekrar dene|Bu içerik yüklenirken bir sorun oluştu.*"
+- takeScreenshot: misafir-ana-sayfa-alana-gore
+- scrollUntilVisible:
+    element: "Popüler destinasyonlar"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+- assertNotVisible: "Tekrar dene|Bu içerik yüklenirken bir sorun oluştu.*|Bu kategoride henüz sonuç yok"
+- scrollUntilVisible:
+    element: "Topluluktan"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+- assertNotVisible: "Tekrar dene|Bu içerik yüklenirken bir sorun oluştu.*|Bu kategoride henüz sonuç yok"
+- takeScreenshot: misafir-ana-sayfa-topluluktan

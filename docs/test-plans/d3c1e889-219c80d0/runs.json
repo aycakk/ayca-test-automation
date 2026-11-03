@@ -1,0 +1,58 @@
+[
+  {
+    "id": "2026-11-02_1131-test-nearby-location-denied",
+    "at": "2026-11-02T11:31:00",
+    "env": "test",
+    "package": "219c80d0",
+    "version": "1.6.6 (248)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "Yakınımdakiler konum izni reddedilince Ayarlar penceresi açılıyor",
+        "status": "pass"
+      }
+    ]
+  },
+  {
+    "id": "2026-11-02_1133-test-nearby-location-denied",
+    "at": "2026-11-02T11:33:00",
+    "env": "test",
+    "package": "219c80d0",
+    "version": "1.6.6 (248)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "Yakınımdakiler konum izni reddedilince Ayarlar penceresi açılıyor",
+        "status": "pass"
+      }
+    ]
+  },
+  {
+    "id": "2026-11-02_1134-test-nearby-location-denied",
+    "at": "2026-11-02T11:34:00",
+    "env": "test",
+    "package": "219c80d0",
+    "version": "1.6.6 (248)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "Yakınımdakiler konum izni reddedilince Ayarlar penceresi açılıyor",
+        "status": "pass"
+      }
+    ]
+  },
+  {
+    "id": "2026-11-02_1308-test-guest-messages-shortcut-auth",
+    "at": "2026-11-02T13:08:00",
+    "env": "test",
+    "package": "219c80d0",
+    "version": "1.6.6 (248)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "Misafirde Hızlı erişimdeki Mesajlar giriş penceresini açıyor",
+        "status": "pass"
+      }
+    ]
+  }
+]

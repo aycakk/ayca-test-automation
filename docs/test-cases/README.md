@@ -9,6 +9,7 @@ Senaryolar uygulamanın koduna göre yazılır: tırnak içindeki ekran metinler
 | Dosya | Kimlik öneki | Kapsam | Senaryo (P0 / P1 / P2) |
 |---|---|---|---|
 | `auth-session.md` | TC-GIRIS | Karşılama, giriş, kayıt ve kod, şifre sıfırlama, giriş bağlantısı, çıkış, oturum | 36 (0 / 17 / 19) |
+| `home.md` | TC-ANASAYFA | Ana sayfa: üst kısım ve arama kutusu, popüler aramalar, hızlı erişim, teklif kartı, yakınımdakiler, önerilen uzmanlar, alana göre keşfet, destinasyonlar, topluluk önizlemesi, üyede "Senin için" | 20 (0 / 10 / 10) |
 | `roles-permissions.md` | TC-ROL | Misafir korumaları, rol × işlem, kimlik değiştirme, profesyonel başvuru ve sahiplenme, ekip | 0 |
 | `payments-subscription.md` | TC-ODEME | Kredi, abonelik, ödeme web görünümü ve sonucu, Planım | 0 |
 | `list-sales.md` | TC-LISTE | Top 5 / Top 10 sıra satın alma, rezervasyon, abonelik ve talepler | 0 |
@@ -20,7 +21,7 @@ Senaryolar uygulamanın koduna göre yazılır: tırnak içindeki ekran metinler
 | `profile-settings.md` | TC-PROFIL | Sen panosu, profil düzenleme, ayarlar, destek, hesap silme | 1 (0 / 1 / 0) |
 | `community.md` | TC-TOPLULUK | Topluluk akışı ve Reels, kart, tepkiler, ayrıntı ve yorumlar, gönderi oluşturma, misafir kapısı, takip, gönderi listeleri | 0 |
 | `search.md` | TC-ARAMA | Arama sonuç filtrelerinde ülke ve şehir, sonuç kartlarında şehir adı | 0 |
-| **Toplam** | | | **37 (0 / 18 / 19)** |
+| **Toplam** | | | **57 (0 / 28 / 29)** |
 
 ## Bir senaryo nasıl okunur
 

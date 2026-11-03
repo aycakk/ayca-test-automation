@@ -1,0 +1,26 @@
+{
+  "id": "d3c1e889-219c80d0",
+  "state": "ready",
+  "base": {
+    "env": "test",
+    "id": "d3c1e889",
+    "full": "d3c1e889309d90c45a2068c2ddc6724986f6a35f",
+    "version": "1.6.5 (245)",
+    "commitDate": "2026-10-29 10:04"
+  },
+  "target": {
+    "env": "test",
+    "id": "219c80d0",
+    "full": "219c80d0f358cd5a7c11ddbad5c5f6f9dbf98a62",
+    "version": "1.6.6 (248)",
+    "commitDate": "2026-11-02 08:20"
+  },
+  "requestedAt": "2026-11-02T07:49:57.144Z",
+  "by": "panel",
+  "updatedAt": "2026-11-02T07:57:38.257Z",
+  "startedAt": "2026-11-02T07:50:31.183Z",
+  "step": null,
+  "error": null,
+  "finishedAt": "2026-11-02T07:57:38.253Z",
+  "scannedAt": "2026-11-02T07:57:38.253Z"
+}

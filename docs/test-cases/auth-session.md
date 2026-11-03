@@ -531,16 +531,16 @@ Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) sen
 
 - **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #2
 - **Kaynak:** qa-automation REG-012
-- **Ön koşul ve test verisi:** Kayıt formu.
+- **Ön koşul ve test verisi:** Kayıt formu: e-postadaki kod girildikten sonra açılan profil formu, bazı alanlar dolu. Aynı onay satırı Google ile kayıtta ve eksik profilin tamamlanmasında da çıkar.
 - **Teknik:** Durum geçişi: form → belge → form.
-- **Otomasyon:** Engelli. Engel: e-posta kodu.
+- **Otomasyon:** Engelli. Engel: e-posta kodu (onay satırı yalnız koddan sonraki profil formunda).
 
 **Adımlar**
-1. "Kullanım Koşulları"na dokun.
-2. Belgeyi kapat.
+1. Formun altındaki onay cümlesinde ("Kullanım koşullarını ve gizlilik politikasını okudum, kabul ediyorum. Sağlık verilerim yalnızca açık rızamla işlenir.") "Kullanım koşullarını" bağlantısına dokun.
+2. Belgeyi sol üstteki kapatma (X) simgesiyle kapat.
 
 **Beklenen sonuç**
-- 1: Kullanım koşulları belgesi açılır.
+- 1: Kullanım koşulları belgesi tam ekran açılır, başlığı "Kullanım Koşulları"dır. Olası hata: kod başlığa bağlantının metnini veriyor, başlık "Kullanım koşullarını" çıkabilir. Bağlantıya dokunmak onay kutusunu işaretlemez (doğrulanmalı).
 - 2: Forma dönülür, yazılanlar korunur (doğrulanmalı).
 
 ### TC-GIRIS-113 · Kayıt formundan geri dönüş

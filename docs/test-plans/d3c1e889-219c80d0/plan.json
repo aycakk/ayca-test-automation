@@ -1,0 +1,110 @@
+{
+  "summary": "1.6.6'da tek kullanıcı değişikliği Ana sayfadaki \"Yakınımdakiler\" bölümünde: \"Konumu aç\" artık sessiz kalmıyor; izin reddedilirse \"Konum izni gerekli\", cihazın konumu kapalıysa \"Konumun alınamadı\" penceresi çıkıyor ve \"Ayarları Aç\" sonrası dönüşte konum yeniden deneniyor. Konum izni isteyen ortak fonksiyon da yeniden yazıldı; acil durum, teklif formu ve arama sonuçları onu kullanıyor. En büyük risk, konum yeni açıldığında ilk konumun 5 saniyede gelmemesiyle pencerenin gereksiz çıkması (doğrulanmalı). runtimeVersion 1.6.6 oldu: değişiklik OTA ile değil mağaza güncellemesiyle gider.",
+  "size": "Orta",
+  "sizeReason": "Değişiklik tek alanda ama ortak izin kodu (src/utils/locationPermission.ts) üç ekrana daha ulaşıyor ve yeni Türkçe metinler geldi; native dosyalarda yalnız sürüm numaraları değişti.",
+  "areas": [
+    {
+      "key": "home",
+      "files": 3,
+      "note": "Yakınımdakiler: yeni LocationAccessModal, useNearbyCoords'ta izin reddi, konum servisi denetimi ve Ayarlar'dan dönüşte yeniden deneme"
+    },
+    {
+      "key": "onboarding",
+      "files": 16,
+      "note": "Yalnız çeviri dosyaları (src/i18n): 16 dilde Yakınımdakiler penceresi için 5 yeni metin; açılış ekranları değişmedi"
+    },
+    {
+      "key": "emergency",
+      "files": 0,
+      "note": "Dosyası değişmedi; izin satırı yeniden yazılan ortak fonksiyonu kullanıyor (src/utils/locationPermission.ts)"
+    },
+    {
+      "key": "quote",
+      "files": 0,
+      "note": "Dosyası değişmedi; \"Yakınımda\" kartı yeniden yazılan ortak izin fonksiyonunu kullanıyor"
+    },
+    {
+      "key": "search",
+      "files": 0,
+      "note": "Dosyası değişmedi; \"En yakın\" sıralamasının izin istemi yeniden yazılan ortak fonksiyonu kullanıyor"
+    }
+  ],
+  "risks": [
+    "Sunucu tarafında sürümü durduran eksik yok: bu sürüm yeni uç çağırmıyor, canlıda eksik uç 0 (api-readiness 2026-11-02).",
+    "Konum yeni açıldığında tek deneme 5 sn sınırlı ve yeniden denemesiz (useNearbyCoords.ts COORDS_TIMEOUT_MS, retry: false): konum açıkken \"Konumun alınamadı\" penceresi gereksiz çıkabilir (doğrulanmalı).",
+    "iOS: ilk \"İzin Verme\"den hemen sonra pencere çıkıyor; Konum Servisleri kapalıyken \"Ayarları Aç\" yalnız uygulamanın ayar sayfasını açabiliyor; hangi pencerenin çıkacağı kodda kesin değil (doğrulanmalı).",
+    "Ortak izin fonksiyonu yeniden yazıldı (locationPermission.ts): acil durum, teklif formu \"Yakınımda\" ve arama \"En yakın\" sıralamasının yazılı senaryosu yok; keşif testiyle bakılmalı.",
+    "Xiaomi/HyperOS ve Google Play hizmeti olmayan telefonlarda davranış yalnız cihazda görülür.",
+    "runtimeVersion 1.6.5 → 1.6.6: değişiklik 1.6.5 kurulumlarına OTA ile ulaşmaz, mağaza güncellemesi gerekir."
+  ],
+  "automated": [
+    {
+      "flow": "auth/continue-as-guest.yaml",
+      "why": "Misafir girişinden sonra ana sayfa açılıyor; \"Yakınımdakiler\" bölümü yeni pencereyle birlikte yeniden sarıldı (NearbySection.tsx, 219c80d0), sayfa bozulmamalı.",
+      "priority": "P1"
+    }
+  ],
+  "manual": [
+    {
+      "id": "TC-ANASAYFA-018",
+      "why": "Yeni taslak: izin reddinde \"Konum izni gerekli\" penceresi (LocationAccessModal.tsx, 219c80d0).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-ANASAYFA-019",
+      "why": "Yeni taslak: \"Ayarları Aç\" ve Ayarlar'dan dönüşte konumun yeniden denenmesi (useNearbyCoords.ts useAppForegroundEffect).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-ANASAYFA-020",
+      "why": "Yeni taslak: cihaz konumu kapalıyken Google penceresi ve \"Konumun alınamadı\" (deviceLocation.ts ensureLocationServices); 5 sn riskine bakılır.",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-ANASAYFA-008",
+      "why": "İzin verilen dal aynı requestAccess'ten geçiyor, artık konum servisi de denetleniyor (useNearbyCoords.ts). Beklenen sonuç değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-004",
+      "why": "Acil durum penceresinin konum izni yeniden yazılan ortak fonksiyonu kullanıyor (locationPermission.ts, useEmergencyActions.ts:70).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-001",
+      "why": "\"Yakınımdakiler\" bölümü yeniden sarıldı (NearbySection.tsx); bölüm sırası ve boşluklar eskisi gibi olmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-007",
+      "why": "Değişen alanın P1'i; teklif formunun \"Yakınımda\" kartı ortak izin fonksiyonunu kullanıyor (useQuoteNearby.ts:73).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-002",
+      "why": "Değişen alanın (Ana sayfa) P1'i, Orta plan.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-006",
+      "why": "Değişen alanın (Ana sayfa) P1'i, Orta plan.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-016",
+      "why": "Değişen alanın (Ana sayfa) P1'i, Orta plan; üyede de \"Yakınımdakiler\" aynı.",
+      "priority": "P1",
+      "new": false
+    }
+  ],
+  "fixes": []
+}

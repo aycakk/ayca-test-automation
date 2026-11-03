@@ -1,0 +1,54 @@
+appId: ${APP_ID}
+name: Misafirde Hızlı erişimdeki Mesajlar giriş penceresini açıyor
+# TC-ANASAYFA-006. "Mesajlar" is both a quick-access tile and the tab: the
+# tile is the one between "Hızlı erişim" and the "Ana Sayfa" tab. iOS hides a
+# bottom sheet's content from Maestro (AGENTS.md): there the flow checks the
+# sheet itself, the screenshot shows its content, and the sheet is swiped down
+# by its handle.
+tags:
+  - regression
+  - prod-safe
+  - iphone
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+# TC-ANASAYFA-006 1. The "Mesajlar" tile opens the sign-in sheet, not Messages
+- extendedWaitUntil:
+    visible: "Hızlı erişim"
+    timeout: 15000
+- tapOn:
+    text: "Mesajlar"
+    below: "Hızlı erişim"
+    above: "Ana Sayfa"
+- extendedWaitUntil:
+    visible: "Bottom Sheet"
+    timeout: 5000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible: "Medifinder.a Hoş Geldiniz"
+      - assertVisible: "E-posta veya kullanıcı adı"
+- takeScreenshot: mesajlar-kisayolu-giris-penceresi
+# TC-ANASAYFA-006 2. Swiping the sheet down closes it: the guest home is back
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - swipe:
+          from: "Medifinder.a Hoş Geldiniz"
+          direction: DOWN
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          from: "Bottom sheet handle"
+          direction: DOWN
+- extendedWaitUntil:
+    notVisible: "Bottom Sheet"
+    timeout: 5000
+- assertNotVisible: "E-posta veya kullanıcı adı"
+- assertVisible: "Hızlı erişim"
+- assertVisible: "Giriş yap"
+- assertVisible: "Ana Sayfa"
+- takeScreenshot: mesajlar-kisayolu-pencere-kapandi
