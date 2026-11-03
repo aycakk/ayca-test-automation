@@ -1,0 +1,363 @@
+{
+  "summary": "Bir düzeltme paketi: arama \"Tümü\" kartları, teklif özeti, konsültasyon formunda Android geri tuşu, liste satışı ödeme durumu ve hata metinleri, hesap silme engel listesi, destek talepleri, Başvurularım ve sayfa başvurusundaki hizmet önerileri değişti; soru formunun hizmet kataloğu yeni bir ekran oldu. Konum izni penceresi ortaklaştı (Yakınımdakiler, acil durum, \"En yakın\" sıralaması) ve iki metni değişti, bu yüzden home/nearby-location-denied.yaml ile TC-ANASAYFA-018/020 güncellenmeli. En büyük risk, hesap silmede \"Aboneliği yönet\"in kimliği sessizce değiştirmesi ve düzeltmelerin sunucunun yeni alanlarına dayanması. Yalnız JS değişti, runtimeVersion 1.6.6'da kaldı: OTA ile kullanıcılara gitmiş olabilir.",
+  "size": "Büyük",
+  "sizeReason": "Gezinmeye yeni rota (ComposeServiceCatalog) eklendi, ortak bileşenler (konum penceresi, seçim penceresi) ve API katmanı değişti, sekiz alanın ekranları ve Türkçe metinler değişti.",
+  "areas": [
+    {
+      "key": "search",
+      "files": 4,
+      "note": "\"Tümü\"de bölüm başına kart (MF-5396), filtre seçicileri listelenebilir kayıtlar (MF-4573), \"En yakın\" ortak konum penceresi; ortak seçim penceresinde kaydırma koruması ve gruplu liste"
+    },
+    {
+      "key": "quote",
+      "files": 7,
+      "note": "Teklif özeti ülkeye göre gruplu (MF-5390), \"Popüler\" rozeti adın üstünde (MF-5399), konsültasyon formunda Android geri tuşu (MF-5395)"
+    },
+    {
+      "key": "list-sales",
+      "files": 12,
+      "note": "Ödenmemiş satış \"Tutar · Ödenmedi\" ve süre etiketi (MF-5403), ödeme akışlarında genel hata (MF-5248), önceki satışın dili taşınmıyor (MF-5251)"
+    },
+    {
+      "key": "account",
+      "files": 6,
+      "note": "Hesap silme engel listesi ve sahibinin kimliğine geçiş (MF-4560), destek talepleri aktif kimliğe göre (MF-4022)"
+    },
+    {
+      "key": "roles",
+      "files": 4,
+      "note": "Başvurularım: durum rozeti ve reddedilen başvurular (MF-5404)"
+    },
+    {
+      "key": "community",
+      "files": 6,
+      "note": "Soru formunun hizmet kataloğu yeni ComposeServiceCatalog ekranında (MF-5062); \"kendi hizmetlerim\" penceresi sadeleşti"
+    },
+    {
+      "key": "auth",
+      "files": 3,
+      "note": "Sayfa başvurusunun hizmet seçimi: kategoriye göre öneri, uzmanlık başlıklı liste (MF-5356); giriş ve kayıt ekranları değişmedi"
+    },
+    {
+      "key": "home",
+      "files": 3,
+      "note": "Yakınımdakiler kendi penceresini bıraktı, ortak konum penceresini kullanıyor; konum yokken her dönüşte yeniden deneme"
+    },
+    {
+      "key": "emergency",
+      "files": 3,
+      "note": "Acil Yardım'ın konum izni ortak pencereye bağlandı, izin verilince satırlar hemen geliyor"
+    },
+    {
+      "key": "onboarding",
+      "files": 16,
+      "note": "Yalnız çeviri dosyaları: 16 eklenen, 7 silinen metin; açılış ekranları değişmedi"
+    }
+  ],
+  "risks": [
+    "Sürümü durduran sunucu eksiği yok: canlıda eksik uç 0 (api-readiness 2026-11-03). Ama düzeltmeler uç kontrolünün göremediği yeni alanlara dayanıyor: destek talepleri provider_id, hesap silme 409 errors[] (owner_type, provider_id, plan_name), claim status=rejected ve decision_note, bootstrap suggested_service_ids, liste end_reason (doğrulanmalı).",
+    "home/nearby-location-denied.yaml eski metni arıyor (\"Yakınındakileri görmek için Ayarlar'dan konum iznini aç.\"); yeni metin \"Yakınındaki yerleri gösterebilmemiz için…\". Akış ve TC-ANASAYFA-018/020 güncellenene kadar bu test kalır.",
+    "Hesap silmede \"Aboneliği yönet\" aktif kimliği engelin sahibine sessizce çeviriyor; geri dönünce kullanıcı başka kimlikte kalıyor (DeleteAccountEditor.tsx handleManage, doğrulanmalı). Engel satırındaki sunucu açıklaması ham yazılıyor; İngilizce olabilir.",
+    "Başvurularım'da reddedilen başvurular yüklenemezse bekleyenler de hata görünümünün arkasında kalıyor (MyApplicationsScreen.tsx isError, olası hata).",
+    "Ortak seçim penceresinin kaydırma koruması (useScrollTapGuard, 150 ms) kayma bittikten hemen sonraki gerçek dokunuşu yutabilir; arama filtreleri ve sayfa başvurusu hizmet seçimi etkilenir (doğrulanmalı).",
+    "getApiErrorMessage artık içinde web adresi geçen her sunucu metnini gizliyor (apiErrorParsing.ts): liste satışı dışındaki ekranlarda da kullanıcı genel hatayı görebilir.",
+    "İki paket de 1.6.6 (Android 248, iOS 40): yayına gidecek paket bu numarayla mağazaya gönderilemez, hata kayıtlarında paketler ayırt edilemez (doğrulanmalı).",
+    "runtimeVersion 1.6.6'da kaldı ve native değişiklik yok: bu JS değişiklikleri 1.6.6 kurulumlarına OTA ile gitmiş ya da gidebilir."
+  ],
+  "automated": [
+    {
+      "flow": "home/nearby-location-denied.yaml",
+      "why": "Konum penceresi ortak bileşene taşındı ve alttan açılıyor (src/components/ui/LocationAccessModal.tsx, 510ef2c0). Akışın aradığı \"Yakınındakileri görmek için Ayarlar'dan konum iznini aç.\" metni 9ad24e77'de \"Yakınındaki yerleri gösterebilmemiz için Ayarlar'dan konum iznini aç.\" oldu: akış ve TC-ANASAYFA-018 güncellenmeli, güncellenene kadar 1. adımda kalır.",
+      "priority": "P1"
+    },
+    {
+      "flow": "home/guest-home-first-view.yaml",
+      "why": "\"Yakınımdakiler\" bölümü yeniden sarıldı (NearbySection.tsx, 510ef2c0); ana sayfanın bölümleri bozulmamalı.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/continue-as-guest.yaml",
+      "why": "Misafir girişi ana sayfaya çıkıyor; kök gezinmeye yeni global pencere (LocationAccessModalHost) ve yeni rota eklendi (RootNavigator.tsx).",
+      "priority": "P2"
+    }
+  ],
+  "manual": [
+    {
+      "id": "TC-ANASAYFA-018",
+      "why": "Pencere ortak bileşene taşındı ve alttan açılıyor (src/components/ui/LocationAccessModal.tsx, 510ef2c0); mesaj metni değişti: \"Yakınındaki yerleri gösterebilmemiz için Ayarlar'dan konum iznini aç.\" Beklenen sonuç güncellenmeli (\"ekranın ortasında\" ve eski metin).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-020",
+      "why": "\"Konumun alınamadı\" metni değişti: \"Ayarlar'dan konum servislerini açıp tekrar dene.\"; pencere alttan açılıyor (510ef2c0). Beklenen sonuç güncellenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-019",
+      "why": "\"Ayarları Aç\" artık ortak pencerede; konum yokken uygulamaya her dönüşte yeniden deneniyor (useNearbyCoords.ts useAppForegroundEffect, 510ef2c0).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-004",
+      "why": "Acil Yardım penceresinin konum akışı ortak pencereye bağlandı (useEmergencyActions.ts, EmergencyHelpSheet.tsx, 510ef2c0).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-008",
+      "why": "\"Konumu aç\" ortak useLocationAccess'e geçti (useNearbyCoords.ts, 510ef2c0); izin verilen dal aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-001",
+      "why": "\"Yakınımdakiler\" bölümü yeniden sarıldı (NearbySection.tsx); bölümler eskisi gibi sıralanmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-002",
+      "why": "Arama kutusu değişen arama sonuçlarına geçiyor (search/results/index.tsx, MF-5396).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-007",
+      "why": "\"Ücretsiz teklif al\" formunda kategori kartı ve özet değişti (CategoryCard.tsx, placesSummary.ts).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-006",
+      "why": "Büyük sürüm: her P1. Misafir giriş penceresi kök gezinmede yeni global pencerenin yanında (RootNavigator.tsx).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-016",
+      "why": "Büyük sürüm: her P1. Üye ana sayfası Yakınımdakiler değişikliğini de içeriyor.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-001",
+      "why": "Büyük sürüm: her P1. Giriş ve kayıt kodu bu farkta değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-003",
+      "why": "Büyük sürüm: her P1. Giriş ve kayıt kodu bu farkta değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-004",
+      "why": "Büyük sürüm: her P1. Giriş ve kayıt kodu bu farkta değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-005",
+      "why": "Büyük sürüm: her P1. Giriş ve kayıt kodu bu farkta değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-006",
+      "why": "Büyük sürüm: her P1. Giriş ve kayıt kodu bu farkta değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-008",
+      "why": "Büyük sürüm: her P1. Giriş ve kayıt kodu bu farkta değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-012",
+      "why": "Büyük sürüm: her P1. Giriş ve kayıt kodu bu farkta değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-013",
+      "why": "Büyük sürüm: her P1. Giriş ve kayıt kodu bu farkta değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-014",
+      "why": "Büyük sürüm: her P1. Giriş ve kayıt kodu bu farkta değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-101",
+      "why": "Büyük sürüm: her P1. Giriş ve kayıt kodu bu farkta değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-102",
+      "why": "Büyük sürüm: her P1. Giriş ve kayıt kodu bu farkta değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-103",
+      "why": "Büyük sürüm: her P1. Giriş ve kayıt kodu bu farkta değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-105",
+      "why": "Büyük sürüm: her P1. Giriş ve kayıt kodu bu farkta değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-106",
+      "why": "Büyük sürüm: her P1. Giriş ve kayıt kodu bu farkta değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-108",
+      "why": "Büyük sürüm: her P1. Giriş ve kayıt kodu bu farkta değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-110",
+      "why": "Büyük sürüm: her P1. Kayıttan sonra açılan sayfa başvurusunun hizmet seçimi değişti (TC-ROL-002).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-114",
+      "why": "Büyük sürüm: her P1. Kayıttan sonra açılan sayfa başvurusunun hizmet seçimi değişti (TC-ROL-002).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-001",
+      "why": "Büyük sürüm: her P1; ayarlar alanı (hesap silme, destek) değişti.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-001",
+      "why": "Yeni taslak: \"Tümü\"de uzmanlar ve kuruluşlar kendi kartlarıyla (search/results/index.tsx, MF-5396).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-ARAMA-002",
+      "why": "Yeni taslak: hızlı kaydırma satır seçmiyor (src/hooks/useScrollTapGuard.ts, SelectionBottomSheet.tsx); normal dokunuşun yutulmadığına bakılır.",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-ARAMA-004",
+      "why": "Yeni taslak: \"En yakın\" sıralaması sistem uyarısı yerine ortak pencereyi açıyor (useSearchScreenV3Controller.ts, 510ef2c0).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-TEKLIF-001",
+      "why": "Yeni taslak: teklif özetinde yerler ülkeye göre gruplu (quote/utils/placesSummary.ts, MF-5390).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-TEKLIF-003",
+      "why": "Yeni taslak: konsültasyon formunda Android geri tuşu adım geri alıyor (consultation/index.tsx, ConsultationSelectionBottomSheet.tsx, MF-5395).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-ACIL-001",
+      "why": "Yeni taslak: \"Konum İznini Ver\" reddinde ortak pencere Acil Yardım'ın üstüne biniyor, izin verilince satırlar hemen geliyor (EmergencyHelpSheet.tsx, 510ef2c0).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-LISTE-001",
+      "why": "Yeni taslak: ödenmemiş satışta \"Tutar\" + \"Ödenmedi\", süre etiketi satışın durumundan (listSaleDisplay.ts, MF-5403).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-LISTE-002",
+      "why": "Yeni taslak: ödeme başlatan akışlarda ham sağlayıcı hatası yerine \"Ödeme başlatılamadı…\" (listSaleDisplay.ts, apiErrorParsing.ts, MF-5248).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-LISTE-003",
+      "why": "Yeni taslak: önceki satışın dili forma taşınmıyor (listSaleForm.ts, MF-5251).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-PROFIL-002",
+      "why": "Yeni taslak: hesap silme engel listesi ve engelin sahibinin kimliğine geçiş (DeleteAccountEditor.tsx, deleteAccountBlockers.ts, MF-4560).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-PROFIL-003",
+      "why": "Yeni taslak: destek talepleri aktif kimliğe göre, kurumda provider_id (support/hooks.ts, MF-4022).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-ROL-001",
+      "why": "Yeni taslak: Başvurularım'da durum rozeti ve reddedilen başvurunun nedeni (MyApplicationsScreen.tsx, MF-5404).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-ROL-002",
+      "why": "Yeni taslak: sayfa başvurusunda kategoriye göre hizmet önerisi, uzmanlık başlıklı liste (useServiceCategorySelection.ts, serviceSuggestions.ts, MF-5356).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-TOPLULUK-001",
+      "why": "Yeni taslak: soru formunun \"Daha fazla\"sı yeni ComposeServiceCatalog ekranını açıyor (ServiceCatalogScreen.tsx, MF-5062).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-ANASAYFA-003",
+      "why": "Popüler çip sonuçları açıyor; \"Tümü\" sekmesinde kartlar değişti (search/results/index.tsx, MF-5396).",
+      "priority": "P2",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-009",
+      "why": "Kartın açtığı konsültasyon formunda Android geri tuşu artık adım geri alıyor (consultation/index.tsx, MF-5395).",
+      "priority": "P2",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-003",
+      "why": "Yeni taslak: filtre seçicileri yalnız listelenebilir kayıtlar (useSearchScreenV3Controller.ts, MF-4573).",
+      "priority": "P2",
+      "new": true
+    },
+    {
+      "id": "TC-TEKLIF-002",
+      "why": "Yeni taslak: \"Popüler\" rozeti adın üstünde (CategoryCard.tsx, MF-5399).",
+      "priority": "P2",
+      "new": true
+    }
+  ],
+  "fixes": []
+}

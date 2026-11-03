@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Uygulama | `mf-mobile` (ekran listesi `docs/app-map.md`'den) |
-| Ekran listesi | `docs/app-map.md` bölüm 2 (94 ekran) ve bölüm 2.13 (rota olmayan 14 global pencere ve katman) |
+| Ekran listesi | `docs/app-map.md` bölüm 2 (95 ekran) ve bölüm 2.13 (rota olmayan 15 global pencere ve katman) |
 | Otomatik testler | `maestro/flows/auth/`: 20 akış (smoke 2, regression 17, known-bug 1; 3'ü yalnız Android), 2026-10-29'da emülatörde koşuldu. `maestro/flows/home/`: 1 akış (regression, yalnız Android), 2026-11-02'de emülatörde 3/3 geçti |
-| Manuel senaryolar | `docs/test-cases/auth-session.md`: 36 senaryo (20 otomatik, 16 engelli), `qa-automation`'dan aktarıldı. `home.md`: 20 senaryo (1 otomatik, 15 yazılabilir, 1 engelli, 3 elle kalır), koddan yazıldı (2026-11-02; 018–020 taslak, test planı `d3c1e889-219c80d0`). `profile-settings.md`: 1 (engelli) |
+| Manuel senaryolar | `docs/test-cases/auth-session.md`: 36 senaryo (20 otomatik, 16 engelli), `qa-automation`'dan aktarıldı. `home.md`: 20 senaryo (1 otomatik, 15 yazılabilir, 1 engelli, 3 elle kalır), koddan yazıldı (2026-11-02; 018–020 taslak, test planı `d3c1e889-219c80d0`). `profile-settings.md`: 3 (engelli). Test planı `219c80d0-9ad24e77` (2026-11-03) koddan 16 taslak ekledi: `search.md` 4, `my-request-quote.md` 3, `list-sales.md` 3, `roles-permissions.md` 2, `profile-settings.md` 2, `community.md` 1, `emergency.md` 1 |
 | Platform | Android, gerçek cihaz (Samsung SM-A176U1). iOS yolu scriptlerde duruyor, bu kapsam tablosu Android içindir |
 
 **Durumlar**
@@ -18,12 +18,12 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 
 ## Özet
 
-| | Ekran (94) | Global pencere ve katman (14) |
+| | Ekran (95) | Global pencere ve katman (15) |
 |---|---|---|
-| Otomatik test edilen | 4 | 1 |
-| Yalnız elle test edilen | 2 | 0 |
+| Otomatik test edilen | 4 | 2 |
+| Yalnız elle test edilen | 15 | 2 |
 | Ölü rota | 10 | 1 |
-| Boşluk | 78 | 12 |
+| Boşluk | 66 | 10 |
 
 ## Kritik akışlar
 
@@ -80,12 +80,12 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 | 13 | `whatAreYouDoing` | Oturumlu | — | — | Boşluk | — |
 | 14 | `Expertise` | Oturumlu (hekim başvurusu) | — | — | Boşluk | — |
 | 15 | `ProfileManualAdd` | Oturumlu (kurum başvurusu) | — | — | Boşluk | — |
-| 16 | `WhatIsYourService` | Oturumlu | — | — | Boşluk | — |
+| 16 | `WhatIsYourService` | Oturumlu | — | TC-ROL-002 | Elle | test hesabı |
 | 17 | `UploadFile` | Oturumlu | — | — | Boşluk | — |
 | 18 | `ClaimVerification` | Oturumlu | — | — | Boşluk | — |
 | 19 | `ClaimSuccess` | — | — | — | Ölü rota | Açan yer yok |
 | 20 | `ApplicationBlocked` | Başvuru sahibi | — | — | Boşluk | — |
-| 21 | `MyApplications` | Oturumlu | — | — | Boşluk | — |
+| 21 | `MyApplications` | Oturumlu | — | TC-ROL-001 | Elle | test hesabı; test verisi (başvuru durumları) |
 | 22 | `ApplicationPreview` | Bekleyen başvurusu olan | — | — | Boşluk | — |
 
 ### Ana sayfa ve arama (§2.3)
@@ -95,9 +95,9 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 | 23 | `ExploreHome` | Herkes | `home/nearby-location-denied` (Yakınımdakiler: izin reddi penceresi, yalnız Android), `home/guest-messages-shortcut-auth` (misafirde Hızlı erişim "Mesajlar": giriş penceresi) | TC-ANASAYFA-001–020 | Otomatik | yok (bugün otomatikleşebilir); üyede eczane araması: onay gerekli, gerçek cihaz; konumun Ayarlar'dan açılması (019, 020) elle kalır |
 | 24 | `SearchExplore` | Herkes | — | — | Boşluk | — |
 | 25 | `SearchFocus` (Keşfet) | Herkes | — | — | Boşluk | — |
-| 26 | `SearchResults` (Keşfet) | Herkes | — | — | Boşluk | — |
+| 26 | `SearchResults` (Keşfet) | Herkes | — | TC-ARAMA-001–004 (hangi rotada koştuğu doğrulanmalı) | Elle | yok (bugün otomatikleşebilir) |
 | 27 | `GlobalSearchFocus` | Herkes | — | — | Boşluk | — |
-| 28 | `GlobalSearchResults` | Herkes | — | — | Boşluk | — |
+| 28 | `GlobalSearchResults` | Herkes | — | TC-ARAMA-001–004 | Elle | yok (bugün otomatikleşebilir) |
 | 29 | `FindProviders` | Kayıt sonrası üye | — | — | Boşluk | — |
 
 ### Profil ve değerlendirme (§2.4)
@@ -115,8 +115,9 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 |---|---|---|---|---|---|---|
 | 34 | `CommunityMain` | Herkes okur | — | — | Boşluk | — |
 | 35 | `CommunityPostDetailV3` | Herkes okur | — | — | Boşluk | — |
-| 36 | `Compose` | Oturumlu | — | — | Boşluk | — |
+| 36 | `Compose` | Oturumlu | — | TC-TOPLULUK-001 | Elle | test hesabı |
 | 37 | `ComposeCrop` | Oturumlu | — | — | Boşluk | — |
+| 95 | `ComposeServiceCatalog` | Oturumlu (soru formu) | — | TC-TOPLULUK-001 | Elle | test hesabı. 1.6.6 (`9ad24e77`) ile geldi |
 | 38 | `CommunityQuestions` | Hekim, kurum | — | — | Boşluk | — |
 | 39 | `Bookmarks` | Oturumlu | — | — | Boşluk | — |
 | 40 | `MyPosts` | Oturumlu | — | — | Boşluk | — |
@@ -136,7 +137,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 
 | # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
-| 47 | `GeneralConsultation` | Herkes (ekranda koruma yok) | — | — | Boşluk | — |
+| 47 | `GeneralConsultation` | Herkes (ekranda koruma yok) | — | TC-TEKLIF-003, TC-ANASAYFA-009 | Elle | yok (bugün otomatikleşebilir; gönderim onay gerekli) |
 | 48 | `MyRequest` | Hasta | — | — | Boşluk | — |
 | 49 | `Consultations` | — | — | — | Ölü rota | Yalnız eski push'un `screen` alanı açabilir |
 | 50 | `ConsultationContact` | — | — | — | Ölü rota | Eski akış |
@@ -154,8 +155,8 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 | 57 | `HealthConsultations` | Hasta, hekim | — | — | Boşluk | — |
 | 58 | `MyReviews` | Hasta, hekim | — | — | Boşluk | — |
 | 59 | `YouSettings` | Oturumlu | — | — | Boşluk | — |
-| 60 | `YouSettingsDetail` | Oturumlu | — | — | Boşluk | — |
-| 61 | `YouSettingsEditor` | Oturumlu | — | — | Boşluk | — |
+| 60 | `YouSettingsDetail` | Oturumlu | — | TC-PROFIL-003 (destek talepleri, doğrulanmalı) | Elle | test hesabı |
+| 61 | `YouSettingsEditor` | Oturumlu | — | TC-PROFIL-002 (hesap silme) | Elle | test hesabı; test verisi |
 | 62 | `YouReviewSettingsEditor` | Bekleyen kurum başvurusu sahibi | — | — | Boşluk | — |
 | 63 | `SupportTicketDetail` | Oturumlu | — | — | Boşluk | — |
 
@@ -194,11 +195,11 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 |---|---|---|---|---|---|---|
 | 83 | `ListSalesCatalog` | Hekim, kurum yöneticisi | — | — | Boşluk | — |
 | 84 | `ListSaleDetail` | Hekim, kurum yöneticisi | — | — | Boşluk | — |
-| 85 | `ListSaleForm` | Hekim, kurum yöneticisi | — | — | Boşluk | — |
-| 86 | `ListSaleSubscriptions` | Hekim, kurum yöneticisi | — | — | Boşluk | — |
-| 87 | `ListSaleSubscriptionDetail` | Hekim, kurum yöneticisi | — | — | Boşluk | — |
+| 85 | `ListSaleForm` | Hekim, kurum yöneticisi | — | TC-LISTE-002, 003 | Elle | test hesabı; test verisi; onay gerekli |
+| 86 | `ListSaleSubscriptions` | Hekim, kurum yöneticisi | — | TC-LISTE-001 | Elle | test hesabı; test verisi |
+| 87 | `ListSaleSubscriptionDetail` | Hekim, kurum yöneticisi | — | TC-LISTE-001, TC-PROFIL-002 | Elle | test hesabı; test verisi |
 | 88 | `ListSaleNextPeriodAnswers` | Hekim, kurum yöneticisi | — | — | Boşluk | — |
-| 89 | `ListSaleUpgrade` | Hekim, kurum yöneticisi | — | — | Boşluk | — |
+| 89 | `ListSaleUpgrade` | Hekim, kurum yöneticisi | — | TC-LISTE-002 | Elle | test hesabı; test verisi |
 | 90 | `ListSaleRequests` | Hekim, kurum yöneticisi | — | — | Boşluk | — |
 | 91 | `ListSaleRequestDetail` | Hekim, kurum yöneticisi | — | — | Boşluk | — |
 | 92 | `ListSaleRequestCreate` | Hekim, kurum yöneticisi | — | — | Boşluk | — |
@@ -217,8 +218,8 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 | G1 | `AuthSheet` (giriş penceresi) | Misafir | `auth/guest-auth-sheet-back` | TC-GIRIS-018 | Otomatik | — |
 | G2 | `IdentitySwitchModal` | Çok kimlikli oturumlu kullanıcı | — | — | Boşluk | — |
 | G3 | `AccountMenuSheetHost` (hesap menüsü) | Oturumlu | — | — | Boşluk | — |
-| G4 | `QuoteSheetHost` + `QuoteGuideSheetHost` | Herkes | — | — | Boşluk | — |
-| G5 | Acil durum penceresi | Herkes | — | — | Boşluk | — |
+| G4 | `QuoteSheetHost` + `QuoteGuideSheetHost` | Herkes | — | TC-TEKLIF-001, 002, TC-ANASAYFA-007 | Elle | yok (bugün otomatikleşebilir; gönderim onay gerekli) |
+| G5 | Acil durum penceresi | Herkes | — | TC-ACIL-001, TC-ANASAYFA-004 | Elle | yok (bugün otomatikleşebilir; arama düğmesine dokunulmaz) |
 | G6 | `CreatePostSheetHost` | Oturumlu | — | — | Boşluk | — |
 | G7 | `CommunityPostOptionsSheetHost` (gönderi ⋯) | Oturumlu | — | — | Boşluk | — |
 | G8 | `CommentBottomSheetHost` | — | — | — | Ölü rota | Açan yer yok |
@@ -228,6 +229,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 | G12 | `ForceUpdateGate` | Herkes | — | — | Boşluk | — |
 | G13 | `NoConnectionOverlay` | Herkes | — | — | Boşluk | — |
 | G14 | `ErrorBoundary` | Herkes | — | — | Boşluk | — |
+| G15 | `LocationAccessModalHost` (konum izni / servis penceresi) | Herkes | `home/nearby-location-denied` (izin reddi, yalnız Android) | TC-ANASAYFA-018–020, TC-ARAMA-004, TC-ACIL-001 | Otomatik | metni 9ad24e77'de değişti, akış güncellenmeli; servis kapalı dalı (020) elle kalır |
 
 ## Güncelleme
 
