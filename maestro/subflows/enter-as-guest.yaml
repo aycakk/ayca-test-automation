@@ -1,7 +1,11 @@
-# Fresh start as a guest: clean install state, first-launch permission prompt,
-# "Misafir olarak devam et", then waits for the main tabs. It waits for the
-# "Ana Sayfa" tab rather than home screen texts, which changed in the 1.6.5
-# home redesign, so older builds can use it too.
+# Starts as a guest and waits for the main tabs. A clean start (clearState)
+# opens the welcome screen: first-launch permission prompt, then "Misafir
+# olarak devam et". A run that keeps the app's state (KEEP_STATE=true) may find
+# the guest home already: an iPhone's TestFlight build, which nothing can
+# reinstall, keeps whatever state it was left in; there a signed-in app stops
+# the flow with the reason. It waits for the "Ana Sayfa" tab rather than home
+# screen texts, which changed in the 1.6.5 home redesign, so older builds can
+# use it too.
 appId: ${APP_ID}
 ---
 # A run on a phone clears the app itself before each flow and sets the app's
@@ -22,7 +26,12 @@ appId: ${APP_ID}
 # the app is stopped covers the app until it is answered.
 - runFlow: dismiss-autofill-save.yaml
 - runFlow: allow-notifications.yaml
-- tapOn: "Misafir olarak devam et.*"
+# The welcome screen of a clean start; a kept guest home has no such button.
+- runFlow:
+    when:
+      visible: "Misafir olarak devam et.*"
+    commands:
+      - tapOn: "Misafir olarak devam et.*"
 - extendedWaitUntil:
     visible: "Ana Sayfa|Hayır, teşekkürler|No thanks"
     timeout: 15000
@@ -30,3 +39,12 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: "Ana Sayfa"
     timeout: 15000
+# A kept state can be a signed-in app: its home has no "Giriş yap" at the top.
+- runFlow:
+    when:
+      true: ${typeof KEEP_STATE !== 'undefined' && KEEP_STATE == 'true'}
+      notVisible: "Giriş yap"
+    commands:
+      - assertTrue:
+          condition: ${false}
+          label: "Uygulamada oturum açık: bu misafir testi için önce uygulamadan çıkış yap"

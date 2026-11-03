@@ -1,12 +1,23 @@
 appId: ${APP_ID}
 name: Misafir olarak devam et ana sekmeleri hesapsız açıyor
-# TC-GIRIS-016 (qa-automation LGN-016). No sign-in request.
+# TC-GIRIS-016 (qa-automation LGN-016). No sign-in request. It starts at the
+# welcome screen and taps "Misafir olarak devam et" itself: through
+# subflows/enter-as-guest.yaml, an app that is a guest already (the iPhone's)
+# would skip that tap, and the flow would pass without its step.
 tags:
   - regression
   - prod-safe
 ---
 # TC-GIRIS-016 1. Karşılamada "Misafir olarak devam et"
-- runFlow: ../../subflows/enter-as-guest.yaml
+- runFlow: ../../subflows/open-welcome.yaml
+- tapOn: "Misafir olarak devam et.*"
+- extendedWaitUntil:
+    visible: "Ana Sayfa|Hayır, teşekkürler|No thanks"
+    timeout: 15000
+- runFlow: ../../subflows/dismiss-location-settings.yaml
+- extendedWaitUntil:
+    visible: "Ana Sayfa"
+    timeout: 15000
 # TC-GIRIS-016 1. Ana sekmeler ve giriş daveti
 - assertVisible: "Ana Sayfa"
 - assertVisible: "Keşfet"

@@ -1,25 +1,8 @@
-# Fresh start on the sign-in screen: clean install state, welcome screen,
+# Fresh start on the sign-in screen: the welcome screen (open-welcome.yaml),
 # "Giriş / Kayıt", then waits for the sign-in form.
 appId: ${APP_ID}
 ---
-# A run on a phone clears the app itself before each flow and sets the app's
-# own language, which clearState would drop again: it passes KEEP_STATE=true
-# (scripts/run-ios-tests.sh). Everywhere else the flow clears the app here.
-- runFlow:
-    when:
-      true: ${typeof KEEP_STATE === 'undefined' || KEEP_STATE != 'true'}
-    commands:
-      - launchApp:
-          clearState: true
-- runFlow:
-    when:
-      true: ${typeof KEEP_STATE !== 'undefined' && KEEP_STATE == 'true'}
-    commands:
-      - launchApp
-# Android: the "save sign-in info?" dialog a filled form can leave behind when
-# the app is stopped covers the app until it is answered.
-- runFlow: dismiss-autofill-save.yaml
-- runFlow: allow-notifications.yaml
+- runFlow: open-welcome.yaml
 - tapOn: "Giriş / Kayıt"
 - extendedWaitUntil:
     visible: "E-posta veya kullanıcı adı"

@@ -645,6 +645,33 @@ button.top-chip:hover { border-color: var(--accent); color: var(--text); }
 .count .icon { width: 15px; height: 15px; }
 .count.pass { background: var(--pass-soft); color: var(--pass); }
 .count.fail { background: var(--fail-soft); color: var(--fail); }
+.count.warn { background: var(--warn-soft); color: var(--warn); }
+
+/* Claude automating cases: one row per case, its state and step. */
+.auto-list { display: grid; gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; }
+.auto-item {
+  display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 13px;
+}
+.auto-state { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); color: var(--muted); }
+.auto-state .icon { width: 15px; height: 15px; }
+.auto-item.running .auto-state { color: var(--accent); }
+.auto-item.pass .auto-state { background: var(--pass-soft); color: var(--pass); }
+.auto-item.warn .auto-state { background: var(--warn-soft); color: var(--warn); }
+.auto-item.fail .auto-state { background: var(--fail-soft); color: var(--fail); }
+.auto-id { font: 600 12px var(--mono); }
+.auto-label { font-weight: 600; white-space: nowrap; }
+.auto-detail { min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .auto-item { grid-template-columns: auto minmax(0, 1fr); }
+  .auto-label, .auto-detail { grid-column: 2; }
+}
 .live-actions { display: flex; gap: 8px; }
 .bar { height: 6px; margin-top: 14px; overflow: hidden; border-radius: 999px; background: var(--surface-2); }
 .bar > span { display: block; width: 0; height: 100%; background: var(--accent); transition: width .4s; }

@@ -61,9 +61,9 @@ Menünün altındaki **Cihazlar** kutusu dört test cihazının durumunu göster
 
 Her testin, alanın ve test grubunun tek bir ▶ düğmesi var. Basınca beş soruluk bir form açılır; sorular sırayla kontrol edilir:
 
-1. **Cihaz:** Simülatör mü (Android emülatörü ya da iOS simülatörü), fiziksel cihaz mı (telefon)?
+1. **Cihaz:** Simülatör mü (Android emülatörü ya da iOS simülatörü), fiziksel cihaz mı (Android telefon ya da iPhone)?
 2. **Platform:** Android mi, iOS mu? Altında seçilen cihazın adı ve durumu yazar.
-3. **Paket:** Bilgisayarda derlenmiş mi (kütüphaneden), cihazda zaten kurulu olan mı?
+3. **Paket:** Bilgisayarda derlenmiş mi (kütüphaneden), cihazda zaten kurulu olan mı? iPhone'da yalnız cihazdaki (TestFlight sürümü).
 4. **Ortam:** Test sunucusu (apiv3) mu, canlı sunucu (api) mı?
 5. **Hesap:** Testler giriş yapıyorsa her rol için hangi hesap kullanılacak?
 
@@ -148,6 +148,10 @@ Panel her işi bu betiklerle yapar; aynılarını Terminal'den de çalıştırab
 | `affected-areas.mjs` | Değişiklikleri uygulamanın alanlarına eşler |
 | `app-code.mjs` | Uygulamanın koduna salt okunur sorular sorar (sürüm, metinler, sürüm etiketleri) |
 | `test-plan.mjs` | Test planı kayıtlarını yönetir; Claude plan çıkarırken kullanır |
+| **Claude** | |
+| `claude.sh` | Bu Mac'teki Claude Code'u bulup çalıştırır (Claude uygulamasının getirdiği). Panelden otomasyon için bir kez giriş: `scripts/claude.sh auth login` |
+| `automate.sh` | Panelin "Claude ile otomatikleştir" düğmesi: `/automate-case`i sohbet olmadan, arka planda çalıştırır |
+| `automation.mjs` | Otomasyonun ilerleme kaydı: Claude her senaryonun adımını buraya yazar, panel gösterir |
 
 ## Modüller (scripts/lib/)
 
@@ -161,6 +165,7 @@ Modüller, birden çok yerin kullandığı kuralları tek bir yerde tutar. Panel
 | `store.mjs` | Google Play ve App Store Connect bağlantısı: mağaza paketlerini listeler, Play'den indirir |
 | `cases.mjs` | Yazılı senaryoları okur: kimlik, rol, öncelik, otomasyon durumu |
 | `plans.mjs` | Test planı kayıtları |
+| `automation.mjs` | Claude'un senaryo otomatikleştirme ilerlemesi: hangi senaryo sırada, hangi adımda, nasıl bitti |
 | `since.mjs` | Sürüm etiketleri: bir senaryonun anlattığı özellik hangi sürümde geldi |
 | `texts.mjs` | Testlerin aradığı Türkçe metinleri uygulamanın metinleriyle karşılaştırır |
 | `app.mjs` | Uygulamanın kodundan bir commit'e göre bilgi okur (sürüm, metinler) |
@@ -202,7 +207,38 @@ Her paket bu ikisinden birine bağlı derlenir: **test paketi** ya da **canlı t
 | Android emülatörü | Bu Mac'te çalışan sanal telefon (MF_QA_Pixel, Android 16, Türkçe, konum İstanbul) | Kapalıysa koşu onu açar |
 | Android telefon | USB ile bağlı gerçek telefon; üzerindeki Play Store paketiyle de koşulabilir | Bağlıyken kullanılır |
 | iOS simülatörü | Bu Mac'te çalışan sanal iPhone (MF QA iPhone 17); ekranı Xcode'un Device Hub uygulamasında görünür | Her koşuda yeniden başlatılır, Device Hub'da öne gelir |
-| iPhone | Gerçek iPhone | Henüz hazır değil: maestro-runner denemesini bekliyor |
+| iPhone | Bu Mac'le eşleşmiş gerçek iPhone; TestFlight'tan kurulu MediFinder'la koşulur | Bağlı ve kilidi açıkken; yalnız `iphone` etiketli testler |
+
+## Fiziksel iPhone'da otomatik test
+
+Durum: çalışıyor (2026-11-02). Panelde çalıştırma formunda **Fiziksel › iOS › Cihazdaki › Test** seçilir; testler iPhone'da TestFlight'tan kurulu MediFinder'la koşar. Yalnız iPhone'da üç kez arka arkaya geçmiş testler (`iphone` etiketli) koşar; form kaçının koşacağını, kaçının atlandığını yazar. iPhone'da **elle** test de yapılır: TestFlight'taki test sürümünü kur, test planının manuel senaryolarını uygula, sonuçları panelde işaretle.
+
+**Neden ek adım gerekiyor?** Apple, bilgisayarın iPhone'a doğrudan dokunmasına izin vermez. Test aracı iPhone'a küçük bir **test yardımcısı** uygulaması kurar; dokunmaları ve ekranı okumayı telefonun içinden o yapar (simülatörde ve Android'de de böyle bir yardımcı var, orada izin ya da imza gerekmiyor). iPhone yalnız imzalı uygulama çalıştırdığı için bu yardımcının bir geliştirici hesabıyla, yani bir **Team ID** ile imzalanması gerekir.
+
+**Kurulum (bir kez, yapıldı)**
+
+1. **Apple kimliğini Xcode'a ekle:** Xcode › Settings › Accounts › "+" › Apple ID. Böylece ücretsiz bir kişisel ekip (Personal Team) oluşur ve test yardımcısı onunla imzalanır; imza 7 günde bir kendiliğinden yenilenir. Şirketin Apple Developer ekibinin Team ID'si de olur, onu geliştiricilerden alırsın. Apple girişini yalnız sen yaparsın.
+2. **iPhone'da UI otomasyonunu aç:** Ayarlar › Geliştirici altındaki UI otomasyonu anahtarı (İngilizcesi "Enable UI Automation"). Geliştirici Modu açık kalmalı.
+3. **TestFlight'tan MediFinder'ın test sürümünü kur.** Uygulamanın dili Türkçe olsun: testler ekrandaki Türkçe yazılara bakar.
+4. **İlk koşuda bir kez, sertifikaya güven:** test yardımcısı iPhone'a ilk kurulduğunda Ayarlar › Genel › VPN ve Cihaz Yönetimi'nde "Geliştirici Uygulaması" altındaki **Apple Development: …** kaydına dokun, **Güven**'e bas.
+5. **İsteğe bağlı, tam yol için:** geliştiricilerden bu iPhone için imzalı bir IPA iste (Development ya da Ad Hoc; iPhone'un UDID'si Apple hesabına eklenerek hazırlanır). IPA'yla her test uygulamayı silip temiz kurabilir; TestFlight sürümüyle bu yapılamaz.
+
+Ekip kimliği ve yardımcının kendi uygulama kimliği yerel `.env`'de (`IOS_TEAM_ID`, `IOS_AGENT_BUNDLE_ID`); `scripts/maestro-runner.sh` onları kendisi okur.
+
+**Her koşuda**
+
+- iPhone kabloyla bağlı ve **kilidi açık** olsun: Ayarlar › Ekran ve Parlaklık › Otomatik Kilit › Asla (Düşük Güç Modu bu ayarı 30 saniyeye çeker, koşu sırasında kapalı olsun). Panel kilitli iPhone'u görür: Cihazlar kutusunda "Bağlı · kilitli" yazar, formda iOS gri durur; kilidi açınca birkaç saniyede seçilebilir olur.
+- Misafir testleri için uygulamada oturum kapalı olmalı. Açıksa test "Uygulamada oturum açık: bu misafir testi için önce uygulamadan çıkış yap" diye durur.
+- Formda iOS gri duruyorsa üstüne gel: ilk eksiği yazar (bağlı değil, kilitli, Geliştirici Modu kapalı, MediFinder yok, `.env`'de ekip kimliği yok). Cihazlar kutusundaki iPhone satırına tıklamak bu bölümü açar.
+
+**Nasıl koşar**
+
+- Uygulama silinmez, sıfırlanmaz, yeniden kurulmaz: testler onu telefonda bulduğu hâliyle kullanır. Karşılama ekranıyla başlayan testler (giriş ve kayıt ekranları, bildirim izni) bu yüzden iPhone'da koşmaz; form bunları "karşılama ekranıyla başlıyor" diye ayrıca söyler, simülatörde koşarlar.
+- Koşuyu maestro-runner yürütür. Her tekrarın raporu ayrı bir klasöre yazılır (`iphone-01/report.html`), sonuçlar özetle ve Geçmiş'le aynı biçimde görünür; Geçmiş'te koşunun yanında "iPhone · cihazdaki" yazar.
+- **Bir testi iPhone'a almak:** önce iPhone'da üç kez arka arkaya geçmeli. Terminal'den: `IPHONE_TRY=1 PLATFORM=ios IOS_DEVICE=iphone REPEAT=3 scripts/run-ios-tests.sh test maestro/flows/<alan>/<test>.yaml`. Geçerse testin etiketlerine `iphone` eklenir; o andan itibaren formda iPhone'da seçilebilir.
+- **Sınırlar:** TestFlight sürümünde analitik, bildirimler ve OTA güncellemesi açıktır: koşular gerçek kullanıcı gibi sayılır, uygulamanın kodu derlendiği koddan farklı olabilir. Alttan açılan pencerelerin içi iOS'ta test aracına görünmez: testler yalnız pencerenin açıldığını kontrol eder, içini ekran görüntüsü gösterir.
+
+**iPhone'da geçen testler:** Senaryolar sayfasında testin satırında telefon simgesi görünür (üstüne gelince "iPhone'da da koşar"); bir alanın penceresinde kaç tane olduğu "iPhone'da da" diye yazar. Durumu `docs/STATUS.md`'de.
 
 ## Yeni bir Mac'e kurulum ve taşıma
 
@@ -268,10 +304,10 @@ Uzun işlerde Claude adım adım ne yaptığını yazar; Test planı gibi işler
 | | |
 |---|---|
 | **Ne zaman** | Senaryolar'da durumu "Yazılabilir" olan bir senaryo (ya da "Kısmen", kalanı yazılabilir) otomatik olsun istediğinde |
-| **Nasıl** | `/automate-case TC-GIRIS-012`. Birkaçı birden: `/automate-case TC-GIRIS-012 TC-GIRIS-013`. Senaryoları "+" ile otomasyon sırasına eklersen bir test planının "Otomasyon sırası" kutusu satırı hazır verir. |
-| **Ne yapar** | Senaryoyu ve uygulamanın o ekranının kodunu okur. Testi `maestro/flows/<alan>/` içine yazar ve etiketlerini koyar. Testi üç kez üst üste geçene kadar emülatörde koşar ve gerekirse düzeltir. Senaryonun "Otomasyon:" satırını "Otomatik" yapar, kapsam ve durum belgelerini günceller. |
+| **Nasıl** | İki yol var. **Panelden:** senaryonun penceresinde "Claude ile otomatikleştir" ya da bir planın "Otomasyon sırası" kutusunda "Claude ile başlat"; Claude arka planda çalışır, sohbete yapıştırmak gerekmez. Bunun için bir kez Terminal'de `scripts/claude.sh auth login` ile Claude hesabına giriş yapılır. **Sohbetten:** `/automate-case TC-GIRIS-012`, birkaçı birden `/automate-case TC-GIRIS-012 TC-GIRIS-013`; "Otomasyon sırası" kutusu satırı hazır verir. İki yolda da her senaryonun adımı panelin en üstündeki kartta görünür. |
+| **Ne yapar** | Senaryoyu ve uygulamanın o ekranının kodunu okur. Testi `maestro/flows/<alan>/` içine yazar ve etiketlerini koyar. Testi tek koşuda üç kez arka arkaya geçene kadar emülatörde koşar ve gerekirse düzeltir (cihaz bir kez hazırlanır). Senaryonun "Otomasyon:" satırını "Otomatik" yapar, kapsam ve durum belgelerini günceller. |
 | **Neye ihtiyaç duyar** | Kullanımdaki bir test paketi; giriş yapan senaryolar için Hesaplar'da o rolün test ortamı hesabı; açılabilen bir emülatör |
-| **Ne yapmaz** | E-postayla gelen kodu yazmaz (sana sorar); başkalarının görebileceği veriyi (teklif, gönderi, yorum, beğeni, ödeme) yazmadan önce izin ister; 112'yi aramaz, hesap silmez; şifre ve e-postayı test dosyalarına ya da sohbete yazmaz |
+| **Ne yapmaz** | E-postayla gelen kodu yazmaz (sana sorar); başkalarının görebileceği veriyi (teklif, gönderi, yorum, beğeni, ödeme) yazmadan önce izin ister; 112'yi aramaz, hesap silmez; şifre ve e-postayı test dosyalarına ya da sohbete yazmaz; commit atmaz. Panelden başlatıldığında soru soramaz: sorusunu karttaki listeye yazar ("Cevabını bekliyor"), o senaryoyu bırakıp sıradakine geçer |
 | **Süre** | Senaryoya göre birkaç dakikadan yarım saate |
 
 Uygulama yanlış davranırsa testi ona göre eğip bükmez: bir hata kaydı yazar (`docs/bug-reports/`) ve testi "bilinen hata" olarak tutmayı sorar.

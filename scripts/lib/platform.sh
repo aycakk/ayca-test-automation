@@ -96,7 +96,8 @@ android_check_maestro_free() {
   local file="$HOME/.maestro/sessions" now line beat
   [[ -f "$file" ]] || return 0
   now="$(($(date +%s) * 1000))"
-  while IFS= read -r line; do
+  # Maestro writes the last line without a newline, which read skips unless asked.
+  while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$line" == "ANDROID_${ANDROID_SERIAL}_"*=* ]] || continue
     beat="${line##*=}"
     [[ "$beat" =~ ^[0-9]+$ ]] || continue
@@ -282,6 +283,47 @@ android_installed_info() {
 ios_sim_show() {
   open "devices://device/open?id=$1" 2>/dev/null ||
     open -a Simulator --args -CurrentDeviceUDID "$1" 2>/dev/null || true
+}
+
+# ── iPhone ───────────────────────────────────────────────────────────────
+
+# iphone_udid: the paired iPhone connected to this Mac as "<udid>\t<model>\t<iOS
+# version>" (IPHONE_UDID from the environment or .env picks one of several);
+# nothing when none is.
+iphone_udid() {
+  local list wanted
+  wanted="${IPHONE_UDID:-$(env_value IPHONE_UDID)}"
+  list="$(mktemp)"
+  xcrun devicectl list devices --json-output "$list" >/dev/null 2>&1 || true
+  node -e '
+    let devices = [];
+    try { devices = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).result?.devices ?? []; } catch {}
+    const phones = devices.filter(d => d.hardwareProperties?.platform === "iOS" && d.hardwareProperties?.reality === "physical" && d.connectionProperties?.tunnelState === "connected");
+    const phone = process.argv[2] ? phones.find(d => d.hardwareProperties?.udid === process.argv[2]) : phones.length === 1 ? phones[0] : null;
+    if (phone) console.log([phone.hardwareProperties.udid, phone.hardwareProperties.marketingName ?? "iPhone", phone.deviceProperties?.osVersionNumber ?? ""].join("\t"));
+  ' "$list" "$wanted"
+  rm -f "$list"
+}
+
+# iphone_app_info <dir> <udid> <device>: build-info.txt for the MediFinder
+# installed on the iPhone from TestFlight, with its version. TestFlight builds
+# talk to the test backend (apiv3), and an app on a phone has no commit.
+iphone_app_info() {
+  local apps
+  apps="$(mktemp)"
+  xcrun devicectl device info apps --device "$2" --bundle-id "$APP_ID" --json-output "$apps" >/dev/null 2>&1 || true
+  mkdir -p "$1"
+  if ! node -e '
+    let app = null;
+    try { app = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).result?.apps?.[0] ?? null; } catch {}
+    if (!app) process.exit(1);
+    console.log(["env=test", `version=${app.version ?? app.bundleShortVersion ?? "?"} (${app.bundleVersion ?? "?"})`, "source=TestFlight", `device=${process.argv[3]}`, `serial=${process.argv[2]}`].join("\n"));
+  ' "$apps" "$2" "$3" >"$1/build-info.txt"; then
+    rm -f "$apps"
+    echo "iPhone'da MediFinder kurulu değil: TestFlight'tan kur." >&2
+    return 1
+  fi
+  rm -f "$apps"
 }
 
 # ── Backend ──────────────────────────────────────────────────────────────

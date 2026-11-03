@@ -98,6 +98,7 @@ const TAG_NAMES = {
   'known-bug': 'Bilinen hata',
   'signed-in': 'Hesaplı',
   'prod-safe': 'Canlıda da',
+  iphone: "iPhone'da da",
   deeplink: 'Bağlantı',
   'as-patient': 'Hasta hesabı',
   'as-practitioner': 'Hekim hesabı',
@@ -201,6 +202,8 @@ const state = {
   filter: '',
   logOpen: false,
   dismissed: storage.get('dismissedRun'),
+  // The automation box the tester closed (its session's start time).
+  dismissedAutomation: storage.get('dismissedAutomation'),
   wasActive: false,
   keys: {},
 };
@@ -636,6 +639,9 @@ const phoneTip = () => {
 
 const RUN_CHOICE = { device: 'simulator', platform: 'android', source: 'library', env: 'test' };
 const RUN_ROWS = ['device', 'platform', 'source', 'env'];
+// An Android device another Maestro holds (server: heldByMaestro): every flow
+// of a run there fails within a second, so the form and the devices box say so.
+const MAESTRO_BUSY = 'Cihazı başka bir Maestro kullanıyor (Maestro Studio ya da bir MCP sunucusu): onu kapat ya da cihazı bırakmasını sağla, sonra koş';
 // "Önce 3. adımda paketi seç": a row's name as the object of the sentence.
 const RUN_ROW_NAMES = { device: 'cihazı', platform: 'platformu', source: 'paketi', env: 'ortamı' };
 const loadRunChoice = () => {
@@ -661,13 +667,17 @@ const FORM_SUITES = { smoke: 'test', regression: 'test', 'signed-in': 'test', 'k
 // The flows a scope covers on a backend, as run-ios-tests.sh picks them: known
 // bugs only in their own suite, flows of the other platform never, signed-in
 // ones only with an account, on the live backend only prod-safe ones.
-const scopeFlows = (scope, env, platform = primaryPlatform()) => {
+const scopeFlows = (scope, env, platform = primaryPlatform(), onIphone = false) => {
   let flows;
   if (scope.kind === 'flow') flows = [scope.flow];
   else if (scope.kind === 'area') flows = state.flows.filter(flow => flow.folder === scope.area.key && !flow.tags.includes('known-bug'));
   else flows = state.flows.filter(flow => flow.tags.includes(scope.suite.kind) && (scope.suite.kind === 'known-bug' || !flow.tags.includes('known-bug')));
   const otherPlatform = flows.filter(flow => flow.tags.includes(platform === 'ios' ? 'android-only' : 'ios-only'));
   flows = flows.filter(flow => !otherPlatform.includes(flow));
+  // On the iPhone only the flows tried there (tag iphone): they start from the
+  // app's own state, so one that starts at the welcome screen (flow.welcome) never can.
+  const notOnIphone = onIphone ? flows.filter(flow => !flow.tags.includes('iphone')) : [];
+  flows = flows.filter(flow => !notOnIphone.includes(flow));
   const unsafe = env === 'prod' ? flows.filter(flow => !flow.tags.includes('prod-safe')) : [];
   const allowed = flows.filter(flow => !unsafe.includes(flow));
   const roles = [...new Set(allowed.flatMap(signInRoles))];
@@ -676,6 +686,8 @@ const scopeFlows = (scope, env, platform = primaryPlatform()) => {
     unsafe: unsafe.length,
     noAccount: allowed.filter(flow => !accountReady(flow, env)).length,
     otherPlatform: otherPlatform.length,
+    notOnIphone: notOnIphone.length,
+    atWelcome: notOnIphone.filter(flow => flow.welcome).length,
     // The roles the flows sign in as, and those without an account on this backend.
     roles,
     missing: roles.filter(role => !accountsOf(env, role).length),
@@ -701,10 +713,36 @@ const inUseText = (env, platform = primaryPlatform()) => {
   return pkg.installed ? `telefondaki uygulama · ${pkg.version ?? 'sürüm ?'}` : packageName(pkg);
 };
 
-// The app on the chosen Android device: the phone's, or the emulator's while it is on.
+// Why the iPhone leaves flows out, for the run form: those that start at the
+// welcome screen never run there, the others are not approved there yet.
+const IPHONE_WELCOME = "iPhone'daki uygulama sıfırlanamadığı için karşılama ekranı açılmaz";
+const iphoneLeftOut = (flows, single) => {
+  const untried = flows.notOnIphone - flows.atWelcome;
+  if (single) {
+    return flows.atWelcome
+      ? `Bu test karşılama ekranıyla başlıyor: ${IPHONE_WELCOME}, bu test iPhone'da koşamaz. iOS'ta simülatörde koş`
+      : "Bu test iPhone'da henüz onaylanmadı: iPhone'da yalnız orada üç kez arka arkaya geçmiş (iphone etiketli) testler koşar";
+  }
+  return [
+    flows.atWelcome ? `${flows.atWelcome} test karşılama ekranıyla başlıyor (${IPHONE_WELCOME})` : null,
+    untried ? `${untried} test iPhone'da henüz onaylanmadı` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+};
+
+// The MediFinder on the iPhone as "1.6.6 (40)".
+const iphoneAppText = app => (app ? `${app.version ?? '?'}${app.build ? ` (${app.build})` : ''}` : null);
+// The app on the chosen device: the Android phone's, the emulator's while it is
+// on, or the iPhone's (from TestFlight, which talks to the test backend).
 const deviceApp = choice => {
-  if (choice.platform === 'ios') return null;
   const devices = state.server?.devices ?? {};
+  if (choice.platform === 'ios') {
+    const iphone = devices.iphone ?? {};
+    return choice.device === 'physical' && iphone.connected && iphone.app
+      ? { installed: true, env: 'test', version: iphoneAppText(iphone.app), source: 'TestFlight' }
+      : null;
+  }
   return choice.device === 'physical' ? devices.androidPhone ?? null : devices.androidEmulator?.app ?? null;
 };
 const phoneModel = () => String(phone()?.device || 'telefon').replace(/ \(Android [^)]*\)$/, '');
@@ -718,7 +756,9 @@ const runOptions = (choice, scope) => {
   const emu = devices.androidEmulator ?? {};
   const sim = devices.iosSim ?? {};
   const phoneInfo = devices.androidPhone ?? {};
+  const iphone = devices.iphone ?? {};
   const ios = choice.platform === 'ios';
+  const onIphone = ios && choice.device === 'physical';
   const platformName = PLATFORM_NAMES[choice.platform] ?? choice.platform;
   const app = deviceApp(choice);
   const appEnv = app?.installed ? (app.env === 'test' ? 'test' : 'prod') : null;
@@ -726,16 +766,18 @@ const runOptions = (choice, scope) => {
   const has = env => libraryOf(choice.platform).some(pkg => pkg.env === env);
   const ok = (yes, why, fix = null) => ({ ok: Boolean(yes), why: yes ? null : why, fix: yes ? null : fix });
   const noPackage = what => `Kütüphanede ${platformName} ${what} yok: Paketler'den hazırla`;
-  // The iOS simulator runs a package from the iOS library; the iPhone waits for the pilot.
+  // The iOS simulator runs a package from the iOS library; the iPhone its
+  // TestFlight app, once the server finds it ready (iphoneReadiness).
   const simReady = Boolean(sim.xcode && sim.exists);
   const iosWhy =
     choice.device === 'physical'
-      ? 'iPhone henüz hazır değil: maestro-runner pilotu (Team ID ve bu iPhone için imzalı paket) bekliyor'
+      ? `${iphone.why ?? 'iPhone hazır değil'} (Cihazlar kutusunda iPhone satırına tıkla: Rehber'deki adımlar)`
       : !sim.xcode
         ? 'Xcode yok: iOS simülatörü için Xcode gerekir'
         : 'iOS simülatörü yok: scripts/ios-simulator.sh ile oluştur';
-  const installedWhy =
-    choice.device === 'physical'
+  const installedWhy = onIphone
+    ? "iPhone'da MediFinder yok: TestFlight'tan kur"
+    : choice.device === 'physical'
       ? phoneInfo.connected
         ? 'Telefonda MediFinder yok ya da henüz okunuyor'
         : 'Telefon bağlı değil'
@@ -743,33 +785,42 @@ const runOptions = (choice, scope) => {
         ? 'Emülatörde MediFinder yok ya da henüz okunuyor'
         : 'Emülatör kapalı: üzerindeki uygulama okunamaz';
   const appServer = appEnv === 'test' ? 'test' : 'canlı';
+  const appEnvWhy = onIphone
+    ? "iPhone'daki TestFlight sürümü test sunucusuna bağlı"
+    : `Cihazdaki uygulama ${appServer} sunucusuna bağlı (paketin içinden okundu)`;
   // A suite belongs to one backend: the device's app must talk to that one.
   const suiteClash = Boolean(suiteEnv && appEnv && suiteEnv !== appEnv);
   const clashWhy = suiteClash ? `${scope.suite.title} ${suiteEnv === 'test' ? 'test' : 'canlı'} sunucusunda koşar; cihazdaki uygulama ${appServer} sunucusuna bağlı` : null;
   const options = {
     device: {
       simulator: ok(emu.exists !== false || simReady, 'Simülatör yok: scripts/android-emulator.sh ya da scripts/ios-simulator.sh ile oluştur'),
-      physical: ok(phoneInfo.connected, 'Telefon bağlı değil: kabloyu ve USB hata ayıklamayı kontrol et'),
+      physical: ok(phoneInfo.connected || iphone.connected, "Telefon ya da iPhone bağlı değil: kabloyla bağla (telefonda USB hata ayıklama açık, iPhone'un kilidi açık olmalı)"),
     },
     platform: {
       android: ok(
-        isAndroid() && (choice.device === 'physical' ? phoneInfo.connected : emu.exists !== false),
-        !isAndroid() ? "Bu Mac'te testler iOS'ta koşuyor (.env: PLATFORM)" : choice.device === 'physical' ? 'Telefon bağlı değil' : 'Emülatör yok',
+        isAndroid() && (choice.device === 'physical' ? phoneInfo.connected && !phoneInfo.maestroBusy : emu.exists !== false && !emu.maestroBusy),
+        !isAndroid()
+          ? "Bu Mac'te testler iOS'ta koşuyor (.env: PLATFORM)"
+          : choice.device === 'physical'
+            ? (phoneInfo.connected ? MAESTRO_BUSY : 'Telefon bağlı değil')
+            : (emu.exists === false ? 'Emülatör yok' : MAESTRO_BUSY),
       ),
-      ios: ok(choice.device === 'simulator' && simReady, iosWhy),
+      ios: ok(choice.device === 'simulator' ? simReady : iphone.ready, iosWhy),
     },
     source: {
-      library: ok(libraryOf(choice.platform).length, noPackage('paketi'), 'packages'),
+      library: onIphone
+        ? ok(false, "iPhone'a bilgisayardan paket kurulmaz: iPhone'da TestFlight'tan kurulu uygulamayla koşulur")
+        : ok(libraryOf(choice.platform).length, noPackage('paketi'), 'packages'),
       installed: ok(
-        !ios && app?.installed && !suiteClash,
-        ios ? 'iOS simülatöründe yalnız bilgisayarda derlenmiş paketle koşulur: her koşu paketi temiz kurar' : clashWhy ?? installedWhy,
+        (!ios || onIphone) && app?.installed && !suiteClash,
+        ios && !onIphone ? 'iOS simülatöründe yalnız bilgisayarda derlenmiş paketle koşulur: her koşu paketi temiz kurar' : clashWhy ?? installedWhy,
       ),
     },
     env:
       choice.source === 'installed'
         ? {
-            test: ok(appEnv === 'test', `Cihazdaki uygulama ${appServer} sunucusuna bağlı (paketin içinden okundu)`),
-            prod: ok(appEnv === 'prod', `Cihazdaki uygulama ${appServer} sunucusuna bağlı (paketin içinden okundu)`),
+            test: ok(appEnv === 'test', appEnvWhy),
+            prod: ok(appEnv === 'prod', appEnvWhy),
           }
         : {
             test: suiteEnv === 'prod' ? ok(false, 'Canlı kontrol canlı sunucuda koşar') : ok(has('test'), noPackage('test paketi'), 'packages'),
@@ -826,7 +877,8 @@ const openRunForm = scope => {
     const library = libraryOf(choice.platform).filter(pkg => pkg.env === env);
     const pickKey = `${choice.platform}:${env}`;
     const pkg = library.find(item => item.id === picked[pickKey]) ?? library.find(item => item.inUse) ?? library[0] ?? null;
-    const flows = scopeFlows(scope, env, choice.platform);
+    const onIphone = ios && choice.device === 'physical';
+    const flows = scopeFlows(scope, env, choice.platform, onIphone);
     // 5: the account of each role the tests sign in as, from this backend's.
     const accountOf = role => {
       const own = accountsOf(env, role);
@@ -837,6 +889,7 @@ const openRunForm = scope => {
     const replacesApp = onPhone && choice.source === 'library';
     const emu = state.server?.devices?.androidEmulator ?? {};
     const sim = state.server?.devices?.iosSim ?? {};
+    const iphone = state.server?.devices?.iphone ?? {};
 
     const set = (row, value) => {
       choice = { ...choice, [row]: value };
@@ -864,11 +917,13 @@ const openRunForm = scope => {
     const answered = row => !stuck || RUN_ROWS.indexOf(row) < RUN_ROWS.indexOf(stuck);
 
     // The device the first two answers name, said once: under the platform.
-    const deviceDetail = ios
-      ? `"${sim.name ?? 'MF QA iPhone 17'}" simülatörü${sim.os ? ` (${sim.os})` : ''} · ${sim.booted ? 'açık' : 'kapalı'}: her koşu yeniden başlatır ve paketi temiz kurar`
-      : onPhone
-        ? `${phoneModel()} · ${phone()?.connected ? 'bağlı' : 'bağlı değil'}`
-        : `Android emülatörü (${emu.avd ?? 'MF_QA_Pixel'}) · ${emu.connected ? 'açık' : 'kapalı: koşu açar (1–2 dk)'}`;
+    const deviceDetail = onIphone
+      ? `${iphone.model ?? 'iPhone'}${iphone.os ? ` (iOS ${iphone.os})` : ''} · ${!iphone.connected ? 'bağlı değil' : iphone.locked ? 'kilitli: kilidini aç' : 'bağlı: kilidi açık kalmalı'}`
+      : ios
+        ? `"${sim.name ?? 'MF QA iPhone 17'}" simülatörü${sim.os ? ` (${sim.os})` : ''} · ${sim.booted ? 'açık' : 'kapalı'}: her koşu yeniden başlatır ve paketi temiz kurar`
+        : onPhone
+          ? `${phoneModel()} · ${phone()?.connected ? 'bağlı' : 'bağlı değil'}`
+          : `Android emülatörü (${emu.avd ?? 'MF_QA_Pixel'}) · ${emu.connected ? 'açık' : 'kapalı: koşu açar (1–2 dk)'}`;
     const appText = app?.installed
       ? [app.version ?? 'sürüm ?', app.source === 'Play Store' ? 'Google Play' : app.source === 'adb' ? 'bilgisayardan kuruldu' : app.source, appEnv === 'test' ? 'test sunucusu' : 'canlı sunucu', app.ota && !['off', '?'].includes(app.ota) ? `OTA: ${app.ota}` : null]
           .filter(Boolean)
@@ -890,7 +945,7 @@ const openRunForm = scope => {
               library.map(item => el('option', { value: item.id, selected: item.id === pkg?.id }, `${packageName(item)} · ${packageWhen(item)}${item.inUse ? ' (kullanımda)' : ''}`)),
             )
           : null
-        : el('span', { class: 'run-detail' }, `${onPhone ? 'Telefonda' : 'Emülatörde'}: ${appText}`);
+        : el('span', { class: 'run-detail' }, `${onIphone ? "iPhone'da" : onPhone ? 'Telefonda' : 'Emülatörde'}: ${appText}`);
 
     // What to know before the run starts, once every row has an answer.
     const notes = [];
@@ -901,6 +956,8 @@ const openRunForm = scope => {
       if (flows.noAccount && count) note(`${flows.noAccount} test için ${ENV_PLACES[env]} ${roleNames(flows.missing)} hesabı yok: atlanır.`, 'warn');
       if (flows.otherPlatform) note(ios ? `${flows.otherPlatform} test Android'e özel: iOS'ta koşmaz.` : `${flows.otherPlatform} test iOS'a özel: Android'de koşmaz.`);
       if (onPhone && choice.source === 'installed') note('Her test uygulamanın verisini siler: telefondaki MediFinder oturumu kapanır.', 'warn');
+      if (flows.notOnIphone && count) note(`${iphoneLeftOut(flows)}: atlanır.`);
+      if (onIphone) note("iPhone'daki uygulama silinmez, sıfırlanmaz: testler onun o anki durumundan başlar. Misafir testleri için uygulamada oturum kapalı olmalı.");
     }
     const confirm = replacesApp && !stuck
       ? el(
@@ -922,7 +979,7 @@ const openRunForm = scope => {
         )
       : null;
 
-    const where = ios ? 'iOS simülatöründe' : onPhone ? `Telefonda (${phoneModel()})` : 'Android emülatöründe';
+    const where = onIphone ? `iPhone'da (${iphone.model ?? 'iPhone'})` : ios ? 'iOS simülatöründe' : onPhone ? `Telefonda (${phoneModel()})` : 'Android emülatöründe';
     const what =
       choice.source === 'installed'
         ? `cihazdaki ${app?.version ?? 'uygulama'} ile`
@@ -941,9 +998,11 @@ const openRunForm = scope => {
         ? opts[stuck][choice[stuck]]
         : !count && flows.noAccount
           ? { why: `${ENV_TITLES[env]} için ${roleNames(flows.missing)} hesabı yok: Hesaplar'dan ekle`, fix: 'accounts' }
-          : !count
-            ? { why: 'Bu seçimle koşacak test yok' }
-            : null;
+          : !count && flows.notOnIphone
+            ? { why: scope.kind === 'flow' ? iphoneLeftOut(flows, true) : `iPhone'da koşacak test yok: ${iphoneLeftOut(flows)}` }
+            : !count
+              ? { why: 'Bu seçimle koşacak test yok' }
+              : null;
     const blocked = hold?.why ?? (replacesApp && !agreed ? 'Önce telefondaki uygulamanın kaldırılacağını onayla' : null);
     // The Paketler page, ready to prepare a package for this platform and backend.
     const openPackages = () => {
@@ -1075,7 +1134,7 @@ const deviceGroup = (title, rows) => el('div', { class: 'dev-group' }, el('div',
 const DEVICE_LEGEND = [
   ['on', 'Yeşil', 'Cihaz açık ya da bağlı: test başlatılabilir.'],
   ['off', 'Gri', 'Cihaz kapalı ya da bağlı değil. Emülatör ilk koşuda kendiliğinden açılır; telefon ve iPhone kabloyla bağlanıp kilidi açılınca yeşile döner.'],
-  ['warn', 'Sarı', 'Kurulum eksik: ör. simülatör ya da emülatör oluşturulmamış, Xcode yok ya da telefonda MediFinder kurulu değil. Satırın üstüne gelince ne yapılacağı yazar.'],
+  ['warn', 'Sarı', "Kurulum eksik ya da cihaz meşgul: ör. simülatör ya da emülatör oluşturulmamış, Xcode yok, telefonda ya da iPhone'da MediFinder kurulu değil, iPhone kilitli ya da cihazı başka bir Maestro (Maestro Studio, bir MCP sunucusu) kullanıyor. Satırın üstüne gelince ne yapılacağı yazar."],
   ['prod', 'Turuncu', 'Telefondaki uygulama canlı sunucuya bağlı: telefonda yalnız veri yazmayan testler çalışır.'],
 ];
 const showDeviceLegend = () =>
@@ -1102,7 +1161,12 @@ const showDeviceLegend = () =>
           el('li', {}, 'Her ▶ bir form açar: cihaz (simülatör ya da fiziksel), platform, paket (bilgisayarda derlenmiş ya da cihazdaki) ve ortam (test ya da canlı).'),
           el('li', {}, 'Simülatör › Android (emülatör): bilgisayardaki paket her koşuda temiz kurulur; cihazdaki paketle hiçbir şey kurulmaz.'),
           el('li', {}, 'Fiziksel › Android (telefon): cihazdaki uygulama olduğu gibi kullanılır, her test verisini siler; bilgisayardaki paket seçilirse telefondaki uygulama onayınla kaldırılıp bu paket kurulur.'),
-          el('li', {}, 'iOS simülatör ve iPhone: henüz hazır değil; formda görünür ama seçilemez.'),
+          el('li', {}, 'Simülatör › iOS (simülatör): bilgisayarda derlenmiş iOS paketi her koşuda temiz kurulur; simülatör de her koşuda yeniden başlar.'),
+          el(
+            'li',
+            {},
+            "Fiziksel › iOS (iPhone): TestFlight'tan kurulu uygulama olduğu gibi kullanılır (silinmez, sıfırlanmaz), test sunucusunda; yalnız iPhone'da denenip geçmiş (iphone etiketli) testler koşar. iPhone satırına tıklayınca kurulum adımları açılır.",
+          ),
         ),
       ),
     ],
@@ -1126,16 +1190,21 @@ const deviceRows = server => {
       `"${iosSim.name ?? 'MF QA iPhone 17'}" simülatörü (Türkçe).`,
       iosSim.package ? `iOS paketi: ${iosSim.package.version ?? iosSim.package.id}.` : 'iOS paketi yok (scripts/build-ios-sim.sh).',
       iosSim.exists === false ? 'Oluşturmak için: scripts/ios-simulator.sh' : null,
-      isAndroid() ? 'Çalıştırma formunda Simülatör › iOS: henüz hazır değil.' : 'Çalıştırma formunda Simülatör › iOS burada koşar.',
+      'Çalıştırma formunda Simülatör › iOS burada koşar: iOS paketi her koşuda temiz kurulur.',
     ].filter(Boolean).join('\n'),
   });
 
   const emuRow = deviceRow({
     platform: 'Android',
-    status: emu.checking ? 'off' : !emu.exists ? 'warn' : emu.connected ? 'on' : 'off',
-    line: emu.checking ? checking : !emu.exists ? 'Emülatör yok' : [emu.connected ? 'Açık' : 'Kapalı', emu.os].filter(Boolean).join(' · '),
+    status: emu.checking ? 'off' : !emu.exists || emu.maestroBusy ? 'warn' : emu.connected ? 'on' : 'off',
+    line: emu.checking
+      ? checking
+      : !emu.exists
+        ? 'Emülatör yok'
+        : [emu.connected ? 'Açık' : 'Kapalı', emu.maestroBusy ? "başka bir Maestro'da" : null, emu.os].filter(Boolean).join(' · '),
     tip: [
       `${emu.avd ?? 'MF_QA_Pixel'} emülatörü (Pixel 7, Android 16; Türkçe, konum İstanbul).`,
+      emu.maestroBusy ? `${MAESTRO_BUSY}.` : null,
       isAndroid() ? `Kullanımdaki paketler: test ${packageText(test)}, canlı ${packageText(prod)}.` : null,
       isAndroid() ? 'Çalıştırma formunda Simülatör › Android burada koşar; kapalıysa koşu onu kendisi açar.' : null,
       emu.exists === false ? 'Oluşturmak için: scripts/android-emulator.sh' : null,
@@ -1144,36 +1213,44 @@ const deviceRows = server => {
     onclick: isAndroid() ? () => showTab('packages') : null,
   });
 
-  const iphoneApp = iphone.app ? `${iphone.app.version ?? '?'}${iphone.app.build ? ` (${iphone.app.build})` : ''}` : 'MediFinder yok';
+  const iphoneApp = iphoneAppText(iphone.app) ?? 'MediFinder yok';
   const iphoneRow = deviceRow({
     platform: 'iOS',
-    status: iphone.checking ? 'off' : !iphone.xcode ? 'warn' : iphone.connected ? 'on' : 'off',
+    status: iphone.checking ? 'off' : !iphone.xcode ? 'warn' : !iphone.connected ? 'off' : iphone.ready ? 'on' : 'warn',
     line: iphone.checking
       ? checking
       : !iphone.xcode
         ? 'Xcode yok'
         : !iphone.paired
           ? 'Eşleşmiş iPhone yok'
-          : [iphone.connected ? 'Bağlı' : 'Bağlı değil', iphone.os ? `iOS ${iphone.os}` : null].filter(Boolean).join(' · '),
+          : [iphone.connected ? 'Bağlı' : 'Bağlı değil', iphone.connected && iphone.locked ? 'kilitli' : null, iphone.os ? `iOS ${iphone.os}` : null].filter(Boolean).join(' · '),
     app: iphone.connected ? iphoneApp : null,
     tip: [
       iphone.paired ? `${iphone.name ?? 'iPhone'} · ${iphone.model ?? ''} · iOS ${iphone.os ?? '?'}${iphone.developerMode ? ` · Geliştirici Modu ${iphone.developerMode === 'enabled' ? 'açık' : 'kapalı'}` : ''}` : 'Bu Mac\'le eşleşmiş iPhone yok.',
       iphone.paired && !iphone.connected && iphone.lastSeen ? `Son bağlantı: ${shortDate(iphone.lastSeen)}. Kabloyla bağlayıp kilidini açınca bağlı görünür.` : null,
-      iphone.connected ? (iphone.app ? `Üzerindeki MediFinder: ${iphoneApp}.` : 'Üzerinde MediFinder kurulu değil.') : null,
-      'iPhone testleri için maestro-runner pilotu bekliyor (Team ID ve bu cihaz için imzalı IPA).',
+      iphone.connected ? (iphone.app ? `Üzerindeki MediFinder: ${iphoneApp} (TestFlight, test sunucusu).` : 'Üzerinde MediFinder kurulu değil.') : null,
+      iphone.ready
+        ? "Çalıştırma formunda Fiziksel › iOS burada koşar: TestFlight'taki uygulamayla, yalnız iPhone'da denenmiş (iphone etiketli) testler."
+        : iphone.connected && iphone.why
+          ? `Eksik: ${iphone.why}.`
+          : null,
+      'Tıkla: kurulum adımları (Rehber).',
     ].filter(Boolean).join('\n'),
+    onclick: () => openGuideSection(IPHONE_GUIDE),
   });
 
   const phoneModel = String(phoneInfo.device || phoneInfo.serial || 'Telefon').replace(/ \(Android [^)]*\)$/, '');
   const phoneOs = String(phoneInfo.device ?? '').match(/\((Android [^)]*)\)/)?.[1] ?? null;
   const phoneRow = deviceRow({
     platform: 'Android',
-    status: !phoneInfo.connected ? 'off' : !phoneInfo.installed ? 'warn' : phoneEnv() === 'prod' ? 'prod' : 'on',
+    status: !phoneInfo.connected ? 'off' : !phoneInfo.installed || phoneInfo.maestroBusy ? 'warn' : phoneEnv() === 'prod' ? 'prod' : 'on',
     line: phoneInfo.checking && !phoneInfo.connected
       ? checking
-      : [phoneInfo.connected ? 'Bağlı' : 'Bağlı değil', phoneOs].filter(Boolean).join(' · '),
+      : [phoneInfo.connected ? 'Bağlı' : 'Bağlı değil', phoneInfo.connected && phoneInfo.maestroBusy ? "başka bir Maestro'da" : null, phoneOs].filter(Boolean).join(' · '),
     app: !phoneInfo.connected ? null : !phoneInfo.installed ? 'MediFinder yok' : `${phoneInfo.version ?? '?'} · ${phoneEnv() === 'test' ? 'test sunucusu' : 'canlı sunucu'}`,
-    tip: isAndroid() ? `${phoneModel} (${phoneInfo.serial ?? 'seri numarası yok'}).\n${phoneTip()}\nÇalıştırma formunda Fiziksel › Android burada koşar.` : 'Fiziksel Android telefon (USB hata ayıklama açık).',
+    tip: isAndroid()
+      ? `${phoneModel} (${phoneInfo.serial ?? 'seri numarası yok'}).\n${phoneInfo.maestroBusy ? `${MAESTRO_BUSY}.\n` : ''}${phoneTip()}\nÇalıştırma formunda Fiziksel › Android burada koşar.`
+      : 'Fiziksel Android telefon (USB hata ayıklama açık).',
   });
 
   return el(
@@ -1247,7 +1324,9 @@ const renderLive = () => {
     return;
   }
   box.hidden = false;
-  const done = run.passed + run.failed;
+  // Claude automating cases counts cases, and some wait for the tester's answer.
+  const automating = run.key === 'automate';
+  const done = run.passed + run.failed + (run.waiting ?? 0);
   const report = state.runs.find(item => item.id === run.reportId);
   const status = run.active
     ? 'running'
@@ -1271,9 +1350,10 @@ const renderLive = () => {
   const counts = el(
     'div',
     { class: 'counts' },
-    run.passed ? el('span', { class: 'count pass', title: 'Geçen' }, icon('check'), run.passed) : null,
-    run.failed ? el('span', { class: 'count fail', title: 'Kalan' }, icon('x'), run.failed) : null,
-    run.total ? el('span', { class: 'count', title: 'Biten / toplam' }, `${done}/${run.total}`) : null,
+    run.passed ? el('span', { class: 'count pass', title: automating ? 'Otomatik testi yazılan senaryo' : 'Geçen' }, icon('check'), run.passed) : null,
+    run.failed ? el('span', { class: 'count fail', title: automating ? 'Testi yazılamayan ya da atlanan senaryo' : 'Kalan' }, icon('x'), run.failed) : null,
+    run.waiting ? el('span', { class: 'count warn', title: 'Senin cevabını bekleyen senaryo; soru aşağıdaki listede' }, icon('info'), run.waiting) : null,
+    run.total ? el('span', { class: 'count', title: automating ? 'Biten / toplam senaryo' : 'Biten / toplam' }, `${done}/${run.total}`) : null,
     run.languages ? el('span', { class: 'count', title: 'Biten dil' }, icon('globe'), run.languages) : null,
   );
 
@@ -1305,9 +1385,14 @@ const renderLive = () => {
   const consoleBox = el(
     'details',
     { class: 'console', open: state.logOpen, ontoggle: event => { state.logOpen = event.currentTarget.open; } },
-    el('summary', { title: 'Çalışan betiğin Terminal çıktısının son satırları' }, icon('terminal'), 'Konsol'),
+    automating
+      ? el('summary', { title: 'Claude bitince Türkçe raporunu buraya yazar; çalışırken boş kalır' }, icon('terminal'), "Claude'un raporu")
+      : el('summary', { title: 'Çalışan betiğin Terminal çıktısının son satırları' }, icon('terminal'), 'Konsol'),
     el('pre', {}, run.log.join('\n') || '…'),
   );
+  // The cases of this automation and the step each is on.
+  const session = state.server?.automation;
+  const cases = automating && session && Date.parse(session.startedAt) >= run.startedAt - 5000 ? automationList(session) : null;
 
   box.className = `live ${status}`;
   box.replaceChildren(
@@ -1326,10 +1411,142 @@ const renderLive = () => {
         actions,
       ),
       run.total && run.active ? el('div', { class: 'bar' }, fill) : null,
+      cases,
       consoleBox,
     ].filter(Boolean),
   );
   document.title = run.active ? `▶ ${run.label}${run.total ? ` ${done}/${run.total}` : ''} · Test Paneli` : 'MediFinder Test Paneli';
+};
+
+// ── Claude automating cases ───────────────────────────────────────────────
+// /automate-case reports each case's step (scripts/automation.mjs): the run
+// card lists them when the dashboard started Claude, the box below when the
+// tester pasted the command into the chat.
+const AUTOMATION_STATES = {
+  queued: { label: 'Sırada', icon: 'clock', look: 'none' },
+  working: { label: 'Yazılıyor', icon: 'spinner', look: 'running' },
+  automated: { label: 'Otomatik', icon: 'check', look: 'pass' },
+  waiting: { label: 'Cevabını bekliyor', icon: 'info', look: 'warn' },
+  skipped: { label: 'Atlandı', icon: 'minus', look: 'none' },
+  failed: { label: 'Yazılamadı', icon: 'x', look: 'fail' },
+  stopped: { label: 'Yarıda kaldı', icon: 'stop', look: 'warn' },
+};
+
+const automationList = session =>
+  el(
+    'ul',
+    { class: 'auto-list' },
+    session.items.map(item => {
+      const look = AUTOMATION_STATES[item.state] ?? AUTOMATION_STATES.queued;
+      const written = (state.cases ?? []).find(entry => entry.id === item.id);
+      const detail =
+        item.state === 'working'
+          ? item.step
+          : item.state === 'automated'
+            ? `${item.flow}${item.note ? ` · elle kalan: ${item.note}` : ''}`
+            : item.note;
+      return el(
+        'li',
+        { class: `auto-item ${look.look}` },
+        el('span', { class: 'auto-state', title: look.label }, icon(look.icon)),
+        el(
+          'button',
+          { type: 'button', class: 'link-btn auto-id', title: written ? `${written.title}\nTıkla: senaryoyu aç` : 'Senaryoyu aç', onclick: () => openTestCase(item.id) },
+          item.id,
+        ),
+        el('span', { class: 'auto-label' }, look.label),
+        detail ? el('span', { class: 'auto-detail' }, detail) : null,
+      );
+    }),
+  );
+
+// Started from the chat: its own box under the run card.
+const renderAutomation = () => {
+  const box = $('#automation');
+  const session = state.server?.automation;
+  const finishedLongAgo = session?.endedAt && Date.now() - Date.parse(session.endedAt) > 60 * 60 * 1000;
+  if (!session || session.by !== 'chat' || finishedLongAgo || state.dismissedAutomation === session.startedAt) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  const status = session.active ? 'running' : session.stalled ? 'warn' : session.failed && !session.automated ? 'fail' : session.waiting ? 'warn' : 'pass';
+  const title = session.active
+    ? 'Claude senaryoları otomatikleştiriyor'
+    : session.stalled
+      ? 'Otomasyon yarıda kaldı'
+      : 'Otomasyon bitti';
+  const sub = session.stalled
+    ? '45 dakikadır adım yazılmadı: sohbet kapanmış ya da durmuş olabilir'
+    : `Sohbetten başlatıldı · ${session.done}/${session.total} senaryo bitti`;
+  box.className = `live ${status}`;
+  box.replaceChildren(
+    el(
+      'div',
+      { class: 'live-row' },
+      el('span', { class: 'live-icon' }, statusIcon(status)),
+      el('div', { class: 'live-text' }, el('div', { class: 'live-title' }, title), el('div', { class: 'live-sub' }, sub)),
+      el(
+        'div',
+        { class: 'counts' },
+        session.automated ? el('span', { class: 'count pass', title: 'Otomatik testi yazılan senaryo' }, icon('check'), session.automated) : null,
+        session.failed ? el('span', { class: 'count fail', title: 'Testi yazılamayan ya da atlanan senaryo' }, icon('x'), session.failed) : null,
+        session.waiting ? el('span', { class: 'count warn', title: 'Senin cevabını bekleyen senaryo; soru aşağıdaki listede' }, icon('info'), session.waiting) : null,
+      ),
+      session.active
+        ? null
+        : el(
+            'button',
+            {
+              type: 'button',
+              class: 'icon-btn',
+              'aria-label': 'Kapat',
+              title: 'Kartı kapatır; yazılan testler ve senaryolar etkilenmez',
+              onclick: () => {
+                state.dismissedAutomation = session.startedAt;
+                storage.set('dismissedAutomation', session.startedAt);
+                renderAutomation();
+              },
+            },
+            icon('x'),
+          ),
+    ),
+    automationList(session),
+  );
+};
+
+// Why "Claude ile otomatikleştir" cannot start now, or null.
+const automateBlock = () => {
+  const claude = state.server?.claude;
+  if (isRunning()) return 'Bir çalıştırma sürüyor; bitince başlat';
+  if (state.server?.automation?.active) return 'Claude şu an başka senaryoları otomatikleştiriyor; bitmesini bekle';
+  if (claude?.found === false) return "Claude Code bulunamadı: Claude uygulamasında Code sekmesini bir kez aç ya da .env'e CLAUDE_BIN yaz";
+  if (!claude?.loggedIn) return "Önce Claude Code'a bir kez giriş yap: Terminal'de scripts/claude.sh auth login çalıştır, tarayıcıda Claude hesabınla gir";
+  return null;
+};
+
+// Starts Claude in the background for these cases (scripts/automate.sh).
+const automateButton = (ids, label, primary = false) => {
+  const block = automateBlock();
+  const what = ids.length > 1 ? `${ids.length} senaryonun` : 'bu senaryonun';
+  return el(
+    'button',
+    {
+      type: 'button',
+      class: primary ? 'btn primary' : 'btn',
+      disabled: Boolean(block),
+      title:
+        block ??
+        `Claude ${what} otomatik testini arka planda yazar, emülatörde üç kez koşturur, senaryoyu ve kapsamı günceller. İlerlemesi ve raporu en üstteki kartta görünür; sohbete yapıştırmak gerekmez, commit atmaz.`,
+      onclick: () =>
+        start(
+          { action: 'automate', cases: ids },
+          `Claude ${ids.join(', ')} için arka planda çalışacak: testi yazar, emülatörde üç kez koşturur, senaryoyu günceller. Bir soru çıkarsa o senaryoyu bırakıp sorusunu kartta yazar. Başlasın mı?`,
+        ),
+    },
+    icon('zap'),
+    label,
+  );
 };
 
 // ── Tiles ─────────────────────────────────────────────────────────────────
@@ -1590,6 +1807,7 @@ const testRow = (flow, back) => {
       ? el('span', { class: 'mini', title: `${accountRoles(flow).length > 1 ? 'Test hesaplarıyla' : 'Test hesabıyla'} çalışır (${roleNames(accountRoles(flow)) || 'hasta'})` }, icon('user'))
       : null,
     prodSafe ? el('span', { class: 'mini', title: 'Veri yazmaz: canlı sunucuda da koşabilir' }, icon('radio')) : null,
+    flow.tags.includes('iphone') ? el('span', { class: 'mini', title: "iPhone'da da koşar: orada üç kez arka arkaya geçti" }, icon('phone')) : null,
     el(
       'button',
       {
@@ -2626,6 +2844,8 @@ const renderAccounts = () => {
 // and the documents it links to, which open on the same page; the contents
 // list beside it jumps to a section.
 const GUIDE_PATH = 'docs/proje-rehberi.md';
+// The guide's to-do list for testing on the iPhone (its ## heading).
+const IPHONE_GUIDE = "Fiziksel iPhone'da otomatik test";
 
 const loadDoc = async path => {
   state.doc = { path, markdown: null, error: null };
@@ -2638,6 +2858,13 @@ const loadDoc = async path => {
   }
   renderGuide();
   window.scrollTo({ top: 0 });
+};
+
+// The Rehber page at one of the guide's sections (a ## heading).
+const openGuideSection = async title => {
+  showTab('guide');
+  if (state.doc?.path !== GUIDE_PATH || state.doc.markdown === null) await loadDoc(GUIDE_PATH);
+  document.getElementById(headingId(title))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
 // A link in a document, relative to it: "how-to-run.md" from docs/ is docs/how-to-run.md.
@@ -2916,6 +3143,7 @@ const queueBox = () => {
             ),
             el('button', { type: 'button', class: 'btn small', title: 'Sırayı boşaltır', onclick: () => changeQueue({ clear: true }) }, 'Temizle'),
           ),
+          el('div', { class: 'actions' }, automateButton(state.queue.map(item => item.id), 'Claude ile başlat', true)),
         ]
       : el('p', { class: 'package-sub' }, "Yazılabilir bir senaryoyu + ile sıraya ekle, sonra komutu kopyalayıp Claude'a yapıştır."),
   );
@@ -3491,6 +3719,7 @@ const openTestCase = async (id, back, reason, planId) => {
                 icon(queued ? 'check' : 'plus'),
                 queued ? 'Sırada · çıkar' : 'Otomasyona ekle',
               ),
+              automateButton([id], 'Claude ile otomatikleştir'),
             )
           : null,
       ),
@@ -4109,6 +4338,7 @@ const openNightly = async id => {
 const renderAll = () => {
   renderTop();
   renderLive();
+  renderAutomation();
   renderTiles();
   renderPackages();
   renderAccounts();
@@ -4154,6 +4384,14 @@ const refreshState = async () => {
   } catch {
     $('#offline').hidden = false;
   }
+  // The dashboard's page changed on disk (an update): load the new one, but
+  // not while a window is open, which a reload would close; then after it.
+  const assets = state.server?.assets;
+  if (assets && state.assets && assets !== state.assets && !$('#detail').open) {
+    location.reload();
+    return;
+  }
+  state.assets ??= assets;
   const active = isRunning();
   if (state.wasActive && !active) await loadLists();
   state.wasActive = active;
@@ -4162,6 +4400,11 @@ const refreshState = async () => {
   const watch = JSON.stringify([plan?.id, plan?.state, plan?.updatedAt]);
   if (state.planWatch !== undefined && watch !== state.planWatch) loadPlans();
   state.planWatch = watch;
+  // Each case Claude finishes changes the cases, the flows and the queue.
+  const automation = state.server?.automation;
+  const automationWatch = JSON.stringify([automation?.startedAt, automation?.done, automation?.endedAt]);
+  if (state.automationWatch !== undefined && automationWatch !== state.automationWatch) await loadLists();
+  state.automationWatch = automationWatch;
   // A Play build copied from the phone or downloaded joins the library when the work ends.
   const store = state.server?.store;
   const storeBusy = Boolean(store?.phoneCopy?.running || store?.play?.downloading);
@@ -4178,7 +4421,7 @@ const refreshState = async () => {
     form.key = runFormKey();
     form.draw();
   }
-  timer = setTimeout(refreshState, active || storeBusy ? 2000 : 8000);
+  timer = setTimeout(refreshState, active || storeBusy || automation?.active ? 2000 : 8000);
 };
 
 // ── Wiring ─────────────────────────────────────────────────────────────────

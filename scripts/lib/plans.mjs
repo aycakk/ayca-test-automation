@@ -193,6 +193,16 @@ export const parseTests = md => {
   return tests;
 };
 
+// One result per test: a test run several times in one run (REPEAT=3 in
+// run-ios-tests.sh) failed if any of its repetitions failed.
+export const testResults = summary => {
+  const results = new Map();
+  for (const { name, status } of parseTests(summary)) {
+    if (results.get(name) !== 'fail') results.set(name, status);
+  }
+  return [...results].map(([name, status]) => ({ name, status }));
+};
+
 // Adds a finished run (reports/<run>/) to the plan's runs.json with each
 // test's result. by: "panel" for the plan's run button, "claude" for the runs
 // that check a flow Claude wrote for one of the plan's cases.
@@ -212,7 +222,7 @@ export const recordRun = (root, id, reportDir, by) => {
     package: (field('commit_full') || field('commit') || '').slice(0, 8) || null,
     version: field('version'),
     by,
-    results: parseTests(summary).map(({ name: test, status }) => ({ name: test, status })),
+    results: testResults(summary),
   });
   writeJson(file, runs);
   return runs.at(-1);

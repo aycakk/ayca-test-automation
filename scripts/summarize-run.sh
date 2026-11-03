@@ -80,12 +80,21 @@ translate() {
     echo "| Test grubu | $TAG |"
   fi
   if [[ -n "$(info source)" ]]; then
-    # The app already on an Android phone: no commit, its source instead.
-    echo "| Paket | $(info version), telefondaki uygulama ($(info source)), $(info device) |"
+    # The app already on an Android phone or the iPhone (TestFlight): no
+    # commit, its source instead.
+    where="telefondaki uygulama"
+    [[ "$(info source)" != TestFlight ]] || where="iPhone'daki uygulama"
+    echo "| Paket | $(info version), $where ($(info source)), $(info device) |"
   else
     echo "| Paket | $(info version) commit \`$(info commit)\` ($(info commit_date)), $(info xcode)$(info gradle) |"
   fi
-  echo "| Rapor | \`report.html\`; ekran görüntüleri \`artifacts/\` klasöründe |"
+  [[ "${REPEAT:-1}" -le 1 ]] || echo "| Tekrar | $REPEAT kez arka arkaya, cihaz bir kez hazırlandı |"
+  if compgen -G "$RUN_DIR/iphone-*/report.json" >/dev/null; then
+    # maestro-runner's own report per repetition (run-ios-tests.sh on the iPhone).
+    echo "| Rapor | \`report.html\`: her tekrarın raporuna bağlantı; ekran görüntüleri \`iphone-NN/\` klasörlerinde |"
+  else
+    echo "| Rapor | \`report.html\`; ekran görüntüleri \`artifacts/\` klasöründe |"
+  fi
   if [[ "$FAILED" -gt 0 ]]; then
     echo
     echo "## $FAILED_TITLE"

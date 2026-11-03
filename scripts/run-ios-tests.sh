@@ -18,6 +18,16 @@
 #   phone (Android): installed, on the phone (PHONE_SERIAL in .env)
 #   list.flows: the flows it names, one path per line relative to maestro/flows
 #     (the dashboard writes one for a test plan); the report is named after it
+# REPEAT=<n> (1–9) runs the selected flows n times in a row on the device
+# prepared once, into one report: /automate-case checks a new flow with
+# REPEAT=3 instead of three runs that each reinstall the app.
+# IOS_DEVICE=iphone (with PLATFORM=ios) runs on the paired iPhone through
+# maestro-runner (scripts/maestro-runner.sh), with the MediFinder installed
+# there from TestFlight as it is: nothing is installed, reset or restarted
+# (KEEP_STATE=true), so only flows tagged iphone run (tried on the iPhone,
+# they start from the app's own state), on the test backend TestFlight uses.
+# IPHONE_TRY=1 lets flows without the tag run there too: to try them before
+# tagging them.
 # Signed-in flows also carry the role of the account they use (as-patient,
 # as-practitioner, as-provider-admin, as-provider-member); runs leave out the
 # flows whose role has no account for the backend (scripts/accounts.sh).
@@ -35,6 +45,8 @@ set -euo pipefail
 
 ENV_NAME="${1:-test}"
 TAG="${2:-smoke}"
+REPEAT="${REPEAT:-1}"
+[[ "$REPEAT" =~ ^[1-9]$ ]] || { echo "REPEAT must be a number from 1 to 9, not \"$REPEAT\"." >&2; exit 1; }
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/scripts/lib/platform.sh"
 FLOW=""
@@ -80,6 +92,18 @@ if [[ "$ENV_NAME" == phone || "$ENV_NAME" == installed ]]; then
   echo "Cihazdaki uygulama: $(sed -n 's/^version=//p' "$DEVICE_DIR/build-info.txt"), sunucu $(sed -n 's/^api_url=//p' "$DEVICE_DIR/build-info.txt") ($ENV_NAME)."
   INSTALLED_RUN=1
 fi
+IPHONE=""
+if [[ "${IOS_DEVICE:-}" == iphone ]]; then
+  [[ "$PLATFORM" == ios ]] || { echo "IOS_DEVICE=iphone needs PLATFORM=ios." >&2; exit 1; }
+  [[ "$ENV_NAME" == test ]] || { echo "iPhone'daki TestFlight sürümü test sunucusuna bağlı: iPhone'da yalnız test ortamında koşulur." >&2; exit 1; }
+  IFS=$'\t' read -r DEVICE IPHONE_MODEL IPHONE_OS <<<"$(iphone_udid)"
+  [[ -n "$DEVICE" ]] || { echo "iPhone bağlı değil: kabloyla bağla ve kilidini aç (birden çok iPhone varsa .env'e IPHONE_UDID yaz)." >&2; exit 1; }
+  DEVICE_DIR="$PACKAGES_DIR/iphone/$DEVICE"
+  iphone_app_info "$DEVICE_DIR" "$DEVICE" "$IPHONE_MODEL (iOS $IPHONE_OS)" || exit 1
+  echo "iPhone'daki uygulama: $(sed -n 's/^version=//p' "$DEVICE_DIR/build-info.txt") (TestFlight), test sunucusu."
+  INSTALLED_RUN=1
+  IPHONE=1
+fi
 
 case "$ENV_NAME" in
   test) ;;
@@ -109,6 +133,21 @@ if [[ ${#FLOW_LIST[@]} -gt 0 ]]; then
   done
   [[ ${#KEPT[@]} -gt 0 ]] || { echo "No listed flow runs on $PLATFORM." >&2; exit 1; }
   FLOW_LIST=("${KEPT[@]}")
+fi
+# On the iPhone only flows tagged iphone run: tried there, from the app's state.
+if [[ -n "$IPHONE" && "${IPHONE_TRY:-}" != 1 ]]; then
+  if [[ -n "$FLOW" ]] && ! flow_has_tag iphone; then
+    echo "$(basename "$FLOW") iPhone'da koşamaz: iphone etiketi yok (iPhone'da henüz onaylanmadı ya da karşılama ekranıyla başlıyor)." >&2
+    exit 1
+  fi
+  if [[ ${#FLOW_LIST[@]} -gt 0 ]]; then
+    KEPT=()
+    for file in "${FLOW_LIST[@]}"; do
+      if has_tag "$file" iphone; then KEPT+=("$file"); else echo "Left out $(basename "$file"): not tagged iphone" >&2; fi
+    done
+    [[ ${#KEPT[@]} -gt 0 ]] || { echo "Listedeki testlerin hiçbiri iPhone'da koşamaz (iphone etiketi yok)." >&2; exit 1; }
+    FLOW_LIST=("${KEPT[@]}")
+  fi
 fi
 
 SIM_NAME="MF QA iPhone 17"
@@ -211,6 +250,7 @@ selected_flows() {
     [[ "$TAG" == known-bug ]] || ! has_tag "$file" known-bug || continue
     for tag in ${MISSING//,/ }; do has_tag "$file" "$tag" && continue 2; done
     has_tag "$file" "$PLATFORM_SKIP" && continue
+    [[ -z "$IPHONE" || "${IPHONE_TRY:-}" == 1 ]] || has_tag "$file" iphone || continue
     echo "$file"
   done
 }
@@ -225,13 +265,17 @@ acquire_lock "$DEVICE_LOCK" 3600
 
 # The simulator and the emulator go online through this Mac (check_backend); a
 # phone has its own connection.
-if [[ "$PLATFORM" == ios || "${ANDROID_SERIAL:-}" == emulator-* ]]; then
+if [[ -z "$IPHONE" && ( "$PLATFORM" == ios || "${ANDROID_SERIAL:-}" == emulator-* ) ]]; then
   check_backend "$ENV_NAME" || exit 1
 fi
 
 RUN_DIR="$ROOT/reports/$(date '+%Y-%m-%d_%H%M')-$ENV_NAME-$TAG"
 
-if [[ "$PLATFORM" == ios ]]; then
+if [[ -n "$IPHONE" ]]; then
+  # The iPhone's app as it is: nothing to restart or install.
+  mkdir -p "$RUN_DIR"
+  cp "$BUILD_DIR/build-info.txt" "$RUN_DIR/"
+elif [[ "$PLATFORM" == ios ]]; then
   UDID="$(xcrun simctl list devices | grep -F "$SIM_NAME (" | grep -oE '[0-9A-F-]{36}' | sed -n 1p)"
   [[ -n "$UDID" ]] || { echo "Simulator \"$SIM_NAME\" not found." >&2; exit 1; }
   DEVICE="$UDID"
@@ -303,7 +347,12 @@ fi
 # Where the run happened, for the dashboard's history and bug reports: the
 # kind of device, its model and system, and whether the package came from the
 # library or was on the device. The run's first line names it too.
-if [[ "$PLATFORM" == ios ]]; then
+if [[ -n "$IPHONE" ]]; then
+  KIND=physical
+  KIND_NAME="iPhone"
+  MODEL="$IPHONE_MODEL"
+  OS="iOS $IPHONE_OS"
+elif [[ "$PLATFORM" == ios ]]; then
   KIND=simulator
   KIND_NAME="iOS simülatörü"
   MODEL="$SIM_NAME"
@@ -331,7 +380,7 @@ fi
 echo "Cihaz: $KIND_NAME \"$MODEL\" ($OS)"
 # Right after a restart Maestro's driver may not answer yet, and every flow then
 # fails within seconds; one hierarchy call starts it and waits until it is up.
-"$ROOT/scripts/maestro.sh" --device "$DEVICE" hierarchy >/dev/null 2>&1 || true
+[[ -n "$IPHONE" ]] || "$ROOT/scripts/maestro.sh" --device "$DEVICE" hierarchy >/dev/null 2>&1 || true
 
 # Left out of "all" and area runs: known bugs (they fail until fixed) and the
 # signed-in flows whose account is not saved.
@@ -354,45 +403,97 @@ else
   TARGET=("$ROOT/maestro" --include-tags "$TAG" --exclude-tags "$EXCLUDE")
 fi
 
-# Marks the start, to find Maestro's own logs of this run in ~/.maestro/tests.
-STARTED="$(mktemp)"
-status=0
-if [[ "$PLATFORM" == android && "$ANDROID_SERIAL" != emulator-* ]]; then
-  # A phone keeps its own system language, and a flow's clearState also drops
-  # the app's own language (Android clears it with the app's data). So on a
-  # phone the run clears the app and sets its language before each flow, and
-  # the flows launch without clearing (KEEP_STATE, subflows/open-sign-in.yaml):
-  # one Maestro run per flow, the same selection as below (selected_flows).
-  n=0
-  : >"$RUN_DIR/maestro.log"
-  while IFS= read -r file <&3; do
-    n=$((n + 1))
-    android_adb shell pm clear "$APP_ID" </dev/null >/dev/null
-    android_set_app_locale </dev/null
-    "$ROOT/scripts/maestro.sh" --device "$DEVICE" test "$file" \
-      --format HTML-DETAILED --output "$RUN_DIR/report-$(printf '%02d' "$n").html" \
-      --test-suite-name "MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)" \
-      --test-output-dir "$RUN_DIR/artifacts" \
-      -e APP_ID="$APP_ID" -e PLATFORM="$PLATFORM" -e APP_ENV="$ENV_NAME" -e KEEP_STATE=true \
-      </dev/null 2>&1 | tee -a "$RUN_DIR/maestro.log" || status=$?
-  done 3< <(selected_flows)
-  # One page that links each flow's own HTML report.
+# report.html of a run made of several Maestro runs: a page linking each one's report.
+write_report_index() {
   {
     echo "<!doctype html><meta charset=utf-8><title>MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)</title>"
-    echo "<h1>MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)</h1><p>Telefonda her test ayrı koşuldu; raporları:</p><ol>"
+    echo "<h1>MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)</h1><p>$1; raporları:</p><ol>"
     for page in "$RUN_DIR"/report-*.html; do
       [[ -f "$page" ]] || continue
       echo "<li><a href=\"$(basename "$page")\">$(basename "$page" .html)</a></li>"
     done
     echo "</ol>"
   } >"$RUN_DIR/report.html"
+}
+
+# Marks the start, to find Maestro's own logs of this run in ~/.maestro/tests.
+STARTED="$(mktemp)"
+status=0
+: >"$RUN_DIR/maestro.log"
+if [[ -n "$IPHONE" ]]; then
+  # maestro-runner on the iPhone, each repetition into its own folder; its
+  # results become Maestro's lines (scripts/lib/runner.mjs), which the summary
+  # and the dashboard read. Accounts go by name (-e KEY): their values stay off
+  # the command line.
+  FILES=()
+  while IFS= read -r file; do FILES+=("$file"); done < <(selected_flows)
+  ENV_ARGS=(-e APP_ID="$APP_ID" -e PLATFORM="$PLATFORM" -e APP_ENV="$ENV_NAME" -e KEEP_STATE=true)
+  for var in $(compgen -v MAESTRO_ || true); do ENV_ARGS+=(-e "$var"); done
+  for ((round = 1; round <= REPEAT; round++)); do
+    [[ "$REPEAT" -eq 1 ]] || echo "Tekrar $round/$REPEAT" | tee -a "$RUN_DIR/maestro.log"
+    echo "Waiting for flows to complete..." | tee -a "$RUN_DIR/maestro.log"
+    out="$RUN_DIR/iphone-$(printf '%02d' "$round")"
+    "$ROOT/scripts/maestro-runner.sh" --platform ios --device "$DEVICE" test "${ENV_ARGS[@]}" --output "$out" --flatten "${FILES[@]}" >"$out.log" 2>&1 || status=$?
+    if ! node "$ROOT/scripts/lib/runner.mjs" lines "$out" | tee -a "$RUN_DIR/maestro.log"; then
+      # No report: the runner stopped before the flows.
+      if grep -q "the iPhone is locked" "$out.log"; then
+        echo "iPhone kilitli: kilidini aç ve açık tut (Ayarlar › Ekran ve Parlaklık › Otomatik Kilit › Asla)." | tee -a "$RUN_DIR/maestro.log" >&2
+      elif grep -q "does not trust your developer certificate" "$out.log"; then
+        echo "iPhone test yardımcısına güvenmiyor: Ayarlar › Genel › VPN ve Cihaz Yönetimi'nde Apple Development kaydına Güven de." | tee -a "$RUN_DIR/maestro.log" >&2
+      else
+        grep -E "^Error|error:" "$out.log" | tail -3 | tee -a "$RUN_DIR/maestro.log" >&2 || true
+      fi
+      status=1
+      break
+    fi
+  done
+  # One page that links each repetition's report (maestro-runner's own HTML).
+  {
+    echo "<!doctype html><meta charset=utf-8><title>MediFinder iPhone ($ENV_NAME, $TAG)</title>"
+    echo "<h1>MediFinder iPhone ($ENV_NAME, $TAG)</h1><p>iPhone'da TestFlight sürümüyle koşuldu; raporları:</p><ol>"
+    for page in "$RUN_DIR"/iphone-*/report.html; do
+      [[ -f "$page" ]] || continue
+      echo "<li><a href=\"$(basename "$(dirname "$page")")/report.html\">$(basename "$(dirname "$page")")</a></li>"
+    done
+    echo "</ol>"
+  } >"$RUN_DIR/report.html"
+elif [[ "$PLATFORM" == android && "$ANDROID_SERIAL" != emulator-* ]]; then
+  # A phone keeps its own system language, and a flow's clearState also drops
+  # the app's own language (Android clears it with the app's data). So on a
+  # phone the run clears the app and sets its language before each flow, and
+  # the flows launch without clearing (KEEP_STATE, subflows/open-sign-in.yaml):
+  # one Maestro run per flow, the same selection as below (selected_flows).
+  n=0
+  for ((round = 1; round <= REPEAT; round++)); do
+    [[ "$REPEAT" -eq 1 ]] || echo "Tekrar $round/$REPEAT" | tee -a "$RUN_DIR/maestro.log"
+    while IFS= read -r file <&3; do
+      n=$((n + 1))
+      android_adb shell pm clear "$APP_ID" </dev/null >/dev/null
+      android_set_app_locale </dev/null
+      "$ROOT/scripts/maestro.sh" --device "$DEVICE" test "$file" \
+        --format HTML-DETAILED --output "$RUN_DIR/report-$(printf '%02d' "$n").html" \
+        --test-suite-name "MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)" \
+        --test-output-dir "$RUN_DIR/artifacts" \
+        -e APP_ID="$APP_ID" -e PLATFORM="$PLATFORM" -e APP_ENV="$ENV_NAME" -e KEEP_STATE=true \
+        </dev/null 2>&1 | tee -a "$RUN_DIR/maestro.log" || status=$?
+    done 3< <(selected_flows)
+  done
+  write_report_index "Telefonda her test ayrı koşuldu"
 else
-  "$ROOT/scripts/maestro.sh" --device "$DEVICE" test "${TARGET[@]}" \
-    --format HTML-DETAILED --output "$RUN_DIR/report.html" \
-    --test-suite-name "MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)" \
-    --test-output-dir "$RUN_DIR/artifacts" \
-    -e APP_ID="$APP_ID" -e PLATFORM="$PLATFORM" \
-    -e APP_ENV="$ENV_NAME" 2>&1 | tee "$RUN_DIR/maestro.log" || status=$?
+  for ((round = 1; round <= REPEAT; round++)); do
+    output="$RUN_DIR/report.html"
+    if [[ "$REPEAT" -gt 1 ]]; then
+      output="$RUN_DIR/report-$(printf '%02d' "$round").html"
+      echo "Tekrar $round/$REPEAT" | tee -a "$RUN_DIR/maestro.log"
+    fi
+    "$ROOT/scripts/maestro.sh" --device "$DEVICE" test "${TARGET[@]}" \
+      --format HTML-DETAILED --output "$output" \
+      --test-suite-name "MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)" \
+      --test-output-dir "$RUN_DIR/artifacts" \
+      -e APP_ID="$APP_ID" -e PLATFORM="$PLATFORM" \
+      -e APP_ENV="$ENV_NAME" 2>&1 | tee -a "$RUN_DIR/maestro.log" || status=$?
+  done
+  [[ "$REPEAT" -eq 1 ]] || write_report_index "Testler $REPEAT kez arka arkaya koşuldu"
 fi
 
 source "$ROOT/scripts/lib/artifacts.sh"

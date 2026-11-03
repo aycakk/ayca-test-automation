@@ -29,9 +29,10 @@ import {
 } from '../scripts/lib/plans.mjs';
 import { automationOf, caseSections, fileLabel, sectionLabel } from '../scripts/lib/cases.mjs';
 import { flowLabel, packageHas, missingReason } from '../scripts/lib/since.mjs';
-import { platformOf, platformInfo, INSTALLED_ID } from '../scripts/lib/platform.mjs';
+import { envValue, platformOf, platformInfo, INSTALLED_ID } from '../scripts/lib/platform.mjs';
 import { StoreError, playDownload, playMissing, playReleases, storeConfig, testflightBuilds, testflightMissing } from '../scripts/lib/store.mjs';
 import { AccountError, accountsFile, makeDefault, publicAccount, readAccounts, removeAccount, saveAccount } from '../scripts/lib/accounts.mjs';
+import { automationView } from '../scripts/lib/automation.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // iOS simulator or Android phone, from .env (scripts/lib/platform.mjs); read
@@ -63,7 +64,8 @@ const BUILD_SCRIPTS = { android: 'build-android.sh', ios: 'build-ios-sim.sh' };
 const BUILD_SCRIPT = BUILD_SCRIPTS[PLATFORM.key];
 
 // Everything the dashboard can start. Requests name one of these (or a flow
-// file from maestro/flows), never a command.
+// file from maestro/flows, or written cases for Claude to automate:
+// scripts/automate.sh with case ids checked against docs/test-cases), never a command.
 const ACTIONS = {
   smoke: { label: 'Smoke testi', script: 'run-ios-tests.sh', args: ['test', 'smoke'], tag: 'smoke' },
   regression: { label: 'Regresyon testi', script: 'run-ios-tests.sh', args: ['test', 'regression'], tag: 'regression' },
@@ -85,7 +87,7 @@ const ACTIONS = {
 const AREAS = [
   { key: 'onboarding', name: 'Açılış', icon: 'phone' },
   { key: 'auth', name: 'Giriş ve oturum', icon: 'key', cases: 'auth-session.md' },
-  { key: 'home', name: 'Ana sayfa', icon: 'home' },
+  { key: 'home', name: 'Ana sayfa', icon: 'home', cases: 'home.md' },
   { key: 'search', name: 'Arama ve keşif', icon: 'search', cases: 'search.md' },
   { key: 'profile', name: 'Uzman profili', icon: 'idCard' },
   { key: 'community', name: 'Topluluk', icon: 'users', cases: 'community.md' },
@@ -173,6 +175,21 @@ const stamp = () => {
 
 // ── Flows ────────────────────────────────────────────────────────────────
 
+// Whether a flow starts at the welcome screen: it runs subflows/open-welcome.yaml,
+// itself or through another subflow (sign-in, sign-up, the form errors). The
+// iPhone's TestFlight app cannot be reset, so its welcome screen never comes
+// back: such a flow cannot run there.
+const WELCOME_SUBFLOW = path.join(ROOT, 'maestro', 'subflows', 'open-welcome.yaml');
+const startsAtWelcome = (file, seen = new Set()) => {
+  if (file === WELCOME_SUBFLOW) return true;
+  if (seen.has(file)) return false;
+  seen.add(file);
+  for (const [, ref] of (readText(file) ?? '').matchAll(/^[ \t-]*(?:runFlow|file):[ \t]*["']?([^\s"'#]+\.ya?ml)/gm)) {
+    if (startsAtWelcome(path.resolve(path.dirname(file), ref), seen)) return true;
+  }
+  return false;
+};
+
 // name and tags come from the flow's header (before "---"); no YAML parser needed.
 const readFlow = file => {
   const header = (readText(file) ?? '').split(/^---\s*$/m)[0];
@@ -194,6 +211,7 @@ const readFlow = file => {
     tags,
     // "# since: <version> <commit>": the first app version it can pass on (scripts/lib/since.mjs).
     since: flowLabel(header),
+    welcome: startsAtWelcome(file),
   };
 };
 
@@ -329,10 +347,16 @@ const resolveTarget = target => {
 };
 // iOS: the simulator "MF QA iPhone 17" with a package from the iOS library,
 // which every run installs afresh after restarting the simulator
-// (run-ios-tests.sh with PLATFORM=ios). The iPhone waits for the maestro-runner
-// pilot (a Team ID and a build signed for it).
+// (run-ios-tests.sh with PLATFORM=ios), or the paired iPhone with the
+// MediFinder installed there from TestFlight, as it is (IOS_DEVICE=iphone):
+// nothing is installed or reset, and TestFlight builds talk to the test backend.
 const resolveIosTarget = (device, source, target) => {
-  if (device === 'physical') throw new HttpError(409, 'iPhone henüz hazır değil: maestro-runner pilotu (Team ID ve bu iPhone için imzalı paket) bekliyor.');
+  if (device === 'physical') {
+    const { why } = iphoneReadiness();
+    if (why) throw new HttpError(409, `${why}.`);
+    if (source !== 'installed') throw new HttpError(409, "iPhone'a bilgisayardan paket kurulmaz: iPhone'da TestFlight'tan kurulu uygulamayla koşulur.");
+    return { platform: 'ios', device, source, env: 'test', arg: 'test', iphone: true, childEnv: { PLATFORM: 'ios', IOS_DEVICE: 'iphone' } };
+  }
   if (!iosSimValue.xcode) throw new HttpError(409, 'Xcode yok: iOS simülatörü için Xcode gerekir.');
   if (!iosSimValue.exists) throw new HttpError(409, 'iOS simülatörü yok: scripts/ios-simulator.sh ile oluştur.');
   if (source === 'installed') throw new HttpError(409, 'iOS simülatöründe yalnız bilgisayarda derlenmiş paketle koşulur: her koşu paketi temiz kurar.');
@@ -346,12 +370,12 @@ const resolveIosTarget = (device, source, target) => {
 };
 const targetLabel = where =>
   where.platform === 'ios'
-    ? 'iOS simülatörü'
+    ? where.iphone ? "iPhone'daki uygulama" : 'iOS simülatörü'
     : where.device === 'physical'
       ? where.source === 'installed' ? 'telefondaki uygulama' : 'telefon, bilgisayardaki paket'
       : where.source === 'installed' ? 'emülatördeki uygulama' : 'emülatör';
 
-const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mode, target, platform }) => {
+const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mode, target, platform, cases }) => {
   if (isActive()) throw new HttpError(409, 'Başka bir çalıştırma sürüyor; bitmesini bekle ya da durdur.');
   // Where the tests run: the run form's target, or for older requests the env
   // alone (test and prod install the package in use on the default device,
@@ -373,6 +397,8 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
   // Flows tagged for the other platform than the one the tests run on.
   const runPlatform = where?.platform ?? PLATFORM.key;
   const skipTag = runPlatform === 'ios' ? 'android-only' : 'ios-only';
+  // On the iPhone only flows tried there (tag iphone): they start from the app's own state.
+  const onIphone = Boolean(where?.iphone);
   let spec;
   if (action === 'area') {
     const area = listAreas().find(item => item.key === areaKey);
@@ -384,10 +410,13 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
       flow =>
         !flow.tags.includes('known-bug') &&
         !flow.tags.includes(skipTag) &&
+        (!onIphone || flow.tags.includes('iphone')) &&
         accountReady(flow, env) &&
         (env !== 'prod' || flow.tags.includes('prod-safe')),
     );
-    if (!runnable.length) throw new HttpError(400, `${area.name} alanında ${env === 'prod' ? 'canlıda çalışabilecek' : 'çalıştırılacak'} test yok.`);
+    if (!runnable.length) {
+      throw new HttpError(400, `${area.name} alanında ${onIphone ? "iPhone'da denenmiş" : env === 'prod' ? 'canlıda çalışabilecek' : 'çalıştırılacak'} test yok.`);
+    }
     spec = { label: `${area.name}${suffix}`, script: 'run-ios-tests.sh', args: [arg, area.key], total: runnable.length };
   } else if (action === 'flow') {
     const flow = listFlows().find(f => f.file === file);
@@ -399,6 +428,11 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
         : 'Bu test canlıda çalışamaz: canlıda yalnızca prod-safe etiketli testler çalışır.');
     }
     if (flow.tags.includes(skipTag)) throw new HttpError(400, `Bu test ${LIBRARIES[runPlatform].name}'da çalışmaz (${skipTag}).`);
+    if (onIphone && !flow.tags.includes('iphone')) {
+      throw new HttpError(400, flow.welcome
+        ? "Bu test karşılama ekranıyla başlıyor: iPhone'daki uygulama sıfırlanamadığı için o ekran açılmaz, test iPhone'da koşamaz. iOS simülatöründe koş."
+        : "Bu test iPhone'da henüz onaylanmadı (iphone etiketi yok): iPhone'da yalnız orada üç kez arka arkaya geçmiş testler koşar.");
+    }
     if (!accountReady(flow, env)) {
       const roles = missingRoles(flow, env).map(role => ROLE_NAMES[role]).join(' ve ');
       throw new HttpError(400, `Bu test için önce ${env === 'prod' ? 'canlı' : 'test'} ortamında ${roles} hesabı gerekir: Hesaplar sayfasından ekle.`);
@@ -429,6 +463,25 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
       planId: id,
     };
     env = target.env;
+  } else if (action === 'automate') {
+    // Written cases Claude turns into flows without the chat: only cases that
+    // are writable today, one session at a time, and Claude Code signed in.
+    const ids = [...new Set((Array.isArray(cases) ? cases : []).map(String))];
+    if (!ids.length || ids.length > 20) throw new HttpError(400, 'Bir ile yirmi arası senaryo seç.');
+    const known = new Map(allCases().map(item => [item.id, item]));
+    for (const id of ids) {
+      const item = known.get(id);
+      if (!CASE_ID.test(id) || !item) throw new HttpError(400, `Bilinmeyen senaryo: ${id}`);
+      if (!item.automation.writable) throw new HttpError(409, `${id} otomatikleştirmeye hazır değil (${item.automation.status}).`);
+    }
+    if (automationView(ROOT)?.active) throw new HttpError(409, 'Claude şu an başka senaryoları otomatikleştiriyor; bitmesini bekle.');
+    requireClaude();
+    spec = {
+      label: `Claude ile otomatikleştirme · ${ids[0]}${ids.length > 1 ? ` +${ids.length - 1}` : ''}`,
+      script: 'automate.sh',
+      args: ids,
+      total: ids.length,
+    };
   } else {
     const known = ACTIONS[action];
     if (!known) throw new HttpError(400, 'Bilinmeyen işlem.');
@@ -453,8 +506,13 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
     if (known.tag) {
       // As in run-ios-tests.sh: known bugs run only in their own suite.
       spec.total = listFlows().filter(
-        f => f.tags.includes(known.tag) && accountReady(f, known.args[0] === 'prod' ? 'prod' : 'test') && (known.tag === 'known-bug' || !f.tags.includes('known-bug')),
+        f =>
+          f.tags.includes(known.tag) &&
+          accountReady(f, known.args[0] === 'prod' ? 'prod' : 'test') &&
+          (known.tag === 'known-bug' || !f.tags.includes('known-bug')) &&
+          (!onIphone || f.tags.includes('iphone')),
       ).length;
+      if (onIphone && !spec.total) throw new HttpError(400, `${known.label} içinde iPhone'da denenmiş test yok.`);
     }
     // A suite of test cases from the run form: its tag on the chosen device. A
     // suite belongs to one backend (the package checks to test, Canlı kontrol
@@ -539,8 +597,19 @@ const stopRun = () => {
   }, 15000).unref();
 };
 
+// Claude automating cases from the dashboard (scripts/automate.sh): its own
+// session in build/automation-progress.json, not one an earlier chat left.
+const runAutomation = run =>
+  run.script === 'automate.sh' ? (view => (view && Date.parse(view.startedAt) >= run.startedAt - 5000 ? view : null))(automationView(ROOT)) : null;
+
 const phaseOf = (run, text, active) => {
   if (!active) return run.stopped ? 'Durduruldu' : 'Bitti';
+  if (run.script === 'automate.sh') {
+    const view = runAutomation(run);
+    if (!view) return 'Claude başlıyor';
+    if (!view.current) return view.done < view.total ? 'Sıradaki senaryoya geçiliyor' : 'Rapor yazılıyor';
+    return `Otomatikleştiriliyor ${view.done + 1}/${view.total}: ${view.current.id} · ${view.current.step ?? 'başlıyor'}`;
+  }
   const testsStarted = /Waiting for flows to complete|^\[(Passed|Failed)\]|COMPLETED|^[a-z]{2}: /m.test(text);
   if (/Waiting for another run to finish/.test(text) && !testsStarted) {
     return 'Sırada: başka bir çalıştırmanın (ör. gece turu) bitmesi bekleniyor';
@@ -550,6 +619,7 @@ const phaseOf = (run, text, active) => {
     return step ? `Derleniyor: adım ${step}/3` : 'Derleme hazırlanıyor';
   }
   if (!testsStarted && (run.script === 'run-ios-tests.sh' || run.script === 'language-tour.sh')) {
+    if (run.target?.platform === 'ios' && run.target.device === 'physical') return "Hazırlanıyor: iPhone ve üzerindeki uygulama kontrol ediliyor";
     if ((run.target?.platform ?? run.platform ?? PLATFORM.key) === 'ios') return 'Hazırlanıyor: simülatör yeniden başlatılıyor, uygulama kuruluyor';
     const device = run.target?.device === 'physical' || run.key === 'phone' ? 'telefon' : 'emülatör';
     return run.target?.source === 'installed'
@@ -564,6 +634,8 @@ const runView = () => {
   const active = isActive();
   const text = stripAnsi(readTail(logPathOf(current), 1 << 20));
   const lines = text.split('\n').map(line => line.trimEnd()).filter(Boolean);
+  // Claude's cases count instead of Maestro's tests: automated, not, waiting.
+  const automating = runAutomation(current);
   return {
     id: current.id,
     key: current.key,
@@ -581,8 +653,9 @@ const runView = () => {
     total: current.total,
     active,
     phase: phaseOf(current, text, active),
-    passed: (text.match(/^\[Passed\]/gm) ?? []).length,
-    failed: (text.match(/^\[Failed\]/gm) ?? []).length,
+    passed: automating ? automating.automated : (text.match(/^\[Passed\]/gm) ?? []).length,
+    failed: automating ? automating.failed : (text.match(/^\[Failed\]/gm) ?? []).length,
+    waiting: automating?.waiting ?? 0,
     languages: (text.match(/^[a-z]{2}: (geçti|\*\*KALDI\*\*)$/gm) ?? []).length,
     log: lines.slice(-14).map(line => line.slice(0, 300)),
   };
@@ -934,16 +1007,35 @@ const pollIphone = () =>
       };
       if (!base.connected) {
         done();
+        iphoneId = null;
         iphoneValue = base;
         return;
       }
+      iphoneId = phone.identifier;
       execFile('xcrun', ['devicectl', 'device', 'info', 'apps', '--device', phone.identifier, '--bundle-id', IOS_BUNDLE_ID, '--json-output', appsFile], { env: CHILD_ENV, timeout: 30000 }, () => {
         done();
         const app = readJsonFile(appsFile)?.result?.apps?.[0] ?? null;
-        iphoneValue = { ...base, app: app ? { version: app.version ?? app.bundleShortVersion ?? null, build: app.bundleVersion ?? null } : null };
+        iphoneValue = { ...base, app: app ? { version: app.version ?? app.bundleShortVersion ?? null, build: app.bundleVersion ?? null } : null, locked: iphoneValue.locked ?? null };
       });
     });
   });
+
+// Whether the connected iPhone is locked (devicectl's lockState): the runner's
+// agent starts only on an unlocked phone. Asked more often than the rest, so
+// an open run form follows an unlock within seconds.
+let iphoneId = null;
+const pollIphoneLock = () => {
+  if (!iphoneId || !iphoneValue.connected) return;
+  pollOnce('iphone-lock', done => {
+    const lockFile = path.join(PANEL_DIR, 'devicectl-lock.json');
+    fs.rmSync(lockFile, { force: true });
+    execFile('xcrun', ['devicectl', 'device', 'info', 'lockState', '--device', iphoneId, '--json-output', lockFile], { env: CHILD_ENV, timeout: 15000 }, error => {
+      done();
+      const result = error ? null : readJsonFile(lockFile)?.result;
+      if (iphoneValue.connected) iphoneValue = { ...iphoneValue, locked: result ? result.passcodeRequired === true : null };
+    });
+  });
+};
 
 // The app on the emulator, read like the phone's (scripts/packages.sh device):
 // the run form's "Cihazdaki paket" there. Only while the emulator is on, and
@@ -963,6 +1055,32 @@ const pollEmulatorApp = () => {
   );
 };
 
+// What the iPhone run (run-ios-tests.sh with IOS_DEVICE=iphone) needs, in the
+// order to set it up: the phone connected, unlocked, with Developer Mode on,
+// the MediFinder from TestFlight on it, maestro-runner, and in .env the team that
+// signs the runner's agent on the phone (IOS_TEAM_ID) and the agent's own
+// bundle id (IOS_AGENT_BUNDLE_ID); docs/proje-rehberi.md, "Fiziksel iPhone'da
+// otomatik test". why: the first thing missing, for the run form and the 409.
+const RUNNER_BIN = path.join(ROOT, 'build', 'tools', 'maestro-runner', 'bin', 'maestro-runner');
+const iphoneMissing = phone => {
+  if (phone.checking) return 'iPhone okunuyor; birkaç saniye sonra yeniden dene';
+  if (!phone.xcode) return "Xcode yok: iPhone'a Xcode'la bağlanılır";
+  if (!phone.paired) return "Bu Mac'le eşleşmiş iPhone yok: kabloyla bağla ve iPhone'da bu bilgisayara Güven de";
+  if (!phone.connected) return 'iPhone bağlı değil: kabloyla bağla ve kilidini aç';
+  if (phone.locked) return 'iPhone kilitli: kilidini aç ve açık tut (Ayarlar › Ekran ve Parlaklık › Otomatik Kilit › Asla)';
+  if (phone.developerMode === 'disabled') return "iPhone'da Geliştirici Modu kapalı: Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu";
+  if (!phone.app) return "iPhone'da MediFinder yok: TestFlight'tan kur";
+  if (!fs.existsSync(RUNNER_BIN)) return 'maestro-runner kurulu değil (docs/how-to-run.md, "maestro-runner")';
+  if (!envValue(ROOT, 'IOS_TEAM_ID') || !envValue(ROOT, 'IOS_AGENT_BUNDLE_ID')) {
+    return ".env'de IOS_TEAM_ID ya da IOS_AGENT_BUNDLE_ID yok: Rehber'in \"Fiziksel iPhone'da otomatik test\" bölümü";
+  }
+  return null;
+};
+const iphoneReadiness = () => {
+  const why = iphoneMissing(iphoneValue);
+  return { ready: !why, why };
+};
+
 setTimeout(() => {
   pollIosSim();
   pollEmulator();
@@ -972,12 +1090,27 @@ setInterval(pollEmulator, 8000).unref();
 setInterval(pollEmulatorApp, 15000).unref();
 setInterval(pollIosSim, 30000).unref();
 setInterval(pollIphone, 30000).unref();
+setInterval(pollIphoneLock, 8000).unref();
+// Another Maestro holding an Android device (Maestro Studio, an MCP server):
+// its session in ~/.maestro/sessions, "ANDROID_<serial>_<uuid>=<heartbeat in
+// ms>", refreshed every few seconds; with one, every flow of a run fails within
+// a second ("Device server died"). As android_check_maestro_free in
+// scripts/lib/platform.sh; a run of ours (the device lock) writes one too.
+const MAESTRO_SESSIONS = path.join(os.homedir(), '.maestro', 'sessions');
+const heldByMaestro = serial =>
+  Boolean(serial) &&
+  !busyLocks().simulator &&
+  (readText(MAESTRO_SESSIONS) ?? '').split('\n').some(line => {
+    const beat = Number(line.trim().split('=')[1]);
+    return line.startsWith(`ANDROID_${serial}_`) && Date.now() - beat < 30000;
+  });
+
 // The phone poller runs on Android only; on iOS the phone row still shows.
 const devicesState = () => ({
   iosSim: iosSimValue,
-  androidEmulator: { ...emulatorValue, app: emulatorValue.connected ? emulatorApp : null },
-  iphone: iphoneValue,
-  androidPhone: phoneValue,
+  androidEmulator: { ...emulatorValue, app: emulatorValue.connected ? emulatorApp : null, maestroBusy: heldByMaestro(EMULATOR_SERIAL) },
+  iphone: { ...iphoneValue, ...iphoneReadiness() },
+  androidPhone: { ...phoneValue, maestroBusy: heldByMaestro(phoneValue.serial) },
 });
 // The phone app's backend decides what a "Telefonda" run may start: env "test"
 // for apiv3, "prod" (prod-safe flows only) for the live one or an unknown one.
@@ -1768,6 +1901,52 @@ const changeQueue = body => {
   return queueView();
 };
 
+// ── Claude Code ──────────────────────────────────────────────────────────
+// "Claude ile otomatikleştir" runs /automate-case in Claude Code without the
+// chat (scripts/automate.sh through scripts/claude.sh). Claude Code has its own
+// sign-in there, apart from the desktop app's; the page says when it is missing.
+// "auth status" prints its JSON and exits 1 when signed out.
+const CLAUDE_STATUS = [path.join(ROOT, 'scripts', 'claude.sh'), 'auth', 'status'];
+let claudeValue = { found: null, loggedIn: false };
+const loggedIn = stdout => {
+  try {
+    return Boolean(JSON.parse(String(stdout)).loggedIn);
+  } catch {
+    return false;
+  }
+};
+let claudeCheckedAt = 0;
+const pollClaude = () => {
+  claudeCheckedAt = Date.now();
+  execFile('/bin/bash', CLAUDE_STATUS, { cwd: ROOT, env: CHILD_ENV, timeout: 20000 }, (error, stdout) => {
+    claudeValue = { found: error?.code !== 127, loggedIn: loggedIn(stdout) };
+  });
+};
+pollClaude();
+// Every 30 s while signed out, so the button turns on soon after the tester
+// signs in; every 5 minutes after that.
+setInterval(() => {
+  if (!claudeValue.loggedIn || Date.now() - claudeCheckedAt > 5 * 60 * 1000) pollClaude();
+}, 30 * 1000).unref();
+
+// Checked again right before a start: the tester may have just signed in.
+const requireClaude = () => {
+  let stdout = '';
+  try {
+    stdout = execFileSync('/bin/bash', CLAUDE_STATUS, { cwd: ROOT, env: CHILD_ENV, timeout: 20000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch (error) {
+    if (error.status === 127) {
+      claudeValue = { found: false, loggedIn: false };
+      throw new HttpError(409, "Claude Code bulunamadı: Claude uygulamasında Code sekmesini bir kez aç ya da .env'e CLAUDE_BIN yaz.");
+    }
+    stdout = error.stdout ?? '';
+  }
+  claudeValue = { found: true, loggedIn: loggedIn(stdout) };
+  if (!claudeValue.loggedIn) {
+    throw new HttpError(409, "Claude Code'da oturum açık değil: Terminal'de bir kez scripts/claude.sh auth login çalıştır, tarayıcıda Claude hesabınla gir.");
+  }
+};
+
 // Each area with how many written manual cases it has. A folder in
 // maestro/flows that is not in AREAS (e.g. a tester's own tests) is an area too.
 const listAreas = () => {
@@ -1876,6 +2055,19 @@ const PAGE_HEADERS = {
   'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'self'",
 };
 
+// The page's own files as they are on disk now: an open page that loaded older
+// ones reloads itself (app.js), so a dashboard update needs no ⌘R.
+const assetsVersion = () =>
+  ['index.html', 'app.js', 'style.css']
+    .map(file => {
+      try {
+        return fs.statSync(path.join(PUBLIC_DIR, file)).mtimeMs;
+      } catch {
+        return 0;
+      }
+    })
+    .join('-');
+
 const handle = async (req, res) => {
   // Only pages served from this Mac's own address may talk to the dashboard:
   // the Host check stops DNS rebinding, and POSTs need a custom header that
@@ -1958,6 +2150,10 @@ const handle = async (req, res) => {
       plan: activePlan(),
       accounts: savedAccounts(),
       store: storeValue,
+      // Claude automating written cases, from the chat or from here.
+      automation: automationView(ROOT),
+      claude: claudeValue,
+      assets: assetsVersion(),
     });
   }
   if (route === '/api/packages') return sendJson(res, 200, { packages: listPackages() });

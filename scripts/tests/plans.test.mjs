@@ -1,7 +1,7 @@
 // node --test scripts/tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planFlowEntries, automatedCases, parseTests } from '../lib/plans.mjs';
+import { planFlowEntries, automatedCases, parseTests, testResults } from '../lib/plans.mjs';
 
 const automation = {
   'TC-A-1': { status: 'Kısmen', flows: ['a/one.yaml', 'a/picked.yaml'] },
@@ -56,4 +56,21 @@ test('parseTests reads passed and failed tests from a run summary', () => {
       ['Hasta çıkış yapıyor', 'fail'],
     ],
   );
+});
+
+test('testResults gives one result per test; a repeated test failed if one repetition failed', () => {
+  const md = [
+    '## Kalan testler',
+    '| Test | Süre | Neden |',
+    '|---|---|---|',
+    '| Misafir Mesajlar kısayolu | 21s | "Medifinder\'a Hoş Geldiniz" görünmedi |',
+    '## Geçen testler',
+    '- Misafir Mesajlar kısayolu (19s)',
+    '- Misafir Mesajlar kısayolu (18s)',
+    '- Arama kutusu aramayı açıyor (15s)',
+  ].join('\n');
+  assert.deepEqual(testResults(md), [
+    { name: 'Misafir Mesajlar kısayolu', status: 'fail' },
+    { name: 'Arama kutusu aramayı açıyor', status: 'pass' },
+  ]);
 });

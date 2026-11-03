@@ -6,7 +6,17 @@ argument-hint: "<TC-ID> [TC-ID …]"
 
 # Written case → Maestro flow
 
-The tester queues writable cases on the dashboard (Test planı page, or a case's window) and pastes `/automate-case <ids>` here. Each id is one written case in `docs/test-cases/<file>.md`; its `**Otomasyon:**` line follows the vocabulary in `docs/test-cases/README.md` ("Otomasyon durumu"). Work through the ids one at a time.
+The tester queues writable cases on the dashboard (Test planı page, or a case's window) and pastes `/automate-case <ids>` here, or presses "Claude ile otomatikleştir" there, which runs this skill without a chat (`scripts/automate.sh`). Each id is one written case in `docs/test-cases/<file>.md`; its `**Otomasyon:**` line follows the vocabulary in `docs/test-cases/README.md` ("Otomasyon durumu"). Work through the ids one at a time.
+
+## Progress on the dashboard
+
+The tester follows the work on the dashboard, not in the chat, so report as you go (`scripts/automation.mjs`, Turkish texts):
+
+- First `node scripts/automation.mjs start <ids…>` (a start the dashboard already made for the same ids is kept).
+- Each step of a case: `node scripts/automation.mjs step <id> "<n>/5 <what is happening>"`, the five steps being 1 the rules and the case, 2 the screen and its texts, 3 writing the flow, 4 the runs ("4/5 Üç kez koşturuluyor"), 5 the case and coverage records.
+- How it ended: `done <id> <area/file.yaml> ["<what stays manual>"]`; `ask <id> "<question>"` when it needs the tester (an account to create, a yes before writing data others can see); `skip <id> "<why>"` when it is not writable after all; `fail <id> "<why>"` when no stable flow came out (a bug report, a blocker). Then `node scripts/automation.mjs end`.
+
+Started from the dashboard, nobody can answer until the end: record a question with `ask` instead of waiting, and go on with the next id.
 
 ## Before writing
 
@@ -21,7 +31,7 @@ The tester queues writable cases on the dashboard (Test planı page, or a case's
 ## Writing the flow
 
 - File `maestro/flows/<area>/<short-kebab-name>.yaml`, the area being the case's area (`docs/areas.md`). Its `name:` is Turkish and says what it checks.
-- Tags: `regression` (`smoke` only if the tester asks); `signed-in` plus `as-<role>` for each account it uses; `deeplink` when it opens one; `prod-safe` only when the flow causes nothing the backend records.
+- Tags: `regression` (`smoke` only if the tester asks); `signed-in` plus `as-<role>` for each account it uses; `deeplink` when it opens one; `prod-safe` only when the flow causes nothing the backend records; `iphone` only after three passes on the iPhone (Running).
 - Start through `subflows/enter-as-guest.yaml`, `subflows/allow-notifications.yaml` or `subflows/sign-in.yaml` with `EMAIL` and `PASSWORD` from the role's `MAESTRO_<ROLE>_*` values; open deep links through `subflows/open-deeplink.yaml`.
 - Assert the case's expected results step by step, with a comment `# TC-<AREA>-<n> <step>` above each group of steps so the flow maps back to the case.
 - Read test data from the backend at run time with a `runScript` helper in `maestro/scripts/`; never hard-code ids of data people can delete.
@@ -31,11 +41,12 @@ The tester queues writable cases on the dashboard (Test planı page, or a case's
 ## Running
 
 - Run it with `scripts/run-ios-tests.sh test maestro/flows/<area>/<file>.yaml`, never a bare Maestro command for signed-in flows: the run script blanks the passwords afterwards. The test device is shared: wait while `scripts/dashboard.sh busy` says a run is going. On Android the run stops when Maestro Studio or a Maestro MCP holds the phone; then ask the tester to close it, never kill it yourself.
-- It must pass three runs in a row. Fix flakiness with waits on elements, not sleeps.
-- Test plans: `node scripts/test-plan.mjs plans-with <TC-id>` lists the ready plans that list the case, with the package each tests. Make the three runs on the package of the newest such plan (`PACKAGE=<target8> scripts/run-ios-tests.sh test maestro/flows/<area>/<file>.yaml`), and run it once on every other plan's package; a live test package only takes prod-safe flows. Record each run in its plan with `node scripts/test-plan.mjs record-run <plan-id> reports/<run> --by claude`. Then "Koşulmayanları çalıştır" on the plan page does not run it again.
+- It must pass three times in a row: `REPEAT=3 scripts/run-ios-tests.sh test maestro/flows/<area>/<file>.yaml` prepares the device once and runs the flow three times into one report (each repetition still starts the app clean), which is faster than three runs that each reinstall it; all three must pass. While a flow is still failing, try single runs; the REPEAT=3 run is the proof. Fix flakiness with waits on elements, not sleeps.
+- Test plans: `node scripts/test-plan.mjs plans-with <TC-id>` lists the ready plans that list the case, with the package each tests. Make the REPEAT=3 run on the package of the newest such plan (`REPEAT=3 PACKAGE=<target8> scripts/run-ios-tests.sh test maestro/flows/<area>/<file>.yaml`), and run it once on every other plan's package; a live test package only takes prod-safe flows. Record each run in its plan with `node scripts/test-plan.mjs record-run <plan-id> reports/<run> --by claude`. Then "Koşulmayanları çalıştır" on the plan page does not run it again.
 - A plan's package can be older than the one you wrote the flow for. A flow whose label that package lacks is set aside on the plan page by itself: do not run it there. When it fails there for another reason the package's age explains (check with `node scripts/test-plan.mjs check-texts <plan-id>` and the code at its commit), it is not a bug: fix the label if a later app version brought the difference, or else set the flow aside in that plan with `node scripts/test-plan.mjs set-aside <plan-id> <area/file.yaml> "<why, in Turkish>"`. Either way the plan page shows it greyed and keeps the case on its manual side.
 - When the app misbehaves, do not bend the flow around it: write a bug report (`docs/bug-reports/`, from the template) and, if the tester agrees, keep the flow tagged `known-bug`.
 - A step that turns out impossible (hidden in a bottom sheet, needs a real device) becomes a blocker on the case instead.
+- The iPhone, when the dashboard's Cihazlar box shows it ready (connected, unlocked) and the flow can start from the state its TestFlight app is in (the guest home; never the welcome screen): try it there too with `IPHONE_TRY=1 PLATFORM=ios IOS_DEVICE=iphone REPEAT=3 scripts/run-ios-tests.sh test maestro/flows/<area>/<file>.yaml`, and after three passes add the tag `iphone`, which lets the run form offer it there. The app is the tester's own install and is never reset: the flow must leave it as it found it. iOS hides a bottom sheet's content: check the sheet itself there (`when: platform: iOS`) and leave its content to the screenshot.
 
 ## Afterwards
 
@@ -43,7 +54,8 @@ The tester queues writable cases on the dashboard (Test planı page, or a case's
 - `docs/coverage.md`: the rows of the screens the flow now covers name it.
 - `docs/STATUS.md`: the suite counts.
 - Remove the handled ids from `build/automation-queue.json`; the dashboard also drops ids that are no longer writable.
-- Report in Turkish, per id: the flow file, the runs that passed, what it checks, and what is blocked or waits for the tester's answer. Commit only when the tester asks.
+- `node scripts/automation.mjs done|ask|skip|fail …` for the id, and `end` after the last one.
+- Report in Turkish, per id: the flow file, the runs that passed, what it checks, and what is blocked or waits for the tester's answer. Commit only when the tester asks; a run started from the dashboard never commits.
 
 ## Rules
 
