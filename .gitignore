@@ -3,6 +3,8 @@ build/
 
 # Maestro run outputs: reports, screenshots, recordings
 reports/
+# takeScreenshot writes next to the flow when Maestro runs outside the run script
+maestro/**/*.png
 
 .DS_Store
 .env
