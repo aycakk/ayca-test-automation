@@ -87,14 +87,18 @@ echo "1/3 JavaScript bağımlılıkları (yarn install)"
 COREPACK_ENABLE_DOWNLOAD_PROMPT=0 npx --yes corepack@0.36.0 yarn install --immutable >>"$LOG" 2>&1
 
 echo "2/3 Test ayarları (analitik, push ve OTA kapalı)"
-# Test runs must not count as real users (as in build-ios-sim.sh): AppsFlyer and
-# OneSignal skip empty keys, Mixpanel gets a token no project has, and the app's
-# own Facebook events are off.
+# Test runs must not count as real users (as in build-ios-sim.sh): AppsFlyer
+# skips an empty key, Mixpanel gets a token no project has, and the app's own
+# Facebook events are off. OneSignal gets an app id no project has too, not an
+# empty one: without one the app skips OneSignal but still calls OneSignal.login
+# at sign-in, which on Android shuts React Native down (BUG-003).
 QA_ENVFILE=".env.qa-$ENV_NAME"
+QA_ONESIGNAL_APP_ID="00000000-0000-4000-8000-000000000000"
 {
-  sed -E -e 's/^(APPSFLYER_DEV_KEY|APPSFLYER_IOS_APP_ID|ONESIGNAL_APP_ID)=.*/\1=/' \
+  sed -E -e 's/^(APPSFLYER_DEV_KEY|APPSFLYER_IOS_APP_ID)=.*/\1=/' \
     -e 's/^MIXPANEL_PROJECT_TOKEN=.*/MIXPANEL_PROJECT_TOKEN=qa-disabled/' \
-    -e '/^META_APP_EVENTS_ENABLED=/d' "$ENVFILE"
+    -e '/^(ONESIGNAL_APP_ID|META_APP_EVENTS_ENABLED)=/d' "$ENVFILE"
+  echo "ONESIGNAL_APP_ID=$QA_ONESIGNAL_APP_ID"
   echo "META_APP_EVENTS_ENABLED=false"
 } >"$QA_ENVFILE"
 # expo-updates would fetch the "production" channel's OTA update on launch and
@@ -149,7 +153,7 @@ cp "$APK" "$TMP_DIR/$PACKAGE_FILE"
   echo "gradle=Gradle $GRADLE_VERSION, JDK 17"
   echo "signing=debug key"
   echo "ota_updates=off"
-  echo "analytics=off (Mixpanel, AppsFlyer, Firebase Analytics, Crashlytics, Facebook app events); push=off (OneSignal)"
+  echo "analytics=off (Mixpanel, AppsFlyer, Firebase Analytics, Crashlytics, Facebook app events); push=off (OneSignal with an app id no project has)"
   echo "built_at=$(date '+%Y-%m-%d %H:%M')"
 } >"$TMP_DIR/build-info.txt"
 rm -rf "$PACKAGE_DIR"

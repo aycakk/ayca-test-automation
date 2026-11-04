@@ -841,7 +841,7 @@ Yok olanlar: kişiler, takvim, Face ID, "her zaman" konum, Bluetooth izinleri is
 | Zorunlu güncelleme | GET `/app/version/` | `ForceUpdateGate` | Eski TF paketleri kapıya takılabilir | — |
 | Reactotron | `reactotron-react-native` | Yalnız `__DEV__` | Release'te yok | — |
 
-**Analitik kirliliğini önlemek için önerilen en kısa yol:** test paketleri için ayrı bir env dosyası. `APPSFLYER_DEV_KEY` ve `APPSFLYER_IOS_APP_ID` boş; `MIXPANEL_PROJECT_TOKEN` boş bırakılamaz (uygulama çöker), bu yüzden geçersiz, sahte bir değer; `META_APP_EVENTS_ENABLED=false`; ayrı (test) `ONESIGNAL_APP_ID`. Firebase ve Facebook SDK'nın otomatik toplaması için ek olarak `Info.plist` ayarı gerekir. Bizim simülatör paketlerimizde bunlar `scripts/build-ios-sim.sh` tarafından yapılıyor (OneSignal hariç). TestFlight paketleri için aynı değişiklik geliştirici kararıdır.
+**Analitik kirliliğini önlemek için önerilen en kısa yol:** test paketleri için ayrı bir env dosyası. `APPSFLYER_DEV_KEY` ve `APPSFLYER_IOS_APP_ID` boş; `MIXPANEL_PROJECT_TOKEN` boş bırakılamaz (uygulama çöker), bu yüzden geçersiz, sahte bir değer; `META_APP_EVENTS_ENABLED=false`; ayrı (test) `ONESIGNAL_APP_ID`. Firebase ve Facebook SDK'nın otomatik toplaması için ek olarak `Info.plist` ayarı gerekir. Bizim simülatör paketlerimizde bunlar `scripts/build-ios-sim.sh` tarafından yapılıyor (OneSignal hariç); Android test paketlerimizde `scripts/build-android.sh`, OneSignal'a hiçbir projeye ait olmayan bir kimlik vererek (anahtar boşken Android'de giriş donuyor: BUG-003). TestFlight paketleri için aynı değişiklik geliştirici kararıdır.
 
 ---
 
@@ -989,7 +989,6 @@ Aşağıdaki öğelerin hiçbirinde `testID` yok. Yollar `src/app/screens/` alt�
 | `review-flow.md` | Değerlendirme API'si | Değerlendirme senaryoları, kriterler |
 | `teklif-al-be-istekleri.md` | "Teklif al" için BE istekleri (gönderilmemiş taslak) | Bilinen BE eksikleri (ör. doğrulama hatasında 401) |
 | `teklif-al-sheet-plan.md` | "Teklif al" sheet'i analiz ve planı | Adımlar ve kararlar |
-| `urun-onboarding.md` | Ürün onboarding rehberi | Ürün dili, roller, ekran ağacı, test notları. **Git'te izlenmiyor**, yerel dosya |
 
 Kod içinde de belge var: `src/store/README.md`, `src/services/api/you/docs.md`, `src/app/screens/you/legacy-notes.md`, `src/app/screens/you/business/README.md` (bayat: "yorum yanıtı yok, kredi alımı yok" diyor, ikisi de var), `src/app/screens/search/focus/analiz.md`, `src/app/screens/profile/user/profile-docs.md`.
 

@@ -7,7 +7,7 @@ Kimlik öneki: `TC-ROL`. Misafir korumaları, rol × işlem kuralları, kimlik d
 | Kimlik | Başlık | Öncelik | Otomasyon |
 |---|---|---|---|
 | TC-ROL-001 | Başvurularım: başvurunun gerçek durumu ve reddedilen başvurunun nedeni | P1 | engelli: test hesabı, test verisi |
-| TC-ROL-002 | Sayfa başvurusunda hizmet önerileri kategoriye göre, hizmet listesi uzmanlığa göre gruplu | P1 | engelli: test hesabı |
+| TC-ROL-002 | Sayfa başvurusunda hizmet önerileri kategoriye göre, hizmet listesi uzmanlığa göre gruplu | P1 | engelli: test hesabı, onay gerekli |
 
 **Ortak ön koşullar**
 - Test ortamı (apiv3): kullanımdaki test paketi. Emülatör `MF_QA_Pixel` (Türkçe).
@@ -43,7 +43,7 @@ Kimlik öneki: `TC-ROL`. Misafir korumaları, rol × işlem kuralları, kimlik d
 - **Sürüm:** 1.6.6 (40) ve sonrası (`9ad24e77`): kategoriye göre hizmet önerisi ve uzmanlık başlıklı hizmet listesi bu sürümde geldi (MF-5356).
 - **Ön koşul ve test verisi:** Oturumlu hesap, kurum sayfası başvurusu başlatılmış ve "Hangi alanlarda hizmet veriyorsun?" ekranına gelinmiş (Expertise ya da ProfileManualAdd > "Devam"). Başvuru gönderilmez (son adım "Gönder"e dokunulmaz).
 - **Teknik:** Denklik sınıfları: kategori seçilmemiş, önerisi olan kategori, önerisi boş kategori; hata tahmini: kaydırma seçimi.
-- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'da test ortamı için hasta hesabı yok).
+- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'daki hasta kaydı hekim kaydıyla aynı hesap ve ana kimliği hekim; yalnız hasta kimliği olan bir hesap gerekli); onay gerekli (sayfa formundaki "Devam" hesabın konum ve web sitesini sunucuda değiştirir: `userService.patchProfile`).
 
 **Adımlar**
 1. Kategori seçmeden "Sunduğunuz hizmetler" çiplerine bak.

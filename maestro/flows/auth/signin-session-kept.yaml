@@ -1,0 +1,31 @@
+appId: ${APP_ID}
+name: Oturum, uygulama kapatılıp açılınca korunuyor
+# TC-GIRIS-021 (qa-automation LGN-021). Signs in with the patient account,
+# closes the app without clearing its data and opens it again: the session
+# stays, so the home screen has the account's "Bildirimler" bell, not the
+# guest's "Hoş geldin" and "Giriş yap" (HomeTopBar).
+tags:
+  - regression
+  - signed-in
+  - as-patient
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+- assertVisible: "Bildirimler"
+# TC-GIRIS-021 1. Close the app (its data kept) and open it again
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Ana Sayfa"
+    timeout: 30000
+- runFlow: ../../subflows/dismiss-location-settings.yaml
+# TC-GIRIS-021 1: the session stays: the main tabs, no welcome or sign-in screen
+- assertVisible: "Ana Sayfa"
+- assertVisible: "Bildirimler"
+- assertNotVisible: "Hoş geldin"
+- assertNotVisible: "Giriş yap"
+- assertNotVisible: "Giriş / Kayıt"
+- assertNotVisible: "E-posta veya kullanıcı adı"

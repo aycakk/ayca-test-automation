@@ -1,0 +1,90 @@
+appId: ${APP_ID}
+name: Hastanın ana sayfası kimlik çipi ve bildirim ziliyle açılıyor, kısayollar hesaba gidiyor
+# TC-ANASAYFA-016. The patient account's home: the identity chip and the
+# "Bildirimler" bell instead of the guest's welcome and "Giriş yap"
+# (HomeTopBar); the bell opens the inbox on its "Bildirimler" tab, the chip
+# the account menu (AccountMenuSheetHost, a bottom sheet: its rows only on
+# Android), quick access "Mesajlar" the inbox, not the sign-in sheet. Only
+# reads. The chip is found by the account's e-mail, shown under its name; no
+# screenshots, as the chip and the menu show the account's name.
+tags:
+  - regression
+  - signed-in
+  - as-patient
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+# TC-ANASAYFA-016 1. The top of the home screen
+- extendedWaitUntil:
+    visible: "Hızlı erişim"
+    timeout: 15000
+- assertNotVisible: "Hoş geldin"
+- assertNotVisible: "Giriş yap"
+- assertVisible: "Bildirimler"
+- assertVisible:
+    text: ".*${MAESTRO_PATIENT_EMAIL}.*"
+    label: "Kimlik çipinde hesabın e-postası var"
+# "Senin için" comes only with the account's own items, and then before "Hızlı erişim".
+- runFlow:
+    when:
+      visible: "Senin için"
+    commands:
+      - assertVisible:
+          text: "Senin için"
+          above: "Hızlı erişim"
+# TC-ANASAYFA-016 2. The bell opens the inbox on "Bildirimler"; back to "Ana Sayfa"
+- tapOn: "Bildirimler"
+- extendedWaitUntil:
+    visible:
+      text: "Bildirimler.*"
+      selected: true
+    timeout: 10000
+- tapOn: "Ana Sayfa"
+- extendedWaitUntil:
+    visible: "Hızlı erişim"
+    timeout: 10000
+# TC-ANASAYFA-016 3. The identity chip opens the account menu, which closes again
+- tapOn:
+    text: ".*${MAESTRO_PATIENT_EMAIL}.*"
+    label: "Kimlik çipine dokun"
+- extendedWaitUntil:
+    visible: "Bottom Sheet"
+    timeout: 5000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible: "Profil değiştir"
+      - assertVisible: "Ayarlar"
+      - assertVisible: "Yardım ve destek"
+      - assertVisible: "Çıkış yap"
+      - swipe:
+          from: "Profil değiştir"
+          direction: DOWN
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          from: "Bottom sheet handle"
+          direction: DOWN
+- extendedWaitUntil:
+    notVisible: "Bottom Sheet"
+    timeout: 5000
+- assertVisible: "Hızlı erişim"
+# TC-ANASAYFA-016 4. Quick access "Mesajlar": the inbox, not the sign-in sheet
+- tapOn:
+    text: "Mesajlar"
+    below: "Hızlı erişim"
+    above: "Ana Sayfa"
+- extendedWaitUntil:
+    visible:
+      text: "Mesajlar.*"
+      above: "Ana Sayfa"
+      selected: true
+    timeout: 10000
+- assertNotVisible: "Bottom Sheet"
+- assertNotVisible: "E-posta veya kullanıcı adı"

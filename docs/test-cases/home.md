@@ -23,7 +23,7 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `d3c1e889`),
 | TC-ANASAYFA-013 | Alana göre keşfet: alan kartları ve "Keşfet" | P2 | yazılabilir |
 | TC-ANASAYFA-014 | Popüler destinasyonlar ve Topluluktan | P2 | yazılabilir |
 | TC-ANASAYFA-015 | Aşağı çekerek yenileme | P2 | yazılabilir |
-| TC-ANASAYFA-016 | Hastanın ana sayfası: kimlik çipi, bildirimler ve "Senin için" | P1 | yazılabilir |
+| TC-ANASAYFA-016 | Hastanın ana sayfası: kimlik çipi, bildirimler ve "Senin için" | P1 | otomatik |
 | TC-ANASAYFA-017 | Sağdan sola dilde (Arapça) ana sayfa | P2 | elle kalır |
 | TC-ANASAYFA-018 | Yakınımdakiler: konum izni reddedilince "Konum izni gerekli" penceresi | P1 | otomatik (Android) |
 | TC-ANASAYFA-019 | Yakınımdakiler: Ayarlar'dan izin verip uygulamaya dönünce konum alınır | P1 | elle kalır |
@@ -295,7 +295,7 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `d3c1e889`),
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #4, #9
 - **Ön koşul ve test verisi:** Test ortamında hasta hesabıyla giriş yapılmış (Hesaplar sayfası).
 - **Teknik:** Rol karşılaştırması: misafir ve üye.
-- **Otomasyon:** Yazılabilir: hasta hesabıyla; yalnız okur.
+- **Otomasyon:** Otomatik: `maestro/flows/home/patient-home-top.yaml` (1–4). Hesap menüsünün satırlarını yalnız Android'de kontrol eder (iOS'ta alttan açılan pencerenin içi görünmez). Kayıtlı "hasta" hesabı hekim kimliğinde: gerçek bir hasta hesabıyla bir kez daha koşulmalı.
 
 **Adımlar**
 1. Ana sayfanın üst kısmına bak.
@@ -306,7 +306,7 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `d3c1e889`),
 **Beklenen sonuç**
 - 1: "Hoş geldin" ve "Giriş yap" yoktur; solda hesabın kimlik çipi, sağda "Bildirimler" zili var (okunmamış bildirim varsa zilde nokta). Hesabın ilacı ya da yanıt bekleyen teklifi varsa "Hızlı erişim"den önce "Senin için" bölümü çıkar (ör. "İlaç hatırlatıcın" ve "İlacı aldım", "Teklifin iletildi" ve "Teklifi aç"); hiçbiri yoksa bölüm hiç görünmez.
 - 2: "Mesajlar" sekmesi "Bildirimler" bölümüyle açılır.
-- 3: Alttan hesap menüsü açılır (Profilim, Profil değiştir, Ayarlar, Destek, Çıkış; doğrulanmalı).
+- 3: Alttan hesap menüsü açılır: en üstte hesabın kendi satırı, sonra "Profil değiştir", "Ayarlar", "Yardım ve destek", "Çıkış yap"; aşağı kaydırınca kapanır.
 - 4: Giriş penceresi açılmaz; "Mesajlar" sekmesi mesaj listesiyle açılır.
 
 ### TC-ANASAYFA-017 · Sağdan sola dilde (Arapça) ana sayfa

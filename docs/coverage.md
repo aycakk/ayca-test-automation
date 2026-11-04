@@ -33,7 +33,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 | 2 | Arama ve profil görüntüleme | Boşluk | — | — | — |
 | 3 | Topluluk okuma (misafir) | Boşluk | — | — | — |
 | 4 | Misafir korumaları | Otomatik | `auth/guest-auth-sheet-back` (giriş penceresi) | TC-GIRIS-018 | Diğer misafir korumaları için senaryo yok |
-| 5 | E-posta ve şifreyle giriş | Otomatik | `auth/signin-screen`, form doğrulamaları (`auth/signin-*`, 10 akış) | TC-GIRIS-001–014, 023 | test hesabı (gerçek giriş: TC-GIRIS-012–014) |
+| 5 | E-posta ve şifreyle giriş | Otomatik | `auth/signin-screen`, form doğrulamaları (`auth/signin-*`, 10 akış), hasta hesabıyla gerçek giriş (`auth/signin-email-password`) | TC-GIRIS-001–014, 023 | TC-GIRIS-012 yazılabilir; TC-GIRIS-014: test hesabı (hasta hesabının kullanıcı adı kayıtlı değil) |
 | 6 | Yeni hesap: kayıt ve kod doğrulama | Otomatik | `auth/register-tab`, e-posta doğrulamaları (`auth/register-*`) | TC-GIRIS-101–115 | e-posta kodu (TC-GIRIS-106–115); onay gerekli (hesap açma) |
 | 7 | Şifre sıfırlama ve giriş bağlantısı | Otomatik | `auth/forgot-password-without-identifier`, `auth/forgot-password-back-keeps-form` | TC-GIRIS-015, 022, 024 | e-posta kodu (bağlantının gönderilmesi) |
 | 8 | Çıkış ve oturumun korunması | Elle | — | TC-GIRIS-021 | test hesabı |
@@ -60,8 +60,8 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 
 | # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
-| 1 | `Welcome` | Oturumsuz (temiz kurulum) | `auth/continue-as-guest`, `auth/signin-back-to-welcome` (her giriş akışı buradan başlar) | TC-GIRIS-016, 017 | Otomatik | — |
-| 2 | `SignIn` | Oturumsuz; misafirde giriş penceresi içinde | `auth/signin-*` (11 akış), `auth/register-*` (4 akış) | TC-GIRIS-001–014, 023, 101–105 | Otomatik | test hesabı (gerçek giriş) |
+| 1 | `Welcome` | Oturumsuz (temiz kurulum) | `auth/continue-as-guest`, `auth/signin-back-to-welcome` (her giriş akışı buradan başlar); oturumluyken yeniden açılışta gelmemesi `auth/signin-session-kept` | TC-GIRIS-016, 017, 021 | Otomatik | — |
+| 2 | `SignIn` | Oturumsuz; misafirde giriş penceresi içinde | `auth/signin-*` (13 akış), `auth/register-*` (5 akış, kayıtlı e-posta `auth/register-registered-email` dahil) | TC-GIRIS-001–014, 021, 023, 101–105 | Otomatik | kullanıcı adıyla giriş: test hesabı |
 | 3 | `SignUp` | — | — | — | Ölü rota | Telefonla giriş kapalı |
 | 4 | `PhoneEntry` | — | — | — | Ölü rota | Telefonla giriş kapalı |
 | 5 | `Otp` | — | — | — | Ölü rota | Pratikte açılmıyor |
@@ -92,7 +92,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 
 | # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
-| 23 | `ExploreHome` | Herkes | `home/nearby-location-denied` (Yakınımdakiler: izin reddi penceresi, yalnız Android), `home/guest-messages-shortcut-auth` (misafirde Hızlı erişim "Mesajlar": giriş penceresi) | TC-ANASAYFA-001–020 | Otomatik | yok (bugün otomatikleşebilir); üyede eczane araması: onay gerekli, gerçek cihaz; konumun Ayarlar'dan açılması (019, 020) elle kalır |
+| 23 | `ExploreHome` | Herkes | `home/nearby-location-denied` (Yakınımdakiler: izin reddi penceresi, yalnız Android), `home/guest-messages-shortcut-auth` (misafirde Hızlı erişim "Mesajlar": giriş penceresi), `home/patient-home-top` (hesapla üst çubuk: kimlik çipi, zil, "Senin için" sırası) | TC-ANASAYFA-001–020 | Otomatik | yok (bugün otomatikleşebilir); üyede eczane araması: onay gerekli, gerçek cihaz; konumun Ayarlar'dan açılması (019, 020) elle kalır |
 | 24 | `SearchExplore` | Herkes | — | — | Boşluk | — |
 | 25 | `SearchFocus` (Keşfet) | Herkes | — | — | Boşluk | — |
 | 26 | `SearchResults` (Keşfet) | Herkes | — | TC-ARAMA-001–004 (hangi rotada koştuğu doğrulanmalı) | Elle | yok (bugün otomatikleşebilir) |
@@ -128,7 +128,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 
 | # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
-| 43 | `Inbox` | Oturumlu (misafirde giriş penceresi) | — | — | Boşluk | — |
+| 43 | `Inbox` | Oturumlu (misafirde giriş penceresi) | `home/patient-home-top` (zil "Bildirimler" sekmesini, Hızlı erişim "Mesajlar" sekmesini açar) | TC-ANASAYFA-016 | Kısmen | mesaj listesi ve sohbet yok |
 | 44 | `MessageDetail` | Oturumlu | — | — | Boşluk | — |
 | 45 | `NewChat` | Oturumlu | — | — | Boşluk | — |
 | 46 | `PDFPreview` | Sohbet kullanıcıları | — | — | Boşluk | — |
@@ -217,7 +217,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 |---|---|---|---|---|---|---|
 | G1 | `AuthSheet` (giriş penceresi) | Misafir | `auth/guest-auth-sheet-back` | TC-GIRIS-018 | Otomatik | — |
 | G2 | `IdentitySwitchModal` | Çok kimlikli oturumlu kullanıcı | — | — | Boşluk | — |
-| G3 | `AccountMenuSheetHost` (hesap menüsü) | Oturumlu | — | — | Boşluk | — |
+| G3 | `AccountMenuSheetHost` (hesap menüsü) | Oturumlu | `home/patient-home-top` (açılır, satırları yalnız Android'de, kapanır) | TC-ANASAYFA-016 | Kısmen | satırların açtığı ekranlar yok |
 | G4 | `QuoteSheetHost` + `QuoteGuideSheetHost` | Herkes | — | TC-TEKLIF-001, 002, TC-ANASAYFA-007 | Elle | yok (bugün otomatikleşebilir; gönderim onay gerekli) |
 | G5 | Acil durum penceresi | Herkes | — | TC-ACIL-001, TC-ANASAYFA-004 | Elle | yok (bugün otomatikleşebilir; arama düğmesine dokunulmaz) |
 | G6 | `CreatePostSheetHost` | Oturumlu | — | — | Boşluk | — |

@@ -54,5 +54,19 @@
         "status": "pass"
       }
     ]
+  },
+  {
+    "id": "2026-11-04_1506-test-patient-home-top",
+    "at": "2026-11-04T15:06:00",
+    "env": "test",
+    "package": "219c80d0",
+    "version": "1.6.6 (248)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "Hastanın ana sayfası kimlik çipi ve bildirim ziliyle açılıyor, kısayollar hesaba gidiyor",
+        "status": "pass"
+      }
+    ]
   }
 ]

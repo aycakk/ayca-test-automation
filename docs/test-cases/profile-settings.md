@@ -20,7 +20,7 @@ Kimlik öneki: `TC-PROFIL`. Sen panosu (hasta), Ayarlar menüsü ve bölümleri,
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #2, #13
 - **Ön koşul ve test verisi:** Test ortamında hasta hesabı (Hesaplar sayfası). İlaç adı her koşuda yenidir: "QA ilacı" ve rastgele harfler; böylece yarıda kalmış bir koşudan kalan kayıt bununla karışmaz. Senaryo kendi eklediği ilacı siler; hesapta önceki koşulardan kalan "QA ilacı" kayıtları da başta silinir.
 - **Teknik:** Durum geçişi: oturum yok → oturum açık → ilaç yok → eklendi → düzenlendi → silindi → oturum kapalı.
-- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'da test ortamı için hasta hesabı yok).
+- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'daki hasta kaydı hekim kaydıyla aynı hesap ve ana kimliği hekim; yalnız hasta kimliği olan bir hesap gerekli). Gün ve saat seçicileri alttan açılan pencerede: iOS'ta yalnız Android'de yazılabilir.
 
 **Adımlar**
 1. Hasta hesabının e-postası ve şifresiyle giriş yap.

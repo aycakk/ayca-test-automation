@@ -123,7 +123,7 @@ Bu Mac (Android):
 İlk Mac (iOS):
 - Xcode 27.1 (`/Applications/Xcode-27.1.0.app`). Uygulama yalnızca bununla derleniyor; Mac'in varsayılan Xcode'u 26.2 olarak kaldı ve diğer projeler onu kullanıyor.
 - Java 17, CocoaPods ve Maestro 2.12 (Homebrew ile kuruldu)
-- Test simülatörü: "MF QA iPhone 17" (iOS 26.3, dil ve bölge Türkçe)
+- Test simülatörü: "MF QA iPhone 17" (iOS 26.4, dil ve bölge Türkçe)
 - Uygulama reposu: `~/Desktop/Projects/mf-mobile`
 
 ## 1. Uygulamayı derle (iOS)

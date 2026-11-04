@@ -120,6 +120,7 @@ Panel bunları Geçmiş'te ve bir testin ayrıntısında zaten gösterir; dosyal
 Bir test kalabilir ama uygulama çökmemiştir: çoğu kalma ekranda beklenen bir yazının olmamasıdır. Koşu bitince test kalmalarından ayrı olarak gerçek olaylar da aranır:
 
 - **Uygulama çöktü:** Uygulama kendi hatasıyla kapandı (Android'de "FATAL EXCEPTION", yerel kodda "Fatal signal"; iOS simülatöründe Mac'in tuttuğu çökme raporu).
+- **Uygulama çöktü (React Native arayüzü kapandı):** Android'de uygulamanın içindeki bir modül hata fırlattı ve React Native uygulamanın bütün ekranlarını kapattı. Uygulama kapanmış görünmez; açılış logosunda ya da boş ekranda donar ve hiçbir şeye tepki vermez. Ayrıntıda hatanın mesajı yazar (ör. BUG-003'teki "Must call 'initWithContext' before 'login'").
 - **Uygulama yanıt vermedi (ANR):** Uygulama donduğu için Android onu durdurdu.
 - **Bellek yetmediği için kapatıldı:** Cihazda bellek kalmadığı için Android uygulamayı kapattı.
 - **Cihaz koşu sırasında koptu:** Koşu sürerken emülatör ya da simülatör kapandı veya yanıt vermedi; 5 saniyede bir yoklanır.

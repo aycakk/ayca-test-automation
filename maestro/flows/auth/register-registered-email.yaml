@@ -1,0 +1,47 @@
+appId: ${APP_ID}
+name: Kayıtlı e-postayla Kayıt Ol giriş yapmaya yönlendiriyor, kod istemiyor
+# TC-GIRIS-105 (qa-automation REG-005). The patient account's e-mail on the
+# "Kayıt Ol" tab: the server says it is registered, so no code is sent and no
+# account is opened. Tagged signed-in because the run hands it the account's
+# e-mail; it does not sign in.
+tags:
+  - regression
+  - signed-in
+  - as-patient
+---
+# TC-GIRIS-105 1. The registered e-mail on the "Kayıt Ol" tab, "Hesap oluştur"
+- runFlow: ../../subflows/open-sign-up.yaml
+- tapOn: "E-posta adresiniz"
+- inputText:
+    text: ${MAESTRO_PATIENT_EMAIL}
+    label: "Test hesabının e-postası yazılıyor"
+- runFlow:
+    file: ../../subflows/dismiss-keyboard.yaml
+    env:
+      UNCOVERED: "Google ile devam et"
+- tapOn: "Hesap oluştur"
+# TC-GIRIS-105 1: the message and a "Giriş yap" link under the field; no code window
+- extendedWaitUntil:
+    visible: "Bu e-posta zaten kayıtlı\\. Giriş yapabilirsiniz\\."
+    timeout: 15000
+# Matched below the message: the "Giriş Yap" tab has the same words.
+- assertVisible:
+    text: "Giriş yap"
+    below:
+      text: "Bu e-posta zaten kayıtlı\\. Giriş yapabilirsiniz\\."
+- assertNotVisible: "Doğrulama kodunu gir(in)?"
+- assertVisible: "Hesap oluştur"
+# TC-GIRIS-105 2. "Giriş yap" under the field
+- tapOn:
+    text: "Giriş yap"
+    below:
+      text: "Bu e-posta zaten kayıtlı\\. Giriş yapabilirsiniz\\."
+# TC-GIRIS-105 2: the "Giriş Yap" tab opens with the e-mail kept
+- assertVisible:
+    text: "Giriş Yap"
+    selected: true
+- assertVisible:
+    text: ${MAESTRO_PATIENT_EMAIL}
+    label: "Hesabın e-postası alanda duruyor"
+- assertVisible: "Şifre"
+- assertNotVisible: "Bu e-posta zaten kayıtlı\\. Giriş yapabilirsiniz\\."

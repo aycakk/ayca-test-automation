@@ -431,7 +431,7 @@ Maestro 2.11 + adb + `uiautomator dump` + Python (`summarize_hierarchy.py`) + JU
 ---
 
 ## Ek: Gözüme çarpan riskler (görevle ilgisiz olabilir)
-- **mf-mobile repo'sunda QA artığı:** `LGN-024_end.png` (izlenmeyen dosya, B'nin 15:51 koşusundan) iş deposunda duruyor. Hafızadaki "QA dosyaları mf-mobile'a girmez" kuralıyla çelişiyor. `mf-mobile/AGENTS.md` da izlenmeyen bir dosya (CLAUDE.md ile aynı içerik).
+- **mf-mobile repo'sunda QA artığı:** `LGN-024_end.png` (izlenmeyen dosya, B'nin 15:51 koşusundan) iş deposunda duruyor. Hafızadaki "QA dosyaları mf-mobile'a girmez" kuralıyla çelişiyor. `mf-mobile/AGENTS.md` da izlenmeyen bir dosya (CLAUDE.md ile aynı içerik). 2026-11-04'te ikisi de, Codex'in yazdığı `docs/urun-onboarding.md` ile birlikte mf-mobile'dan kaldırıldı (Çöp Kutusu'na).
 - **appId ayrışması:** A = `com.medifinder.dev` (iOS bundle id), B = `com.yeshan.medifinder` (Android). A'nın flow'ları Android'de hiç açılmaz.
 - **Bayat referanslar:** `affected-areas.mjs:4` → yok olan `scripts/prepare-package.sh`; `release-diff.sh:5` → yok olan `release-report` skill'i.
 - **Known-bug anlam farkı:** A'da known-bug flow'u doğru davranışı bekliyor; B'de LGN-007 bugünkü **hatalı** metni assert ediyor (hata düzelince yeşil test kırmızıya döner).

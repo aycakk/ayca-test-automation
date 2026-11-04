@@ -26,22 +26,22 @@ Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) sen
 | TC-GIRIS-009 | Yalnız boşluktan oluşan şifre | P2 | otomatik |
 | TC-GIRIS-010 | Uyarının yazmaya başlayınca kaybolması | P2 | otomatik |
 | TC-GIRIS-011 | Şifreyi göster ve gizle | P2 | otomatik |
-| TC-GIRIS-012 | Yanlış şifreyle giriş | P1 | engelli: test hesabı |
-| TC-GIRIS-013 | E-posta ve şifreyle giriş | P1 | engelli: test hesabı |
+| TC-GIRIS-012 | Yanlış şifreyle giriş | P1 | yazılabilir |
+| TC-GIRIS-013 | E-posta ve şifreyle giriş | P1 | otomatik |
 | TC-GIRIS-014 | Kullanıcı adı ve şifreyle giriş | P1 | engelli: test hesabı |
 | TC-GIRIS-015 | Kimlik yazmadan "Şifremi Unuttum" | P2 | otomatik |
 | TC-GIRIS-016 | Misafir olarak devam et | P2 | otomatik |
 | TC-GIRIS-017 | Giriş ekranından geri dönüş | P2 | otomatik (Android) |
 | TC-GIRIS-018 | Misafirin giriş penceresini geri tuşuyla kapatma | P2 | otomatik (Android) |
-| TC-GIRIS-021 | Oturumun yeniden açılışta korunması | P2 | engelli: test hesabı |
-| TC-GIRIS-022 | Kimlikle şifre sıfırlama bağlantısı | P2 | engelli: test hesabı, e-posta kodu |
+| TC-GIRIS-021 | Oturumun yeniden açılışta korunması | P2 | otomatik |
+| TC-GIRIS-022 | Kimlikle şifre sıfırlama bağlantısı | P2 | engelli: e-posta kodu |
 | TC-GIRIS-023 | Sekme değişince formun durumu | P2 | otomatik |
 | TC-GIRIS-024 | "Şifremi Unuttum"dan geri dönüş | P2 | otomatik (Android) |
 | TC-GIRIS-101 | "Kayıt Ol" sekmesi | P1 | otomatik |
 | TC-GIRIS-102 | Kayıtta boş e-posta | P1 | otomatik |
 | TC-GIRIS-103 | Kayıtta geçersiz e-posta biçimi | P1 | otomatik |
 | TC-GIRIS-104 | Kayıtta kullanıcı adı | P2 | otomatik |
-| TC-GIRIS-105 | Kayıtlı e-postayla "Kayıt Ol" | P1 | engelli: test hesabı |
+| TC-GIRIS-105 | Kayıtlı e-postayla "Kayıt Ol" | P1 | otomatik |
 | TC-GIRIS-106 | Yeni e-postayla kod penceresi | P1 | engelli: e-posta kodu |
 | TC-GIRIS-107 | Kod tamamlanmadan "Devam Et" | P2 | engelli: e-posta kodu |
 | TC-GIRIS-108 | Yanlış doğrulama kodu | P1 | engelli: e-posta kodu |
@@ -208,13 +208,13 @@ Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) sen
 - **Kaynak:** qa-automation LGN-012
 - **Ön koşul ve test verisi:** Hasta hesabının e-postası, bilerek yanlış yazılmış bir şifre. Tek deneme (hesabın kilitlenmemesi için).
 - **Teknik:** Denklik sınıfları: kayıtlı kimlik, yanlış şifre.
-- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'da test ortamı için hasta hesabı yok).
+- **Otomasyon:** Yazılabilir: hasta hesabıyla; tek yanlış şifre denemesi (hesap kilitlenmesin).
 
 **Adımlar**
 1. Hesabın e-postasını ve yanlış bir şifreyi yazıp "Giriş Yap"a dokun.
 
 **Beklenen sonuç**
-- 1: Alanın altında sunucunun mesajı ya da "Giriş yapılamadı. Bilgilerinizi kontrol edin." ve "Giriş Başarısız" bildirimi görünür; giriş ekranında kalınır.
+- 1: Şifre alanının altında sunucunun mesajı "E-posta/Kullanıcı Adı veya şifre hatalı." görünür; aynı mesaj üstte "Hata" başlıklı bildirimde de çıkar (sunucu mesaj göndermezse yerine "Giriş yapılamadı. Bilgilerinizi kontrol edin."). Giriş ekranında kalınır. (Cihazda görüldü, 2026-11-04.)
 
 ### TC-GIRIS-013 · E-posta ve şifreyle giriş
 
@@ -222,7 +222,7 @@ Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) sen
 - **Kaynak:** qa-automation LGN-013
 - **Ön koşul ve test verisi:** Hasta hesabı (`MAESTRO_PATIENT_EMAIL`, `MAESTRO_PATIENT_PASSWORD`).
 - **Teknik:** Denklik sınıfları: kayıtlı e-posta, doğru şifre.
-- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'da test ortamı için hasta hesabı yok; hesap yazılınca `subflows/sign-in.yaml` bunu yapar).
+- **Otomasyon:** Otomatik: `maestro/flows/auth/signin-email-password.yaml` (1). Android'de OneSignal anahtarı olmayan pakette giriş donar (BUG-003); bu yüzden Android test paketimiz OneSignal'a hiçbir projeye ait olmayan bir kimlik verir.
 
 **Adımlar**
 1. Hesabın e-postasını ve şifresini yazıp "Giriş Yap"a dokun.
@@ -236,7 +236,7 @@ Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) sen
 - **Kaynak:** qa-automation LGN-014
 - **Ön koşul ve test verisi:** Hasta hesabının kullanıcı adı (`MAESTRO_PATIENT_USERNAME`) ve şifresi.
 - **Teknik:** Denklik sınıfları: kimlik olarak kullanıcı adı.
-- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'da test ortamı için hasta hesabı yok).
+- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'da hasta hesabının kullanıcı adı kayıtlı değil).
 
 **Adımlar**
 1. Kullanıcı adını ve şifreyi yazıp "Giriş Yap"a dokun.
@@ -310,7 +310,7 @@ Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) sen
 - **Kaynak:** qa-automation LGN-021
 - **Ön koşul ve test verisi:** Hasta hesabıyla girilmiş oturum.
 - **Teknik:** Durum geçişi: oturumlu → uygulama kapatılıp açılır.
-- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'da test ortamı için hasta hesabı yok).
+- **Otomasyon:** Otomatik: `maestro/flows/auth/signin-session-kept.yaml` (1).
 
 **Adımlar**
 1. Uygulamayı kapat (verisini silmeden) ve yeniden aç.
@@ -324,7 +324,7 @@ Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) sen
 - **Kaynak:** qa-automation LGN-022
 - **Ön koşul ve test verisi:** Hasta hesabının e-postası; e-posta ekibin test posta kutusuna gelir.
 - **Teknik:** Denklik sınıfları: kayıtlı kimlik.
-- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'da test ortamı için hasta hesabı yok); e-posta kodu (bağlantı test posta kutusuna gelir).
+- **Otomasyon:** Engelli. Engel: e-posta kodu (bağlantı test posta kutusuna gelir).
 
 **Adımlar**
 1. Kimlik alanına hesabın e-postasını yaz, "Şifreni mi unuttun?"a dokun.
@@ -433,7 +433,7 @@ Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) sen
 - **Kaynak:** qa-automation REG-005
 - **Ön koşul ve test verisi:** Hasta hesabının e-postası. Sunucu e-postanın kayıtlı olup olmadığına bakar; kod gönderilmez, hesap açılmaz.
 - **Teknik:** Denklik sınıfları: kayıtlı e-posta.
-- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'da test ortamı için hasta hesabı yok).
+- **Otomasyon:** Otomatik: `maestro/flows/auth/register-registered-email.yaml` (1–2).
 
 **Adımlar**
 1. "Kayıt Ol" sekmesinde kayıtlı e-postayı yaz, "Hesap oluştur"a dokun.

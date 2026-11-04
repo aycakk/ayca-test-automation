@@ -1,5 +1,6 @@
-// Real crashes in a run, apart from failed steps: the app's own crashes,
-// freezes (ANR) and low-memory kills in each flow's device log (on Android
+// Real crashes in a run, apart from failed steps: the app's own crashes (React
+// Native shutting its screens down included), freezes (ANR) and low-memory
+// kills in each flow's device log (on Android
 // Maestro keeps artifacts/<time>/<flow>/logs/device-logcat.txt, which
 // scripts/lib/artifacts.sh gzips), the test device going away during the run
 // (device-events.txt, written by scripts/run-ios-tests.sh) and, on the iOS
@@ -26,6 +27,7 @@ import { flowsInLog, rerunFolders } from './rerun.mjs';
 export const KIND_LABELS = {
   crash: 'Uygulama çöktü',
   native: 'Uygulama çöktü (yerel kod)',
+  react: 'Uygulama çöktü (React Native arayüzü kapandı)',
   anr: 'Uygulama yanıt vermedi (ANR)',
   lowmemory: 'Bellek yetmediği için kapatıldı',
   device: 'Cihaz koşu sırasında koptu',
@@ -59,6 +61,9 @@ const block = (lines, start, keep, max = 80) => {
 export const androidEvents = (text, appId) => {
   const lines = text.split('\n').map(parse);
   const events = [];
+  // The app's processes: "Start proc <pid>:<app>/…", or lines that name the app.
+  const appPids = new Set(lines.filter(line => line.tag && (line.msg.includes(`Start proc `) ? line.msg.includes(`:${appId}/`) : line.msg.includes(appId))).map(line => line.msg.match(/Start proc (\d+):/)?.[1] ?? line.pid));
+  const reactDown = new Set();
   lines.forEach((line, i) => {
     if (!line.tag) return;
     if (line.tag === 'AndroidRuntime' && line.msg.startsWith('FATAL EXCEPTION')) {
@@ -75,6 +80,17 @@ export const androidEvents = (text, appId) => {
       const log = block(lines, i, other => other.tag === 'ActivityManager' && other.pid === line.pid, 40);
       const reason = log.map(parse).find(other => other.msg.startsWith('Reason:'));
       events.push({ kind: 'anr', time: line.time, title: (reason?.msg ?? line.msg).slice(0, 240), log });
+    } else if (line.tag.endsWith('BridgelessReact') && line.msg.includes('handleHostException(message = ') && appPids.has(line.pid) && !reactDown.has(line.pid)) {
+      // React Native's host met an exception it cannot recover from (e.g. a native
+      // module throwing): it destroys the React instance, the app's screens are
+      // gone and the process stays, so no FATAL EXCEPTION is written.
+      // Other lines (Reanimated's stack traces) can come in between.
+      const destroyed = lines.slice(i + 1, i + 3000).some(other => other.pid === line.pid && other.msg.includes('Starting React Native destruction'));
+      if (!destroyed) return;
+      reactDown.add(line.pid);
+      const log = block(lines, i, other => other.pid === line.pid && /BridgelessReact|ReactHost|SurfaceMountingManager/.test(other.tag), 40);
+      const message = line.msg.match(/handleHostException\(message = "(.*)"\)/)?.[1] ?? line.msg;
+      events.push({ kind: 'react', time: line.time, title: message.slice(0, 240), log });
     } else if ((line.tag === 'lmkd' || line.tag === 'lowmemorykiller') && /kill/i.test(line.msg) && line.msg.includes(`'${appId}'`)) {
       events.push({ kind: 'lowmemory', time: line.time, title: line.msg.slice(0, 240), log: [line.raw] });
     }

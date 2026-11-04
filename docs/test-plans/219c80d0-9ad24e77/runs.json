@@ -1,0 +1,58 @@
+[
+  {
+    "id": "2026-11-04_1350-test-signin-email-password",
+    "at": "2026-11-04T13:50:00",
+    "env": "test",
+    "package": "9ad24e77",
+    "version": "1.6.6 (248)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "E-posta ve şifreyle giriş ana sekmeleri hesapla açıyor",
+        "status": "fail"
+      }
+    ]
+  },
+  {
+    "id": "2026-11-04_1419-test-signin-email-password",
+    "at": "2026-11-04T14:19:00",
+    "env": "test",
+    "package": "9ad24e77",
+    "version": "1.6.6 (248)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "E-posta ve şifreyle giriş ana sekmeleri hesapla açıyor",
+        "status": "pass"
+      }
+    ]
+  },
+  {
+    "id": "2026-11-04_1453-test-register-registered-email",
+    "at": "2026-11-04T14:53:00",
+    "env": "test",
+    "package": "9ad24e77",
+    "version": "1.6.6 (248)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "Kayıtlı e-postayla Kayıt Ol giriş yapmaya yönlendiriyor, kod istemiyor",
+        "status": "pass"
+      }
+    ]
+  },
+  {
+    "id": "2026-11-04_1500-test-patient-home-top",
+    "at": "2026-11-04T15:00:00",
+    "env": "test",
+    "package": "9ad24e77",
+    "version": "1.6.6 (248)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "Hastanın ana sayfası kimlik çipi ve bildirim ziliyle açılıyor, kısayollar hesaba gidiyor",
+        "status": "pass"
+      }
+    ]
+  }
+]

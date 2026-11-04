@@ -19,7 +19,7 @@ Kimlik öneki: `TC-TOPLULUK`. Topluluk sekmesi (Akış ve Reels, hikâyeler, kat
 - **Sürüm:** 1.6.6 (40) ve sonrası (`9ad24e77`): tüm hizmet listesi bu sürümde alttan açılan pencereden ayrı bir ekrana (`ComposeServiceCatalog`) taşındı (MF-5062); önceki pakette uzun liste kaydırılırken pencere beyazlayıp kendiliğinden kapanıyordu.
 - **Ön koşul ve test verisi:** Hasta hesabıyla oturum. Topluluk sekmesi.
 - **Teknik:** Hata tahmini: uzun listede hızlı kaydırma; durum geçişi: form → katalog → form.
-- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'da test ortamı için hasta hesabı yok).
+- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'daki hasta kaydı hekim kaydıyla aynı hesap ve ana kimliği hekim; yalnız hasta kimliği olan bir hesap gerekli; 7. adım hekim hesabıyla).
 
 **Adımlar**
 1. Topluluk sekmesinde "+"ya dokun, soru türünü seç.

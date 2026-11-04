@@ -1,6 +1,7 @@
 # Waits for the first screen after launch and answers the notification
-# permission dialog if it is there. Test builds switch push (OneSignal) off,
-# so the dialog normally never comes; builds with push on show it after the
+# permission dialog if it is there. Test builds keep push off (iOS skips
+# OneSignal; Android runs it against an app id no project has, which asks
+# nothing), so the dialog normally never comes; builds with push on show it after the
 # splash, which can take well over 10 s on a busy Mac. The dialog is the
 # system's, in the device's own language: "İzin Ver" on the Turkish iOS
 # simulator; on Android its button is matched by the system's id, whatever the

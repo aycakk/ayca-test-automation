@@ -54,6 +54,26 @@ test('the app\'s crashes, freezes and kills are found, the test\'s clean starts 
   assert.equal(events[2].title, 'Reason: Input dispatching timed out');
 });
 
+test("React Native shutting the app's screens down is a crash, though the process stays", () => {
+  const log = [
+    `11-04 13:51:04.243 I/ActivityManager(  681): Start proc 9115:${APP}/u0a453 for next-top-activity {${APP}/${APP}.MainActivity}`,
+    `11-04 13:51:40.552 W/unknown:BridgelessReact( 9115): ReactHost{0}.handleHostException(message = "Must call 'initWithContext' before 'login'")`,
+    `11-04 13:51:40.554 W/unknown:BridgelessReact( 9115): ReactHost{0}.handleHostException(message = "Must call 'initWithContext' before use")`,
+    // Reanimated's stack traces can come in between.
+    ...Array.from({ length: 80 }, () => '11-04 13:51:40.555 W/Reanimated( 9115): \tat com.swmansion.reanimated.NativeProxy.synchronouslyUpdateUIProps(NativeProxy.kt:253)'),
+    '11-04 13:51:40.557 W/unknown:BridgelessReact( 9115): ReactHost{0}.getOrCreateDestroyTask(): Starting React Native destruction',
+    // Another app built with React Native: not ours.
+    '11-04 13:52:00.000 W/unknown:BridgelessReact( 7000): ReactHost{0}.handleHostException(message = "other app")',
+    '11-04 13:52:00.001 W/unknown:BridgelessReact( 7000): ReactHost{0}.getOrCreateDestroyTask(): Starting React Native destruction',
+  ].join('\n');
+  assert.deepEqual(
+    androidEvents(log, APP).map(({ kind, time, title }) => [kind, time, title]),
+    [['react', '13:51:40', "Must call 'initWithContext' before 'login'"]],
+  );
+  // An exception the host gets over (no destruction after it) is not one.
+  assert.deepEqual(androidEvents(log.split('\n').filter(line => !line.includes('destruction')).join('\n'), APP), []);
+});
+
 test('the device going away and coming back is one event', () => {
   const events = deviceEvents('01:10:05 down\n01:11:40 up\n01:15:00 down\n', 'Emülatör');
   assert.deepEqual(

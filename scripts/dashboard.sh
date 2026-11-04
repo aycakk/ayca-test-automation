@@ -18,7 +18,12 @@ QUIET_FILE="$ROOT/build/panel/quiet-open"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 answers() { curl -fsS -o /dev/null --max-time 3 "$URL/api/state" 2>/dev/null; }
-busy() { [[ "$(curl -fsS --max-time 3 "$URL/api/state" 2>/dev/null)" == *'"active":true'* ]]; }
+# A run the dashboard started is going (its state's run.active); other parts of
+# the state have an "active" of their own, e.g. Claude automating cases.
+busy() {
+  curl -fsS --max-time 3 "$URL/api/state" 2>/dev/null |
+    node -e 'let s = ""; process.stdin.on("data", d => (s += d)).on("end", () => { try { process.exit(JSON.parse(s).run?.active ? 0 : 1); } catch { process.exit(1); } });'
+}
 
 case "${1:-open}" in
   open)
