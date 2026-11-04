@@ -325,10 +325,10 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `d3c1e889`),
 ### TC-ANASAYFA-018 · Yakınımdakiler: konum izni reddedilince "Konum izni gerekli" penceresi
 
 - **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #11
-- **Sürüm:** 1.6.6 (40) ve sonrası (`219c80d0`): izin reddinde Ayarlar'a yönlendiren pencere bu sürümde geldi; önceki paketlerde "Konumu aç" reddedilince hiçbir şey olmuyordu.
+- **Sürüm:** 1.6.6 (40) ve sonrası (`219c80d0`): izin reddinde Ayarlar'a yönlendiren pencere bu sürümde geldi; önceki paketlerde "Konumu aç" reddedilince hiçbir şey olmuyordu. `510ef2c0`'dan beri pencere alttan açılıyor ve mesajı değişti (aşağıdaki metin bu sürümün).
 - **Ön koşul ve test verisi:** Misafir ana sayfası, temiz kurulum: uygulamaya konum izni verilmemiş. Cihazın konumu açık.
 - **Teknik:** Durum geçişi: izin yok → reddedildi → kalıcı reddedildi; hata tahmini: sistem diyaloğu göstermeden gelen ret.
-- **Otomasyon:** Otomatik: `maestro/flows/home/nearby-location-denied.yaml` (1–5), yalnız Android. Adımlar ve metinler 2026-11-02'de emülatörde (Android 16, 1.6.6 (248)) doğrulandı; iOS cümleleri doğrulanmadı.
+- **Otomasyon:** Otomatik: `maestro/flows/home/nearby-location-denied.yaml` (1–5), yalnız Android. Adımlar ve metinler 2026-11-02'de emülatörde (Android 16, 1.6.6 (248)) doğrulandı, alttan açılan yeni pencereyle 2026-11-04'te yeniden (1.6.6 (248) `9ad24e77`, 3/3); iOS cümleleri doğrulanmadı.
 
 **Adımlar**
 1. "Yakınımdakiler" bölümüne kaydır, "Konumu aç"a dokun. Sistemin sorduğu konum izninde "İzin verme"ye dokun.
@@ -338,7 +338,7 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `d3c1e889`),
 5. "Konumu aç"a bir kez daha dokun. Android'de pencere açıkken sistemin geri tuşuna bas.
 
 **Beklenen sonuç**
-- 1: Ekranın ortasında bir pencere açılır: başlık "Konum izni gerekli", altında "Yakınındakileri görmek için Ayarlar'dan konum iznini aç.", düğmeler "Ayarları Aç" ve "İptal". iOS'ta pencere "İzin Verme"nin hemen ardından çıkar (doğrulanmalı).
+- 1: Alttan bir pencere açılır: başlık "Konum izni gerekli", altında "Yakınındaki yerleri gösterebilmemiz için Ayarlar'dan konum iznini aç.", düğmeler "Ayarları Aç" ve "İptal". iOS'ta pencere "İzin Verme"nin hemen ardından çıkar (doğrulanmalı).
 - 2: Pencere kapanır. "Yakınındakileri görmek için konum izni ver" ve "Konumu aç" yerinde kalır; kartlar boşalmaz.
 - 3: Aynı pencere yeniden açılır. Sistem artık sormuyorsa (Android'de ikinci retten sonra, iOS'ta ilk retten sonra) pencere sistem diyaloğu olmadan doğrudan çıkar; dokunuş hiçbir zaman sessiz kalmaz.
 - 4: Pencere kapanır; pencerenin içindeki metne dokunmak onu kapatmaz.

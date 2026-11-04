@@ -30,6 +30,17 @@ env:
 - tapOn:
     text: "Kayıt Ol"
     selected: false
+# The tab change clears the password, and iOS offers to save it a few seconds
+# later, over the app ("Parola Kaydedilsin mi?"): wait for it, answer "Sonra".
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "Parola Kaydedilsin.mi\\?|Save Password\\?"
+          timeout: 10000
+          optional: true
+- runFlow: ../../subflows/dismiss-autofill-save.yaml
 - assertVisible:
     text: "Kayıt Ol"
     selected: true

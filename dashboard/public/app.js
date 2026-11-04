@@ -1355,6 +1355,7 @@ const renderLive = () => {
     run.waiting ? el('span', { class: 'count warn', title: 'Senin cevabını bekleyen senaryo; soru aşağıdaki listede' }, icon('info'), run.waiting) : null,
     run.total ? el('span', { class: 'count', title: automating ? 'Biten / toplam senaryo' : 'Biten / toplam' }, `${done}/${run.total}`) : null,
     run.languages ? el('span', { class: 'count', title: 'Biten dil' }, icon('globe'), run.languages) : null,
+    report?.crashes ? el('span', { class: 'count fail', title: "Uygulama çöktü, yanıt vermedi ya da cihaz koptu: ayrıntısı Sonucu gör'de" }, icon('warn'), `${report.crashes} çökme`) : null,
   );
 
   const actions = el(
@@ -1687,6 +1688,11 @@ const targetChip = target => {
   return el('span', { class: 'chip', title: [target.model, how].filter(Boolean).join(' · ') }, target.source === 'installed' ? `${device} · cihazdaki` : device);
 };
 
+// The app's crashes and the device going away in a run (crashes.json), apart
+// from its failed steps.
+const crashChip = count =>
+  count ? el('span', { class: 'chip crash', title: 'Uygulama çöktü, yanıt vermedi ya da cihaz koptu: ayrıntısı koşunun özetinde' }, icon('warn'), `${count} çökme`) : null;
+
 // One run in the history: its result; it opens the run's summary.
 const historyRow = run =>
   el(
@@ -1701,6 +1707,7 @@ const historyRow = run =>
       targetChip(run.target),
       run.single ? el('span', { class: 'chip' }, 'tek test') : null,
       run.package?.version ? el('span', { class: 'chip', title: `Test edilen paket: ${run.package.version} · ${run.package.id}` }, run.package.version) : null,
+      crashChip(run.crashes),
     ),
     el('span', { class: 'row-result', title: run.result }, shortResult(run.kind, run.result)),
     el('span', { class: 'row-when', title: formatTime(run.when) }, ago(run.when)),
@@ -3877,6 +3884,59 @@ const copyReport = async (button, text) => {
   }
 };
 
+// A run's crashes (crashes.json via /api/runs/<id>): what happened, in which
+// test and when, the first lines of its log, the full log, and a line to give
+// Claude for a closer look.
+const crashPrompt = (detail, crash) =>
+  `Bu çökmeyi incele: reports/${detail.id}/${crash.file} (${crash.label}; test: ${crash.flow ?? 'koşu sırasında'}; saat ${crash.time || '?'}; paket ${detail.package?.version ?? '?'} ${detail.package?.id ?? ''})`.replace(/ \)$/, ')');
+const crashSection = detail =>
+  detail.crashes?.length
+    ? el(
+        'section',
+        { class: 'section' },
+        el('h3', {}, icon('warn', 'st fail'), 'Çökmeler'),
+        el('p', { class: 'section-note' }, 'Test kalmalarından ayrı: uygulamanın kendi çökmeleri, donmaları ve cihazın kopması. Tam kaydı koşunun klasöründe (crashes/); incelemem için satırını kopyalayıp bana verebilirsin.'),
+        el(
+          'div',
+          { class: 'crash-list' },
+          detail.crashes.map(crash =>
+            el(
+              'div',
+              { class: 'crash-card' },
+              el('div', { class: 'crash-head' }, el('strong', {}, crash.label), el('span', {}, [crash.flow ?? 'koşu sırasında', crash.time].filter(Boolean).join(' · '))),
+              el('div', { class: 'crash-title' }, crash.title),
+              crash.excerpt?.length ? el('pre', { class: 'crash-log' }, crash.excerpt.join('\n')) : null,
+              el(
+                'div',
+                { class: 'actions small-actions' },
+                el('a', { class: 'btn small-btn', href: crash.url, target: '_blank', rel: 'noopener' }, icon('doc'), 'Tam kayıt'),
+                el('button', { type: 'button', class: 'btn small-btn', onclick: event => copyReport(event.currentTarget, crashPrompt(detail, crash)) }, icon('clipboard'), 'Claude için kopyala'),
+              ),
+            ),
+          ),
+        ),
+      )
+    : null;
+
+// The iOS simulator's own services that crashed during the run
+// (system-crashes.json): not the app, a note so that they are not taken for it.
+const systemCrashSection = detail =>
+  detail.systemCrashes?.length
+    ? el(
+        'section',
+        { class: 'section' },
+        el('h3', {}, icon('about'), 'Simülatörün kendi çökmeleri'),
+        el('p', { class: 'section-note' }, "Uygulama çökmesi değil: iOS simülatörünün kendi servisleri koşu sırasında çöküp yeniden başladı, ya da iOS Apple'ın kendi kodunda bir yanlış kullanımı uyarı raporu olarak yazdı (o süreç kapanmadı). Testleri etkilemedikçe yok sayılabilir."),
+        el(
+          'ul',
+          { class: 'legend-list' },
+          detail.systemCrashes.map(note =>
+            el('li', {}, `${note.process}: ${note.count} kez (${note.first}–${note.last}), ${note.title} · `, el('a', { href: note.url, target: '_blank', rel: 'noopener' }, 'örnek rapor')),
+          ),
+        ),
+      )
+    : null;
+
 const openRun = async id => {
   let detail;
   try {
@@ -3895,6 +3955,12 @@ const openRun = async id => {
   const shotCount = detail.groups.reduce((sum, group) => sum + group.images.length, 0);
   // A test's detail has a back button that reopens this run.
   const back = () => openRun(id);
+  // The tests run again after Maestro lost its driver: their results are the new run's.
+  const reran = new Set((detail.reruns ?? []).map(item => item.name));
+  const rerunChip = name =>
+    reran.has(name)
+      ? el('span', { class: 'chip', title: "Maestro'nun test sürücüsü koptuğu için yeni bir oturumda yeniden koşuldu; sonuç o koşudan" }, icon('refresh'), 'yeniden koşuldu')
+      : null;
 
   const head = dialogHead(
     detail.status,
@@ -3911,6 +3977,8 @@ const openRun = async id => {
         fails.length ? el('span', { class: `stat ${knownBug ? 'warn' : 'fail'}` }, icon(knownBug ? 'bug' : 'x'), `${fails.length} ${knownBug ? 'hata sürüyor' : 'kaldı'}`) : null,
         duration ? el('span', { class: 'stat' }, icon('clock'), duration) : null,
         commit ? el('span', { class: 'stat', title: 'Test edilen paketin commit\'i' }, icon('package'), el('code', {}, commit)) : null,
+        detail.crashes?.length ? el('span', { class: 'stat fail' }, icon('warn'), `${detail.crashes.length} çökme`) : null,
+        reran.size ? el('span', { class: 'stat', title: "Maestro'nun test sürücüsü cihazda koptu; kestiği testler yeni bir oturumda bir kez daha koşuldu" }, icon('refresh'), `${reran.size} yeniden koşuldu`) : null,
       )
     : null;
 
@@ -3941,6 +4009,7 @@ const openRun = async id => {
               'div',
               {},
               el('button', { type: 'button', class: 'fail-name link-btn', onclick: () => openCase(detail.id, test.name, back) }, test.name),
+              rerunChip(test.name),
               el('div', { class: 'fail-reason' }, test.reason ?? ''),
               el(
                 'div',
@@ -3993,6 +4062,7 @@ const openRun = async id => {
             {},
             icon(knownBug ? 'info' : 'check'),
             el('button', { type: 'button', class: 'link-btn', onclick: () => openCase(detail.id, test.name, back) }, test.name),
+            rerunChip(test.name),
             el('span', { class: 'muted' }, test.duration ?? ''),
           ),
         ),
@@ -4016,7 +4086,7 @@ const openRun = async id => {
     ? el('details', { class: 'more', open: !detail.tests.length }, el('summary', {}, icon('doc'), 'Tüm özet'), renderMarkdown(detail.summary))
     : el('p', { class: 'empty' }, 'Bu çalıştırmanın özeti yok; yarıda kalmış olabilir.');
 
-  showDialog(head, [stats, actions, failSection, passSection, screenshots, summary]);
+  showDialog(head, [stats, actions, crashSection(detail), failSection, passSection, systemCrashSection(detail), screenshots, summary]);
 };
 
 const HTTP_WORDS = {

@@ -52,7 +52,13 @@ case "${1:-open}" in
         answers || break
         sleep 0.5
       done
-      open -a "MF Test Paneli"
+      # The app may still be quitting after its server stopped; opening it then
+      # fails (LaunchServices error -600), so wait for it to be gone, and try twice.
+      for _ in $(seq 1 20); do
+        pgrep -f "MF Test Paneli.app/Contents/MacOS" >/dev/null || break
+        sleep 0.5
+      done
+      open -a "MF Test Paneli" || { sleep 2; open -a "MF Test Paneli"; }
     else
       "$0" stop
       "$0" open

@@ -21,6 +21,11 @@
 # REPEAT=<n> (1–9) runs the selected flows n times in a row on the device
 # prepared once, into one report: /automate-case checks a new flow with
 # REPEAT=3 instead of three runs that each reinstall the app.
+# When Maestro loses its driver on the device mid-run (iOS: "Device became
+# unreachable", Android: "Device server died"), the flow it was running and
+# every flow after it fail within seconds: the run then runs those flows once
+# more in a new Maestro run, and their new results count instead
+# (scripts/lib/rerun.mjs). Not on the iPhone, which runs maestro-runner.
 # IOS_DEVICE=iphone (with PLATFORM=ios) runs on the paired iPhone through
 # maestro-runner (scripts/maestro-runner.sh), with the MediFinder installed
 # there from TestFlight as it is: nothing is installed, reset or restarted
@@ -403,23 +408,137 @@ else
   TARGET=("$ROOT/maestro" --include-tags "$TAG" --exclude-tags "$EXCLUDE")
 fi
 
-# report.html of a run made of several Maestro runs: a page linking each one's report.
+# report.html of a run made of several Maestro runs: a page linking each one's
+# report, in the order they ran (a rerun's page after its own run's).
 write_report_index() {
+  local page name
   {
     echo "<!doctype html><meta charset=utf-8><title>MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)</title>"
     echo "<h1>MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)</h1><p>$1; raporları:</p><ol>"
-    for page in "$RUN_DIR"/report-*.html; do
-      [[ -f "$page" ]] || continue
-      echo "<li><a href=\"$(basename "$page")\">$(basename "$page" .html)</a></li>"
-    done
+    while IFS= read -r page; do
+      name="$(basename "$page" .html)"
+      echo "<li><a href=\"$name.html\">${name/-yeniden/: test sürücüsü koptuktan sonra yeniden koşulanlar}</a></li>"
+    done < <(ls -tr "$RUN_DIR"/report-*.html 2>/dev/null)
     echo "</ol>"
   } >"$RUN_DIR/report.html"
 }
 
 # Marks the start, to find Maestro's own logs of this run in ~/.maestro/tests.
 STARTED="$(mktemp)"
+STARTED_MS="$(($(date +%s) * 1000))"
 status=0
 : >"$RUN_DIR/maestro.log"
+# The test device going away while the flows run (the emulator closed, the
+# simulator shut down, the phone unplugged): a line per change in
+# device-events.txt, which scripts/lib/crashes.mjs reports with the crashes.
+watch_device() {
+  local last=up state
+  while /bin/sleep 5; do
+    # Ends with the run, also when the run ends early ($$: the run's own shell).
+    kill -0 $$ 2>/dev/null || return 0
+    # Not "| grep -q": under pipefail its early exit can fail the pipe and read as down.
+    if [[ "$PLATFORM" == ios ]]; then
+      if grep -qF "$DEVICE) (Booted)" <<<"$(xcrun simctl list devices 2>/dev/null)"; then state=up; else state=down; fi
+    else
+      if [[ "$(adb -s "$DEVICE" get-state 2>/dev/null)" == device ]]; then state=up; else state=down; fi
+    fi
+    if [[ "$state" != "$last" ]]; then
+      echo "$(date +%H:%M:%S) $state" >>"$RUN_DIR/device-events.txt"
+      last="$state"
+    fi
+  done
+}
+WATCH_PID=""
+if [[ -z "$IPHONE" ]]; then
+  watch_device &
+  WATCH_PID=$!
+fi
+
+# Each Maestro run is marked first (ROUND_MARK), to find its own log in
+# ~/.maestro/tests, and its output is also kept apart (ROUND_LOG).
+ROUND_MARK="$(mktemp)"
+ROUND_LOG="$(mktemp)"
+RUN_FLOWS="$(mktemp)"
+LOST_LIST="$(mktemp)"
+RERUNS=0
+MAESTRO_ENV=(-e APP_ID="$APP_ID" -e PLATFORM="$PLATFORM" -e APP_ENV="$ENV_NAME")
+# A step before each Maestro run (a phone clears the app first).
+BEFORE_RUN=""
+
+# One Maestro run of the flows ($2…: files, folders, tag options) into the
+# report page $1.
+maestro_run() {
+  local output="$1"
+  shift
+  if [[ -n "$BEFORE_RUN" ]]; then "$BEFORE_RUN" || return 1; fi
+  touch "$ROUND_MARK"
+  : >"$ROUND_LOG"
+  "$ROOT/scripts/maestro.sh" --device "$DEVICE" test "$@" \
+    --format HTML-DETAILED --output "$output" \
+    --test-suite-name "MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)" \
+    --test-output-dir "$RUN_DIR/artifacts" \
+    "${MAESTRO_ENV[@]}" </dev/null 2>&1 | tee -a "$RUN_DIR/maestro.log" "$ROUND_LOG"
+}
+
+# The test device answering after Maestro lost its driver on it: the simulator
+# booted again if it shut down, the emulator started again
+# (android_check_device), a phone still free and unlocked.
+device_ready() {
+  if [[ "$PLATFORM" == ios ]]; then
+    grep -qF "$DEVICE) (Booted)" <<<"$(xcrun simctl list devices 2>/dev/null)" && return 0
+    echo "Simülatör kapanmış; yeniden açılıyor."
+    xcrun simctl boot "$DEVICE" 2>/dev/null || true
+    xcrun simctl bootstatus "$DEVICE" -b >/dev/null 2>&1 || return 1
+    ios_sim_show "$DEVICE"
+    xcrun simctl location "$DEVICE" set 41.0082,28.9784
+  else
+    android_check_device && android_prepare_emulator
+  fi
+}
+
+# After a Maestro run of the files listed in $1: when Maestro lost its driver
+# on the device during it, the flows it lost run once more in a new Maestro
+# run, into the report page $2 (scripts/lib/rerun.mjs writes the run's log
+# lines for it). Returns 1 when none was lost or the device did not come back;
+# LOST is how many ran again, and RERUN_STATUS the new run's exit status.
+rerun_lost() {
+  local list="$1" output="$2" dir file lines logs=() files=()
+  LOST=0
+  while IFS= read -r dir; do
+    [[ ! -f "$dir/maestro.log" ]] || logs+=("$dir/maestro.log")
+  done < <(find "$HOME/.maestro/tests" -mindepth 1 -maxdepth 1 -newer "$ROUND_MARK" 2>/dev/null)
+  [[ ${#logs[@]} -gt 0 ]] || return 1
+  lines="$(node "$ROOT/scripts/lib/rerun.mjs" lost "$list" "$LOST_LIST" "${logs[@]}")" || return 1
+  while IFS= read -r file; do files+=("$file"); done <"$LOST_LIST"
+  [[ ${#files[@]} -gt 0 ]] || return 1
+  if ! device_ready; then
+    echo "Test sürücüsü koptu; cihaz geri gelmediği için ${#files[@]} test yeniden koşulamadı." | tee -a "$RUN_DIR/maestro.log"
+    return 1
+  fi
+  LOST=${#files[@]}
+  printf '%s\n' "$lines" | tee -a "$RUN_DIR/maestro.log"
+  # As at the start: one hierarchy call brings Maestro's driver up before the flows.
+  "$ROOT/scripts/maestro.sh" --device "$DEVICE" hierarchy >/dev/null 2>&1 || true
+  RERUN_STATUS=0
+  maestro_run "$output" "${files[@]}" || RERUN_STATUS=$?
+}
+
+# One Maestro run of the flows ($3…) into the report page $1, $2 listing their
+# files, then the flows its driver lost once more (rerun_lost): the run passes
+# when those were its only failures, every flow reported, and they pass now.
+run_flows() {
+  local output="$1" list="$2" run_status=0 failed reported
+  shift 2
+  maestro_run "$output" "$@" || run_status=$?
+  failed="$(grep -c '^\[Failed\]' "$ROUND_LOG" || true)"
+  reported="$(grep -cE '^\[(Passed|Failed)\]' "$ROUND_LOG" || true)"
+  if rerun_lost "$list" "${output%.html}-yeniden.html"; then
+    RERUNS=$((RERUNS + LOST))
+    if [[ "$failed" -le "$LOST" && "$reported" -ge "$(grep -c . "$list")" ]]; then run_status=$RERUN_STATUS; fi
+  fi
+  return "$run_status"
+}
+
 if [[ -n "$IPHONE" ]]; then
   # maestro-runner on the iPhone, each repetition into its own folder; its
   # results become Maestro's lines (scripts/lib/runner.mjs), which the summary
@@ -463,44 +582,68 @@ elif [[ "$PLATFORM" == android && "$ANDROID_SERIAL" != emulator-* ]]; then
   # phone the run clears the app and sets its language before each flow, and
   # the flows launch without clearing (KEEP_STATE, subflows/open-sign-in.yaml):
   # one Maestro run per flow, the same selection as below (selected_flows).
+  clear_phone_app() {
+    android_adb shell pm clear "$APP_ID" </dev/null >/dev/null
+    android_set_app_locale </dev/null
+  }
+  BEFORE_RUN=clear_phone_app
+  MAESTRO_ENV+=(-e KEEP_STATE=true)
   n=0
   for ((round = 1; round <= REPEAT; round++)); do
     [[ "$REPEAT" -eq 1 ]] || echo "Tekrar $round/$REPEAT" | tee -a "$RUN_DIR/maestro.log"
     while IFS= read -r file <&3; do
       n=$((n + 1))
-      android_adb shell pm clear "$APP_ID" </dev/null >/dev/null
-      android_set_app_locale </dev/null
-      "$ROOT/scripts/maestro.sh" --device "$DEVICE" test "$file" \
-        --format HTML-DETAILED --output "$RUN_DIR/report-$(printf '%02d' "$n").html" \
-        --test-suite-name "MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)" \
-        --test-output-dir "$RUN_DIR/artifacts" \
-        -e APP_ID="$APP_ID" -e PLATFORM="$PLATFORM" -e APP_ENV="$ENV_NAME" -e KEEP_STATE=true \
-        </dev/null 2>&1 | tee -a "$RUN_DIR/maestro.log" || status=$?
+      printf '%s\n' "$file" >"$RUN_FLOWS"
+      run_flows "$RUN_DIR/report-$(printf '%02d' "$n").html" "$RUN_FLOWS" "$file" || status=$?
     done 3< <(selected_flows)
   done
-  write_report_index "Telefonda her test ayrı koşuldu"
+  what="Telefonda her test ayrı koşuldu"
+  [[ "$RERUNS" -eq 0 ]] || what="$what; test sürücüsü koptuğu için $RERUNS test yeniden koşuldu"
+  write_report_index "$what"
 else
+  # The flows Maestro runs, as selected_flows finds them: those its driver
+  # loses are looked up among them.
+  selected_flows >"$RUN_FLOWS"
   for ((round = 1; round <= REPEAT; round++)); do
     output="$RUN_DIR/report.html"
     if [[ "$REPEAT" -gt 1 ]]; then
       output="$RUN_DIR/report-$(printf '%02d' "$round").html"
       echo "Tekrar $round/$REPEAT" | tee -a "$RUN_DIR/maestro.log"
     fi
-    "$ROOT/scripts/maestro.sh" --device "$DEVICE" test "${TARGET[@]}" \
-      --format HTML-DETAILED --output "$output" \
-      --test-suite-name "MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)" \
-      --test-output-dir "$RUN_DIR/artifacts" \
-      -e APP_ID="$APP_ID" -e PLATFORM="$PLATFORM" \
-      -e APP_ENV="$ENV_NAME" 2>&1 | tee -a "$RUN_DIR/maestro.log" || status=$?
+    run_flows "$output" "$RUN_FLOWS" "${TARGET[@]}" || status=$?
   done
-  [[ "$REPEAT" -eq 1 ]] || write_report_index "Testler $REPEAT kez arka arkaya koşuldu"
+  # With a rerun, report.html becomes the page that links the run's report and the rerun's.
+  if [[ "$RERUNS" -gt 0 && "$REPEAT" -eq 1 ]]; then
+    [[ ! -f "$RUN_DIR/report.html" ]] || mv "$RUN_DIR/report.html" "$RUN_DIR/report-01.html"
+    [[ ! -f "$RUN_DIR/report-yeniden.html" ]] || mv "$RUN_DIR/report-yeniden.html" "$RUN_DIR/report-01-yeniden.html"
+  fi
+  if [[ "$REPEAT" -gt 1 || "$RERUNS" -gt 0 ]]; then
+    what="Testler $REPEAT kez arka arkaya koşuldu"
+    [[ "$REPEAT" -gt 1 ]] || what="Testler koşuldu"
+    [[ "$RERUNS" -eq 0 ]] || what="$what; test sürücüsü koptuğu için $RERUNS test yeniden koşuldu"
+    write_report_index "$what"
+  fi
 fi
 
+# wait takes the "Terminated" notice bash would otherwise print for it.
+if [[ -n "$WATCH_PID" ]]; then
+  kill "$WATCH_PID" 2>/dev/null || true
+  wait "$WATCH_PID" 2>/dev/null || true
+fi
 source "$ROOT/scripts/lib/artifacts.sh"
 # shellcheck disable=SC2046 # Maestro's run folders are timestamps without spaces.
 scrub_passwords "$RUN_DIR" $(find "$HOME/.maestro/tests" -mindepth 1 -maxdepth 1 -newer "$STARTED" 2>/dev/null)
-rm -f "$STARTED"
+# Maestro's own logs of this run: they say when its driver on the device went away.
+MAESTRO_LOGS=()
+while IFS= read -r dir; do
+  [[ ! -f "$dir/maestro.log" ]] || MAESTRO_LOGS+=("$dir/maestro.log")
+done < <(find "$HOME/.maestro/tests" -mindepth 1 -maxdepth 1 -newer "$STARTED" 2>/dev/null)
+rm -f "$STARTED" "$ROUND_MARK" "$ROUND_LOG" "$RUN_FLOWS" "$LOST_LIST"
 compress_device_logs "$RUN_DIR/artifacts"
+# Real crashes apart from failed steps (the app's crashes, freezes and
+# low-memory kills, the device going away): crashes.json and a full log of each
+# in crashes/, which the summary and the dashboard show.
+node "$ROOT/scripts/lib/crashes.mjs" collect "$RUN_DIR" "$APP_ID" "$STARTED_MS" ${MAESTRO_LOGS[@]+"${MAESTRO_LOGS[@]}"} | tee -a "$RUN_DIR/maestro.log" || echo "Could not look for crashes" >&2
 
 WHAT="$TAG"
 [[ -z "$FLOW" ]] || WHAT="$(basename "$FLOW")"

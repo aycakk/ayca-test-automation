@@ -33,6 +33,8 @@ import { envValue, platformOf, platformInfo, INSTALLED_ID } from '../scripts/lib
 import { StoreError, playDownload, playMissing, playReleases, storeConfig, testflightBuilds, testflightMissing } from '../scripts/lib/store.mjs';
 import { AccountError, accountsFile, makeDefault, publicAccount, readAccounts, removeAccount, saveAccount } from '../scripts/lib/accounts.mjs';
 import { automationView } from '../scripts/lib/automation.mjs';
+import { KIND_LABELS as CRASH_LABELS, androidEvents, readCrashes, readSystemCrashes } from '../scripts/lib/crashes.mjs';
+import { reruns } from '../scripts/lib/rerun.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // iOS simulator or Android phone, from .env (scripts/lib/platform.mjs); read
@@ -626,6 +628,11 @@ const phaseOf = (run, text, active) => {
       ? `Hazırlanıyor: ${device} kontrol ediliyor, cihazdaki uygulama okunuyor`
       : `Hazırlanıyor: ${device} kontrol ediliyor, paket kuruluyor`;
   }
+  // Maestro lost its driver on the device and the run runs the flows it lost
+  // again (scripts/lib/rerun.mjs), until the next repetition starts.
+  const rerun = [...text.matchAll(/^Test sürücüsü koptu: (\d+) test yeniden koşuluyor/gm)].at(-1);
+  const round = [...text.matchAll(/^Tekrar \d+\/\d+$/gm)].at(-1);
+  if (rerun && rerun.index > (round?.index ?? -1)) return `Test sürücüsü koptu: ${rerun[1]} test yeniden koşuluyor`;
   return 'Çalışıyor';
 };
 
@@ -654,7 +661,8 @@ const runView = () => {
     active,
     phase: phaseOf(current, text, active),
     passed: automating ? automating.automated : (text.match(/^\[Passed\]/gm) ?? []).length,
-    failed: automating ? automating.failed : (text.match(/^\[Failed\]/gm) ?? []).length,
+    // A [Yeniden] line takes the place of a failure Maestro's lost driver caused (scripts/lib/rerun.mjs).
+    failed: automating ? automating.failed : Math.max(0, (text.match(/^\[Failed\]/gm) ?? []).length - (text.match(/^\[Yeniden\]/gm) ?? []).length),
     waiting: automating?.waiting ?? 0,
     languages: (text.match(/^[a-z]{2}: (geçti|\*\*KALDI\*\*)$/gm) ?? []).length,
     log: lines.slice(-14).map(line => line.slice(0, 300)),
@@ -1402,6 +1410,9 @@ const describeRun = (id, flows) => {
     area: areaName(kind) ? kind : null,
     result,
     status: statusOf(kind, result),
+    // The app's crashes and the device going away, apart from failed steps
+    // (crashes.json, scripts/lib/crashes.mjs).
+    crashes: readCrashes(path.join(REPORTS_DIR, id)).length,
   };
 };
 
@@ -1523,15 +1534,30 @@ const describeCommand = command => {
   }
 };
 
+// Whether a test's folder (below) records a failed step.
+const failedIn = dir => {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(dir, 'commands.json'), 'utf8')).some(entry => entry.metadata?.status === 'FAILED');
+  } catch {
+    return false;
+  }
+};
+
 // The folder Maestro wrote for one test of a run: artifacts/<time>/<test>/,
-// or artifacts/<language>/<time>/<test>/ in the language tour.
-const findTestDir = (runDir, kind, name) => {
+// or artifacts/<language>/<time>/<test>/ in the language tour. A test that ran
+// more than once in the run (REPEAT, or again after Maestro lost its driver)
+// has a folder per run: status "fail" or "pass" picks the latest that failed
+// or passed, else the latest.
+const findTestDir = (runDir, kind, name, status = null) => {
   const artifacts = path.join(runDir, 'artifacts');
   const dirs = walkFiles(artifacts)
     .filter(file => file.endsWith(`${path.sep}commands.json`))
     .map(file => path.dirname(file));
   if (kind === 'language-tour') return dirs.find(dir => path.relative(artifacts, dir).split(path.sep)[0] === name) ?? null;
-  return dirs.find(dir => path.basename(dir).normalize('NFC') === name) ?? null;
+  // artifacts/<time>/<test>/: the latest run first.
+  const runs = dirs.filter(dir => path.basename(dir).normalize('NFC') === name).sort().reverse();
+  const wanted = status === 'fail' || status === 'pass' ? runs.find(dir => failedIn(dir) === (status === 'fail')) : null;
+  return wanted ?? runs[0] ?? null;
 };
 
 const SUBFLOW_NAMES = {
@@ -1606,7 +1632,7 @@ const readSteps = testDir => {
 
 // The steps a failed test took, for a bug report: what ran, up to the failure.
 const reproSteps = (runDir, kind, name) => {
-  const testDir = findTestDir(runDir, kind, name);
+  const testDir = findTestDir(runDir, kind, name, 'fail');
   const read = testDir && readSteps(testDir);
   if (!read) return null;
   const ran = read.steps.filter(step => !step.group && !step.text.startsWith('Ekran görüntüsü') && ['COMPLETED', 'FAILED'].includes(step.status));
@@ -1686,22 +1712,21 @@ const appActivity = (testDir, steps) => {
   return activity;
 };
 
-// Android's logcat (Maestro keeps it per test as device-logcat.txt): crash
-// traces only. A release build logs no network calls, so there is no network
-// list on Android (network: false tells the page so).
+// Android's logcat (Maestro keeps it per test as device-logcat.txt): the app's
+// own crashes, freezes and low-memory kills (scripts/lib/crashes.mjs, which
+// leaves out other apps and the test's clean starts). A release build logs no
+// network calls, so there is no network list on Android (network: false tells
+// the page so).
 const logcatTime = line => {
   const m = line.match(/^(\d\d)-(\d\d) (\d\d:\d\d:\d\d)\.(\d{3})/);
   if (!m) return null;
   return Date.parse(`${new Date().getFullYear()}-${m[1]}-${m[2]}T${m[3]}.${m[4]}`);
 };
 const logcatActivity = (text, stepAt) => {
-  const crashes = [];
-  for (const line of text.split('\n')) {
-    if (!/FATAL EXCEPTION|AndroidRuntime: |Fatal signal|ReactNativeJS.*(Unhandled|Error:)|ANR in /.test(line)) continue;
-    if (!line.includes(PLATFORM.appId) && !/AndroidRuntime|Fatal signal|ReactNativeJS/.test(line)) continue;
-    const time = logcatTime(line);
-    crashes.push({ time, step: stepAt(time), text: line.replace(/^\S+ \S+\s+\d+\s+\d+ \w /, '').slice(0, 300) });
-  }
+  const crashes = androidEvents(text, platformInfo(ROOT, 'android').appId).map(event => {
+    const time = logcatTime(event.log[0]);
+    return { time, step: stepAt(time), text: `${CRASH_LABELS[event.kind]}: ${event.title}`.slice(0, 300) };
+  });
   return { total: 0, statuses: {}, failures: [], crashes: crashes.slice(0, 20), network: false };
 };
 
@@ -1723,12 +1748,12 @@ const caseDetail = (id, name) => {
   const flows = listFlows();
   const run = describeRun(id, flows);
   const summary = readText(path.join(runDir, 'summary.md')) ?? '';
-  const testDir = findTestDir(runDir, run.kind, name);
+  const test = parseTests(summary).find(item => item.name === name) ?? { name, status: 'none' };
+  const testDir = findTestDir(runDir, run.kind, name, test.status);
   if (!testDir) throw new HttpError(404, 'Bu testin kayıtları bulunamadı.');
   const read = readSteps(testDir) ?? { steps: [], flow: null };
   const flow = flows.find(item => item.name.normalize('NFC') === name) ??
     flows.find(item => path.basename(item.file).replace(/\.ya?ml$/, '') === read.flow);
-  const test = parseTests(summary).find(item => item.name === name) ?? { name, status: 'none' };
   const logs = ['maestro.log', 'device-xctest.log', ...DEVICE_LOGS]
     .map(file => path.join(testDir, 'logs', file))
     .filter(file => fs.existsSync(file))
@@ -1769,6 +1794,11 @@ const runDetail = id => {
     report: exists('report.html') ? reportUrl(path.join(dir, 'report.html')) : null,
     log: exists('maestro.log') ? reportUrl(path.join(dir, 'maestro.log')) : null,
     groups: screenshotGroups(dir, failed),
+    crashes: readCrashes(dir).map(crash => ({ ...crash, url: reportUrl(path.join(dir, crash.file)) })),
+    // The flows run again after Maestro lost its driver, with their new results.
+    reruns: reruns(readText(path.join(dir, 'maestro.log')) ?? ''),
+    // The iOS simulator's own services that crashed during the run: a note, not the app.
+    systemCrashes: readSystemCrashes(dir).map(note => ({ ...note, url: reportUrl(path.join(dir, note.file)) })),
   };
 };
 

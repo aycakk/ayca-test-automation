@@ -29,10 +29,20 @@ case "$ENV_NAME" in
   *) ENV_LABEL="$ENV_NAME" ;;
 esac
 
-PASSED="$(grep -c '^\[Passed\]' "$LOG" || true)"
-FAILED="$(grep -c '^\[Failed\]' "$LOG" || true)"
+# The run's results: Maestro's [Passed] and [Failed] lines, without the
+# failures of the flows run again after Maestro lost its driver on the device
+# (scripts/lib/rerun.mjs; run-ios-tests.sh writes a [Yeniden] line for each).
+RESULTS="$(node "$ROOT/scripts/lib/rerun.mjs" results "$LOG" 2>/dev/null || grep -E '^\[(Passed|Failed)\]' "$LOG" || true)"
+RERUN="$(grep -c '^\[Yeniden\]' "$LOG" || true)"
+PASSED="$(grep -c '^\[Passed\]' <<<"$RESULTS" || true)"
+# The app's crashes and the device going away (scripts/lib/crashes.mjs, which
+# run-ios-tests.sh runs first): apart from failed steps, with their own section.
+CRASHES="$(node "$ROOT/scripts/lib/crashes.mjs" count "$RUN_DIR" 2>/dev/null || echo 0)"
+FAILED="$(grep -c '^\[Failed\]' <<<"$RESULTS" || true)"
 TOTAL=$((PASSED + FAILED))
-DURATION="$(sed -nE 's/^.*Flows? Passed in (.*)$/\1/p' "$LOG" | tail -1)"
+# After a rerun the last "Passed in" is the time of the rerun alone.
+DURATION=""
+[[ "$RERUN" -gt 0 ]] || DURATION="$(sed -nE 's/^.*Flows? Passed in (.*)$/\1/p' "$LOG" | tail -1)"
 FAILED_TITLE="Kalan testler"
 PASSED_TITLE="Geçen testler"
 if [[ "$TOTAL" -eq 0 ]]; then
@@ -89,6 +99,8 @@ translate() {
     echo "| Paket | $(info version) commit \`$(info commit)\` ($(info commit_date)), $(info xcode)$(info gradle) |"
   fi
   [[ "${REPEAT:-1}" -le 1 ]] || echo "| Tekrar | $REPEAT kez arka arkaya, cihaz bir kez hazırlandı |"
+  [[ "$CRASHES" -eq 0 ]] || echo "| Çökme | **$CRASHES**: test kalmalarından ayrı, aşağıda |"
+  [[ "$RERUN" -eq 0 ]] || echo "| Yeniden koşu | **$RERUN** test: Maestro'nun test sürücüsü cihazda koptu, bu testler yeni bir oturumda bir kez daha koşuldu; sonuçları o koşudan, ayrıntı aşağıda |"
   if compgen -G "$RUN_DIR/iphone-*/report.json" >/dev/null; then
     # maestro-runner's own report per repetition (run-ios-tests.sh on the iPhone).
     echo "| Rapor | \`report.html\`: her tekrarın raporuna bağlantı; ekran görüntüleri \`iphone-NN/\` klasörlerinde |"
@@ -101,15 +113,24 @@ translate() {
     echo
     echo "| Test | Süre | Neden |"
     echo "|---|---|---|"
-    sed -nE 's/^\[Failed\] (.*) \(([0-9hms ]+)\) \((.*)\)$/\1|\2|\3/p' "$LOG" |
+    # Maestro writes no reason when the device or its driver went away mid-run.
+    sed -nE -e 's/^\[Failed\] (.*) \(([0-9hms ]+)\) \((.*)\)$/\1|\2|\3/p' -e 't' -e 's/^\[Failed\] (.*) \(([0-9hms ]+)\)$/\1|\2|/p' <<<"$RESULTS" |
       while IFS='|' read -r name took reason; do
-        echo "| $name | $took | $(printf '%s\n' "$reason" | translate) |"
+        if [[ -z "$reason" ]]; then
+          echo "| $name | $took | Maestro neden yazmadı: cihaz ya da test sürücüsü koptuysa \"Çökmeler\"de, yoksa maestro.log'da |"
+        else
+          echo "| $name | $took | $(printf '%s\n' "$reason" | translate) |"
+        fi
       done
   fi
+  # Prints nothing when nothing crashed; the simulator's own crashes come as a note.
+  node "$ROOT/scripts/lib/crashes.mjs" markdown "$RUN_DIR" 2>/dev/null || true
+  # The flows run again after Maestro lost its driver, each with its new result.
+  node "$ROOT/scripts/lib/rerun.mjs" markdown "$LOG" 2>/dev/null || true
   if [[ "$PASSED" -gt 0 ]]; then
     echo
     echo "## $PASSED_TITLE"
     echo
-    sed -nE 's/^\[Passed\] (.*) \(([0-9hms ]+)\)$/- \1 (\2)/p' "$LOG"
+    sed -nE 's/^\[Passed\] (.*) \(([0-9hms ]+)\)$/- \1 (\2)/p' <<<"$RESULTS"
   fi
 } >"$RUN_DIR/summary.md"

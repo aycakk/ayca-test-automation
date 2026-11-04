@@ -105,14 +105,49 @@ Bir adımda seçilebilecek bir şey yoksa sonraki adımlar "Önce 3. adımda pak
 
 Her koşu `reports/<tarih>_<saat>-<ortam>-<ne koşuldu>/` klasörüne yazılır. İçinde:
 
-- `report.html`: Maestro'nun raporu (tarayıcıda açılır).
+- `report.html`: Maestro'nun raporu (tarayıcıda açılır). Koşu birden çok Maestro oturumundan oluştuysa (tekrarlar, sürücü kopunca yeniden koşu) her birinin raporuna bağlantı veren bir sayfadır.
 - `summary.md`: kısa Türkçe özet.
 - `maestro.log`: koşunun bütün çıktısı.
 - `build-info.txt`: test edilen paketin sürümü ve commit'i.
 - `target.txt`: koşunun nerede yapıldığı (cihaz, platform, paket kaynağı).
 - `artifacts/`: her testin ekran görüntüleri, adımları ve cihaz kayıtları.
+- `crashes.json` ve `crashes/`: yalnız bir şey çöktüyse. Her olayın tam kaydı ayrı bir dosyadadır (aşağıda "Çökmeler").
 
 Panel bunları Geçmiş'te ve bir testin ayrıntısında zaten gösterir; dosyalara bakman gerekmez.
+
+### Çökmeler
+
+Bir test kalabilir ama uygulama çökmemiştir: çoğu kalma ekranda beklenen bir yazının olmamasıdır. Koşu bitince test kalmalarından ayrı olarak gerçek olaylar da aranır:
+
+- **Uygulama çöktü:** Uygulama kendi hatasıyla kapandı (Android'de "FATAL EXCEPTION", yerel kodda "Fatal signal"; iOS simülatöründe Mac'in tuttuğu çökme raporu).
+- **Uygulama yanıt vermedi (ANR):** Uygulama donduğu için Android onu durdurdu.
+- **Bellek yetmediği için kapatıldı:** Cihazda bellek kalmadığı için Android uygulamayı kapattı.
+- **Cihaz koşu sırasında koptu:** Koşu sürerken emülatör ya da simülatör kapandı veya yanıt vermedi; 5 saniyede bir yoklanır.
+- **Test sürücüsü koptu:** Cihaz ayakta ama Maestro'nun cihazdaki sürücüsü yanıt vermez oldu; o an koşan test ve ondan sonrakiler birkaç saniyede kalır. Koşu bu testleri bir kez daha koşar (aşağıda "Sürücü koparsa"). Olay, ilk nerede olduğunu ve kaç testin etkilendiğini, yeniden koşulduklarını da yazar.
+
+Her olay hangi testte olduğunu söyler; testin adı olmayan olaylar (iOS'un çökme raporları, cihazın kopması) Maestro'nun günlüğündeki saatlere göre o an koşan teste bağlanır.
+
+Testin kendi yaptığı yeniden başlatmalar sayılmaz: her testten önce uygulamanın verisi silinir ve uygulama yeniden açılır, bu bir çökme değildir.
+
+**Simülatörün kendi çökmeleri:** iOS 27.0 simülatöründe simülatörün kendi servisleri (`AppIntentsLiveEntityService`, `intelligencetasksd`) koşu boyunca 10-20 saniyede bir çöküp yeniden başlıyor. Bu, Apple'ın kendi kodunda bir sorun; MediFinder'la ilgisi yok ve testleri bozmuyor. Mac'in çökme raporlarında görünür. Bunlar kırmızı sayılmaz; koşunun penceresinde ve özette ayrı, gri bir notta, her servis için kaç kez çöktüğüyle yazar. Aynı notta "MediFinder (uyarı raporu, kapanmadı)" da görünebilir: iOS, Apple'ın kendi kodunda bir yanlış kullanım gördüğünde süreci öldürmeden çökme biçiminde bir rapor yazar (raporda `is_simulated`). iOS 26.4'te parola kaydetme penceresi her açıldığında bir tane çıkıyor; uygulama çalışmaya devam ediyor, testler geçiyor.
+
+Nerede görünür: Geçmiş'te koşunun satırında kırmızı "N çökme", koşu kartında sayısı, koşunun penceresinde "Çökmeler" bölümü (ne oldu, hangi testte, saat kaçta, hatanın ilk satırları). "Tam kayıt" bütün kaydı açar. "Claude için kopyala", Claude'a verebileceğin hazır bir satırı kopyalar (ör. "Bu çökmeyi incele: reports/…/crashes/1-crash.txt …"); Claude kaydı okuyup nedenini çıkarır. Sorun uygulamadaysa geliştiriciler için hata kaydı hazırlar; uygulamanın kodunu değiştirmez.
+
+### Sürücü koparsa: yeniden koşu
+
+Maestro, testleri cihazdaki kendi sürücüsüyle yürütür (iOS'ta simülatörde çalışan bir test uygulaması, Android'de cihazdaki bir servis). Sürücü koşunun ortasında yanıt vermez olursa o an koşan test ve ardından gelenlerin hepsi birkaç saniyede kalır; uygulamada bir sorun olmasa da koşu kırmızıya döner.
+
+Bu olunca koşu, kopmanın kestiği testleri yeni bir Maestro oturumunda **bir kez daha** koşar. Maestro yeni oturumda sürücüyü yeniden kurar; simülatör kapandıysa yeniden açılır, emülatör kapandıysa yeniden başlatılır. Sonuçta o testlerin yeniden koşudaki sonucu sayılır: yeniden koşuda geçen test geçti, kalan test kaldı sayılır. Yeniden koşuda sürücü yine koparsa testler bir daha koşulmaz, kalmış sayılır.
+
+Nerede görünür:
+
+- **Koşu sürerken:** Panelde aşama "Test sürücüsü koptu: N test yeniden koşuluyor" olur. Konsolda (`maestro.log`) her yeniden koşulan test için bir `[Yeniden] <test adı>` satırı çıkar.
+- **Özet:** Özette (`summary.md`) "Yeniden koşu" satırı ve "Yeniden koşulanlar" bölümü olur. Bölüm her testi yeniden koşudaki sonucuyla listeler.
+- **Koşunun penceresi:** "N yeniden koşuldu" sayısı görünür ve bu testlerin yanında "yeniden koşuldu" etiketi olur. Bir testin ayrıntısı yeniden koşudaki denemeyi gösterir.
+- **Çökmeler:** Kopmanın kendisi yine "Çökmeler"de durur: "… N test bundan etkilendi, yeniden koşuldu".
+- **Rapor:** `report.html` iki raporu bağlar: koşunun kendi raporu ve yeniden koşulanlarınki (`-yeniden` ile biten).
+
+Bu yalnız simülatör, emülatör ve Android telefon koşularında olur. iPhone koşuları başka bir araçla (maestro-runner) yapıldığı için orada yeniden koşu yok.
 
 ## Betikler (scripts/)
 
@@ -170,6 +205,9 @@ Modüller, birden çok yerin kullandığı kuralları tek bir yerde tutar. Panel
 | `texts.mjs` | Testlerin aradığı Türkçe metinleri uygulamanın metinleriyle karşılaştırır |
 | `app.mjs` | Uygulamanın kodundan bir commit'e göre bilgi okur (sürüm, metinler) |
 | `artifacts.sh` | Koşudan sonra raporu toparlar: şifreleri `********` yapar, büyük kayıtları sıkıştırır |
+| `crashes.mjs` | Koşudaki gerçek çökmeleri ayıklar: uygulama çökmesi, donma, bellek yüzünden kapatılma, cihazın kopması; testin kendi yeniden başlatmalarını saymaz |
+| `rerun.mjs` | Maestro'nun sürücüsü koptuğunda kesilen testleri bulur; koşu bunları bir kez daha koşar. Özete ve panele son sonuçları verir |
+| `runner.mjs` | iPhone koşularının sonuçlarını Maestro'nun satırlarına çevirir |
 | `lock.sh` | Kilitler: aynı cihazda aynı anda tek koşu olur |
 | `setup.sh` | Kurulumun listesi: proje bu Mac'te neye ihtiyaç duyar, her biri yerinde mi (Android SDK sürümlerini uygulamanın kendi dosyasından okur) |
 
@@ -206,7 +244,7 @@ Her paket bu ikisinden birine bağlı derlenir: **test paketi** ya da **canlı t
 |---|---|---|
 | Android emülatörü | Bu Mac'te çalışan sanal telefon (MF_QA_Pixel, Android 16, Türkçe, konum İstanbul) | Kapalıysa koşu onu açar |
 | Android telefon | USB ile bağlı gerçek telefon; üzerindeki Play Store paketiyle de koşulabilir | Bağlıyken kullanılır |
-| iOS simülatörü | Bu Mac'te çalışan sanal iPhone (MF QA iPhone 17); ekranı Xcode'un Device Hub uygulamasında görünür | Her koşuda yeniden başlatılır, Device Hub'da öne gelir |
+| iOS simülatörü | Bu Mac'te çalışan sanal iPhone (MF QA iPhone 17, iOS 26.4: kullanıcıların telefonlarındaki sürüm); ekranı Xcode'un Device Hub uygulamasında görünür | Her koşuda yeniden başlatılır, Device Hub'da öne gelir |
 | iPhone | Bu Mac'le eşleşmiş gerçek iPhone; TestFlight'tan kurulu MediFinder'la koşulur | Bağlı ve kilidi açıkken; yalnız `iphone` etiketli testler |
 
 ## Fiziksel iPhone'da otomatik test

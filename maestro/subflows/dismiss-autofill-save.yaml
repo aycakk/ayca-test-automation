@@ -1,10 +1,12 @@
-# Android only: closes the system's "save sign-in info?" dialog (Samsung Pass,
-# Google) with its cancel button, if it is showing. It comes when a screen
-# with a filled e-mail and password goes away; while it is up Maestro cannot
-# see the app behind it. Matched by the framework's ids, so it does not depend
-# on the provider or the phone's language. Never taps "Save" (it would keep
-# test data in the phone owner's password manager) or "Never for this app" (a
-# lasting device setting).
+# Closes the system's offer to save a password, if it is showing: on Android
+# the "save sign-in info?" dialog (Samsung Pass, Google), on iOS "Parola
+# Kaydedilsin mi?". It comes when a screen with a filled password goes away or
+# the password is cleared; while it is up Maestro cannot see the app behind it.
+# Android's is matched by the framework's ids, so it does not depend on the
+# provider or the phone's language. Never taps "Save"/"Kaydet" (it would keep
+# test data in the device's password manager) or "Never for this app" (a
+# lasting device setting). iOS shows its offer some seconds later: a flow that
+# expects it waits for it first (auth/signin-tab-switch-keeps-email.yaml).
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -22,3 +24,12 @@ appId: ${APP_ID}
                 id: "android:id/autofill_save_no"
             - waitForAnimationToEnd:
                 timeout: 3000
+# iOS's title has a non-breaking space before "mi", hence the "." there.
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Parola Kaydedilsin.mi\\?|Save Password\\?"
+    commands:
+      - tapOn: "Sonra|Not Now"
+      - waitForAnimationToEnd:
+          timeout: 3000

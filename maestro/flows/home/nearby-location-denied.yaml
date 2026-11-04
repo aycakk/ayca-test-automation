@@ -2,12 +2,14 @@ appId: ${APP_ID}
 name: Yakınımdakiler konum izni reddedilince Ayarlar penceresi açılıyor
 # TC-ANASAYFA-018. Android's system permission dialog, matched by its ids.
 # Maestro grants every permission at launch, so the flow relaunches the app
-# with location denied (the guest session stays) before asking for it.
+# with location denied (the guest session stays) before asking for it. The
+# app's window is a bottom sheet since 510ef2c0 (Android shows its content),
+# with a new message; it still closes on the dimmed area and the back key.
 tags:
   - regression
   - prod-safe
   - android-only
-# since: 1.6.6 (40) 219c80d0
+# since: 1.6.6 (40) 510ef2c0
 ---
 - runFlow: ../../subflows/enter-as-guest.yaml
 - launchApp:
@@ -37,7 +39,7 @@ tags:
 - extendedWaitUntil:
     visible: "Konum izni gerekli"
     timeout: 10000
-- assertVisible: "Yakınındakileri görmek için Ayarlar'dan konum iznini aç."
+- assertVisible: "Yakınındaki yerleri gösterebilmemiz için Ayarlar'dan konum iznini aç."
 - assertVisible: "Ayarları Aç"
 - assertVisible: "İptal"
 - takeScreenshot: konum-izni-penceresi
@@ -64,7 +66,7 @@ tags:
     timeout: 10000
 # TC-ANASAYFA-018 4. A tap on the text keeps the window, one on the dimmed
 # area outside it closes it
-- tapOn: "Yakınındakileri görmek için Ayarlar'dan konum iznini aç."
+- tapOn: "Yakınındaki yerleri gösterebilmemiz için Ayarlar'dan konum iznini aç."
 - assertVisible: "Konum izni gerekli"
 - tapOn:
     point: "50%,8%"

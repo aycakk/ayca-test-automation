@@ -339,6 +339,8 @@ main {
   white-space: nowrap;
 }
 .chip.prod { background: var(--prod-soft); color: var(--prod); }
+.chip.crash { background: var(--fail-soft); color: var(--fail); }
+.chip.crash .icon { width: 12px; height: 12px; }
 
 /* ── Packages and test plan ───────────────────────────────── */
 
@@ -887,6 +889,14 @@ dialog::backdrop { background: rgba(10, 14, 22, .5); }
 .section h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 15px; }
 .section h3 .icon { width: 18px; height: 18px; }
 .fail-cards { display: grid; gap: 10px; }
+/* A run's crashes (crashSection in app.js): apart from its failed tests. */
+.section-note { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+.crash-list { display: grid; gap: 10px; }
+.crash-card { display: grid; gap: 6px; padding: 14px; border-radius: 14px; background: var(--fail-soft); min-width: 0; }
+.crash-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; color: var(--fail); }
+.crash-head span { color: var(--muted); font-size: 13px; }
+.crash-title { font-size: 13px; word-break: break-word; }
+.crash-log { margin: 0; padding: 10px; overflow-x: auto; border-radius: 10px; background: var(--surface); font: 11px/1.5 var(--mono); white-space: pre; }
 .fail-card { display: grid; grid-template-columns: 1fr 120px; gap: 14px; padding: 14px; border-radius: 14px; background: var(--fail-soft); }
 .fail-card.warn { background: var(--warn-soft); }
 .fail-name { font-weight: 600; }
