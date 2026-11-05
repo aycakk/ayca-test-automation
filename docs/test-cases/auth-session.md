@@ -26,7 +26,7 @@ Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) sen
 | TC-GIRIS-009 | Yalnız boşluktan oluşan şifre | P2 | otomatik |
 | TC-GIRIS-010 | Uyarının yazmaya başlayınca kaybolması | P2 | otomatik |
 | TC-GIRIS-011 | Şifreyi göster ve gizle | P2 | otomatik |
-| TC-GIRIS-012 | Yanlış şifreyle giriş | P1 | yazılabilir |
+| TC-GIRIS-012 | Yanlış şifreyle giriş | P1 | otomatik |
 | TC-GIRIS-013 | E-posta ve şifreyle giriş | P1 | otomatik |
 | TC-GIRIS-014 | Kullanıcı adı ve şifreyle giriş | P1 | engelli: test hesabı |
 | TC-GIRIS-015 | Kimlik yazmadan "Şifremi Unuttum" | P2 | otomatik |
@@ -208,7 +208,7 @@ Senaryolar `qa-automation` projesindeki giriş (LGN-…) ve kayıt (REG-…) sen
 - **Kaynak:** qa-automation LGN-012
 - **Ön koşul ve test verisi:** Hasta hesabının e-postası, bilerek yanlış yazılmış bir şifre. Tek deneme (hesabın kilitlenmemesi için).
 - **Teknik:** Denklik sınıfları: kayıtlı kimlik, yanlış şifre.
-- **Otomasyon:** Yazılabilir: hasta hesabıyla; tek yanlış şifre denemesi (hesap kilitlenmesin).
+- **Otomasyon:** Otomatik: `maestro/flows/auth/signin-wrong-password.yaml` (1). Her koşuda tek yanlış şifre denemesi, ardından doğru girişle başarısız deneme sayacı sıfırlanır (hesap kilitlenmesin).
 
 **Adımlar**
 1. Hesabın e-postasını ve yanlış bir şifreyi yazıp "Giriş Yap"a dokun.

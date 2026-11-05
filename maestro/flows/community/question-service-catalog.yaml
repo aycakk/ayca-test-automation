@@ -1,0 +1,141 @@
+appId: ${APP_ID}
+name: Soru formunda Daha fazla tüm hizmetleri ayrı ekranda açıyor, arama ve seçim çalışıyor
+# TC-TOPLULUK-001. The patient account opens the question form (Topluluk's
+# "+", "Soru sor") and its whole service catalog ("Daha fazla": the
+# ComposeServiceCatalog screen since 9ad24e77): it flings the long list,
+# searches, chooses a service and closes the catalog with its close button
+# and the back key. Nothing is shared: the form is left through "İptal Et"
+# and "Vazgeç". Android only: the post type chooser is a bottom sheet, whose
+# content iOS hides from Maestro, and the catalog's pull-down close is iOS's
+# own (it stays manual). The "+" and the catalog's close button have no
+# label: both are tapped where they sit, top right. The services named are
+# the test backend's: the catalog starts with "Bel ve Boyun Ağrısı Tedavisi",
+# then "Migren ve Baş Ağrısı Tedavisi" (Ağrı Tedavisi).
+# since: 1.6.6 (40) 9ad24e77
+tags:
+  - regression
+  - signed-in
+  - as-patient
+  - android-only
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+# TC-TOPLULUK-001 1. Topluluk's "+", "Soru sor"; a question typed
+- tapOn: "Topluluk"
+- extendedWaitUntil:
+    visible: "Akış"
+    timeout: 15000
+- tapOn:
+    point: "91%,10%"
+- extendedWaitUntil:
+    visible: "Soru sor"
+    timeout: 5000
+- tapOn: "Soru sor"
+- extendedWaitUntil:
+    visible: "Hangi hizmetle ilgili\\?"
+    timeout: 10000
+- tapOn: "Sorunuz"
+- inputText: "QA deneme sorusu"
+- runFlow:
+    file: ../../subflows/dismiss-keyboard.yaml
+    env:
+      UNCOVERED: "Toplulukta Paylaş"
+# TC-TOPLULUK-001 2. "Daha fazla" at the end of the service chips
+- tapOn: "Daha fazla"
+# TC-TOPLULUK-001 2: "Servis seç" with "Hizmet ara" on top, each service with its field under it
+- extendedWaitUntil:
+    visible: "Servis seç"
+    timeout: 5000
+- assertVisible: "Hizmet ara"
+- assertVisible:
+    text: "Ağrı Tedavisi"
+    below: "Migren ve Baş Ağrısı Tedavisi"
+# TC-TOPLULUK-001 3. Fling the list down a long way, then back up
+- repeat:
+    times: 15
+    commands:
+      - swipe:
+          start: "50%,80%"
+          end: "50%,25%"
+          duration: 150
+# TC-TOPLULUK-001 3: it keeps scrolling: the screen neither closes nor goes blank
+- assertVisible: "Servis seç"
+- assertVisible: ".+, .+"
+- repeat:
+    times: 15
+    commands:
+      - swipe:
+          start: "50%,30%"
+          end: "50%,85%"
+          duration: 150
+- assertVisible: "Bel ve Boyun Ağrısı Tedavisi, .*"
+# TC-TOPLULUK-001 4. The first letters of a service, then letters no service has
+- tapOn: "Hizmet ara"
+- inputText: "Migren"
+# TC-TOPLULUK-001 4: only the matching services; "Eşleşen hizmet yok" when none matches
+- extendedWaitUntil:
+    visible: "Migren ve Baş Ağrısı Tedavisi"
+    timeout: 5000
+- assertNotVisible: "Bel ve Boyun Ağrısı Tedavisi"
+- eraseText: 10
+- inputText: "qxqzzq"
+- extendedWaitUntil:
+    visible: "Eşleşen hizmet yok"
+    timeout: 5000
+# TC-TOPLULUK-001 5. The search cleared, a service chosen from the list
+- eraseText: 10
+- extendedWaitUntil:
+    visible: "Bel ve Boyun Ağrısı Tedavisi"
+    timeout: 5000
+- tapOn: "Migren ve Baş Ağrısı Tedavisi"
+# TC-TOPLULUK-001 5: back on the form, the service first among the chips, the question kept
+- extendedWaitUntil:
+    notVisible: "Servis seç"
+    timeout: 5000
+- assertVisible:
+    text: "Migren ve Baş Ağrısı Tedavisi"
+    leftOf: "Daha fazla"
+- assertVisible: "QA deneme sorusu"
+# TC-TOPLULUK-001 6. Reopened: the close button closes it; reopened: the back key does
+- tapOn: "Daha fazla"
+- extendedWaitUntil:
+    visible: "Servis seç"
+    timeout: 5000
+# TC-TOPLULUK-001 6: the chosen service on top of the catalog, selected
+- assertVisible:
+    text: "Migren ve Baş Ağrısı Tedavisi, .*"
+    selected: true
+    above: "Bel ve Boyun Ağrısı Tedavisi, .*"
+- tapOn:
+    point: "91%,10%"
+- extendedWaitUntil:
+    notVisible: "Servis seç"
+    timeout: 5000
+- assertVisible:
+    text: "Migren ve Baş Ağrısı Tedavisi"
+    leftOf: "Daha fazla"
+- tapOn: "Daha fazla"
+- extendedWaitUntil:
+    visible: "Servis seç"
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    notVisible: "Servis seç"
+    timeout: 5000
+# TC-TOPLULUK-001 6: the choice stays
+- assertVisible:
+    text: "Migren ve Baş Ağrısı Tedavisi"
+    leftOf: "Daha fazla"
+# Leave the form without sharing: "İptal Et", then "Vazgeç"
+- tapOn: "İptal Et"
+- extendedWaitUntil:
+    visible: "Gönderi silinsin mi\\?"
+    timeout: 5000
+- tapOn: "VAZGEÇ|Vazgeç"
+- extendedWaitUntil:
+    visible: "Akış"
+    timeout: 10000
+- assertNotVisible: "Hangi hizmetle ilgili\\?"

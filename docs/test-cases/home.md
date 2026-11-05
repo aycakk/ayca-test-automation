@@ -295,7 +295,7 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `d3c1e889`),
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #4, #9
 - **Ön koşul ve test verisi:** Test ortamında hasta hesabıyla giriş yapılmış (Hesaplar sayfası).
 - **Teknik:** Rol karşılaştırması: misafir ve üye.
-- **Otomasyon:** Otomatik: `maestro/flows/home/patient-home-top.yaml` (1–4). Hesap menüsünün satırlarını yalnız Android'de kontrol eder (iOS'ta alttan açılan pencerenin içi görünmez). Kayıtlı "hasta" hesabı hekim kimliğinde: gerçek bir hasta hesabıyla bir kez daha koşulmalı.
+- **Otomasyon:** Otomatik: `maestro/flows/home/patient-home-top.yaml` (1–4). Hesap menüsünün satırlarını yalnız Android'de kontrol eder (iOS'ta alttan açılan pencerenin içi görünmez).
 
 **Adımlar**
 1. Ana sayfanın üst kısmına bak.

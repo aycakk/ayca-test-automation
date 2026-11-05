@@ -26,7 +26,7 @@ Rapor (reports/ klasörü)  ──►  Test Paneli: Geçmiş, Senaryolar, Test p
 1. **Paket hazırlanır.** Geliştiricinin gönderdiği commit, Paketler sayfasından derlenir. Paket kütüphanede kalır; aynı commit bir daha derlenmez.
 2. **Hesaplar eklenir.** Giriş yapan testler için Hesaplar sayfasına test hesapları eklenir.
 3. **Test başlatılır.** Bir testin, bir alanın ya da bir test grubunun ▶ düğmesine basılır; açılan form nerede, hangi paketle ve hangi hesapla koşulacağını sorar.
-4. **Koşu yapılır.** Cihaz hazırlanır, paket kurulur, testler koşar. Bu sırada panelin üstünde canlı ilerleme görünür.
+4. **Koşu yapılır.** Cihaz hazırlanır, paket bir kez kurulur, testler koşar. Her testten önce yalnız uygulamanın verisi silinir, uygulama kurulu kalır; Android emülatöründe ve iOS simülatöründe aynı. Bu sırada panelin üstünde canlı ilerleme görünür.
 5. **Sonuç okunur.** Her koşunun raporu `reports/` klasörüne yazılır ve Geçmiş'te görünür. Kalan bir test için ekran görüntüleri, adımlar ve hazır bir hata kaydı taslağı vardır.
 
 ## Test Paneli
@@ -75,6 +75,7 @@ Bir adımda seçilebilecek bir şey yoksa sonraki adımlar "Önce 3. adımda pak
 |---|---|---|
 | `maestro/flows/` | **Otomatik testler.** Her alt klasör uygulamanın bir alanıdır (ör. `auth` = giriş ve oturum); her `.yaml` dosyası bir testtir. | Bir testin ne yaptığını görmek için |
 | `maestro/subflows/` | Testlerin **ortak adımları**: misafir olarak girmek, hesapla giriş yapmak, klavyeyi kapatmak, konum penceresini kapatmak gibi. Testler bunları çağırır. | Birçok testi etkileyen bir adım değişince |
+| `maestro/scripts/` | Testlerin çağırdığı **küçük JavaScript yardımcıları**: ekrandan kopyalanan bir metni parçalamak gibi (ör. `account-location.js`, "Hesap bilgileri"ndeki konumu şehir ve ülke diye ayırır; sayfa başvurusu testi formda hesabın kendi konumunu seçebilsin diye). | Bir testin ekrandan okuduğu bir değer yanlış çıkınca |
 | `maestro/language/` | Dil kontrolünün adımları | Dil kontrolüyle ilgili bir sorun olunca |
 | `docs/test-cases/` | **Yazılı (manuel) senaryolar**, alan alan. Her senaryonun kimliği `TC-…` ile başlar: adımlar, beklenen sonuç, otomasyon durumu. | Elle test ederken ya da bir senaryonun neden otomatik olmadığını görmek için |
 | `docs/bug-reports/` | **Hata kayıtları** (`BUG-…`) | Bulunan bir hatanın ayrıntısı için |
@@ -209,6 +210,7 @@ Modüller, birden çok yerin kullandığı kuralları tek bir yerde tutar. Panel
 | `crashes.mjs` | Koşudaki gerçek çökmeleri ayıklar: uygulama çökmesi, donma, bellek yüzünden kapatılma, cihazın kopması; testin kendi yeniden başlatmalarını saymaz |
 | `rerun.mjs` | Maestro'nun sürücüsü koptuğunda kesilen testleri bulur; koşu bunları bir kez daha koşar. Özete ve panele son sonuçları verir |
 | `runner.mjs` | iPhone koşularının sonuçlarını Maestro'nun satırlarına çevirir |
+| `sim-clear.mjs` | iOS simülatöründe her testten önce uygulamanın verisini siler, uygulamayı silip yeniden kurmadan (Android'de bunu Maestro kendisi yapar). Dil kontrolünde de her dilden önce aynısını yapar. Koşu boyunca açık kalır; her silme raporun `sim-clear.log` dosyasında bir satırdır |
 | `lock.sh` | Kilitler: aynı cihazda aynı anda tek koşu olur |
 | `setup.sh` | Kurulumun listesi: proje bu Mac'te neye ihtiyaç duyar, her biri yerinde mi (Android SDK sürümlerini uygulamanın kendi dosyasından okur) |
 

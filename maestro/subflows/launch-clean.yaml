@@ -1,0 +1,30 @@
+# Launches the app as a new install, the same way on both platforms: a run
+# installs the app once, and each flow starts it with its data cleared, the
+# app left installed. On Android Maestro's clearState does that (pm clear). On
+# the iOS simulator clearState would delete and reinstall the app, so there the
+# run's helper clears it (SIM_CLEAR_URL, scripts/lib/sim-clear.mjs) and the app
+# is only launched; a flow run without the helper (on its own, from Maestro
+# Studio) falls back to clearState. A run that keeps the app's state
+# (KEEP_STATE=true, scripts/run-ios-tests.sh) only launches it: a phone, which
+# the run clears itself before each flow and gives the app's own language,
+# which clearState would drop again; the iPhone's TestFlight app, which nothing
+# resets.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      true: ${typeof KEEP_STATE !== 'undefined' && KEEP_STATE == 'true'}
+    commands:
+      - launchApp
+- runFlow:
+    when:
+      true: ${(typeof KEEP_STATE === 'undefined' || KEEP_STATE != 'true') && typeof SIM_CLEAR_URL !== 'undefined' && SIM_CLEAR_URL != ''}
+    commands:
+      - runScript: ../scripts/clear-app-data.js
+      - launchApp
+- runFlow:
+    when:
+      true: ${(typeof KEEP_STATE === 'undefined' || KEEP_STATE != 'true') && (typeof SIM_CLEAR_URL === 'undefined' || SIM_CLEAR_URL == '')}
+    commands:
+      - launchApp:
+          clearState: true

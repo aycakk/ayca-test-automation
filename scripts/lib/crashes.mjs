@@ -5,8 +5,9 @@
 // scripts/lib/artifacts.sh gzips), the test device going away during the run
 // (device-events.txt, written by scripts/run-ios-tests.sh) and, on the iOS
 // simulator, the app's crash reports (.ips) that macOS writes while the run
-// goes. The test's own clean starts (Maestro's clearState, pm clear, stopApp, a
-// permission revoked) kill the app too and never count. The iOS simulator's own
+// goes. The test's own clean starts (Maestro's clearState, pm clear, the
+// simulator's clear by scripts/lib/sim-clear.mjs, stopApp, a permission
+// revoked) kill the app too and never count. The iOS simulator's own
 // services crash too (on iOS 27.0 AppIntentsLiveEntityService and
 // intelligencetasksd, every few seconds, in Apple's XPC code): those are kept
 // apart, in system-crashes.json, as a note that they are not the app.

@@ -1,0 +1,58 @@
+appId: ${APP_ID}
+name: Hizmet penceresinde küçük harfle "implant" araması Diş İmplantları'nı buluyor
+# TC-ROL-002 5 ("implant"). Known bug BUG-005: the services sheet lower-cases
+# the query and the names with JavaScript's toLowerCase(), which turns "İ"
+# into "i" and a combining dot, so "implant" does not match "Diş İmplantları"
+# and the sheet says "Öğe bulunamadı". This flow expects the right result, so
+# it fails at that step until the search is fixed; then its known-bug tag
+# becomes regression. It gets to the sheet the way
+# roles/page-application-services.yaml does (the same subflows: the account's
+# own location on the page form, nothing sent).
+# Android only: the services list is a bottom sheet, whose content iOS hides
+# from Maestro.
+# since: 1.6.6 (40) 9ad24e77
+tags:
+  - known-bug
+  - signed-in
+  - as-patient
+  - android-only
+---
+# TC-ROL-002 Ön koşul. Sign in with the patient account; a new clinic page
+# application up to "Hangi alanlarda hizmet veriyorsun?"
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+- assertVisible: "Ana Sayfa"
+- runFlow: ../../subflows/open-page-application-services.yaml
+# TC-ROL-002 4. "＋ Hizmetimi ekleyin" opens the services sheet
+- scrollUntilVisible:
+    element: "Sunduğunuz hizmetler"
+    direction: DOWN
+    centerElement: true
+    timeout: 10000
+- tapOn: "＋ Hizmetimi ekleyin"
+- extendedWaitUntil:
+    visible: "Hizmetlerinizi seçin"
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "Acil Tıp"
+    timeout: 10000
+# TC-ROL-002 5. "implant" typed in lower case finds "Diş İmplantları" under
+# its specialty (BUG-005: "Öğe bulunamadı")
+- tapOn: "Hizmet ara"
+- inputText: "implant"
+- extendedWaitUntil:
+    visible:
+      text: "Diş İmplantları"
+      below: "Ağız, Diş ve Çene Cerrahisi"
+    timeout: 5000
+    label: "\"implant\" araması \"Ağız, Diş ve Çene Cerrahisi\" altında \"Diş İmplantları\"nı bulmalı (BUG-005: \"Öğe bulunamadı\" yazıyor)"
+- tapOn: "Bitti"
+- extendedWaitUntil:
+    notVisible: "Hizmetlerinizi seçin"
+    timeout: 5000
+# Back to Sen without sending the application; the account's location is as
+# it was
+- runFlow: ../../subflows/leave-page-application.yaml

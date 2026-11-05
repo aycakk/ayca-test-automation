@@ -6,7 +6,7 @@ Kimlik öneki: `TC-PROFIL`. Sen panosu (hasta), Ayarlar menüsü ve bölümleri,
 
 | Kimlik | Başlık | Öncelik | Otomasyon |
 |---|---|---|---|
-| TC-PROFIL-001 | Girişten sonra ilaç ekleme, düzenleme, silme ve çıkış | P1 | engelli: test hesabı |
+| TC-PROFIL-001 | Girişten sonra ilaç ekleme, düzenleme, silme ve çıkış | P1 | otomatik (Android) |
 | TC-PROFIL-002 | Hesap silme engelleri: abonelik listesi ve her engeli sahibinin kimliğinde açma | P1 | engelli: test hesabı, test verisi |
 | TC-PROFIL-003 | Kurum kimliğinde destek talepleri kurumun talepleridir | P1 | engelli: test hesabı |
 
@@ -20,7 +20,7 @@ Kimlik öneki: `TC-PROFIL`. Sen panosu (hasta), Ayarlar menüsü ve bölümleri,
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #2, #13
 - **Ön koşul ve test verisi:** Test ortamında hasta hesabı (Hesaplar sayfası). İlaç adı her koşuda yenidir: "QA ilacı" ve rastgele harfler; böylece yarıda kalmış bir koşudan kalan kayıt bununla karışmaz. Senaryo kendi eklediği ilacı siler; hesapta önceki koşulardan kalan "QA ilacı" kayıtları da başta silinir.
 - **Teknik:** Durum geçişi: oturum yok → oturum açık → ilaç yok → eklendi → düzenlendi → silindi → oturum kapalı.
-- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'daki hasta kaydı hekim kaydıyla aynı hesap ve ana kimliği hekim; yalnız hasta kimliği olan bir hesap gerekli). Gün ve saat seçicileri alttan açılan pencerede: iOS'ta yalnız Android'de yazılabilir.
+- **Otomasyon:** Otomatik: `maestro/flows/account/medication-add-edit-delete.yaml` (1–6), yalnız Android: gün ve saat seçicileri alttan açılan pencerede ve iOS'ta içerikleri Maestro'ya görünmüyor.
 
 **Adımlar**
 1. Hasta hesabının e-postası ve şifresiyle giriş yap.
@@ -36,7 +36,7 @@ Kimlik öneki: `TC-PROFIL`. Sen panosu (hasta), Ayarlar menüsü ve bölümleri,
 - 3: Form kapanır; ilaç "Kayıtlı ilaçlarım" altında yazılan adla görünür.
 - 4: Liste yeni adı gösterir.
 - 5: "İlacı sil" penceresi "\"{{ad}}\" silinsin mi? Bu işlem geri alınamaz." diye sorar; onaydan sonra ilaç listeden kalkar.
-- 6: "Çıkış yapmak istiyor musun?" sorulur; onaydan sonra uygulama misafir olarak açılır ve "Sen" sekmesinde "Giriş yap" görünür (doğrulanmalı).
+- 6: "Çıkış yapmak istiyor musun?" sorulur; onaydan sonra misafirin ana sayfası açılır ("Hoş geldin" ve "Giriş yap"), "Sen" sekmesi artık giriş penceresini açar. (Cihazda görüldü, 2026-11-04.)
 
 ### TC-PROFIL-002 · Hesap silme engelleri: abonelik listesi ve her engeli sahibinin kimliğinde açma
 

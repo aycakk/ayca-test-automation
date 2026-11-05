@@ -1,5 +1,5 @@
-# Starts as a guest and waits for the main tabs. A clean start (clearState)
-# opens the welcome screen: first-launch permission prompt, then "Misafir
+# Starts as a guest and waits for the main tabs. A clean start
+# (launch-clean.yaml) opens the welcome screen: first-launch permission prompt, then "Misafir
 # olarak devam et". A run that keeps the app's state (KEEP_STATE=true) may find
 # the guest home already: an iPhone's TestFlight build, which nothing can
 # reinstall, keeps whatever state it was left in; there a signed-in app stops
@@ -8,20 +8,7 @@
 # use it too.
 appId: ${APP_ID}
 ---
-# A run on a phone clears the app itself before each flow and sets the app's
-# own language, which clearState would drop again: it passes KEEP_STATE=true
-# (scripts/run-ios-tests.sh). Everywhere else the flow clears the app here.
-- runFlow:
-    when:
-      true: ${typeof KEEP_STATE === 'undefined' || KEEP_STATE != 'true'}
-    commands:
-      - launchApp:
-          clearState: true
-- runFlow:
-    when:
-      true: ${typeof KEEP_STATE !== 'undefined' && KEEP_STATE == 'true'}
-    commands:
-      - launchApp
+- runFlow: launch-clean.yaml
 # Android: the "save sign-in info?" dialog a filled form can leave behind when
 # the app is stopped covers the app until it is answered.
 - runFlow: dismiss-autofill-save.yaml

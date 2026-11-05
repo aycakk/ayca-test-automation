@@ -5,6 +5,11 @@
 # of both screens go to the report for a human look at layout, overflowing text
 # and right-to-left (Arabic).
 #
+# The app is installed once for the tour, as for a run: before each language
+# only its data is cleared, through the helper the runs use
+# (ios_sim_start_clear_helper in scripts/lib/platform.sh), since Maestro's
+# clearState would delete and reinstall the app on the simulator.
+#
 # Usage: scripts/language-tour.sh [test|prod]
 # Output: reports/<date>_<time>-<env>-language-tour/ with summary.md and artifacts/
 set -euo pipefail
@@ -47,7 +52,18 @@ RUN_DIR="$ROOT/reports/$(date '+%Y-%m-%d_%H%M')-$ENV_NAME-language-tour"
 mkdir -p "$RUN_DIR"
 cp "$BUILD_DIR/build-info.txt" "$RUN_DIR/"
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"; rmdir "$ROOT/build/.simulator.lock" 2>/dev/null' EXIT
+SIM_CLEAR_PID=""
+cleanup() {
+  # wait takes the "Terminated" notice bash would otherwise print for the helper.
+  if [[ -n "$SIM_CLEAR_PID" ]]; then
+    kill "$SIM_CLEAR_PID" 2>/dev/null || true
+    wait "$SIM_CLEAR_PID" 2>/dev/null || true
+  fi
+  rm -rf "$TMP"
+  rmdir "$ROOT/build/.simulator.lock" 2>/dev/null
+}
+trap cleanup EXIT
+ios_sim_start_clear_helper "$UDID" "$BUNDLE_ID" "$RUN_DIR/sim-clear.log" || exit 1
 
 # Translation files and the language list exactly as they were in the built commit.
 git -C "$SRC" show "$COMMIT:src/i18n/languages.ts" >"$TMP/languages.ts"
@@ -88,6 +104,7 @@ FAIL=0
 ROWS=""
 while IFS=$'\t' read -r lang locale apple signin guest home note; do
   if "$ROOT/scripts/maestro.sh" --device "$UDID" test "$ROOT/maestro/language/welcome.yaml" \
+    -e APP_ID="$BUNDLE_ID" -e SIM_CLEAR_URL="$SIM_CLEAR_URL" \
     -e LANG_CODE="$apple" -e LOCALE="$locale" -e SIGNIN_TEXT="$signin" -e GUEST_TEXT="$guest" -e HOME_TAB_TEXT="$home" \
     --test-output-dir "$RUN_DIR/artifacts/$lang" >"$RUN_DIR/maestro-$lang.log" 2>&1; then
     result="geçti"; PASS=$((PASS + 1))

@@ -1,19 +1,40 @@
 # Language tour step, run once per language by scripts/language-tour.sh. Kept
 # outside flows/ so the normal suites never run it without its variables.
 # LANG_CODE, LOCALE and the expected texts (regexes) come from the app's own
-# translation files.
-appId: com.medifinder.dev
+# translation files. The app stays installed for the tour: before each language
+# the tour's helper clears only its data (SIM_CLEAR_URL, as in
+# subflows/launch-clean.yaml); run on its own, e.g. from Maestro Studio, the
+# step falls back to clearState, which reinstalls the app.
+appId: ${APP_ID}
 name: Karşılama ve ana sayfa seçilen dilde açılıyor
 ---
-- launchApp:
-    clearState: true
-    arguments:
-      AppleLanguages: "(${LANG_CODE})"
-      AppleLocale: "${LOCALE}"
+- runFlow:
+    when:
+      true: ${typeof SIM_CLEAR_URL !== 'undefined' && SIM_CLEAR_URL != ''}
+    commands:
+      - runScript: ../scripts/clear-app-data.js
+      - launchApp:
+          arguments:
+            AppleLanguages: "(${LANG_CODE})"
+            AppleLocale: "${LOCALE}"
+- runFlow:
+    when:
+      true: ${typeof SIM_CLEAR_URL === 'undefined' || SIM_CLEAR_URL == ''}
+    commands:
+      - launchApp:
+          clearState: true
+          arguments:
+            AppleLanguages: "(${LANG_CODE})"
+            AppleLocale: "${LOCALE}"
 - extendedWaitUntil:
     visible: "${SIGNIN_TEXT}"
     timeout: 30000
 - assertVisible: "${GUEST_TEXT}.*"
+# The welcome picture plays once on a first launch (4.4 s): the screenshot
+# waits for its end, and so does the tap, which once went unanswered while it
+# played (docs/DECISIONS.md, 2026-11-05).
+- waitForAnimationToEnd:
+    timeout: 5000
 - takeScreenshot: karsilama-${LANG_CODE}
 - tapOn: "${GUEST_TEXT}.*"
 - extendedWaitUntil:

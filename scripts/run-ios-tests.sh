@@ -21,6 +21,11 @@
 # REPEAT=<n> (1–9) runs the selected flows n times in a row on the device
 # prepared once, into one report: /automate-case checks a new flow with
 # REPEAT=3 instead of three runs that each reinstall the app.
+# A run installs the app once; each flow then starts it as a new install
+# (maestro/subflows/launch-clean.yaml) with only its data cleared, the same
+# way on both platforms: on Android Maestro's clearState does that (pm clear),
+# on the simulator a helper of the run (scripts/lib/sim-clear.mjs), because
+# Maestro's clearState deletes and reinstalls the app there.
 # When Maestro loses its driver on the device mid-run (iOS: "Device became
 # unreachable", Android: "Device server died"), the flow it was running and
 # every flow after it fail within seconds: the run then runs those flows once
@@ -464,6 +469,15 @@ RERUNS=0
 MAESTRO_ENV=(-e APP_ID="$APP_ID" -e PLATFORM="$PLATFORM" -e APP_ENV="$ENV_NAME")
 # A step before each Maestro run (a phone clears the app first).
 BEFORE_RUN=""
+# On the simulator the flows' clean launch (subflows/launch-clean.yaml) clears
+# the app's data through this helper: Maestro's clearState would reinstall the
+# app there, while on Android it only clears its data. One line per clear in
+# sim-clear.log.
+SIM_CLEAR_PID=""
+if [[ "$PLATFORM" == ios && -z "$IPHONE" ]]; then
+  ios_sim_start_clear_helper "$DEVICE" "$APP_ID" "$RUN_DIR/sim-clear.log" || exit 1
+  MAESTRO_ENV+=(-e SIM_CLEAR_URL="$SIM_CLEAR_URL")
+fi
 
 # One Maestro run of the flows ($2…: files, folders, tag options) into the
 # report page $1.
@@ -626,10 +640,11 @@ else
 fi
 
 # wait takes the "Terminated" notice bash would otherwise print for it.
-if [[ -n "$WATCH_PID" ]]; then
-  kill "$WATCH_PID" 2>/dev/null || true
-  wait "$WATCH_PID" 2>/dev/null || true
-fi
+for pid in "$WATCH_PID" "$SIM_CLEAR_PID"; do
+  [[ -n "$pid" ]] || continue
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+done
 source "$ROOT/scripts/lib/artifacts.sh"
 # shellcheck disable=SC2046 # Maestro's run folders are timestamps without spaces.
 scrub_passwords "$RUN_DIR" $(find "$HOME/.maestro/tests" -mindepth 1 -maxdepth 1 -newer "$STARTED" 2>/dev/null)

@@ -285,6 +285,26 @@ ios_sim_show() {
     open -a Simulator --args -CurrentDeviceUDID "$1" 2>/dev/null || true
 }
 
+# ios_sim_start_clear_helper <udid> <bundle-id> <log>: starts
+# scripts/lib/sim-clear.mjs, which clears the app's data on the simulator for
+# the flows' clean launches (Maestro's clearState would delete and reinstall
+# the app there), for as long as the calling script runs. Sets SIM_CLEAR_URL,
+# its address for the flows, and SIM_CLEAR_PID; one line per clear in <log>.
+# Not called in $(…): the helper stops when this shell's process ends.
+ios_sim_start_clear_helper() {
+  local out
+  out="$(mktemp)"
+  node "$ROOT/scripts/lib/sim-clear.mjs" "$1" "$2" $$ >"$out" 2>>"$3" &
+  SIM_CLEAR_PID=$!
+  for _ in {1..50}; do
+    [[ ! -s "$out" ]] || break
+    /bin/sleep 0.1
+  done
+  SIM_CLEAR_URL="$(head -1 "$out")"
+  rm -f "$out"
+  [[ "$SIM_CLEAR_URL" == http://127.0.0.1:* ]] || { echo "The simulator's clear helper did not start ($3)." >&2; return 1; }
+}
+
 # ── iPhone ───────────────────────────────────────────────────────────────
 
 # iphone_udid: the paired iPhone connected to this Mac as "<udid>\t<model>\t<iOS

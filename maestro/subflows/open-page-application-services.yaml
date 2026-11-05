@@ -1,0 +1,141 @@
+# Starts a clinic page application with the signed-in account and goes as far
+# as "Hangi alanlarda hizmet veriyorsun?"; nothing is sent. Starts on the home
+# screen (sign-in.yaml); a flow that uses it ends with
+# leave-page-application.yaml. The page form's "Devam et" writes the account's
+# own country, city and website (ProfileManualAdd: userService.patchProfile,
+# PATCH /user/update/, BUG-006), so it first reads the account's location from
+# Hesap bilgileri (scripts/account-location.js: output.location, output.city,
+# output.country), picks the same country and city on the form, and leaves the
+# website empty (a patient has none: the app neither shows nor sets one, and
+# an empty field sends none).
+# Android only: two buttons are not in the accessibility tree and are tapped
+# where they sit: the Sen tab's settings cog (top right) and the profile
+# menu's "Profesyonel profil ekle" (YouHeader draws its menu outside itself).
+appId: ${APP_ID}
+---
+- evalScript: ${output.kunye = 'qadeneme' + Math.random().toString(36).replace(/[^a-z]+/g, '').slice(0, 6)}
+# The account's location, before the page form writes it
+- tapOn: "Sen"
+- extendedWaitUntil:
+    visible: "Sağlığım"
+    timeout: 10000
+- tapOn:
+    point: "90%,11%"
+- extendedWaitUntil:
+    visible: "Hesap bilgileri"
+    timeout: 10000
+- tapOn: "Hesap bilgileri"
+- extendedWaitUntil:
+    visible: "Konum, .*"
+    timeout: 10000
+- copyTextFrom: "Konum, .*"
+- runScript: ../scripts/account-location.js
+- back
+- back
+- extendedWaitUntil:
+    visible: "Sağlığım"
+    timeout: 10000
+# A new clinic page: "Profesyonel profil ekle", "Sayfanı bulalım" with a name
+# no record has, "Şimdi ekleyin."
+- tapOn: "Ana"
+- extendedWaitUntil:
+    visible: "Menüyü kapat"
+    timeout: 5000
+- runFlow:
+    when:
+      visible: "Profesyonel profil ekle"
+    commands:
+      - tapOn: "Profesyonel profil ekle"
+# The menu's last row, under the account's only profile
+- runFlow:
+    when:
+      visible: "Menüyü kapat"
+    commands:
+      - tapOn:
+          point: "35%,26%"
+- extendedWaitUntil:
+    visible: "Sayfanı bulalım"
+    timeout: 10000
+- tapOn: "Kurum Adı"
+- inputText: "QA Deneme Klinigi Zxq"
+- extendedWaitUntil:
+    visible: "Şimdi ekleyin\\."
+    timeout: 10000
+- runFlow:
+    file: dismiss-keyboard.yaml
+    env:
+      UNCOVERED: "Devam et"
+- tapOn: "Şimdi ekleyin\\."
+- extendedWaitUntil:
+    visible: "Ne tür bir sayfa oluşturuyorsun\\?"
+    timeout: 10000
+- tapOn: "Klinik / poliklinik"
+- tapOn: "Devam et"
+# "Sayfanın temel bilgileri" with the account's own country and city. The
+# fields show "Türkiye" and "İstanbul" as placeholders. A sheet's rows are
+# looked for under its search box (its hint stays after typing): Maestro
+# matches text regardless of case, and the "izmir" typed in the box would
+# match "İzmir" too.
+- extendedWaitUntil:
+    visible: "Sayfanın temel bilgileri"
+    timeout: 10000
+- tapOn:
+    text: "Türkiye"
+    below: "Ülke"
+- extendedWaitUntil:
+    visible: "Ülke seçin"
+    timeout: 5000
+- tapOn: "Ülke ara"
+- inputText: ${output.countrySearch}
+- extendedWaitUntil:
+    visible:
+      text: ${output.country}
+      below: "Ülke ara"
+    timeout: 10000
+- tapOn:
+    text: ${output.country}
+    below: "Ülke ara"
+- extendedWaitUntil:
+    notVisible: "Ülke seçin"
+    timeout: 5000
+- tapOn:
+    text: "İstanbul"
+    below: "Şehir"
+- extendedWaitUntil:
+    visible: "Şehir seçin"
+    timeout: 5000
+- tapOn: "Şehir ara"
+- inputText: ${output.citySearch}
+- extendedWaitUntil:
+    visible:
+      text: ${output.city}
+      below: "Şehir ara"
+    timeout: 10000
+- tapOn:
+    text: ${output.city}
+    below: "Şehir ara"
+- extendedWaitUntil:
+    notVisible: "Şehir seçin"
+    timeout: 5000
+# Checked before "Devam et" writes it. A city the field shows anyway (its
+# placeholder İstanbul) is safe too: "Devam et" does nothing without a city.
+- assertVisible:
+    text: ${output.city}
+    below: "Şehir"
+- tapOn: "Vera Clinic"
+- inputText: "QA Deneme Klinigi"
+- tapOn: "veraklinik"
+- inputText: ${output.kunye}
+- extendedWaitUntil:
+    visible: "Müsait\\."
+    timeout: 10000
+- runFlow:
+    file: dismiss-keyboard.yaml
+    env:
+      UNCOVERED: "Devam et"
+# The website field is empty (its placeholder shows)
+- assertVisible: "https://veraclinic\\.com"
+- tapOn: "Devam et"
+- extendedWaitUntil:
+    visible: "Hangi alanlarda hizmet veriyorsun\\?"
+    timeout: 15000

@@ -1,0 +1,184 @@
+appId: ${APP_ID}
+name: Hasta ilaç ekliyor, düzenliyor, siliyor ve çıkış yapıyor
+# TC-PROFIL-001. The patient account adds a medication with a new name each
+# run ("QA ilaci" and random letters, ASCII as Maestro types on Android),
+# edits and deletes it, then signs out from Ayarlar: only the patient's own
+# data, taken back. Leftovers of a run that stopped half-way are deleted
+# first; a medication is edited or deleted only after its dialog shows its
+# name. Android only: the day and time pickers are bottom sheets, whose
+# content iOS hides from Maestro. The Sen tab's settings button has no label
+# (YouHeader's cog), so it is tapped where it sits, top right.
+tags:
+  - regression
+  - signed-in
+  - as-patient
+  - android-only
+---
+- evalScript: ${output.ilac = 'QA ilaci ' + Math.random().toString(36).replace(/[^a-z]+/g, '').slice(0, 6)}
+# TC-PROFIL-001 1. Sign in with the patient account's e-mail and password
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+# TC-PROFIL-001 1: the main tabs
+- assertVisible: "Ana Sayfa"
+# TC-PROFIL-001 2. "Sen", then "Tümünü gör" of "İlaçlar"
+- tapOn: "Sen"
+- scrollUntilVisible:
+    element: "Randevular"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    text: "Tümünü gör"
+    below: "İlaçlar"
+    above: "Randevular"
+# TC-PROFIL-001 2: "İlaçlarım"
+- extendedWaitUntil:
+    visible: "Kayıtlı ilaçlarım"
+    timeout: 10000
+- assertVisible: "İlaçlarım"
+- repeat:
+    while:
+      visible: "QA ilaci .*"
+    times: 3
+    commands:
+      - tapOn: "⋯"
+      - runFlow:
+          when:
+            visible: "QA ilaci .*"
+          commands:
+            - tapOn: "SİL|Sil"
+            - extendedWaitUntil:
+                visible: "İlacı sil"
+                timeout: 5000
+            - tapOn:
+                text: "SİL|Sil"
+                below: "İlacı sil"
+            - waitForAnimationToEnd:
+                timeout: 5000
+      - runFlow:
+          when:
+            visible: "İPTAL|İptal"
+          commands:
+            - tapOn: "İPTAL|İptal"
+# TC-PROFIL-001 3. "İlaç ekle": the name, a day, one dose and its time, "Kaydet"
+- tapOn:
+    text: "İlaç ekle"
+    above: "Bugün"
+- extendedWaitUntil:
+    visible: "İlaç adı gir"
+    timeout: 5000
+- tapOn: "İlaç adı gir"
+- inputText: ${output.ilac}
+- runFlow:
+    file: ../../subflows/dismiss-keyboard.yaml
+    env:
+      UNCOVERED: "Kaydet"
+- tapOn: "Pazartesi - Çarşamba - Cuma"
+- extendedWaitUntil:
+    visible: "Bottom Sheet"
+    timeout: 5000
+- tapOn: "Pazartesi"
+- tapOn: "Onayla"
+- extendedWaitUntil:
+    notVisible: "Bottom Sheet"
+    timeout: 5000
+# Three doses by default: the "−" without a label, left of the count, twice.
+- tapOn:
+    leftOf: "3"
+    below: "Gün içinde alınması gereken adet"
+    above: "Alınması gereken saat"
+- tapOn:
+    leftOf: "2"
+    below: "Gün içinde alınması gereken adet"
+    above: "Alınması gereken saat"
+- assertVisible:
+    text: "1"
+    below: "Gün içinde alınması gereken adet"
+    above: "Alınması gereken saat"
+- tapOn: "08:00"
+- extendedWaitUntil:
+    visible: "Bottom Sheet"
+    timeout: 5000
+- tapOn: "Onayla"
+- extendedWaitUntil:
+    notVisible: "Bottom Sheet"
+    timeout: 5000
+- tapOn: "Kaydet"
+# TC-PROFIL-001 3: the form closes; the medication is listed under "Kayıtlı ilaçlarım"
+- extendedWaitUntil:
+    visible: ${output.ilac}
+    timeout: 15000
+- assertVisible:
+    text: ${output.ilac}
+    below: "Kayıtlı ilaçlarım"
+- assertNotVisible: "İlaç adı gir"
+# TC-PROFIL-001 4. Its "⋯", "Düzenle": a word added to the name, "Kaydet"
+- tapOn: "⋯"
+- extendedWaitUntil:
+    visible: ${output.ilac}
+    timeout: 5000
+- tapOn: "DÜZENLE|Düzenle"
+- extendedWaitUntil:
+    visible: "İlacı düzenle"
+    timeout: 5000
+- tapOn: ${output.ilac}
+- eraseText: 40
+- inputText: ${output.ilac} duzenlendi
+- runFlow:
+    file: ../../subflows/dismiss-keyboard.yaml
+    env:
+      UNCOVERED: "Kaydet"
+- tapOn: "Kaydet"
+# TC-PROFIL-001 4: the list shows the new name
+- extendedWaitUntil:
+    visible: ${output.ilac} duzenlendi
+    timeout: 15000
+# TC-PROFIL-001 5. Its "⋯", "Sil", and "Sil" in the dialog
+- tapOn: "⋯"
+- extendedWaitUntil:
+    visible: ${output.ilac} duzenlendi
+    timeout: 5000
+- tapOn: "SİL|Sil"
+# TC-PROFIL-001 5: "İlacı sil" asks with the name; after it the medication is gone
+- extendedWaitUntil:
+    visible: "İlacı sil"
+    timeout: 5000
+- assertVisible: '"${output.ilac} duzenlendi" silinsin mi\? Bu işlem geri alınamaz\.'
+- tapOn:
+    text: "SİL|Sil"
+    below: "İlacı sil"
+- extendedWaitUntil:
+    notVisible: ${output.ilac} duzenlendi
+    timeout: 15000
+# TC-PROFIL-001 6. Back to "Sen", its settings button, "Çıkış yap"
+- back
+- scrollUntilVisible:
+    element: "Ana"
+    direction: UP
+    timeout: 10000
+- assertVisible: "Sağlığım"
+- tapOn:
+    point: "90%,11%"
+- extendedWaitUntil:
+    visible: "Uygulama ayarları"
+    timeout: 10000
+- tapOn: "Çıkış yap"
+# TC-PROFIL-001 6: the question, then the guest's home, where "Sen" opens the sign-in sheet
+- extendedWaitUntil:
+    visible: "Çıkış yapmak istiyor musun\\?"
+    timeout: 5000
+- tapOn:
+    text: "Çıkış yap"
+    below: "Çıkış yapmak istiyor musun\\?"
+- extendedWaitUntil:
+    visible: "Hoş geldin"
+    timeout: 15000
+- assertVisible: "Giriş yap"
+- assertNotVisible: "Bildirimler"
+- tapOn: "Sen"
+- extendedWaitUntil:
+    visible: "Bottom Sheet"
+    timeout: 5000
+- assertVisible: "E-posta veya kullanıcı adı"

@@ -7,7 +7,7 @@ Kimlik öneki: `TC-ROL`. Misafir korumaları, rol × işlem kuralları, kimlik d
 | Kimlik | Başlık | Öncelik | Otomasyon |
 |---|---|---|---|
 | TC-ROL-001 | Başvurularım: başvurunun gerçek durumu ve reddedilen başvurunun nedeni | P1 | engelli: test hesabı, test verisi |
-| TC-ROL-002 | Sayfa başvurusunda hizmet önerileri kategoriye göre, hizmet listesi uzmanlığa göre gruplu | P1 | engelli: test hesabı, onay gerekli |
+| TC-ROL-002 | Sayfa başvurusunda hizmet önerileri kategoriye göre, hizmet listesi uzmanlığa göre gruplu | P1 | kısmen (Android) |
 
 **Ortak ön koşullar**
 - Test ortamı (apiv3): kullanımdaki test paketi. Emülatör `MF_QA_Pixel` (Türkçe).
@@ -41,22 +41,22 @@ Kimlik öneki: `TC-ROL`. Misafir korumaları, rol × işlem kuralları, kimlik d
 - **Durum:** Taslak (1.6.6 (40), `9ad24e77`): koddan yazıldı, ilk koşuda gözden geçirilecek.
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #10
 - **Sürüm:** 1.6.6 (40) ve sonrası (`9ad24e77`): kategoriye göre hizmet önerisi ve uzmanlık başlıklı hizmet listesi bu sürümde geldi (MF-5356).
-- **Ön koşul ve test verisi:** Oturumlu hesap, kurum sayfası başvurusu başlatılmış ve "Hangi alanlarda hizmet veriyorsun?" ekranına gelinmiş (Expertise ya da ProfileManualAdd > "Devam"). Başvuru gönderilmez (son adım "Gönder"e dokunulmaz).
+- **Ön koşul ve test verisi:** Oturumlu hesap, kurum sayfası başvurusu başlatılmış ve "Hangi alanlarda hizmet veriyorsun?" ekranına gelinmiş (Sen başlığındaki profil menüsü > "Profesyonel profil ekle" > "Şimdi ekleyin." > "Klinik / poliklinik" > "Sayfanın temel bilgileri" > "Devam et"). "Sayfanın temel bilgileri"ndeki "Devam et" hesabın kendi konumunu ve web sitesini değiştirir (BUG-006): formda hesabın "Hesap bilgileri"ndeki ülke ve şehrini seç, web sitesini boş bırak. Başvuru gönderilmez (son adım "Gönder"e dokunulmaz).
 - **Teknik:** Denklik sınıfları: kategori seçilmemiş, önerisi olan kategori, önerisi boş kategori; hata tahmini: kaydırma seçimi.
-- **Otomasyon:** Engelli. Engel: test hesabı (Hesaplar'daki hasta kaydı hekim kaydıyla aynı hesap ve ana kimliği hekim; yalnız hasta kimliği olan bir hesap gerekli); onay gerekli (sayfa formundaki "Devam" hesabın konum ve web sitesini sunucuda değiştirir: `userService.patchProfile`).
+- **Otomasyon:** Kısmen: `maestro/flows/roles/page-application-services.yaml` (1–5), yalnız Android; başvuru gönderilmez, formda hesabın kendi konumu seçilir ve sonunda "Hesap bilgileri"nde değişmediği kontrol edilir. 5. adımdaki küçük harfli "implant" araması `maestro/flows/roles/service-search-turkish-i.yaml`, `known-bug` etiketiyle: BUG-005 düzelene kadar kalır. Elle kalan: önerisi boş kategori (2), 6. adım. Engel: erişilebilirlik düzeltmesi (iOS'ta hizmet penceresinin içi görünmüyor); test verisi (önerisi boş bir kategori bilinmiyor; 6. adım için bekleyen bir sayfa başvurusu gerekir, göndermek onay ister).
 
 **Adımlar**
 1. Kategori seçmeden "Sunduğunuz hizmetler" çiplerine bak.
 2. "Birincil kategori"de bir kategori seç (ör. diş kliniği); hizmet çiplerine yeniden bak. Bir ikincil kategori ekle; yine bak.
 3. Bir öneri çipine dokun; çiplere bak.
-4. "Ara…" ile "Hizmetlerinizi seçin" penceresini aç; listeyi kaydırarak başlıklara bak. Pencerede hızlıca kaydır.
-5. "Hizmet ara"ya bir hizmet adı yaz.
+4. Hizmet çiplerinin sonundaki "＋ Hizmetimi ekleyin" ile "Hizmetlerinizi seçin" penceresini aç (kategorilerin yanındaki "Ara…" kategori listesini açar); listeyi kaydırarak başlıklara bak. Pencerede hızlıca kaydır.
+5. "Hizmet ara"ya bir hizmet adı yaz (ör. "Lazer"); sonra küçük harfle "implant" yaz.
 6. Aynı ekranı ayarlardaki işletme türü düzenleyicisinden (bekleyen başvuru önizlemesi) aç (doğrulanmalı).
 
 **Beklenen sonuç**
-- 1: Popüler hizmetler önerilir.
-- 2: Çipler seçilen kategorilerin en çok sunulan hizmetlerine döner, tekrar etmez; kategorinin önerisi yoksa popüler hizmetler kalır.
-- 3: Seçilen hizmet çiplerin başına geçer, yerine sıradaki öneri gelir.
-- 4: Hizmetler uzmanlık başlıkları altında, başlıklar alfabetik; uzmanlığı olmayanlar en sonda "Diğer" başlığında. Pencereyi açarken seçili olanlar başlıksız en üstte. Hızlı kaydırma hiçbir hizmeti seçmez (TC-ARAMA-002).
-- 5: Eşleşen hizmetler kendi başlıklarıyla görünür; boş kalan başlık çizilmez.
+- 1: Popüler hizmetler önerilir (katalogda `is_popular` olanlar; test sunucusunda ör. "Bariatrik ve Metabolik Cerrahi", "Genel Kontrol").
+- 2: Çipler birincil kategorinin önerilerine döner, tekrar eden çip olmaz (test sunucusunda "Diş Kliniği": "Diş İmplantları", "Estetik Diş Hekimliği", "Genel Diş Tedavileri", "Diş Beyazlatma (Bleaching)", "Gülüş Tasarımı (Hollywood Smile)"). İkincil kategorinin önerileri havuzda birincilinkilerin arkasına eklenir: birincilin önerileri beş çipi dolduruyorsa ikincil kategori eklenince çipler değişmez. Kategorilerin önerisi yoksa popüler hizmetler kalır.
+- 3: Seçilen hizmet seçili olarak çiplerin başına geçer; diğer öneriler yerinde kalır ve çip sayısı beş kalır (seçilen hizmet zaten çiplerde olduğu için yerine yeni öneri gelmez).
+- 4: Hizmetler uzmanlık başlıkları altında, başlıklar alfabetik; uzmanlığı olmayanlar en sonda "Diğer" başlığında (ör. "Medikal" aramasında "Medikal Estetik"ten sonra). Pencereyi açarken seçili olanlar başlıksız, işaretli olarak en üstte. Hızlı kaydırma hiçbir hizmeti seçmez (TC-ARAMA-002).
+- 5: Eşleşen hizmetler kendi başlıklarıyla görünür ("Lazer": "Dermatoloji" altında üç hizmet, "Göz Hastalıkları" altında "Lazer Göz Ameliyatı"); boş kalan başlık çizilmez. "implant" de "Ağız, Diş ve Çene Cerrahisi" altında "Diş İmplantları"nı bulur. Bilinen hata (BUG-005): "İ" ile yazılan hizmetler küçük "i" ile bulunmuyor, "implant" yazınca "Öğe bulunamadı" çıkıyor.
 - 6: Aynı gruplama ve öneriler.

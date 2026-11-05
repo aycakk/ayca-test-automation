@@ -54,5 +54,79 @@
         "status": "pass"
       }
     ]
+  },
+  {
+    "id": "2026-11-04_1740-test-medication-add-edit-delete",
+    "at": "2026-11-04T17:40:00",
+    "env": "test",
+    "package": "9ad24e77",
+    "version": "1.6.6 (248)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "Hasta ilaç ekliyor, düzenliyor, siliyor ve çıkış yapıyor",
+        "status": "pass"
+      }
+    ]
+  },
+  {
+    "id": "2026-11-04_1803-test-question-service-catalog",
+    "at": "2026-11-04T18:03:00",
+    "env": "test",
+    "package": "9ad24e77",
+    "version": "1.6.6 (248)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "Soru formunda Daha fazla tüm hizmetleri ayrı ekranda açıyor, arama ve seçim çalışıyor",
+        "status": "pass"
+      }
+    ]
+  },
+  {
+    "id": "2026-11-04_1827-test-signin-wrong-password",
+    "at": "2026-11-04T18:27:00",
+    "env": "test",
+    "package": "9ad24e77",
+    "version": "1.6.6 (248)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "Yanlış şifreyle giriş reddediliyor, giriş ekranında kalınıyor",
+        "status": "pass"
+      }
+    ]
+  },
+  {
+    "id": "2026-11-04_2026-test-page-application-services",
+    "at": "2026-11-04T20:26:00",
+    "env": "test",
+    "package": "9ad24e77",
+    "version": "1.6.6 (248)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "Sayfa başvurusunda hizmet önerileri kategoriye göre, hizmet listesi uzmanlığa göre gruplu",
+        "status": "pass"
+      }
+    ]
+  },
+  {
+    "id": "2026-11-04_2202-test-page-application",
+    "at": "2026-11-04T22:02:00",
+    "env": "test",
+    "package": "9ad24e77",
+    "version": "1.6.6 (248)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "Hizmet penceresinde küçük harfle \"implant\" araması Diş İmplantları'nı buluyor",
+        "status": "fail"
+      },
+      {
+        "name": "Sayfa başvurusunda hizmet önerileri kategoriye göre, hizmet listesi uzmanlığa göre gruplu",
+        "status": "pass"
+      }
+    ]
   }
 ]

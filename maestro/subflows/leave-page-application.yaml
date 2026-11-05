@@ -1,0 +1,27 @@
+# Leaves the page application that open-page-application-services.yaml
+# started without sending it, and checks that Hesap bilgileri shows the
+# location read at its start (output.location): the form's "Devam et" wrote
+# it back as it was. The Sen tab's settings cog is not in the accessibility
+# tree and is tapped where it sits. Android only.
+appId: ${APP_ID}
+---
+- repeat:
+    while:
+      notVisible: "Sağlığım"
+    times: 6
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible: "Sağlığım"
+    timeout: 10000
+- tapOn:
+    point: "90%,11%"
+- extendedWaitUntil:
+    visible: "Hesap bilgileri"
+    timeout: 10000
+- tapOn: "Hesap bilgileri"
+- extendedWaitUntil:
+    visible: "Konum, ${output.location}"
+    timeout: 10000

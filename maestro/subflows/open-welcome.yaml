@@ -4,20 +4,7 @@
 # this subflow (startsAtWelcome in dashboard/server.mjs).
 appId: ${APP_ID}
 ---
-# A run on a phone clears the app itself before each flow and sets the app's
-# own language, which clearState would drop again: it passes KEEP_STATE=true
-# (scripts/run-ios-tests.sh). Everywhere else the flow clears the app here.
-- runFlow:
-    when:
-      true: ${typeof KEEP_STATE === 'undefined' || KEEP_STATE != 'true'}
-    commands:
-      - launchApp:
-          clearState: true
-- runFlow:
-    when:
-      true: ${typeof KEEP_STATE !== 'undefined' && KEEP_STATE == 'true'}
-    commands:
-      - launchApp
+- runFlow: launch-clean.yaml
 # Android: the "save sign-in info?" dialog a filled form can leave behind when
 # the app is stopped covers the app until it is answered.
 - runFlow: dismiss-autofill-save.yaml

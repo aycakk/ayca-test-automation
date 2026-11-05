@@ -1,0 +1,171 @@
+appId: ${APP_ID}
+name: Sayfa başvurusunda hizmet önerileri kategoriye göre, hizmet listesi uzmanlığa göre gruplu
+# TC-ROL-002 1–5. The patient account starts a clinic page application and
+# goes as far as "Hangi alanlarda hizmet veriyorsun?"; nothing is sent. The
+# page form writes the account's own location, so the shared steps
+# (subflows/open-page-application-services.yaml) pick the location the
+# account already has, and subflows/leave-page-application.yaml checks at the
+# end that Hesap bilgileri still shows it (BUG-006).
+# The services named are the test backend's catalog: the popular ones
+# (is_popular) and "Diş Kliniği"'s suggestions (MF-5356); a catalog change
+# fails an assert here, and then the case's expectations need a new look.
+# Android only: the services list is a bottom sheet, whose content iOS hides
+# from Maestro, and the way to the form taps two buttons that are not in the
+# accessibility tree where they sit.
+# since: 1.6.6 (40) 9ad24e77
+tags:
+  - regression
+  - signed-in
+  - as-patient
+  - android-only
+---
+# TC-ROL-002 Ön koşul. Sign in with the patient account; a new clinic page
+# application up to "Hangi alanlarda hizmet veriyorsun?"
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+- assertVisible: "Ana Sayfa"
+- runFlow: ../../subflows/open-page-application-services.yaml
+# TC-ROL-002 1. No category yet: the popular services
+- scrollUntilVisible:
+    element: "Sunduğunuz hizmetler"
+    direction: DOWN
+    centerElement: true
+    timeout: 10000
+- assertVisible:
+    text: "Bariatrik ve Metabolik Cerrahi"
+    below: "Sunduğunuz hizmetler"
+- assertVisible:
+    text: "Genel Kontrol"
+    below: "Sunduğunuz hizmetler"
+- assertNotVisible: "Gülüş Tasarımı \\(Hollywood Smile\\)"
+# TC-ROL-002 2. "Diş Kliniği" as the primary category: its suggestions
+- tapOn: "Diş Kliniği"
+- extendedWaitUntil:
+    visible:
+      text: "Diş Kliniği"
+      selected: true
+    timeout: 5000
+- scrollUntilVisible:
+    element: "Sunduğunuz hizmetler"
+    direction: DOWN
+    centerElement: true
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Gülüş Tasarımı \\(Hollywood Smile\\)"
+    timeout: 5000
+- assertVisible: "Diş İmplantları"
+- assertVisible: "Estetik Diş Hekimliği"
+- assertVisible: "Genel Diş Tedavileri"
+- assertVisible: "Diş Beyazlatma \\(Bleaching\\)"
+- assertNotVisible: "Bariatrik ve Metabolik Cerrahi"
+- assertNotVisible: "Genel Kontrol"
+# TC-ROL-002 2. A secondary category: the primary's suggestions still fill
+# the five chips (the pool is the primary's first, then the secondary's)
+- tapOn: "Genel Cerrahi Kliniği"
+- extendedWaitUntil:
+    visible:
+      text: "Genel Cerrahi Kliniği"
+      selected: true
+    timeout: 5000
+- assertVisible: "Diş İmplantları"
+- assertVisible: "Estetik Diş Hekimliği"
+- assertVisible: "Genel Diş Tedavileri"
+- assertVisible: "Diş Beyazlatma \\(Bleaching\\)"
+- assertVisible: "Gülüş Tasarımı \\(Hollywood Smile\\)"
+# TC-ROL-002 3. A suggestion chip: selected and first; the other four stay
+- tapOn: "Estetik Diş Hekimliği"
+- extendedWaitUntil:
+    visible:
+      text: "Estetik Diş Hekimliği"
+      selected: true
+      leftOf: "Diş İmplantları"
+    timeout: 5000
+- assertVisible:
+    text: "Diş İmplantları"
+    selected: false
+- assertVisible:
+    text: "Genel Diş Tedavileri"
+    selected: false
+- assertVisible:
+    text: "Diş Beyazlatma \\(Bleaching\\)"
+    selected: false
+- assertVisible:
+    text: "Gülüş Tasarımı \\(Hollywood Smile\\)"
+    selected: false
+# TC-ROL-002 4. "＋ Hizmetimi ekleyin": the selected service on top without a
+# heading, then the specialties in alphabetical order
+- tapOn: "＋ Hizmetimi ekleyin"
+- extendedWaitUntil:
+    visible: "Hizmetlerinizi seçin"
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "Acil Tıp"
+    timeout: 10000
+- assertVisible:
+    text: "Estetik Diş Hekimliği"
+    above: "Acil Tıp"
+- assertVisible:
+    text: "✓"
+    above: "Acil Tıp"
+- assertVisible:
+    text: "Ağız, Diş ve Çene Cerrahisi"
+    below: "Acil Tıp"
+# TC-ROL-002 4. Fast flings down the list select nothing (checked on the
+# chips at the end)
+- repeat:
+    times: 15
+    commands:
+      - swipe:
+          start: "50%,85%"
+          end: "50%,45%"
+          duration: 120
+# TC-ROL-002 4. Services without a specialty come last, under "Diğer": after
+# "Medikal Estetik", which an alphabetical order would put after it
+- tapOn: "Hizmet ara"
+- inputText: "Medikal"
+- extendedWaitUntil:
+    visible: "Medikal Malzeme ve Cihaz"
+    timeout: 5000
+- assertVisible:
+    text: "Diğer"
+    below: "Medikal Estetik"
+# TC-ROL-002 5. A service name: the matches under their own headings, and
+# no heading without a match. Lower-case "implant" is the known-bug flow
+# roles/service-search-turkish-i.yaml (BUG-005).
+- eraseText: 10
+- inputText: "Lazer"
+- extendedWaitUntil:
+    visible: "Lazer Göz Ameliyatı"
+    timeout: 5000
+- assertVisible:
+    text: "Lazer Epilasyon"
+    below: "Dermatoloji"
+- assertVisible:
+    text: "Göz Hastalıkları"
+    below: "Lazerle Dövme Silme"
+- assertVisible:
+    text: "Lazer Göz Ameliyatı"
+    below: "Göz Hastalıkları"
+- assertNotVisible: "Acil Tıp"
+- assertNotVisible: "Medikal Estetik"
+- tapOn: "Bitti"
+- extendedWaitUntil:
+    notVisible: "Hizmetlerinizi seçin"
+    timeout: 5000
+# TC-ROL-002 4. The flings selected nothing: a service selected by them
+# would stand first among the chips and push "Gülüş Tasarımı" out
+- assertVisible:
+    text: "Estetik Diş Hekimliği"
+    selected: true
+- assertVisible:
+    text: "Gülüş Tasarımı \\(Hollywood Smile\\)"
+    selected: false
+- assertVisible:
+    text: "Diş İmplantları"
+    selected: false
+# Back to Sen without sending the application; the account's location is as
+# it was
+- runFlow: ../../subflows/leave-page-application.yaml

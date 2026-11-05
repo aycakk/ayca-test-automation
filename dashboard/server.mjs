@@ -1561,6 +1561,8 @@ const findTestDir = (runDir, kind, name, status = null) => {
 };
 
 const SUBFLOW_NAMES = {
+  'open-welcome': 'Karşılama ekranını aç',
+  'launch-clean': 'Uygulamayı temiz aç',
   'enter-as-guest': 'Misafir olarak giriş',
   'allow-notifications': 'Bildirim izni',
   'open-deeplink': 'Bağlantıyı aç',
@@ -1610,7 +1612,10 @@ const readSteps = testDir => {
       continue;
     }
     if (type === 'runScriptCommand') {
-      steps.push({ ...base, text: `Test verisini hazırla (${path.basename(body.sourceDescription ?? 'betik')})` });
+      // The iOS simulator's clean launch (subflows/launch-clean.yaml) clears
+      // the app's data through the run's helper, where Android's clearState does.
+      const script = path.basename(body.sourceDescription ?? 'betik');
+      steps.push({ ...base, text: script === 'clear-app-data.js' ? 'Uygulamanın verilerini sil' : `Test verisini hazırla (${script})` });
       continue;
     }
     // A value from a test account (MAESTRO_<ROLE>_EMAIL, …) is named, not shown.

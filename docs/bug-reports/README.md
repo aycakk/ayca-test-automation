@@ -7,6 +7,10 @@ Geliştirici ekibine iletilecek hatalar, `docs/templates/bug-report.md` biçimin
 | [BUG-001](BUG-001-username-limit-message-150.md) | Kullanıcı adı 50 karakterle sınırlı ama uyarı "en fazla 150 karakter" diyor | Düşük | Cihaz (emülatör) ve otomatik test | Açık |
 | [BUG-002](BUG-002-password-toggle-label-english.md) | Şifre göster/gizle düğmesinin etiketi Türkçe arayüzde İngilizce | Düşük | Cihaz (emülatör) ve kod | Açık |
 | [BUG-003](BUG-003-android-signin-freezes-without-onesignal.md) | Android'de OneSignal anahtarı olmayan pakette girişten sonra uygulama açılış ekranında donuyor | Orta | Cihaz (emülatör) ve kod | Açık |
+| [BUG-004](BUG-004-android-back-discards-question-without-asking.md) | Android'de geri tuşu, yazılmış soruyu "Gönderi silinsin mi?" diye sormadan siliyor | Orta | Cihaz (emülatör) ve kod | Açık |
+| [BUG-005](BUG-005-service-search-misses-turkish-capital-i.md) | Hizmet seçme penceresinde "implant" araması "Diş İmplantları"nı bulmuyor (Türkçe "İ" küçük "i" ile eşleşmiyor) | Orta | Cihaz (emülatör) ve kod | Açık |
+| [BUG-006](BUG-006-page-form-overwrites-personal-location.md) | Kurum sayfası formu "Kişisel hesabının bilgileri etkilenmez" diyor ama "Devam et" kişisel hesabın konumunu ve web sitesini değiştiriyor | Orta | Cihaz (emülatör) ve kod | Açık |
+| [BUG-007](BUG-007-guest-tap-ignored-on-slow-first-launch.md) | İlk açılışta açılış istekleri yavaşken "Misafir olarak devam et"e dokunmak karşılık bulmuyor | Orta | Cihaz (simülatör), bir kez | Doğrulanmalı |
 
 **Kaynak:** Cihaz (telefonda ya da simülatörde görüldü), Kod ya da Çeviri dosyası (kaynak kodda doğrulandı, cihazda denenemedi), Sunucu, Yapılandırma, Repo.
 
