@@ -29,7 +29,7 @@
 ## Kanıt
 
 - Ekran görüntüsü ya da video:
-- Maestro raporu: `reports/<çalıştırma>/report.html`
+- Rapor: `reports/<çalıştırma>/report.html` (adımlar ve ekran görüntüleri)
 - API yanıtı ya da konsol satırı (varsa):
 
 ## Notlar

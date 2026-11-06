@@ -31,6 +31,10 @@
 # every flow after it fail within seconds: the run then runs those flows once
 # more in a new Maestro run, and their new results count instead
 # (scripts/lib/rerun.mjs). Not on the iPhone, which runs maestro-runner.
+# The run's page is report.html (scripts/lib/report-html.mjs): each test's
+# steps in Turkish with its screenshots. Maestro's own pages stay next to it as
+# maestro-report*.html (-NN for each repetition or each flow on a phone,
+# -yeniden for the flows run again).
 # IOS_DEVICE=iphone (with PLATFORM=ios) runs on the paired iPhone through
 # maestro-runner (scripts/maestro-runner.sh), with the MediFinder installed
 # there from TestFlight as it is: nothing is installed, reset or restarted
@@ -413,21 +417,6 @@ else
   TARGET=("$ROOT/maestro" --include-tags "$TAG" --exclude-tags "$EXCLUDE")
 fi
 
-# report.html of a run made of several Maestro runs: a page linking each one's
-# report, in the order they ran (a rerun's page after its own run's).
-write_report_index() {
-  local page name
-  {
-    echo "<!doctype html><meta charset=utf-8><title>MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)</title>"
-    echo "<h1>MediFinder $PLATFORM_NAME ($ENV_NAME, $TAG)</h1><p>$1; raporları:</p><ol>"
-    while IFS= read -r page; do
-      name="$(basename "$page" .html)"
-      echo "<li><a href=\"$name.html\">${name/-yeniden/: test sürücüsü koptuktan sonra yeniden koşulanlar}</a></li>"
-    done < <(ls -tr "$RUN_DIR"/report-*.html 2>/dev/null)
-    echo "</ol>"
-  } >"$RUN_DIR/report.html"
-}
-
 # Marks the start, to find Maestro's own logs of this run in ~/.maestro/tests.
 STARTED="$(mktemp)"
 STARTED_MS="$(($(date +%s) * 1000))"
@@ -465,7 +454,6 @@ ROUND_MARK="$(mktemp)"
 ROUND_LOG="$(mktemp)"
 RUN_FLOWS="$(mktemp)"
 LOST_LIST="$(mktemp)"
-RERUNS=0
 MAESTRO_ENV=(-e APP_ID="$APP_ID" -e PLATFORM="$PLATFORM" -e APP_ENV="$ENV_NAME")
 # A step before each Maestro run (a phone clears the app first).
 BEFORE_RUN=""
@@ -479,8 +467,8 @@ if [[ "$PLATFORM" == ios && -z "$IPHONE" ]]; then
   MAESTRO_ENV+=(-e SIM_CLEAR_URL="$SIM_CLEAR_URL")
 fi
 
-# One Maestro run of the flows ($2…: files, folders, tag options) into the
-# report page $1.
+# One Maestro run of the flows ($2…: files, folders, tag options) into
+# Maestro's report page $1.
 maestro_run() {
   local output="$1"
   shift
@@ -547,7 +535,6 @@ run_flows() {
   failed="$(grep -c '^\[Failed\]' "$ROUND_LOG" || true)"
   reported="$(grep -cE '^\[(Passed|Failed)\]' "$ROUND_LOG" || true)"
   if rerun_lost "$list" "${output%.html}-yeniden.html"; then
-    RERUNS=$((RERUNS + LOST))
     if [[ "$failed" -le "$LOST" && "$reported" -ge "$(grep -c . "$list")" ]]; then run_status=$RERUN_STATUS; fi
   fi
   return "$run_status"
@@ -580,16 +567,6 @@ if [[ -n "$IPHONE" ]]; then
       break
     fi
   done
-  # One page that links each repetition's report (maestro-runner's own HTML).
-  {
-    echo "<!doctype html><meta charset=utf-8><title>MediFinder iPhone ($ENV_NAME, $TAG)</title>"
-    echo "<h1>MediFinder iPhone ($ENV_NAME, $TAG)</h1><p>iPhone'da TestFlight sürümüyle koşuldu; raporları:</p><ol>"
-    for page in "$RUN_DIR"/iphone-*/report.html; do
-      [[ -f "$page" ]] || continue
-      echo "<li><a href=\"$(basename "$(dirname "$page")")/report.html\">$(basename "$(dirname "$page")")</a></li>"
-    done
-    echo "</ol>"
-  } >"$RUN_DIR/report.html"
 elif [[ "$PLATFORM" == android && "$ANDROID_SERIAL" != emulator-* ]]; then
   # A phone keeps its own system language, and a flow's clearState also drops
   # the app's own language (Android clears it with the app's data). So on a
@@ -608,35 +585,21 @@ elif [[ "$PLATFORM" == android && "$ANDROID_SERIAL" != emulator-* ]]; then
     while IFS= read -r file <&3; do
       n=$((n + 1))
       printf '%s\n' "$file" >"$RUN_FLOWS"
-      run_flows "$RUN_DIR/report-$(printf '%02d' "$n").html" "$RUN_FLOWS" "$file" || status=$?
+      run_flows "$RUN_DIR/maestro-report-$(printf '%02d' "$n").html" "$RUN_FLOWS" "$file" || status=$?
     done 3< <(selected_flows)
   done
-  what="Telefonda her test ayrı koşuldu"
-  [[ "$RERUNS" -eq 0 ]] || what="$what; test sürücüsü koptuğu için $RERUNS test yeniden koşuldu"
-  write_report_index "$what"
 else
   # The flows Maestro runs, as selected_flows finds them: those its driver
   # loses are looked up among them.
   selected_flows >"$RUN_FLOWS"
   for ((round = 1; round <= REPEAT; round++)); do
-    output="$RUN_DIR/report.html"
+    output="$RUN_DIR/maestro-report.html"
     if [[ "$REPEAT" -gt 1 ]]; then
-      output="$RUN_DIR/report-$(printf '%02d' "$round").html"
+      output="$RUN_DIR/maestro-report-$(printf '%02d' "$round").html"
       echo "Tekrar $round/$REPEAT" | tee -a "$RUN_DIR/maestro.log"
     fi
     run_flows "$output" "$RUN_FLOWS" "${TARGET[@]}" || status=$?
   done
-  # With a rerun, report.html becomes the page that links the run's report and the rerun's.
-  if [[ "$RERUNS" -gt 0 && "$REPEAT" -eq 1 ]]; then
-    [[ ! -f "$RUN_DIR/report.html" ]] || mv "$RUN_DIR/report.html" "$RUN_DIR/report-01.html"
-    [[ ! -f "$RUN_DIR/report-yeniden.html" ]] || mv "$RUN_DIR/report-yeniden.html" "$RUN_DIR/report-01-yeniden.html"
-  fi
-  if [[ "$REPEAT" -gt 1 || "$RERUNS" -gt 0 ]]; then
-    what="Testler $REPEAT kez arka arkaya koşuldu"
-    [[ "$REPEAT" -gt 1 ]] || what="Testler koşuldu"
-    [[ "$RERUNS" -eq 0 ]] || what="$what; test sürücüsü koptuğu için $RERUNS test yeniden koşuldu"
-    write_report_index "$what"
-  fi
 fi
 
 # wait takes the "Terminated" notice bash would otherwise print for it.
@@ -663,5 +626,6 @@ node "$ROOT/scripts/lib/crashes.mjs" collect "$RUN_DIR" "$APP_ID" "$STARTED_MS" 
 WHAT="$TAG"
 [[ -z "$FLOW" ]] || WHAT="$(basename "$FLOW")"
 "$ROOT/scripts/summarize-run.sh" "$RUN_DIR" "$ENV_NAME" "$WHAT" || echo "Could not write summary.md" >&2
+node "$ROOT/scripts/lib/report-html.mjs" "$RUN_DIR" || echo "Could not write report.html" >&2
 echo "Report: $RUN_DIR"
 exit "$status"

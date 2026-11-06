@@ -106,7 +106,8 @@ Bir adımda seçilebilecek bir şey yoksa sonraki adımlar "Önce 3. adımda pak
 
 Her koşu `reports/<tarih>_<saat>-<ortam>-<ne koşuldu>/` klasörüne yazılır. İçinde:
 
-- `report.html`: Maestro'nun raporu (tarayıcıda açılır). Koşu birden çok Maestro oturumundan oluştuysa (tekrarlar, sürücü kopunca yeniden koşu) her birinin raporuna bağlantı veren bir sayfadır.
+- `report.html`: koşunun Türkçe raporu (tarayıcıda açılır). Sonuç, cihaz ve paketin altında her test, ekran görüntüleri ve adımlarıyla yer alır; kalan testte kaldığı adım ve hata anının görüntüsü görünür.
+- `maestro-report.html`: Maestro'nun kendi teknik raporu. Koşu birden çok Maestro oturumundan oluştuysa (tekrarlar, sürücü kopunca yeniden koşu) her birinin raporu ayrıdır (`maestro-report-01.html`, `-yeniden` ile biten); hepsi `report.html`'in sonundan açılır.
 - `summary.md`: kısa Türkçe özet.
 - `maestro.log`: koşunun bütün çıktısı.
 - `build-info.txt`: test edilen paketin sürümü ve commit'i.
@@ -147,7 +148,7 @@ Nerede görünür:
 - **Özet:** Özette (`summary.md`) "Yeniden koşu" satırı ve "Yeniden koşulanlar" bölümü olur. Bölüm her testi yeniden koşudaki sonucuyla listeler.
 - **Koşunun penceresi:** "N yeniden koşuldu" sayısı görünür ve bu testlerin yanında "yeniden koşuldu" etiketi olur. Bir testin ayrıntısı yeniden koşudaki denemeyi gösterir.
 - **Çökmeler:** Kopmanın kendisi yine "Çökmeler"de durur: "… N test bundan etkilendi, yeniden koşuldu".
-- **Rapor:** `report.html` iki raporu bağlar: koşunun kendi raporu ve yeniden koşulanlarınki (`-yeniden` ile biten).
+- **Rapor:** `report.html`'de testin iki denemesi de görünür (ilk koşu ve yeniden koşu). Maestro'nun yeniden koşu raporu `-yeniden` ile biter.
 
 Bu yalnız simülatör, emülatör ve Android telefon koşularında olur. iPhone koşuları başka bir araçla (maestro-runner) yapıldığı için orada yeniden koşu yok.
 
@@ -210,6 +211,9 @@ Modüller, birden çok yerin kullandığı kuralları tek bir yerde tutar. Panel
 | `crashes.mjs` | Koşudaki gerçek çökmeleri ayıklar: uygulama çökmesi, donma, bellek yüzünden kapatılma, cihazın kopması; testin kendi yeniden başlatmalarını saymaz |
 | `rerun.mjs` | Maestro'nun sürücüsü koptuğunda kesilen testleri bulur; koşu bunları bir kez daha koşar. Özete ve panele son sonuçları verir |
 | `runner.mjs` | iPhone koşularının sonuçlarını Maestro'nun satırlarına çevirir |
+| `report-html.mjs` | Koşunun Türkçe raporunu (`report.html`) yazar: sonuç, cihaz, paket, her testin ekran görüntüleri ve adımları |
+| `steps.mjs` | Bir testin Maestro kaydını Türkçe adımlara çevirir; panelin test penceresi ve rapor aynı sözleri kullanır |
+| `runs.mjs` | Koşu klasörlerinin adlarının anlamı (test grubu, alan) ve özetin sonuç satırı; panel ve rapor ortak kullanır |
 | `sim-clear.mjs` | iOS simülatöründe her testten önce uygulamanın verisini siler, uygulamayı silip yeniden kurmadan (Android'de bunu Maestro kendisi yapar). Dil kontrolünde de her dilden önce aynısını yapar. Koşu boyunca açık kalır; her silme raporun `sim-clear.log` dosyasında bir satırdır |
 | `lock.sh` | Kilitler: aynı cihazda aynı anda tek koşu olur |
 | `setup.sh` | Kurulumun listesi: proje bu Mac'te neye ihtiyaç duyar, her biri yerinde mi (Android SDK sürümlerini uygulamanın kendi dosyasından okur) |
@@ -275,7 +279,7 @@ Ekip kimliği ve yardımcının kendi uygulama kimliği yerel `.env`'de (`IOS_TE
 **Nasıl koşar**
 
 - Uygulama silinmez, sıfırlanmaz, yeniden kurulmaz: testler onu telefonda bulduğu hâliyle kullanır. Karşılama ekranıyla başlayan testler (giriş ve kayıt ekranları, bildirim izni) bu yüzden iPhone'da koşmaz; form bunları "karşılama ekranıyla başlıyor" diye ayrıca söyler, simülatörde koşarlar.
-- Koşuyu maestro-runner yürütür. Her tekrarın raporu ayrı bir klasöre yazılır (`iphone-01/report.html`), sonuçlar özetle ve Geçmiş'le aynı biçimde görünür; Geçmiş'te koşunun yanında "iPhone · cihazdaki" yazar.
+- Koşuyu maestro-runner yürütür. Her tekrarın raporu ayrı bir klasöre yazılır (`iphone-01/report.html`; adımlar ve ekran görüntüleri orada), koşunun `report.html`'i sonuçları listeler ve bunlara bağlantı verir; sonuçlar özetle ve Geçmiş'le aynı biçimde görünür; Geçmiş'te koşunun yanında "iPhone · cihazdaki" yazar.
 - **Bir testi iPhone'a almak:** önce iPhone'da üç kez arka arkaya geçmeli. Terminal'den: `IPHONE_TRY=1 PLATFORM=ios IOS_DEVICE=iphone REPEAT=3 scripts/run-ios-tests.sh test maestro/flows/<alan>/<test>.yaml`. Geçerse testin etiketlerine `iphone` eklenir; o andan itibaren formda iPhone'da seçilebilir.
 - **Sınırlar:** TestFlight sürümünde analitik, bildirimler ve OTA güncellemesi açıktır: koşular gerçek kullanıcı gibi sayılır, uygulamanın kodu derlendiği koddan farklı olabilir. Alttan açılan pencerelerin içi iOS'ta test aracına görünmez: testler yalnız pencerenin açıldığını kontrol eder, içini ekran görüntüsü gösterir.
 
@@ -302,7 +306,7 @@ Proje başka bir Mac'e birkaç adımda taşınır; kurulumu `Kurulum.command` ya
 | Araçlar | Node.js, Java 17, Maestro, Android SDK araçları, adb |
 | Ayarlar | `.env`'i oluşturur, mf-mobile'ın yerini sorar; hesap dosyası varsa iznini yalnız sana açık yapar |
 | Android SDK | Google'ın lisanslarını gösterir (sen kabul edersin); uygulamanın istediği SDK, NDK ve emülatör imajını indirir (birkaç GB) |
-| Emülatör | MF_QA_Pixel'i oluşturup hazırlar (Türkçe, konum İstanbul) |
+| Emülatör | MF_QA_Pixel'i oluşturup hazırlar (Türkçe, konum İstanbul; elle ya da Studio'dan kalan sahte konum her koşuda silinir) |
 | Panel uygulaması | "MF Test Paneli"ni Uygulamalar'a kurar ve paneli açar |
 | iOS (isteğe bağlı) | Xcode varsa: lisansı, iOS simülatör sürümü, CocoaPods ve MF QA iPhone 17 |
 | Kontrol | Projenin kendi testlerini koşar ve son durumu listeler |

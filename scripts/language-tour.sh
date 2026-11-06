@@ -11,7 +11,8 @@
 # clearState would delete and reinstall the app on the simulator.
 #
 # Usage: scripts/language-tour.sh [test|prod]
-# Output: reports/<date>_<time>-<env>-language-tour/ with summary.md and artifacts/
+# Output: reports/<date>_<time>-<env>-language-tour/ with summary.md, report.html
+# (each language's screenshots, scripts/lib/report-html.mjs) and artifacts/
 set -euo pipefail
 
 ENV_NAME="${1:-test}"
@@ -125,11 +126,12 @@ compress_device_logs "$RUN_DIR/artifacts"
   echo "| Sonuç | **$PASS/$((PASS + FAIL)) dil geçti** |"
   echo "| Ortam | $ENV_NAME |"
   echo "| Paket | commit \`${COMMIT:0:8}\` |"
-  echo "| Ekran görüntüleri | \`artifacts/<dil>/\`: karşılama ve ana sayfa |"
+  echo "| Rapor | \`report.html\`: her dilin karşılama ve ana sayfa görüntüsü (\`artifacts/<dil>/\`) |"
   echo
   echo "| Dil | Sonuç | Not |"
   echo "|---|---|---|"
   printf '%s' "$ROWS"
 } >"$RUN_DIR/summary.md"
+node "$ROOT/scripts/lib/report-html.mjs" "$RUN_DIR" || echo "Could not write report.html" >&2
 echo "Report: $RUN_DIR"
 [[ "$FAIL" -eq 0 ]]

@@ -35,6 +35,8 @@ import { AccountError, accountsFile, makeDefault, publicAccount, readAccounts, r
 import { automationView } from '../scripts/lib/automation.mjs';
 import { KIND_LABELS as CRASH_LABELS, androidEvents, readCrashes, readSystemCrashes } from '../scripts/lib/crashes.mjs';
 import { reruns } from '../scripts/lib/rerun.mjs';
+import { findTestDir, readSteps, walkFiles } from '../scripts/lib/steps.mjs';
+import { AREAS, AREA_NAMES, KIND_LABELS, RUN_ID, statusOf, summaryResult } from '../scripts/lib/runs.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // iOS simulator or Android phone, from .env (scripts/lib/platform.mjs); read
@@ -83,42 +85,8 @@ const ACTIONS = {
   'build-prod': { label: 'Canlı test paketi', script: BUILD_SCRIPT, args: ['prod'], takesCommit: true, needsCommit: true },
 };
 
-// The app's areas, in the order the dashboard shows them. An area's automated
-// flows live in maestro/flows/<key>/ and its written manual cases in
-// docs/test-cases/<cases>; docs/areas.md maps each to the app's code.
-const AREAS = [
-  { key: 'onboarding', name: 'Açılış', icon: 'phone' },
-  { key: 'auth', name: 'Giriş ve oturum', icon: 'key', cases: 'auth-session.md' },
-  { key: 'home', name: 'Ana sayfa', icon: 'home', cases: 'home.md' },
-  { key: 'search', name: 'Arama ve keşif', icon: 'search', cases: 'search.md' },
-  { key: 'profile', name: 'Uzman profili', icon: 'idCard' },
-  { key: 'community', name: 'Topluluk', icon: 'users', cases: 'community.md' },
-  { key: 'quote', name: 'Teklif ve Talebim', icon: 'quote', cases: 'my-request-quote.md' },
-  { key: 'messaging', name: 'Mesajlar', icon: 'mail', cases: 'messaging.md' },
-  { key: 'notifications', name: 'Bildirim ve bağlantılar', icon: 'bell', cases: 'notifications-deeplinks.md' },
-  { key: 'payments', name: 'Ödeme ve abonelik', icon: 'card', cases: 'payments-subscription.md' },
-  { key: 'list-sales', name: 'Liste satışı', icon: 'listSales', cases: 'list-sales.md' },
-  { key: 'leads', name: 'Lead havuzu', icon: 'leads', cases: 'lead-pool.md' },
-  { key: 'roles', name: 'Roller ve ekip', icon: 'team', cases: 'roles-permissions.md' },
-  { key: 'account', name: 'Hesap ve ayarlar', icon: 'settings', cases: 'profile-settings.md' },
-  { key: 'emergency', name: 'Acil durum', icon: 'emergency', cases: 'emergency.md' },
-];
-const AREA_NAMES = Object.fromEntries(AREAS.map(area => [area.key, area.name]));
 const CASES_DIR = path.join(ROOT, 'docs', 'test-cases');
 
-// Report folder suffixes (reports/<date>_<time>-[<env>-]<kind>) and their names.
-const KIND_LABELS = {
-  smoke: 'Smoke testi',
-  regression: 'Regresyon testi',
-  'known-bug': 'Bilinen hatalar',
-  'signed-in': 'Hesaplı testler',
-  'prod-safe': 'Canlı kontrol',
-  all: 'Tüm testler',
-  'language-tour': 'Dil kontrolü',
-  'api-readiness': 'Sunucu kontrolü',
-};
-// The suffix may hold any flow file name (Turkish letters, spaces), never a path.
-const RUN_ID = /^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})-([^/\\\0]+)$/;
 const NIGHTLY_ID = /^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})$/;
 
 // data: more fields for the page next to the message (e.g. the plan that already exists).
@@ -153,21 +121,6 @@ const readTail = (file, bytes) => {
 };
 
 const stripAnsi = text => text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/\r/g, '\n');
-
-const walkFiles = (dir, depth = 6) => {
-  if (depth < 0) return [];
-  let entries = [];
-  try {
-    entries = fs.readdirSync(dir, { withFileTypes: true });
-  } catch {
-    return [];
-  }
-  return entries.flatMap(entry => {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return walkFiles(full, depth - 1);
-    return entry.isFile() ? [full] : [];
-  });
-};
 
 const stamp = () => {
   const d = new Date();
@@ -1362,24 +1315,6 @@ const busyLocks = () =>
 
 // ── Reports ──────────────────────────────────────────────────────────────
 
-const summaryResult = md => md.match(/^\| Sonuç \| \*\*(.*)\*\* \|$/m)?.[1] ?? null;
-
-const statusOf = (kind, result) => {
-  if (!result) return 'none';
-  if (kind === 'known-bug') return /düzelmiş/.test(result) ? 'info' : 'warn';
-  if (kind === 'api-readiness') {
-    const count = re => Number(result.match(re)?.[1] ?? 0);
-    if (count(/canlıda eksik (\d+)/) > 0) return 'fail';
-    return count(/ikisinde eksik (\d+)/) > 0 ? 'warn' : 'pass';
-  }
-  if (kind === 'language-tour') {
-    const m = result.match(/(\d+)\/(\d+) dil geçti/);
-    return m && m[1] === m[2] ? 'pass' : 'fail';
-  }
-  if (/KALDI|Hiçbir test çalışmadı/.test(result)) return 'fail';
-  return /geçti/.test(result) ? 'pass' : 'none';
-};
-
 const describeRun = (id, flows) => {
   const [, year, month, day, hour, minute, rest] = id.match(RUN_ID);
   const envMatch = rest.match(/^(test|prod)-(.+)$/);
@@ -1479,166 +1414,10 @@ const screenshotGroups = (dir, failed) => {
     .sort((a, b) => Number(b.failed) - Number(a.failed) || a.title.localeCompare(b.title, 'tr'));
 };
 
-// A Maestro selector regex as words: ".*, Gönderi, .*" → "…, Gönderi, …",
-// "A|B" → "A" ya da "B".
-const readableRegex = regex => {
-  const text = String(regex ?? '')
-    .replace(/^\.\*/, '…')
-    .replace(/\.\*$/, '…')
-    .replace(/\\(.)/g, '$1');
-  return /^[^()]*\|[^()]*$/.test(text) ? text.split('|').map(part => `"${part}"`).join(' ya da ') : `"${text}"`;
-};
-
-// One Maestro command as a Turkish step, or null for bookkeeping commands.
-const describeCommand = command => {
-  const [type, body = {}] = Object.entries(command)[0] ?? [];
-  const selector = body.selector?.textRegex ?? body.selector?.idRegex;
-  switch (type) {
-    case 'launchAppCommand': {
-      const permissions = Object.entries(body.permissions ?? {}).map(([name, value]) => `${name}: ${value}`).join(', ');
-      return `Uygulamayı ${body.clearState ? 'verilerini silerek ' : ''}aç${permissions ? ` (izinler: ${permissions})` : ''}`;
-    }
-    case 'tapOnElement':
-      return `${readableRegex(selector)} öğesine dokun${body.selector?.index ? ` (${Number(body.selector.index) + 1}. eşleşen)` : ''}`;
-    case 'tapOnPoint':
-    case 'tapOnPointV2Command':
-      return `Ekranda ${body.point ?? `${body.x},${body.y}`} konumuna dokun`;
-    case 'inputTextCommand':
-      return body.label ? `${body.label}` : `"${body.text}" yaz`;
-    case 'pressKeyCommand':
-      return `Klavyede ${body.code} tuşuna bas`;
-    case 'eraseTextCommand':
-      return 'Yazılan metni sil';
-    case 'backPressCommand':
-      return 'Geri git';
-    case 'hideKeyboardCommand':
-      return 'Klavyeyi kapat';
-    case 'openLinkCommand':
-      return `"${body.link}" bağlantısını aç`;
-    case 'scrollCommand':
-      return 'Aşağı kaydır';
-    case 'scrollUntilVisibleCommand':
-      return `${readableRegex(body.selector?.textRegex)} görünene kadar kaydır`;
-    case 'swipeCommand':
-      return 'Ekranı kaydır';
-    case 'assertConditionCommand': {
-      const condition = body.condition ?? {};
-      // A flow's own wording for a step, e.g. assertTrue with a label in a known-bug flow.
-      if (body.label) return body.label;
-      if (condition.visible) return `${readableRegex(condition.visible.textRegex ?? condition.visible.idRegex)} görünmeli`;
-      if (condition.notVisible) return `${readableRegex(condition.notVisible.textRegex ?? condition.notVisible.idRegex)} görünmemeli`;
-      return null;
-    }
-    default:
-      return null;
-  }
-};
-
-// Whether a test's folder (below) records a failed step.
-const failedIn = dir => {
-  try {
-    return JSON.parse(fs.readFileSync(path.join(dir, 'commands.json'), 'utf8')).some(entry => entry.metadata?.status === 'FAILED');
-  } catch {
-    return false;
-  }
-};
-
-// The folder Maestro wrote for one test of a run: artifacts/<time>/<test>/,
-// or artifacts/<language>/<time>/<test>/ in the language tour. A test that ran
-// more than once in the run (REPEAT, or again after Maestro lost its driver)
-// has a folder per run: status "fail" or "pass" picks the latest that failed
-// or passed, else the latest.
-const findTestDir = (runDir, kind, name, status = null) => {
-  const artifacts = path.join(runDir, 'artifacts');
-  const dirs = walkFiles(artifacts)
-    .filter(file => file.endsWith(`${path.sep}commands.json`))
-    .map(file => path.dirname(file));
-  if (kind === 'language-tour') return dirs.find(dir => path.relative(artifacts, dir).split(path.sep)[0] === name) ?? null;
-  // artifacts/<time>/<test>/: the latest run first.
-  const runs = dirs.filter(dir => path.basename(dir).normalize('NFC') === name).sort().reverse();
-  const wanted = status === 'fail' || status === 'pass' ? runs.find(dir => failedIn(dir) === (status === 'fail')) : null;
-  return wanted ?? runs[0] ?? null;
-};
-
-const SUBFLOW_NAMES = {
-  'open-welcome': 'Karşılama ekranını aç',
-  'launch-clean': 'Uygulamayı temiz aç',
-  'enter-as-guest': 'Misafir olarak giriş',
-  'allow-notifications': 'Bildirim izni',
-  'open-deeplink': 'Bağlantıyı aç',
-  'open-sign-in': 'Giriş ekranını aç',
-  'search-count': 'Arama sonucunu say',
-  'sign-in': 'Test hesabıyla giriş',
-  'dismiss-keyboard': 'Klavyeyi kapat',
-  'dismiss-autofill-save': '"Giriş bilgileri kaydedilsin mi?" penceresini kapat',
-  'dismiss-location-settings': 'Konum ayarı penceresini kapat',
-};
-
-// Every step of a test in words, from Maestro's commands.json: bookkeeping
-// commands and skipped conditional blocks are left out, a subflow becomes a
-// heading over its indented steps, a screenshot sits at the step that took
-// it, and the failed step carries the moment of failure.
-const readSteps = testDir => {
-  let commands;
-  try {
-    commands = JSON.parse(fs.readFileSync(path.join(testDir, 'commands.json'), 'utf8'));
-  } catch {
-    return null;
-  }
-  let failureShots = [];
-  try {
-    failureShots = fs.readdirSync(path.join(testDir, 'screenshots'));
-  } catch {}
-  const steps = [];
-  let flow = null;
-  for (const entry of commands) {
-    const meta = entry.metadata ?? {};
-    const command = meta.evaluatedCommand ?? entry.command ?? {};
-    flow ??= command.defineVariablesCommand?.env?.MAESTRO_FILENAME ?? null;
-    if (meta.status === 'SKIPPED') continue;
-    const [type, body = {}] = Object.entries(command)[0] ?? [];
-    const base = { status: meta.status, depth: meta.depth ?? 0, ms: meta.duration ?? 0, at: meta.timestamp ?? null };
-    if (type === 'runFlowCommand') {
-      // A conditional block (e.g. answer a prompt if it appears) shows only its steps.
-      if (!body.condition) {
-        const name = path.basename(body.sourceDescription ?? '', '.yaml');
-        steps.push({ ...base, group: true, text: SUBFLOW_NAMES[name] ?? name });
-      }
-      continue;
-    }
-    if (type === 'takeScreenshotCommand') {
-      const file = path.join(testDir, 'takeScreenshot', `${body.path}.png`);
-      steps.push({ ...base, text: `Ekran görüntüsü: ${body.path}`, image: fs.existsSync(file) ? { url: reportUrl(file), caption: body.path } : null });
-      continue;
-    }
-    if (type === 'runScriptCommand') {
-      // The iOS simulator's clean launch (subflows/launch-clean.yaml) clears
-      // the app's data through the run's helper, where Android's clearState does.
-      const script = path.basename(body.sourceDescription ?? 'betik');
-      steps.push({ ...base, text: script === 'clear-app-data.js' ? 'Uygulamanın verilerini sil' : `Test verisini hazırla (${script})` });
-      continue;
-    }
-    // A value from a test account (MAESTRO_<ROLE>_EMAIL, …) is named, not shown.
-    const accountValue = type === 'inputTextCommand' && entry.command?.inputTextCommand?.text?.match(/\$\{MAESTRO_([A-Z_]+)_(EMAIL|PASSWORD)\}/);
-    const text = accountValue
-      ? body.label ?? `Test hesabının ${accountValue[2] === 'EMAIL' ? 'e-postası' : 'şifresi'} yazılıyor`
-      : describeCommand(command);
-    if (!text) continue;
-    const step = { ...base, text, optional: Boolean(body.optional) };
-    if (meta.status === 'FAILED') {
-      // Maestro numbers its failure screenshots from 1: step-<sequenceNumber + 1>-….png
-      const shot = failureShots.find(name => Number(name.match(/^step-(\d+)/)?.[1]) === (meta.sequenceNumber ?? -2) + 1);
-      if (shot) step.image = { url: reportUrl(path.join(testDir, 'screenshots', shot)), caption: 'Hata anı' };
-    }
-    steps.push(step);
-  }
-  return { steps, flow };
-};
-
 // The steps a failed test took, for a bug report: what ran, up to the failure.
 const reproSteps = (runDir, kind, name) => {
   const testDir = findTestDir(runDir, kind, name, 'fail');
-  const read = testDir && readSteps(testDir);
+  const read = testDir && readSteps(testDir, reportUrl);
   if (!read) return null;
   const ran = read.steps.filter(step => !step.group && !step.text.startsWith('Ekran görüntüsü') && ['COMPLETED', 'FAILED'].includes(step.status));
   const failedAt = ran.findIndex(step => step.status === 'FAILED');
@@ -1756,7 +1535,7 @@ const caseDetail = (id, name) => {
   const test = parseTests(summary).find(item => item.name === name) ?? { name, status: 'none' };
   const testDir = findTestDir(runDir, run.kind, name, test.status);
   if (!testDir) throw new HttpError(404, 'Bu testin kayıtları bulunamadı.');
-  const read = readSteps(testDir) ?? { steps: [], flow: null };
+  const read = readSteps(testDir, reportUrl) ?? { steps: [], flow: null };
   const flow = flows.find(item => item.name.normalize('NFC') === name) ??
     flows.find(item => path.basename(item.file).replace(/\.ya?ml$/, '') === read.flow);
   const logs = ['maestro.log', 'device-xctest.log', ...DEVICE_LOGS]

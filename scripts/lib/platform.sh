@@ -142,6 +142,14 @@ android_prepare_emulator() {
     sleep 10
   fi
   android_adb shell cmd location set-location-enabled true
+  # A mock location left by Maestro's setLocation (a hand or Studio run)
+  # overrides the emulator's own GPS until removed: the app then sees that
+  # place, or no fresh fix at all ("Yakında ara" in the emergency window).
+  android_adb shell appops set com.android.shell android:mock_location allow >/dev/null 2>&1 || true
+  for i in gps network fused; do
+    android_adb shell cmd location providers remove-test-provider "$i" >/dev/null 2>&1 || true
+  done
+  android_adb shell appops set com.android.shell android:mock_location default >/dev/null 2>&1 || true
   android_adb emu geo fix 28.9784 41.0082 >/dev/null
 }
 

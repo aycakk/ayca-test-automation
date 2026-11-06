@@ -172,7 +172,8 @@ scripts/run-ios-tests.sh test smoke
 
 Her çalıştırma `reports/<tarih>_<saat>-<ortam>-<etiket>/` klasörünü oluşturur:
 
-- `report.html`: hangi testin geçtiği, hangisinin kaldığı ve adım adım ayrıntılar
+- `report.html`: koşunun Türkçe raporu. Üstte sonuç, cihaz ve paket; altında her test, ekran görüntüleri ve adımlarıyla (paneldeki test penceresiyle aynı sözlerle). Kalan testin adımları açık gelir, kaldığı adım kırmızıdır ve hata anının görüntüsü yanındadır. Görüntüye dokununca tam boyu açılır. Rapor görüntüleri klasörden aldığı için klasörle birlikte paylaşılır.
+- `maestro-report.html`: Maestro'nun kendi teknik raporu (İngilizce, görüntüsüz). Tekrarlı koşuda her tekrarınki ayrı (`maestro-report-01.html`…); `report.html`'in sonundan da açılır.
 - `artifacts/`: ekran görüntüleri ve kayıtlar; kalan testlerde hata anının ekran görüntüsü. Simülatörün sistem günlüğü yer kaplamasın diye sıkıştırılır (`device-simulator.log.gz`; okumak için `zless`). Test hesabı şifreleri bu dosyalarda `********` olarak görünür.
 - `build-info.txt`: test edilen paketin commit'i ve derlenme bilgisi
 
