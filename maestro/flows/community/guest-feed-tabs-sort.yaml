@@ -1,0 +1,159 @@
+appId: ${APP_ID}
+name: Misafirin topluluk akışı sekmeleri, sıralama ve kaydırma doğru çalışıyor
+# TC-TOPLULUK-002. A guest opens Topluluk: the header ("Topluluk", the "+",
+# "Akış" / "Reels"), the category tabs and the cards; scrolling down hides
+# the header and the tab bar while the category tabs stay; each category tab
+# shows only its own type; the sort tab, tapped while active, opens "Akışını
+# seç" and "En yeni" renames it; the Topluluk tab, tapped again, scrolls the
+# list back to the top. Only reads. A card is one element whose label starts
+# with its type ("Soru, …", "Deneyim, …", "Gönderi, …"); a before-after card
+# starts with its media ("1/2, …") and holds an image labelled "Öncesi". The
+# sort tab of a guest reads "Popüler gönderiler" when the server falls back
+# to popular (it did on the test backend), else "Sana özel". Android only:
+# "Akışını seç" is a bottom sheet, whose content iOS hides from Maestro.
+# Tapping the Topluluk tab again with the list at the top changes nothing
+# (checked 2026-11-06). Whether a tab keeps its scroll position stays manual.
+tags:
+  - regression
+  - android-only
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+# TC-TOPLULUK-002 1. The Topluluk tab
+- tapOn: "Topluluk"
+# TC-TOPLULUK-002 1: title, "Akış" selected, the category tabs, then cards
+- extendedWaitUntil:
+    visible: "Akış"
+    timeout: 15000
+- assertVisible:
+    text: "Akış"
+    selected: true
+- assertVisible: "Reels"
+- assertVisible:
+    text: "Topluluk"
+    above: "Akış"
+- assertVisible: "Sana özel|Popüler gönderiler"
+- assertVisible: "Soru-Cevap"
+- assertVisible: "Deneyimler"
+- assertVisible: "Öncesi & Sonrası"
+- extendedWaitUntil:
+    visible: "(Gönderi|Soru|Deneyim|[0-9]+/[0-9]+), .*"
+    timeout: 15000
+- assertNotVisible: "Henüz gönderi yok"
+- assertNotVisible: "Tekrar dene"
+- takeScreenshot: topluluk-ilk-gorunum
+# TC-TOPLULUK-002 2. A few cards down
+- swipe:
+    start: "50%,75%"
+    end: "50%,35%"
+    duration: 400
+- swipe:
+    start: "50%,75%"
+    end: "50%,35%"
+    duration: 400
+# TC-TOPLULUK-002 2: the header and the tab bar hide, the category tabs stay
+- extendedWaitUntil:
+    notVisible: "Sen"
+    timeout: 5000
+- assertNotVisible: "Topluluk"
+- assertVisible: "Soru-Cevap"
+# TC-TOPLULUK-002 2. A little back up: both come back
+- swipe:
+    start: "50%,40%"
+    end: "50%,60%"
+    duration: 400
+- extendedWaitUntil:
+    visible: "Sen"
+    timeout: 5000
+- assertVisible:
+    text: "Topluluk"
+    above: "Akış"
+# TC-TOPLULUK-002 3. "Soru-Cevap": question cards only
+- tapOn: "Soru-Cevap"
+- extendedWaitUntil:
+    visible: "Soru, .*"
+    timeout: 15000
+- assertNotVisible: "(Gönderi|Deneyim), .*"
+# TC-TOPLULUK-002 3. "Deneyimler": experience cards only
+- tapOn: "Deneyimler"
+- extendedWaitUntil:
+    visible: "Deneyim, .*"
+    timeout: 15000
+- assertNotVisible: "(Gönderi|Soru), .*"
+# TC-TOPLULUK-002 3. "Öncesi & Sonrası": before-after cards only
+- tapOn: "Öncesi & Sonrası"
+- extendedWaitUntil:
+    visible: "Öncesi"
+    timeout: 15000
+- assertNotVisible: "(Gönderi|Soru|Deneyim), .*"
+- takeScreenshot: topluluk-oncesi-sonrasi
+# TC-TOPLULUK-002 3. Back to the leftmost tab: no sheet, the feed again
+- tapOn: "Sana özel|Popüler gönderiler"
+- extendedWaitUntil:
+    visible: "(Gönderi|Soru|Deneyim|[0-9]+/[0-9]+), .*"
+    timeout: 15000
+- assertNotVisible: "Akışını seç"
+# TC-TOPLULUK-002 4. The active sort tab again: "Akışını seç"
+- tapOn: "Sana özel|Popüler gönderiler"
+- extendedWaitUntil:
+    visible: "Akışını seç"
+    timeout: 5000
+- assertVisible:
+    text: "Sana özel"
+    below: "Akışını seç"
+- assertVisible:
+    text: "Popüler"
+    below: "Akışını seç"
+- assertVisible:
+    text: "En yeni"
+    below: "Akışını seç"
+- takeScreenshot: akisini-sec
+- tapOn: "En yeni"
+# TC-TOPLULUK-002 4: the sheet closes, the tab is "En yeni", the list reloads
+- extendedWaitUntil:
+    notVisible: "Akışını seç"
+    timeout: 5000
+- assertVisible:
+    text: "En yeni"
+    leftOf: "Soru-Cevap"
+- assertNotVisible: "Sana özel|Popüler gönderiler"
+- extendedWaitUntil:
+    visible: "(Gönderi|Soru|Deneyim|[0-9]+/[0-9]+), .*"
+    timeout: 15000
+# The first matching card of the newest (index 0: on the first screen of the
+# list), remembered for step 5 ("(?s)": a label holds the post's line breaks)
+- copyTextFrom:
+    text: "(?s)(Gönderi|Soru|Deneyim|[0-9]+/[0-9]+), .*"
+    index: 0
+# TC-TOPLULUK-002 5. Down the list until that card is gone, a little up so
+# the tab bar comes back with the list still away from the top
+- swipe:
+    start: "50%,75%"
+    end: "50%,35%"
+    duration: 400
+- swipe:
+    start: "50%,75%"
+    end: "50%,35%"
+    duration: 400
+- extendedWaitUntil:
+    notVisible: ${maestro.copiedText}
+    timeout: 5000
+- swipe:
+    start: "50%,40%"
+    end: "50%,60%"
+    duration: 400
+- extendedWaitUntil:
+    visible: "Sen"
+    timeout: 5000
+- assertNotVisible: ${maestro.copiedText}
+- tapOn:
+    text: "Topluluk"
+    below: "Soru-Cevap"
+# TC-TOPLULUK-002 5: the list is back at the top with the header shown
+- extendedWaitUntil:
+    visible: ${maestro.copiedText}
+    timeout: 5000
+- assertVisible:
+    text: "Topluluk"
+    above: "Akış"
+- assertVisible: "En yeni"
+- takeScreenshot: topluluk-basa-dondu

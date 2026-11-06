@@ -1,0 +1,154 @@
+appId: ${APP_ID}
+name: Destek talepleri listesi, Tümü/Açık/Çözüldü filtreleri ve yeni talep formunun alanları; konu ve mesaj dolmadan gönderilemez
+# TC-PROFIL-010 1–4. Ayarlar > "Uygulama ayarları" > "Destek" opens
+# SupportEditor (you/settings/editors/SupportEditor.tsx): the status chips
+# "Tümü", "Açık", "Çözüldü" (the filter goes to the server as ?status=), the
+# patient's tickets or "Henüz bir destek talebi açmadın." with its hint, and
+# "Bu filtreye uyan talep yok." under a filter. "Yeni talep" at the top right
+# opens the form: "Konu" (255 characters, with an "n/255" counter),
+# "Kategori" ("Diğer" selected), "Aciliyet" ("Normal" selected), "Mesaj" and
+# "Talebi gönder", disabled until both texts are non-blank after trimming.
+# Steps 5–6 (sending a ticket) reach the support team and stay manual: the
+# flow never taps "Talebi gönder". Not prod-safe: it signs in.
+tags:
+  - regression
+  - signed-in
+  - as-patient
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+# TC-PROFIL-010 1. Ayarlar > "Uygulama ayarları" > "Destek": the list or its
+# empty state
+- runFlow: ../../subflows/open-settings.yaml
+- tapOn: "Uygulama ayarları"
+- extendedWaitUntil:
+    visible: "Destek"
+    timeout: 10000
+- tapOn: "Destek"
+- extendedWaitUntil:
+    visible: "Yeni talep"
+    timeout: 10000
+- assertVisible:
+    text: "Tümü"
+    selected: true
+- assertVisible: "Açık"
+- assertVisible: "Çözüldü"
+- extendedWaitUntil:
+    visible: ".*(Henüz bir destek talebi açmadın|Tekrar dene| · ).*"
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible: "Henüz bir destek talebi açmadın\\."
+    commands:
+      - assertVisible: "Ekibimize ulaşmak için \"Yeni talep\"e dokun\\."
+- assertNotVisible: "Tekrar dene"
+- takeScreenshot: destek-tumu
+# TC-PROFIL-010 2. The filters: each chip gets selected; with no ticket in it
+# the list says so
+- tapOn:
+    text: "Açık"
+    index: 0
+- assertVisible:
+    text: "Açık"
+    selected: true
+- assertVisible:
+    text: "Tümü"
+    selected: false
+- extendedWaitUntil:
+    visible: ".*(Bu filtreye uyan talep yok\\.|Tekrar dene| · ).*"
+    timeout: 15000
+- assertNotVisible: "Henüz bir destek talebi açmadın\\."
+- assertNotVisible: "Tekrar dene"
+- takeScreenshot: destek-acik
+- tapOn:
+    text: "Çözüldü"
+    index: 0
+- assertVisible:
+    text: "Çözüldü"
+    selected: true
+- extendedWaitUntil:
+    visible: ".*(Bu filtreye uyan talep yok\\.|Tekrar dene| · ).*"
+    timeout: 15000
+- assertNotVisible: "Henüz bir destek talebi açmadın\\."
+- assertNotVisible: "Tekrar dene"
+- takeScreenshot: destek-cozuldu
+- tapOn: "Tümü"
+- assertVisible:
+    text: "Tümü"
+    selected: true
+# TC-PROFIL-010 3. "Yeni talep": the form's fields and defaults
+- tapOn: "Yeni talep"
+- extendedWaitUntil:
+    visible: "Talebi gönder"
+    timeout: 10000
+- assertVisible: "Konu"
+- assertVisible: "Sorunu kısaca özetle"
+- assertVisible: "0/255"
+- assertVisible: "Kategori"
+- assertVisible: "Dönüş yok"
+- assertVisible: "Rahatsız edici temas"
+- assertVisible: "Faturalama"
+- assertVisible: "Moderasyon"
+- assertVisible: "Kişisel veri \\(KVKK\\)"
+- assertVisible:
+    text: "Diğer"
+    selected: true
+- assertVisible: "Aciliyet"
+- assertVisible: "Düşük"
+- assertVisible:
+    text: "Normal"
+    selected: true
+- assertVisible: "Yüksek"
+- assertVisible: "Mesaj"
+- assertVisible: "Ne olduğunu anlat\\.\\.\\."
+- assertVisible:
+    text: "Talebi gönder"
+    enabled: false
+- assertNotVisible: "Yeni talep"
+- takeScreenshot: destek-yeni-talep
+# TC-PROFIL-010 4. "Konu" filled, "Mesaj" empty: disabled ("Konu" has the
+# focus when the form opens)
+- tapOn: "Sorunu kısaca özetle"
+- inputText: "QA testi konu"
+- assertVisible: "13/255"
+- assertVisible:
+    text: "Talebi gönder"
+    enabled: false
+# TC-PROFIL-010 4. "Mesaj" with spaces only counts as empty: still disabled
+- tapOn: "Ne olduğunu anlat\\.\\.\\."
+- inputText: "   "
+- assertVisible:
+    text: "Talebi gönder"
+    enabled: false
+# TC-PROFIL-010 4. Both filled: the button turns on (never tapped: sending a
+# ticket reaches the support team, steps 5–6 stay manual)
+- eraseText: 5
+- inputText: "QA testi mesaj"
+- assertVisible:
+    text: "Talebi gönder"
+    enabled: true
+- takeScreenshot: destek-form-dolu
+# TC-PROFIL-010 4. "Konu" with spaces only, "Mesaj" filled: disabled again.
+# The subject is short, so a tap on its field puts the cursor at its end.
+- scrollUntilVisible:
+    element: "QA testi konu"
+    direction: UP
+    timeout: 10000
+- tapOn: "QA testi konu"
+- eraseText: 20
+- assertVisible: "0/255"
+- inputText: "   "
+- assertVisible: "3/255"
+- assertVisible:
+    text: "Talebi gönder"
+    enabled: false
+- takeScreenshot: destek-konu-bosluk
+# TC-PROFIL-010 4. "Konu" stops at 255 characters
+- inputText: "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz"
+- assertVisible: "255/255"
+- assertNotVisible: "256/255"
+- takeScreenshot: destek-konu-sinir

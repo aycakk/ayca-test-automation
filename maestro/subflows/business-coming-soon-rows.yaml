@@ -1,0 +1,36 @@
+# On İşletmem (MyBusinessScreen), scrolled to "Gelişmiş özellikler": the
+# "Yakında" rows ("Web siteleri", "Reklamlar", "Öne Çık") are disabled and a
+# tap does nothing; "Atlas Makaleleri" ("Pro", ↗) shows the shared
+# coming-soon toast. Its title is the credit text (BUG-013), so only the body
+# is checked here. Used by roles/you-business-patient-practitioner.yaml and
+# you-business-provider-admin.yaml.
+appId: ${APP_ID}
+---
+- assertVisible: "Yakında"
+- assertVisible:
+    text: "Web siteleri.*"
+    enabled: false
+- assertVisible:
+    text: "Reklamlar.*"
+    enabled: false
+- assertVisible:
+    text: "Öne Çık.*"
+    enabled: false
+- tapOn: "Web siteleri.*"
+- tapOn: "Reklamlar.*"
+- tapOn: "Öne Çık.*"
+- assertVisible: "Gelişmiş özellikler"
+- assertNotVisible: "Bu özellik kısa süre içinde hizmetinizde olacak."
+- tapOn: "Atlas Makaleleri.*"
+- extendedWaitUntil:
+    visible: "Bu özellik kısa süre içinde hizmetinizde olacak."
+    timeout: 5000
+- assertVisible: "Gelişmiş özellikler"
+- takeScreenshot: atlas-yakinda
+- extendedWaitUntil:
+    notVisible: "Bu özellik kısa süre içinde hizmetinizde olacak."
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Genel özellikler"
+    direction: UP
+    timeout: 10000

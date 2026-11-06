@@ -1,0 +1,195 @@
+appId: ${APP_ID}
+name: Soru formunun karakter sınırları, paylaş düğmesinin koşulları ve anonim paylaşım onayı
+# TC-TOPLULUK-008. The patient account opens the question form (Topluluk's
+# "+", "Soru sor") and checks its fields, the counters at the question's
+# 15 and 120 and the detail's 80 characters, the share button that needs
+# all three of question, detail and service, the 120-character stop, the
+# anonymous note and confirmation (left with "Vazgeç") and the hint of
+# "Yalnızca hekimler yanıtlayabilir". Nothing is shared: the form is left
+# through "İptal Et" and "Vazgeç". The texts are typed, not pasted. Android
+# only: the post type chooser is a bottom sheet, whose content iOS hides
+# from Maestro. The "+" has no label: it is tapped where it sits, top
+# right. The switches have no label either: each is the switch right of
+# its text, kept apart by the hint between them (rightOf alone also
+# matches the question field). The service is chosen from the catalog ("Daha fazla"), as the
+# chips are the test backend's popular services and change.
+tags:
+  - regression
+  - signed-in
+  - as-patient
+  - android-only
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+- tapOn: "Topluluk"
+- extendedWaitUntil:
+    visible: "Akış"
+    timeout: 15000
+- tapOn:
+    point: "91%,10%"
+- extendedWaitUntil:
+    visible: "Soru sor"
+    timeout: 5000
+- tapOn: "Soru sor"
+# TC-TOPLULUK-008 1: the title, both fields with their placeholders, the service row, both switches (only practitioners on, anonymous off), sharing disabled
+- extendedWaitUntil:
+    visible: "Hangi hizmetle ilgili\\?"
+    timeout: 10000
+- assertVisible: "Soru sor"
+- assertVisible: "Soru"
+- assertVisible: "Sorunuz"
+- assertVisible: "Detay"
+- assertVisible: "Sorunuzla ilgili detaylar"
+- assertVisible: "0 / 15"
+- assertVisible: "0 / 80"
+- assertVisible: "Daha fazla"
+- assertVisible: "Yalnızca hekimler yanıtlayabilir"
+- assertVisible:
+    checked: true
+    rightOf: "Yalnızca hekimler yanıtlayabilir"
+    above: "Kapatırsan herkes.*"
+- assertVisible: "Anonim sor"
+- assertNotVisible:
+    checked: true
+    below: "Kapatırsan herkes.*"
+- assertVisible:
+    text: "Toplulukta Paylaş"
+    enabled: false
+# TC-TOPLULUK-008 2. 14 characters into the question, then the 15th
+- tapOn: "Sorunuz"
+- inputText: "QA deneme soru"
+# TC-TOPLULUK-008 2: the counter shows the minimum until it is reached
+- extendedWaitUntil:
+    visible: "14 / 15"
+    timeout: 5000
+- inputText: "s"
+- extendedWaitUntil:
+    visible: "15 / 120"
+    timeout: 5000
+# TC-TOPLULUK-008 3. 79 characters into the detail, then the 80th
+- tapOn: "Sorunuzla ilgili detaylar"
+- inputText: "Bu soru QA otomasyon testi icin yazildi ve hicbir zaman paylasilmayacak denemes"
+- extendedWaitUntil:
+    visible: "79 / 80"
+    timeout: 5000
+# TC-TOPLULUK-008 4: one short of the detail's minimum, sharing stays disabled
+# The keyboard covers the footer and the switches, yet Android still lists
+# them as visible, so subflows/dismiss-keyboard.yaml cannot tell that it is
+# open, and a tap on a label leaves it open. Right after typing it is open
+# for sure: BACK closes it there and nothing else.
+- runFlow:
+    file: ../../subflows/close-open-keyboard.yaml
+- assertVisible:
+    text: "Toplulukta Paylaş"
+    enabled: false
+- tapOn: "Bu soru QA otomasyon.*"
+- inputText: "i"
+# TC-TOPLULUK-008 3: the counter turns to the maximum
+- extendedWaitUntil:
+    visible: "80 / 5000"
+    timeout: 5000
+- runFlow:
+    file: ../../subflows/close-open-keyboard.yaml
+# TC-TOPLULUK-008 4: question and detail are long enough, no service yet: still disabled
+- assertVisible:
+    text: "Toplulukta Paylaş"
+    enabled: false
+# TC-TOPLULUK-008 4. A service chosen under "Hangi hizmetle ilgili?"
+- tapOn: "Daha fazla"
+- extendedWaitUntil:
+    visible: "Servis seç"
+    timeout: 5000
+- tapOn: "Hizmet ara"
+- inputText: "Migren"
+- extendedWaitUntil:
+    visible: "Migren ve Baş Ağrısı Tedavisi"
+    timeout: 5000
+- tapOn: "Migren ve Baş Ağrısı Tedavisi"
+- extendedWaitUntil:
+    notVisible: "Servis seç"
+    timeout: 5000
+- assertVisible:
+    text: "Migren ve Baş Ağrısı Tedavisi"
+    leftOf: "Daha fazla"
+# TC-TOPLULUK-008 4: all three met, sharing is enabled
+- assertVisible:
+    text: "Toplulukta Paylaş"
+    enabled: true
+# TC-TOPLULUK-008 5. 121 characters into the question
+- tapOn: "QA deneme sorus"
+- eraseText: 20
+- extendedWaitUntil:
+    visible: "0 / 15"
+    timeout: 5000
+- inputText: "QA deneme sorusu uzunluk sinirini dener QA deneme sorusu uzunluk sinirini dener QA deneme sorusu uzunluk sinirini dener Q"
+# TC-TOPLULUK-008 5: the field stops at 120
+- extendedWaitUntil:
+    visible: "120 / 120"
+    timeout: 5000
+- runFlow:
+    file: ../../subflows/close-open-keyboard.yaml
+# TC-TOPLULUK-008 6. "Anonim sor" on
+- scrollUntilVisible:
+    element: "Anonim sor"
+    direction: DOWN
+- tapOn:
+    checked: false
+    rightOf: "Anonim sor"
+    below: "Kapatırsan herkes.*"
+    above: "Toplulukta Paylaş"
+- extendedWaitUntil:
+    visible:
+      checked: true
+      rightOf: "Anonim sor"
+      below: "Kapatırsan herkes.*"
+    timeout: 5000
+# TC-TOPLULUK-008 6: the identity row says "Anonim olarak paylaşılacak"
+- scrollUntilVisible:
+    element: "Anonim olarak paylaşılacak"
+    direction: UP
+# TC-TOPLULUK-008 6. "Toplulukta Paylaş", then "Vazgeç" in the confirmation
+- tapOn: "Toplulukta Paylaş"
+# TC-TOPLULUK-008 6: the confirmation says the question goes out anonymously
+- extendedWaitUntil:
+    visible: "Bu kimlikle paylaşılsın mı\\?"
+    timeout: 5000
+- assertVisible: "Bu soru anonim olarak paylaşılacak; kimliğin görünmeyecek\\."
+- assertVisible: "Evet, paylaş"
+- tapOn: "Vazgeç"
+# TC-TOPLULUK-008 6: back on the form, nothing shared, the texts kept
+- extendedWaitUntil:
+    notVisible: "Bu kimlikle paylaşılsın mı\\?"
+    timeout: 5000
+- assertVisible: "QA deneme sorusu uzunluk.*"
+- assertVisible:
+    text: "Toplulukta Paylaş"
+    enabled: true
+# TC-TOPLULUK-008 7. "Yalnızca hekimler yanıtlayabilir" off
+- scrollUntilVisible:
+    element: "Yalnızca hekimler yanıtlayabilir"
+    direction: DOWN
+- tapOn:
+    checked: true
+    rightOf: "Yalnızca hekimler yanıtlayabilir"
+    above: "Kapatırsan herkes.*"
+- extendedWaitUntil:
+    notVisible:
+      checked: true
+      rightOf: "Yalnızca hekimler yanıtlayabilir"
+      above: "Kapatırsan herkes.*"
+    timeout: 5000
+# TC-TOPLULUK-008 7: the hint under it
+- assertVisible: "Kapatırsan herkes yanıtlayabilir, hekimlere bildirim gitmez\\."
+# Leave the form without sharing: "İptal Et", then "Vazgeç"
+- tapOn: "İptal Et"
+- extendedWaitUntil:
+    visible: "Gönderi silinsin mi\\?"
+    timeout: 5000
+- tapOn: "VAZGEÇ|Vazgeç"
+- extendedWaitUntil:
+    visible: "Akış"
+    timeout: 10000
+- assertNotVisible: "Hangi hizmetle ilgili\\?"

@@ -1,0 +1,160 @@
+appId: ${APP_ID}
+name: Teklif özetinde seçilen yerler ülkeye göre gruplanıyor
+# TC-TEKLIF-001. A guest opens "Ücretsiz teklif al" (Saç Ekimi, DHI Saç
+# Ekimi), picks the first two featured places in Türkiye and the first state
+# of Germany as a whole, and reads the "Yer" row of "Teklif özetin" on the
+# contact step: grouped by country (MF-5390), then with the whole of Germany,
+# then with Türkiye also picked from "Başka bir ülke" with the same city.
+# The places come from the server, so the flow reads the names it picked from
+# the screen and builds the expected rows from them. Nothing is sent: the
+# flow never taps "Teklifleri başlat", and the clean start of the next flow
+# clears the form's draft. Android only: the form is a bottom sheet, whose
+# content iOS hides from Maestro.
+# since: 1.6.6 (40) 9ad24e77
+tags:
+  - regression
+  - prod-safe
+  - android-only
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+# TC-TEKLIF-001 1. Open the form, pick a category and a service
+- scrollUntilVisible:
+    element: "Ücretsiz teklif al"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Ücretsiz teklif al"
+- extendedWaitUntil:
+    visible: "Ne için teklif istiyorsun\\?"
+    timeout: 15000
+- tapOn: "Saç Ekimi"
+- tapOn: "Devam →"
+- extendedWaitUntil:
+    visible: "Saç Ekimi · hangi işlemler\\?"
+    timeout: 10000
+- tapOn: "DHI Saç Ekimi"
+- tapOn: "Devam →.*"
+# TC-TEKLIF-001 2. Two featured places in Türkiye, then a state of Germany
+- extendedWaitUntil:
+    visible: "Tedaviyi nerede olmak istersin\\?"
+    timeout: 10000
+- tapOn: "Saç Ekimi için öne çıkan yerler"
+- extendedWaitUntil:
+    visible: "Türkiye · şehir"
+    timeout: 10000
+- tapOn:
+    text: "Türkiye · şehir"
+    index: 0
+- tapOn:
+    text: "Türkiye · şehir"
+    index: 1
+- copyTextFrom: ".* seçildi"
+- evalScript: ${output.turkey = maestro.copiedText.replace(' seçildi', '')}
+- tapOn: "Saç Ekimi için öne çıkan yerler"
+- tapOn: "Başka bir ülke"
+- tapOn: "Ülke"
+- tapOn: "Ülke ara"
+- inputText: "Almanya"
+- extendedWaitUntil:
+    visible:
+      text: "Almanya"
+      below: "Ülke ara"
+    timeout: 10000
+# The search box holds the typed "Almanya" too: the row is the second match.
+- tapOn:
+    text: "Almanya"
+    index: 1
+- extendedWaitUntil:
+    visible: "Almanya'nın tamamı"
+    timeout: 10000
+# Germany's places come grouped by state: a "Tüm <state>" chip, then its
+# cities. The flow takes the first state as a whole, which the summary names
+# by the state's name. (The guest home behind the sheet is in the hierarchy
+# too, so a chip is not looked for by its position.)
+- tapOn: "Şehir seç|Eyalet seç"
+- scrollUntilVisible:
+    element: "Tüm .+"
+    direction: DOWN
+    centerElement: true
+    timeout: 10000
+- copyTextFrom:
+    text: "Tüm .+"
+    index: 0
+- evalScript: ${output.germany = maestro.copiedText.replace(/^Tüm /, '')}
+- tapOn:
+    text: "Tüm .+"
+    index: 0
+- assertVisible: "1 / 5 seçildi"
+- tapOn: "Bitti"
+- tapOn: "Devam →"
+# TC-TEKLIF-001 3. Grouped by country, first chosen country first
+- extendedWaitUntil:
+    visible: "Teklif özetin"
+    timeout: 10000
+- assertVisible: "Türkiye: ${output.turkey}; Almanya: ${output.germany}"
+- takeScreenshot: teklif-ozet-iki-ulke
+# TC-TEKLIF-001 4. The whole of the second country: its name alone
+# The summary's "Düzenle" opens the service step: the header's back arrow
+# goes to the place step.
+- tapOn: "Geri"
+- extendedWaitUntil:
+    visible: "Tedaviyi nerede olmak istersin\\?"
+    timeout: 10000
+- tapOn: "Başka bir ülke"
+# The card's subtitle names Almanya too: open its row by the row's "Düzenle"
+- tapOn:
+    text: "Düzenle"
+    below: "Başka bir ülke"
+- tapOn: "Almanya'nın tamamı"
+- scrollUntilVisible:
+    element: "Bitti"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Bitti"
+- tapOn: "Devam →"
+- extendedWaitUntil:
+    visible: "Teklif özetin"
+    timeout: 10000
+- assertVisible: "Türkiye: ${output.turkey}; Almanya"
+- takeScreenshot: teklif-ozet-ulkenin-tamami
+# TC-TEKLIF-001 5. Türkiye again from "Başka bir ülke"
+- tapOn: "Geri"
+- extendedWaitUntil:
+    visible: "Tedaviyi nerede olmak istersin\\?"
+    timeout: 10000
+- tapOn: "Başka bir ülke"
+- tapOn: "\\+ Başka ülke ekle"
+# The chips sit low: off-centre they are under the footer's "Devam" button
+- scrollUntilVisible:
+    element: "Popüler ülkeler"
+    direction: DOWN
+    centerElement: true
+    timeout: 10000
+- tapOn:
+    text: "Türkiye"
+    below: "Popüler ülkeler"
+- extendedWaitUntil:
+    visible: "Türkiye'nin tamamı"
+    timeout: 10000
+- tapOn: "Şehir seç"
+# The first featured city again, now from Türkiye's own list
+- evalScript: ${output.firstCity = output.turkey.split(', ')[0]}
+- scrollUntilVisible:
+    element:
+      text: ${output.firstCity}
+      below: "Şehirler"
+    direction: DOWN
+    centerElement: true
+    timeout: 10000
+- tapOn:
+    text: ${output.firstCity}
+    below: "Şehirler"
+- assertVisible: "1 / 5 seçildi"
+- takeScreenshot: teklif-turkiye-ayni-sehir
+- tapOn: "Bitti"
+- tapOn: "Devam →"
+- extendedWaitUntil:
+    visible: "Teklif özetin"
+    timeout: 10000
+# One Türkiye group, the city once: the summary has not changed
+- assertVisible: "Türkiye: ${output.turkey}; Almanya"
+- takeScreenshot: teklif-ozet-ayni-ulke

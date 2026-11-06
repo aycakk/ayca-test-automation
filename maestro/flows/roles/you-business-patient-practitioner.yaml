@@ -1,0 +1,178 @@
+appId: ${APP_ID}
+name: Rol × yüzey - hastada ve hekimde Sen panosu ve İşletmem satırları
+# TC-ROL-003 1, 2, 4, 5 (patient and practitioner; the clinic manager's part
+# is roles/you-business-provider-admin.yaml). Two accounts in turn, the
+# second sign-in signing the first out. The patient's Sen tab
+# (UserYouScreen): "Sağlığım" and "Gönderilerim", no "İşletmem", no plan,
+# credit or lead summary, the sections "Konsültasyonlar", "İlaçlar",
+# "Randevular" ("Dokümanlar" is hidden in the app, see
+# profile/patient-you-dashboard-health.yaml). A long press on Sen opens no
+# identity sheet (the app opens it only for more than one identity), and the
+# home chip's "Profil değiştir" lists no managed page, only "Profil ekle".
+# The practitioner (an approved practitioner page merged into the main
+# identity) gets ProviderYouScreen: "İşletmem" and "Sağlığım", the summary
+# "Aktif plan" and "M kredi" ("Bekleyen davet" only with a pending invite),
+# no "Lead", and the sections "Son leadler", "Konsültasyonlar", "Ülkeye göre
+# ziyaretçiler", "Atlas: En çok okunan". Its İşletmem (MyBusinessScreen, rows
+# from you/business/config.ts) starts with "Gönderilerim" and has "Gelen
+# davetler" instead of "Ekip", which opens "Bekleyen istekler". The
+# "Yakında" rows and the Atlas toast: subflows/business-coming-soon-rows.yaml.
+# Only reads: no row is used beyond opening it. Not prod-safe: it signs in.
+# Android only: the account menu is a bottom sheet, whose content iOS hides
+# from Maestro, and the flow goes back with the system's BACK.
+tags:
+  - regression
+  - signed-in
+  - as-patient
+  - as-practitioner
+  - android-only
+---
+# TC-ROL-003 1. The patient: Sen without İşletmem or a plan summary
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+- tapOn: "Sen"
+- extendedWaitUntil:
+    visible: "Profil önizlemesini gör"
+    timeout: 15000
+- assertVisible: "Sağlığım"
+- assertVisible: "Gönderilerim"
+- assertNotVisible: "İşletmem"
+- assertNotVisible: "Aktif plan"
+- assertNotVisible: "M kredi"
+- assertNotVisible: "Lead"
+- runFlow:
+    when:
+      visible: "Profilini tamamla"
+    commands:
+      - assertVisible: "%[0-9]{1,2}"
+- takeScreenshot: hasta-sen
+- scrollUntilVisible:
+    element: "Randevular"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Konsültasyonlar"
+- assertVisible: "İlaçlar"
+- assertNotVisible: "Son leadler"
+- assertNotVisible: "Ülkeye göre ziyaretçiler"
+- assertNotVisible: "Atlas: En çok okunan"
+- scrollUntilVisible:
+    element: "Sağlığım"
+    direction: UP
+    timeout: 10000
+# TC-ROL-003 1. The patient's profile menus: a long press on Sen opens no
+# identity sheet (one identity only); the home chip's "Profil değiştir" lists
+# no managed page, only "Profil ekle"
+- longPressOn: "Sen"
+- assertNotVisible: "Yönetmek istediğin profili seç"
+- tapOn: "Ana Sayfa"
+- extendedWaitUntil:
+    visible: "Hızlı erişim"
+    timeout: 15000
+- tapOn:
+    text: ".*${MAESTRO_PATIENT_EMAIL}.*"
+    label: "Kimlik çipine dokun"
+- extendedWaitUntil:
+    visible: "Profil değiştir"
+    timeout: 5000
+- tapOn: "Profil değiştir"
+- extendedWaitUntil:
+    visible: "Profil ekle"
+    timeout: 5000
+- assertNotVisible: ".*yönetici profili.*"
+- assertNotVisible: ".*hekim profili.*"
+- assertNotVisible: ".*profesyonel profil.*"
+- back
+- runFlow:
+    when:
+      visible: "Bottom Sheet"
+    commands:
+      - back
+- extendedWaitUntil:
+    notVisible: "Bottom Sheet"
+    timeout: 5000
+- assertVisible: "Hızlı erişim"
+- assertNotVisible: "İşletmem"
+
+# TC-ROL-003 2. The practitioner: Sen with İşletmem, plan and credit
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PRACTITIONER_EMAIL}
+      PASSWORD: ${MAESTRO_PRACTITIONER_PASSWORD}
+- tapOn: "Sen"
+- extendedWaitUntil:
+    visible: "İşletmem"
+    timeout: 15000
+- assertVisible: "Sağlığım"
+- assertNotVisible: "Gönderilerim"
+- extendedWaitUntil:
+    visible: "Aktif plan"
+    timeout: 15000
+- assertVisible: "M kredi"
+- assertNotVisible: "Lead"
+- takeScreenshot: hekim-sen
+- scrollUntilVisible:
+    element: "Atlas: En çok okunan"
+    direction: DOWN
+    timeout: 15000
+- assertVisible: "Ülkeye göre ziyaretçiler"
+- assertNotVisible: "İlaçlar"
+- assertNotVisible: "Randevular"
+- scrollUntilVisible:
+    element: "Son leadler"
+    direction: UP
+    timeout: 10000
+- assertVisible: "Konsültasyonlar"
+- scrollUntilVisible:
+    element: "İşletmem"
+    direction: UP
+    timeout: 10000
+# TC-ROL-003 2. The practitioner's İşletmem: "Gönderilerim" and "Gelen davetler", no "Ekip"
+- tapOn: "İşletmem"
+- extendedWaitUntil:
+    visible: "Genel özellikler"
+    timeout: 10000
+- assertVisible:
+    text: "Gönderilerim"
+    below: "Genel özellikler"
+- assertVisible: "Lead havuzu"
+- assertVisible: "Konsültasyonlar"
+- assertVisible: "Açık sorular"
+- assertVisible:
+    text: "Mesajlar"
+    below: "Genel özellikler"
+- takeScreenshot: hekim-isletmem-ust
+- scrollUntilVisible:
+    element: "Öne Çık.*"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Medya"
+- assertVisible: "Değerlendirmeler"
+- assertVisible: "Gelen davetler"
+- assertVisible: "Kaydedilenler"
+- assertNotVisible: "Ekip"
+- assertVisible: "Gelişmiş özellikler"
+- assertVisible: "Abonelikler"
+- assertVisible: "Listeler"
+- assertVisible: "Faturalama.*"
+- assertVisible: "Atlas Makaleleri.*"
+- assertVisible: "Pro"
+- assertVisible: "Web siteleri.*"
+- assertVisible: "Reklamlar.*"
+- takeScreenshot: hekim-isletmem-alt
+# TC-ROL-003 4. Practitioner: the "Yakında" rows are disabled, Atlas shows the coming-soon toast
+- runFlow: ../../subflows/business-coming-soon-rows.yaml
+# TC-ROL-003 5. Practitioner: "Gelen davetler" opens "Bekleyen istekler"
+- tapOn: "Gelen davetler"
+- extendedWaitUntil:
+    visible: "Bekleyen istekler"
+    timeout: 10000
+- assertNotVisible: "Gelişmiş özellikler"
+- takeScreenshot: hekim-bekleyen-istekler
+- back
+- extendedWaitUntil:
+    visible: "Gelişmiş özellikler"
+    timeout: 10000

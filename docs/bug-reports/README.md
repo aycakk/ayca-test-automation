@@ -11,6 +11,12 @@ Geliştirici ekibine iletilecek hatalar, `docs/templates/bug-report.md` biçimin
 | [BUG-005](BUG-005-service-search-misses-turkish-capital-i.md) | Hizmet seçme penceresinde "implant" araması "Diş İmplantları"nı bulmuyor (Türkçe "İ" küçük "i" ile eşleşmiyor) | Orta | Cihaz (emülatör) ve kod | Açık |
 | [BUG-006](BUG-006-page-form-overwrites-personal-location.md) | Kurum sayfası formu "Kişisel hesabının bilgileri etkilenmez" diyor ama "Devam et" kişisel hesabın konumunu ve web sitesini değiştiriyor | Orta | Cihaz (emülatör) ve kod | Açık |
 | [BUG-007](BUG-007-guest-tap-ignored-on-slow-first-launch.md) | İlk açılışta açılış istekleri yavaşken "Misafir olarak devam et"e dokunmak karşılık bulmuyor | Orta | Cihaz (simülatör), bir kez | Doğrulanmalı |
+| [BUG-008](BUG-008-home-search-results-without-all-tab.md) | Ana Sayfa'daki aramanın sonuçları "Tümü" sekmesi olmadan "Uzmanlar"da açılıyor | Orta | Cihaz (emülatör) ve kod | Açık |
+| [BUG-009](BUG-009-search-posts-empty-says-no-posts-yet.md) | Aramada "Gönderiler" sekmesi sonuç bulamayınca "Sonuç bulunamadı." yerine "Henüz gönderi yok" diyor | Düşük | Cihaz (emülatör) ve kod | Açık |
+| [BUG-010](BUG-010-quote-kvkk-link-opens-terms.md) | "Ücretsiz teklif al" formunda "KVKK Aydınlatma Metni'ni" bağlantısı Hizmet Koşulları'nı açıyor | Orta | Cihaz (emülatör) ve kod | Açık |
+| [BUG-011](BUG-011-emergency-number-stays-112-after-permission.md) | Acil Yardım penceresinde konum izni verilince ambulans numarası değişmiyor, pencere kapatılıp açılana kadar "112" kalıyor | Orta | Cihaz (emülatör) ve kod | Açık |
+| [BUG-012](BUG-012-appointments-empty-title-cut-on-android.md) | Android'de Randevular'ın boş kartı "Yaklaşan randevu yok" yerine "Yaklaşan randevu" gösteriyor ("yok" kesiliyor) | Orta | Cihaz (emülatör) ve kod | Açık |
+| [BUG-013](BUG-013-atlas-row-shows-credit-coming-soon.md) | İşletmem'de "Atlas Makaleleri"ne dokununca "Kredi satın alma çok yakında" bildirimi çıkıyor | Düşük | Cihaz (emülatör) ve kod | Açık |
 
 **Kaynak:** Cihaz (telefonda ya da simülatörde görüldü), Kod ya da Çeviri dosyası (kaynak kodda doğrulandı, cihazda denenemedi), Sunucu, Yapılandırma, Repo.
 

@@ -1,0 +1,158 @@
+appId: ${APP_ID}
+name: Misafir gönderi ayrıntısını, yorum sıralamasını, hekim yanıtlarını ve bulunamayan gönderiyi görüyor
+# TC-TOPLULUK-005. A guest on Topluluk opens a post with comments from its
+# card ("Paylaşım": the card, "Yorumlar" with the count, the comments, the
+# "Yorumunu yaz…" box), sorts the comments by "En eski" in the "Sırala"
+# sheet, opens a question with a verified doctor answer from "Soru-Cevap"
+# ("Soru - Cevap": tabs "Yorumlar" and "Hekim Yanıtları", "Hekime yaz…"),
+# switches tabs, and opens medifinder://community/posts/999999999, which
+# shows "Bu gönderi artık mevcut değil" and goes back with the back key.
+# Only reads. Checked on the emulator 2026-11-06: a card with no media is one
+# element whose label starts with its type ("Gönderi, …"), the comment count
+# is a child ("2 yorum"), and tapping the card opens the detail without
+# focusing the comment box (tapping "<n> yorum" focuses it, which opens the
+# sign-in sheet for a guest). The verified answer block on a question card
+# reads "Doğrulanmış hekim yanıtı;" with the semicolon, and tapping it opens
+# the detail (the feed passes no onAnswersPress). In the detail a doctor's
+# comment shows "<name> · Hekim" on "Yorumlar" and the name with the
+# speciality below it on "Hekim Yanıtları" (CommentRow showSpeciality); the
+# "Hekim yanıtı" and "{{count}} hekim yanıtladı" texts are not shown by this
+# build. Whether "En eski" really puts the oldest first stays a look at the
+# screenshot (the times read "4 ay" alike), and the locked composer and
+# empty answer list need a question that does not exist on demand. Android
+# only: "Sırala" is a bottom sheet, whose content iOS hides from Maestro.
+tags:
+  - regression
+  - deeplink
+  - android-only
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- tapOn: "Topluluk"
+- extendedWaitUntil:
+    visible: "[0-9]+ yorum"
+    timeout: 15000
+# TC-TOPLULUK-005 1. A post card with at least two comments, tapped on its body
+- scrollUntilVisible:
+    element:
+      text: "(?s)Gönderi, .*"
+      containsDescendants:
+        - "([2-9]|[1-9][0-9]+) yorum"
+    direction: DOWN
+    visibilityPercentage: 50
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    text: "(?s)Gönderi, .*"
+    containsDescendants:
+      - "([2-9]|[1-9][0-9]+) yorum"
+# TC-TOPLULUK-005 1: "Paylaşım" with the card, "Yorumlar", comments, the box
+- extendedWaitUntil:
+    visible: "Paylaşım"
+    timeout: 10000
+- assertVisible: "(?s)Gönderi, .*"
+- assertVisible: "Takip Et"
+- assertVisible: "Yorumlar"
+- extendedWaitUntil:
+    visible: "Yorum seçenekleri"
+    timeout: 10000
+- assertVisible: "Yorumunu yaz…"
+- assertNotVisible: "Henüz yorum yok.*"
+- assertNotVisible: "Medifinder.a Hoş Geldiniz"
+- takeScreenshot: paylasim-ayrinti
+# TC-TOPLULUK-005 2. The sort control: "Sırala" with its three choices
+- tapOn: "En yeni"
+- extendedWaitUntil:
+    visible: "Sırala"
+    timeout: 5000
+- assertVisible:
+    text: "En yeni"
+    below: "Sırala"
+- assertVisible:
+    text: "En eski"
+    below: "Sırala"
+- assertVisible:
+    text: "En çok beğenilen"
+    below: "Sırala"
+- takeScreenshot: yorum-sirala
+- tapOn: "En eski"
+# TC-TOPLULUK-005 2: the sheet closes, the control reads "En eski", the list reloads
+- extendedWaitUntil:
+    notVisible: "Sırala"
+    timeout: 5000
+- assertVisible:
+    text: "En eski"
+    rightOf: "Yorumlar"
+- extendedWaitUntil:
+    visible: "Yorum seçenekleri"
+    timeout: 10000
+- takeScreenshot: yorumlar-en-eski
+# TC-TOPLULUK-005 3. Back to the feed, "Soru-Cevap", a question with a verified doctor answer
+- back
+- extendedWaitUntil:
+    visible: "Soru-Cevap"
+    timeout: 5000
+- tapOn: "Soru-Cevap"
+- extendedWaitUntil:
+    visible: "Soru, .*"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Doğrulanmış hekim yanıtı.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- tapOn: "Doğrulanmış hekim yanıtı.*"
+# TC-TOPLULUK-005 3: "Soru - Cevap" with the question card, the doctor's comment marked "Hekim"
+- extendedWaitUntil:
+    visible: "Soru - Cevap"
+    timeout: 10000
+- assertVisible: "(?s)Soru, .*"
+- assertVisible:
+    text: "Yorumlar.*"
+    selected: true
+- assertVisible: "Hekim Yanıtları.*"
+- extendedWaitUntil:
+    visible: ".+ · Hekim"
+    timeout: 10000
+# TC-TOPLULUK-005 4: a guest is not the question's owner: "Hekime yaz…"
+- assertVisible: "Hekime yaz…"
+- takeScreenshot: soru-cevap-yorumlar
+# TC-TOPLULUK-005 4. "Hekim Yanıtları": its own list, the speciality under the name
+- tapOn: "Hekim Yanıtları.*"
+- extendedWaitUntil:
+    visible:
+      text: "Hekim Yanıtları.*"
+      selected: true
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "Yorum seçenekleri"
+    timeout: 10000
+- assertNotVisible: ".+ · Hekim"
+- assertNotVisible: "Henüz hekim yanıtı yok"
+- assertVisible: "Hekime yaz…"
+- takeScreenshot: soru-cevap-hekim-yanitlari
+# TC-TOPLULUK-005 4. Back to "Yorumlar": the doctor's comment as a comment again
+- tapOn: "Yorumlar.*"
+- extendedWaitUntil:
+    visible: ".+ · Hekim"
+    timeout: 10000
+# TC-TOPLULUK-005 5. Back to the feed, then a link to a post that does not exist
+- back
+- extendedWaitUntil:
+    visible: "Soru-Cevap"
+    timeout: 5000
+- runFlow:
+    file: ../../subflows/open-deeplink.yaml
+    env:
+      LINK: medifinder://community/posts/999999999
+# TC-TOPLULUK-005 5: the detail says the post is gone, the app stays up, back works
+- extendedWaitUntil:
+    visible: "Bu gönderi artık mevcut değil"
+    timeout: 15000
+- assertVisible: "Paylaşım"
+- assertNotVisible: "Yorumunu yaz…"
+- takeScreenshot: gonderi-bulunamadi
+- back
+- extendedWaitUntil:
+    visible: "Soru-Cevap"
+    timeout: 5000
+- assertNotVisible: "Bu gönderi artık mevcut değil"

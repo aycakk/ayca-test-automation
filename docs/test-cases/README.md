@@ -8,20 +8,22 @@ Senaryolar uygulamanın koduna göre yazılır: tırnak içindeki ekran metinler
 
 | Dosya | Kimlik öneki | Kapsam | Senaryo (P0 / P1 / P2) |
 |---|---|---|---|
+| `onboarding.md` | TC-ACILIS | Açılış: karşılamanın tanıtım sayfaları, açılış dili, misafirliğin yeniden açılışta korunması, OTA güncellemesi | 5 (0 / 1 / 4) |
 | `auth-session.md` | TC-GIRIS | Karşılama, giriş, kayıt ve kod, şifre sıfırlama, giriş bağlantısı, çıkış, oturum | 36 (0 / 17 / 19) |
 | `home.md` | TC-ANASAYFA | Ana sayfa: üst kısım ve arama kutusu, popüler aramalar, hızlı erişim, teklif kartı, yakınımdakiler, önerilen uzmanlar, alana göre keşfet, destinasyonlar, topluluk önizlemesi, üyede "Senin için" | 20 (0 / 10 / 10) |
-| `roles-permissions.md` | TC-ROL | Misafir korumaları, rol × işlem, kimlik değiştirme, profesyonel başvuru ve sahiplenme, ekip | 2 (0 / 2 / 0) |
-| `payments-subscription.md` | TC-ODEME | Kredi, abonelik, ödeme web görünümü ve sonucu, Planım | 0 |
-| `list-sales.md` | TC-LISTE | Top 5 / Top 10 sıra satın alma, rezervasyon, abonelik ve talepler | 3 (0 / 3 / 0) |
-| `lead-pool.md` | TC-LEAD | Lead havuzu ve satın alma, gelen konsültasyonlar, İşletmem | 0 |
-| `messaging.md` | TC-MESAJ | Gelen kutusu, sohbet, medya ve ses, gerçek zamanlı şerit, kurum gelen kutusu | 0 |
-| `my-request-quote.md` | TC-TEKLIF | "Ücretsiz teklif al" (misafir ve girişli), Talebim, konsültasyon formu ve listesi | 3 (0 / 2 / 1) |
-| `emergency.md` | TC-ACIL | Acil durum penceresi, ülkeye göre ambulans numarası, en yakın hastane ve eczane | 1 (0 / 1 / 0) |
-| `notifications-deeplinks.md` | TC-BILDIRIM | Gerçek cihaz isteyenler: push, universal link, güncelleme; ayrıca Bildirimler sekmesi | 0 |
-| `profile-settings.md` | TC-PROFIL | Sen panosu, profil düzenleme, ayarlar, destek, hesap silme | 3 (0 / 3 / 0) |
-| `community.md` | TC-TOPLULUK | Topluluk akışı ve Reels, kart, tepkiler, ayrıntı ve yorumlar, gönderi oluşturma, misafir kapısı, takip, gönderi listeleri | 1 (0 / 1 / 0) |
-| `search.md` | TC-ARAMA | Arama sonuç filtrelerinde ülke ve şehir, sonuç kartlarında şehir adı | 4 (0 / 3 / 1) |
-| **Toplam** | | | **73 (0 / 42 / 31)** |
+| `roles-permissions.md` | TC-ROL | Misafir korumaları, rol × işlem, kimlik değiştirme, profesyonel başvuru ve sahiplenme, ekip | 11 (0 / 9 / 2) |
+| `payments-subscription.md` | TC-ODEME | Kredi, abonelik, ödeme web görünümü ve sonucu, Planım | 13 (2 / 8 / 3) |
+| `list-sales.md` | TC-LISTE | Top 5 / Top 10 sıra satın alma, rezervasyon, abonelik ve talepler | 11 (1 / 8 / 2) |
+| `lead-pool.md` | TC-LEAD | Lead havuzu ve satın alma, gelen konsültasyonlar, İşletmem | 12 (3 / 9 / 0) |
+| `messaging.md` | TC-MESAJ | Gelen kutusu, sohbet, medya ve ses, gerçek zamanlı şerit, kurum gelen kutusu | 12 (0 / 8 / 4) |
+| `my-request-quote.md` | TC-TEKLIF | "Ücretsiz teklif al" (misafir ve girişli), Talebim, konsültasyon formu ve listesi | 12 (0 / 8 / 4) |
+| `emergency.md` | TC-ACIL | Acil durum penceresi, ülkeye göre ambulans numarası, en yakın hastane ve eczane | 8 (0 / 3 / 5) |
+| `notifications-deeplinks.md` | TC-BILDIRIM | Bildirimler sekmesi, bildirim izni hatırlatması, push, bağlantılar (uygulama içi ve universal link), zorunlu güncelleme, bağlantı yok katmanı | 11 (0 / 7 / 4) |
+| `profile-settings.md` | TC-PROFIL | Sen panosu, profil düzenleme, ayarlar, destek, hesap silme | 12 (0 / 10 / 2) |
+| `community.md` | TC-TOPLULUK | Topluluk akışı ve Reels, kart, tepkiler, ayrıntı ve yorumlar, gönderi oluşturma, misafir kapısı, takip, gönderi listeleri | 12 (0 / 8 / 4) |
+| `search.md` | TC-ARAMA | Keşfet sekmesi, arama odağı ve son aramalar, sonuç sekmeleri, filtreler ve sıralama, ülke ve şehir | 10 (0 / 6 / 4) |
+| `profile.md` | TC-UZMAN | Uzman profili: hekim ve kurum profili, profilden konsültasyon, değerlendirme yazma ve düzenleme, kişisel kullanıcı profili | 11 (0 / 5 / 6) |
+| **Toplam** | | | **196 (6 / 117 / 73)** |
 
 ## Bir senaryo nasıl okunur
 

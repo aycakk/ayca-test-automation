@@ -1,0 +1,150 @@
+appId: ${APP_ID}
+name: Hasta değerlendirme formunda puansız gönderemiyor, tek puan yetiyor, yorum 2000 karakterde kesiliyor, kapatınca form boşalıyor
+# TC-UZMAN-007. The patient opens the first practitioner of the "dis" search
+# and the profile's "Değerlendirme yaz" (WriteReviewButton): WriteReviewScreen
+# opens with the profile's name and type, the four categories (Tedavi,
+# Personel, İletişim, Tesis), "Medya Ekle", "Deneyiminizi yazın" with its
+# "0/2000" counter, and "Değerlendirmeyi paylaş" disabled while no category
+# has a star (isSubmitDisabled, overallRating === 0). Four stars on "Tedavi"
+# alone enable it. The comment takes 1999 letters, then of two more only one
+# (MAX_COMMENT, maxLength): "1999/2000", then "2000/2000". The close button (the unlabelled
+# one left of "Değerlendirmeyi paylaş") leaves without asking; opened again,
+# the form is empty: the button disabled, the counter "0/2000".
+# Nothing is sent: the flow never taps "Değerlendirmeyi paylaş" (a review is
+# public on the profile). The stars have no labels: the fourth one is the
+# fourth element between "Tedavi" and "Personel", and which stars are filled
+# stays in the screenshot. Searches and profile opens are recorded, so not
+# prod-safe. Android only for now: the keyboard's dismissal and the star
+# selection (the row's container comes first, so the 4th star is index 4)
+# were checked on Android.
+tags:
+  - regression
+  - signed-in
+  - as-patient
+  - android-only
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+- runFlow:
+    file: ../../subflows/search-count.yaml
+    env:
+      QUERY: dis
+- tapOn:
+    text: ".+, .+, .+"
+    below: "[0-9.,]+ sonuç"
+- extendedWaitUntil:
+    visible: "Ücretsiz konsültasyon talep et"
+    timeout: 20000
+# TC-UZMAN-007 1. "Değerlendirme yaz" opens the review form with the profile
+- scrollUntilVisible:
+    element: "Değerlendirme yaz"
+    direction: DOWN
+    timeout: 40000
+    centerElement: true
+- tapOn: "Değerlendirme yaz"
+- extendedWaitUntil:
+    visible: "Deneyiminizi yazın"
+    timeout: 10000
+- assertVisible: "Doktor"
+# TC-UZMAN-007 2. Four categories, media, comment with its counter; share disabled
+- assertVisible: "Tedavi"
+- assertVisible: "Personel"
+- assertVisible: "İletişim"
+- assertVisible: "Tesis"
+- assertVisible: "Medya Ekle"
+- assertVisible: "Düşüncelerinizi paylaşın"
+- assertVisible:
+    text: "Değerlendirmeyi paylaş"
+    enabled: false
+    label: "Puan yokken \"Değerlendirmeyi paylaş\" pasif"
+- takeScreenshot: degerlendirme-formu
+- scrollUntilVisible:
+    element: "0/2000"
+    direction: DOWN
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Tedavi"
+    direction: UP
+    timeout: 10000
+# TC-UZMAN-007 3. Four stars on "Tedavi" alone enable the share button
+- tapOn:
+    below: "Tedavi"
+    above: "Personel"
+    index: 4
+    label: "\"Tedavi\" kategorisinin 4. yıldızı"
+- assertNotVisible:
+    text: "Değerlendirmeyi paylaş"
+    enabled: false
+    label: "Tek kategori puanıyla \"Değerlendirmeyi paylaş\" etkin"
+- takeScreenshot: tedavi-dort-yildiz
+# TC-UZMAN-007 4. The comment takes 1999 and 2000 letters, the 2001st is cut
+# (typed in parts: one long inputText outlasts the driver's 120 s deadline)
+- evalScript: ${output.chunk = 'a'.repeat(250)}
+- tapOn: "Düşüncelerinizi paylaşın"
+- inputText: ${output.chunk}
+- inputText: ${output.chunk}
+- inputText: ${output.chunk}
+- inputText: ${output.chunk}
+- inputText: ${output.chunk}
+- inputText: ${output.chunk}
+- inputText: ${output.chunk}
+- inputText: ${output.chunk.slice(1)}
+- scrollUntilVisible:
+    element: "1999/2000"
+    direction: DOWN
+    timeout: 10000
+    label: "1999 karakterlik yorum"
+- inputText: "bc"
+- scrollUntilVisible:
+    element: "2000/2000"
+    direction: DOWN
+    timeout: 10000
+    label: "Yorum 2000 karakterde kesildi"
+- takeScreenshot: yorum-2000
+# TC-UZMAN-007 5. The close button leaves without asking; opened again, the form is empty
+# The keyboard is open after typing and hides no text of the form, so
+# dismiss-keyboard.yaml would leave it; one BACK closes it (with the keyboard
+# open a tap "left of" the share button can land on the keyboard's toolbar).
+# The share button still shown proves the BACK did not leave the form.
+- back
+- assertVisible: "Değerlendirmeyi paylaş"
+- scrollUntilVisible:
+    element: "Değerlendirmeyi paylaş"
+    direction: UP
+    timeout: 10000
+- tapOn:
+    leftOf: "Değerlendirmeyi paylaş"
+    label: "Formun kapatma düğmesi"
+- extendedWaitUntil:
+    visible: "Değerlendirme yaz"
+    timeout: 10000
+- assertNotVisible: "Deneyiminizi yazın"
+- tapOn: "Değerlendirme yaz"
+- extendedWaitUntil:
+    visible: "Deneyiminizi yazın"
+    timeout: 10000
+- assertVisible:
+    text: "Değerlendirmeyi paylaş"
+    enabled: false
+    label: "Yeniden açılan formda puan yok"
+- assertVisible: "Düşüncelerinizi paylaşın"
+- scrollUntilVisible:
+    element: "0/2000"
+    direction: DOWN
+    timeout: 10000
+    label: "Yeniden açılan formda yorum boş"
+- takeScreenshot: form-yeniden-bos
+# Leave the form without sending
+- scrollUntilVisible:
+    element: "Değerlendirmeyi paylaş"
+    direction: UP
+    timeout: 10000
+- tapOn:
+    leftOf: "Değerlendirmeyi paylaş"
+    label: "Formun kapatma düğmesi"
+- extendedWaitUntil:
+    visible: "Değerlendirme yaz"
+    timeout: 10000

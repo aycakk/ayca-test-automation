@@ -1,0 +1,100 @@
+appId: ${APP_ID}
+name: Yeni sohbette kişi aranıyor, eşleşmeyen arama "Kullanıcı bulunamadı" diyor, boşluk aramıyor, hekim seçilince sohbet açılıyor ve geri gelen kutusuna dönüyor
+# TC-MESAJ-002. The inbox's "+" ("Yeni sohbet başlat", FloatingActionButton)
+# opens NewChatScreen ("Yeni mesaj gönder"): the search box ("Kullanıcı ara",
+# autoFocus) asks GET community profile search 300 ms after typing stops for a
+# trimmed query of at least MIN_QUERY_LENGTH characters; a non-blank query
+# without results shows "Kullanıcı bulunamadı", a blank one shows nothing. A
+# row shows the name and "@username"; tapping it replaces the screen with the
+# chat (MessageDetail, navigation.replace), whose header shows the same
+# "@username", so its back arrow returns to the inbox. The practitioner is
+# found by the username of the practitioner account saved on the Hesaplar
+# page (MAESTRO_PRACTITIONER_USERNAME). Only reads: no message is sent. The
+# search box's clear icon and both back arrows have no label, so the flow
+# clears with eraseText and goes back with the system back key on Android
+# and the edge swipe on iOS (not tried there yet). Without the username
+# Maestro types "undefined", and apiv3 has a user "@undefined" (seen
+# 2026-11-06), so the flow stops first when it is not saved. Not prod-safe:
+# it signs in.
+tags:
+  - regression
+  - signed-in
+  - as-patient
+  - as-practitioner
+---
+- runFlow:
+    when:
+      true: ${typeof MAESTRO_PRACTITIONER_USERNAME === 'undefined' || !MAESTRO_PRACTITIONER_USERNAME}
+    commands:
+      - assertTrue:
+          condition: ${false}
+          label: "Hekim hesabının kullanıcı adı Hesaplar'da kayıtlı değil"
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+- tapOn:
+    text: "Mesajlar"
+    below: "Hızlı erişim"
+    above: "Ana Sayfa"
+- extendedWaitUntil:
+    visible: "Gelen Kutusu"
+    timeout: 10000
+# TC-MESAJ-002 1. The "+": "Yeni mesaj gönder" with "Kullanıcı ara", keyboard open
+- tapOn: "Yeni sohbet başlat"
+- extendedWaitUntil:
+    visible: "Yeni mesaj gönder"
+    timeout: 10000
+- assertVisible: "Kullanıcı ara"
+# TC-MESAJ-002 2. A name nobody has: "Kullanıcı bulunamadı"
+- inputText: "zzqxw"
+- extendedWaitUntil:
+    visible: "Kullanıcı bulunamadı"
+    timeout: 15000
+# TC-MESAJ-002 3. Only two spaces: no search, no list, no "Kullanıcı bulunamadı"
+- eraseText: 10
+- assertNotVisible: "zzqxw"
+- inputText: "  "
+- waitForAnimationToEnd
+- assertNotVisible: "Kullanıcı bulunamadı"
+- assertNotVisible: "@.*"
+# TC-MESAJ-002 4. The practitioner's username: the practitioner in the list
+- eraseText: 10
+- inputText:
+    text: ${MAESTRO_PRACTITIONER_USERNAME}
+    label: "Hekim test hesabının kullanıcı adı yazılıyor"
+- extendedWaitUntil:
+    visible: "@${MAESTRO_PRACTITIONER_USERNAME}"
+    timeout: 15000
+# TC-MESAJ-002 5. The practitioner: the chat with its "@username" and "Mesaj yaz"
+- tapOn: "@${MAESTRO_PRACTITIONER_USERNAME}"
+- extendedWaitUntil:
+    visible: "Mesaj yaz"
+    timeout: 15000
+- assertVisible: "@${MAESTRO_PRACTITIONER_USERNAME}"
+- assertNotVisible: "Yeni mesaj gönder"
+# TC-MESAJ-002 6. Back without writing: the inbox, not "Yeni mesaj gönder"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+      # A first BACK may only close the keyboard.
+      - runFlow:
+          when:
+            visible: "Mesaj yaz"
+          commands:
+            - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 2%, 50%
+          end: 80%, 50%
+- extendedWaitUntil:
+    visible: "Gelen Kutusu"
+    timeout: 10000
+- assertNotVisible: "Yeni mesaj gönder"
+- assertNotVisible: "Mesaj yaz"

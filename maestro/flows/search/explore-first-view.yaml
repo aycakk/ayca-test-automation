@@ -1,0 +1,112 @@
+appId: ${APP_ID}
+name: Keşfet sekmesi misafirde ve hastada bölümleriyle açılıyor, son ziyaretler yalnız hastada
+# TC-ARAMA-005. The Keşfet tab (SearchExploreScreenV4): the launcher search
+# bar, two rows of categories, "Popüler aramalar" and "Ülke" chips from the
+# server, and "Son ziyaretler" (RecentSection) only with a session: a guest
+# never sees it, the patient sees the visited profiles or the empty state.
+# Popular searches come from the server, so only one chip is asserted; the
+# countries put Türkiye first (PRIORITY_COUNTRY_CODES). Only reads: the
+# patient opens profiles, which the test backend counts as views. Android
+# only for now: it leaves the profiles with the system back key; on iOS it
+# would need the header's back button, not tried there yet.
+tags:
+  - regression
+  - android-only
+  - signed-in
+  - as-patient
+---
+# TC-ARAMA-005 1. Guest: the Keşfet tab, top to bottom
+- runFlow: ../../subflows/enter-as-guest.yaml
+- tapOn: "Keşfet"
+- runFlow: ../../subflows/explore-sections.yaml
+- scrollUntilVisible:
+    element: "Türkiye"
+    direction: DOWN
+    timeout: 10000
+- assertNotVisible: "Son ziyaretler"
+- assertNotVisible: "Henüz bir ziyaretin yok"
+- takeScreenshot: kesfet-misafir
+# TC-ARAMA-005 2. Another tab and back: Keşfet from its top
+- tapOn: "Topluluk"
+- extendedWaitUntil:
+    notVisible: "Popüler aramalar"
+    timeout: 10000
+- tapOn: "Keşfet"
+- extendedWaitUntil:
+    visible: "Doktor, klinik veya tedavi ara"
+    timeout: 10000
+- assertVisible: "Diş Hekimi"
+# TC-ARAMA-005 3. Patient: the same sections and "Son ziyaretler" at the bottom
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+- tapOn: "Keşfet"
+- runFlow: ../../subflows/explore-sections.yaml
+- scrollUntilVisible:
+    element: "Son ziyaretler"
+    direction: DOWN
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      text: ".+"
+      below: "Son ziyaretler"
+      above: "Ana Sayfa"
+    timeout: 15000
+- assertNotVisible: "Tekrar dene"
+- takeScreenshot: kesfet-hasta
+# No visits yet: the empty state. Then the patient visits the first doctor
+# from the "Doktor" category, so that step 4 has a profile to open (the
+# account keeps its visits, so later runs go straight to step 4).
+- runFlow:
+    when:
+      visible: "Henüz bir ziyaretin yok"
+    commands:
+      - assertVisible: "Ziyaret ettiğin profiller burada görünür. Keşfetmeye başla."
+      - scrollUntilVisible:
+          element: "Diş Hekimi"
+          direction: UP
+          timeout: 10000
+      - tapOn: "Doktor"
+      - extendedWaitUntil:
+          visible: "[0-9.,]+ sonuç"
+          timeout: 20000
+      - tapOn:
+          text: ".+, .+"
+          below: "[0-9.,]+ sonuç"
+          label: "İlk uzman kartına dokun"
+      - extendedWaitUntil:
+          notVisible: "[0-9.,]+ sonuç"
+          timeout: 15000
+      - back
+      - extendedWaitUntil:
+          visible: "[0-9.,]+ sonuç"
+          timeout: 10000
+      - back
+      - extendedWaitUntil:
+          visible: "Diş Hekimi"
+          timeout: 10000
+      - scrollUntilVisible:
+          element: "Son ziyaretler"
+          direction: DOWN
+          timeout: 10000
+      - extendedWaitUntil:
+          notVisible: "Henüz bir ziyaretin yok"
+          timeout: 15000
+# TC-ARAMA-005 4. The first visited profile opens; back returns to the same place
+- tapOn:
+    text: ".+"
+    below: "Son ziyaretler"
+    above: "Ana Sayfa"
+    label: "Son ziyaretlerdeki ilk karta dokun"
+- extendedWaitUntil:
+    visible: "Genel Bakış"
+    timeout: 15000
+- assertNotVisible: "Son ziyaretler"
+- takeScreenshot: kesfet-hasta-ziyaret-profil
+- back
+- extendedWaitUntil:
+    visible: "Son ziyaretler"
+    timeout: 10000
+- assertVisible: "Ülke"

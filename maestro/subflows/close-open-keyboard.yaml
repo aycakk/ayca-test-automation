@@ -1,0 +1,20 @@
+# Closes a keyboard that is known to be open, e.g. right after an inputText.
+# On some screens (the community compose forms) the keyboard covers the
+# lower part of the screen while Android still lists what it covers as
+# visible, so subflows/dismiss-keyboard.yaml cannot tell that it is open.
+# Maestro's hideKeyboard leaves it open there, so on Android it presses
+# BACK. Never call it when the keyboard may be closed: BACK then leaves the
+# screen.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: back
+- waitForAnimationToEnd

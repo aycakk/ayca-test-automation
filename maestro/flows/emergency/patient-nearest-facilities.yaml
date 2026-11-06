@@ -1,0 +1,76 @@
+appId: ${APP_ID}
+name: Konum izni olan hastada acil durum penceresi en yakın hastane ve eczane satırlarını gösteriyor
+# TC-ACIL-003 steps 1 and 2, in Istanbul, where the runs keep the emulator.
+# Signed in as the patient with location granted (Maestro grants it at
+# launch): the window shows its title, the call button and the two nearest
+# rows, never "Konum İznini Ver", and the rows end their search. The names
+# and distances need a fresh fix the emulator does not give (step 2). The
+# steps that move the device (another district, the open sea) stay manual:
+# the app asks
+# Android only for approximate location, which reaches it late and would
+# leak into the flows after this one. The call button is only read, never tapped.
+# Android only: iOS hides the bottom sheet's content from Maestro. No
+# screenshots: the dimmed home behind the window shows the account's name.
+# Not prod-safe: the nearest rows search the backend.
+tags:
+  - regression
+  - android-only
+  - signed-in
+  - as-patient
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+# TC-ACIL-003 1. The window with location permission: title, call button and
+# the two rows in that order; "En yakın aranıyor…" may show while it searches
+- extendedWaitUntil:
+    visible: "Acil durum"
+    timeout: 15000
+- tapOn: "Acil durum"
+- extendedWaitUntil:
+    visible: "Acil Yardım"
+    timeout: 10000
+- assertVisible:
+    text: "112 Acil Çağrı"
+    below: "Acil Yardım"
+- assertVisible: "Doğrudan bağlan"
+- assertNotVisible: "Konum İznini Ver"
+# TC-ACIL-003 2. The rows end their search: under each, either the nearest
+# place's "<category> · N.N km" or, with no fix, "Yakında ara". The emulator
+# gives no fresh fix at the accuracy the app asks for (no network location;
+# its GPS answers only fine requests), so there they stay "Yakında ara" and
+# the names and distances are checked by hand on a phone. When a distance
+# does come, its form is checked here.
+- extendedWaitUntil:
+    visible: ".+ · [0-9]+\\.[0-9] km|Yakında ara"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: "En yakın aranıyor…"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Yakında ara"
+    commands:
+      - assertVisible:
+          text: "En Yakın Hastane"
+          below: "Doğrudan bağlan"
+      - assertVisible:
+          text: "En Yakın Eczaneler"
+          below: "En Yakın Hastane"
+- runFlow:
+    when:
+      visible: ".+ · [0-9]+\\.[0-9] km"
+    commands:
+      - assertVisible:
+          text: ".+ · [0-9]+\\.[0-9] km"
+          below: "Doğrudan bağlan"
+- assertVisible: "112 Acil Çağrı"
+- assertNotVisible: "Konum İznini Ver"
+# Closed on the dimmed area, never on the call button
+- tapOn:
+    point: "50%,8%"
+- extendedWaitUntil:
+    notVisible: "Acil Yardım"
+    timeout: 5000

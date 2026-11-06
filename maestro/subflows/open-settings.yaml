@@ -1,0 +1,15 @@
+# Opens "Ayarlar" (YouSettingsScreen) from the Sen tab's settings button, for
+# the active identity, and waits for its rows. The button has no label, so it
+# is tapped at its place in the Sen header, top right (as in
+# account/medication-add-edit-delete.yaml).
+appId: ${APP_ID}
+---
+- tapOn: "Sen"
+- extendedWaitUntil:
+    visible: "Profil önizlemesini gör|İşletmem"
+    timeout: 15000
+- tapOn:
+    point: "90%,11%"
+- extendedWaitUntil:
+    visible: "Uygulama ayarları"
+    timeout: 10000

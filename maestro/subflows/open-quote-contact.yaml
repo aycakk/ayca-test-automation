@@ -1,0 +1,36 @@
+# Opens "Ücretsiz teklif al" from the home screen and walks it to the contact
+# step (step 4) with the first choices: Saç Ekimi, DHI Saç Ekimi and the first
+# featured place in Türkiye. Android only: the form is a bottom sheet, whose
+# content iOS hides from Maestro. Start on the home screen with a clean draft.
+appId: ${APP_ID}
+---
+- scrollUntilVisible:
+    element: "Ücretsiz teklif al"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Ücretsiz teklif al"
+- extendedWaitUntil:
+    visible: "Ne için teklif istiyorsun\\?"
+    timeout: 15000
+- tapOn: "Saç Ekimi"
+- tapOn: "Devam →"
+- extendedWaitUntil:
+    visible: "Saç Ekimi · hangi işlemler\\?"
+    timeout: 10000
+- tapOn: "DHI Saç Ekimi"
+- tapOn: "Devam →.*"
+- extendedWaitUntil:
+    visible: "Tedaviyi nerede olmak istersin\\?"
+    timeout: 10000
+- tapOn: "Saç Ekimi için öne çıkan yerler"
+- extendedWaitUntil:
+    visible: "Türkiye · şehir"
+    timeout: 10000
+- tapOn:
+    text: "Türkiye · şehir"
+    index: 0
+- tapOn: "Devam →"
+- extendedWaitUntil:
+    visible: "Teklif özetin"
+    timeout: 10000
+- assertVisible: "Adım 4 / 4"

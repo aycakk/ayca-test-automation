@@ -1,0 +1,85 @@
+appId: ${APP_ID}
+name: Kurum yöneticisinin kurumsal profilde Ayarlar'ı İşletme bölümlerini gösteriyor; İşletme bilgileri satırları ve Hesabı sil ekranı
+# TC-PROFIL-005 6. The clinic manager (provider-admin, a copy of the
+# practitioner account) signs in, which starts at the main identity ("Ana"),
+# and switches to its first managed page from the "Profil değiştir" sheet of a
+# long press on Sen (IdentitySwitchModal; its rows read "<page>, yönetici
+# profili"). There Ayarlar (HUB_ROWS in you/settings/config.ts) shows
+# "Hesap bilgileri", "İşletme bilgileri", "İşletme detayları" and "Uygulama
+# ayarları", never "Bilgilerim" or "Profesyonel bilgiler"; the page's
+# "Hesap bilgileri" has no "Kullanıcı adı" (the page's own is under "İşletme
+# bilgileri"). "Hesabı sil" of "İşletme bilgileri" opens "Hesabını sil"
+# (DeleteAccountEditor, the manager's personal account: see the case) and is
+# only read: "Hesabımı sil" is never touched. Only reads. Not prod-safe: it
+# signs in. Android only: the identity sheet is a bottom sheet, whose content
+# iOS hides from Maestro, and the flow goes back with the system's BACK.
+tags:
+  - regression
+  - signed-in
+  - as-provider-admin
+  - android-only
+---
+# TC-PROFIL-005 6. The clinic manager on the managed page: its Ayarlar
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PROVIDER_ADMIN_EMAIL}
+      PASSWORD: ${MAESTRO_PROVIDER_ADMIN_PASSWORD}
+- longPressOn: "Sen"
+- extendedWaitUntil:
+    visible: "Yönetmek istediğin profili seç"
+    timeout: 10000
+- tapOn:
+    text: ".+, yönetici profili"
+    index: 0
+- extendedWaitUntil:
+    visible: "İşletmem"
+    timeout: 15000
+- runFlow: ../../subflows/open-settings.yaml
+- assertVisible: "Hesap bilgileri"
+- assertVisible: "İşletme bilgileri"
+- assertVisible: "İşletme detayları"
+- assertVisible: "Uygulama ayarları"
+- assertVisible: "Çıkış yap"
+- assertNotVisible: "Bilgilerim"
+- assertNotVisible: "Profesyonel bilgiler"
+- takeScreenshot: kurum-ayarlar
+# TC-PROFIL-005 6 (table). The page's "Hesap bilgileri" has no "Kullanıcı adı"
+- tapOn: "Hesap bilgileri"
+- extendedWaitUntil:
+    visible: "E-posta"
+    timeout: 10000
+- assertVisible: "Şifre"
+- assertNotVisible: "Kullanıcı adı"
+- back
+# TC-PROFIL-005 6. "İşletme bilgileri": its rows, then "Hesabı sil" read only
+- extendedWaitUntil:
+    visible: "İşletme bilgileri"
+    timeout: 10000
+- tapOn: "İşletme bilgileri"
+- extendedWaitUntil:
+    visible: "İşletme adı"
+    timeout: 15000
+- assertVisible: "Kullanıcı adı"
+- assertVisible: "İşletme türü"
+- scrollUntilVisible:
+    element: "Hesabı sil"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Biyografi"
+- assertVisible: "Konum"
+- assertVisible: "Hizmetler"
+- takeScreenshot: kurum-isletme-bilgileri
+- tapOn: "Hesabı sil"
+- extendedWaitUntil:
+    visible: "Hesabını silmek üzeresin"
+    timeout: 10000
+- assertVisible: "Hesabını sil"
+- assertVisible: "Bu işlemi 30 gün içinde geri alabilirsin.*"
+- assertVisible: "Hesabımı sil"
+- takeScreenshot: kurum-hesabi-sil
+- back
+- extendedWaitUntil:
+    visible: "İşletme adı"
+    timeout: 10000
+- assertNotVisible: "Hesabın silinsin mi\\?"

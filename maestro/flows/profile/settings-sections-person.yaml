@@ -1,0 +1,139 @@
+appId: ${APP_ID}
+name: Ayarlar'ın bölümleri hastada ve hekimde farklı; Hesap bilgileri, engellenenler, bağlı hesaplar, Uygulama ayarları ve Profesyonel bilgiler satırları
+# TC-PROFIL-005 1–5. Ayarlar (YouSettingsScreen) lists its rows by the active
+# identity (HUB_ROWS in you/settings/config.ts): "Hesap bilgileri",
+# "Bilgilerim" and "Uygulama ayarları" for a person, "Profesyonel bilgiler"
+# for the practitioner only, never the managed page's "İşletme bilgileri" or
+# "İşletme detayları"; "Çıkış yap" last. A row shows its label alone when it
+# has no value, or the label above its value. The patient's "Hesap bilgileri"
+# shows the account's own e-mail; "Engellenen kullanıcılar" opens a screen of
+# that title with the list or "Henüz kimseyi engellemediniz.", "Bağlı sosyal
+# medya hesabı" opens "Sosyal medya hesapları" with Google and Apple and
+# "Bağla" or "Kaldır" (Apple is disabled on Android). Step 6, the clinic
+# manager's Ayarlar, is profile/settings-sections-business.yaml. Only reads:
+# nothing is saved; "Bağla", "Kaldır", "Engeli kaldır" and "Hesabı sil" are
+# never tapped. Not prod-safe: it signs in. Android only: it goes back with
+# the system's BACK.
+tags:
+  - regression
+  - signed-in
+  - as-patient
+  - as-practitioner
+  - android-only
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+# TC-PROFIL-005 1. The patient's Ayarlar: its sections, "Çıkış yap" last
+- runFlow: ../../subflows/open-settings.yaml
+- assertVisible: "Ayarlar"
+- assertVisible: "Hesap bilgileri"
+- assertVisible: "Bilgilerim"
+- assertVisible: "Uygulama ayarları"
+- assertVisible:
+    text: "Çıkış yap"
+    below: "Uygulama ayarları"
+- assertNotVisible: "Profesyonel bilgiler"
+- assertNotVisible: "İşletme bilgileri"
+- assertNotVisible: "İşletme detayları"
+- takeScreenshot: hasta-ayarlar
+# TC-PROFIL-005 2. "Hesap bilgileri": its rows, the account's own e-mail
+- tapOn: "Hesap bilgileri"
+- extendedWaitUntil:
+    visible: "E-posta"
+    timeout: 10000
+- assertVisible:
+    text: ${MAESTRO_PATIENT_EMAIL}
+    label: "E-posta satırında hesabın kendi adresi"
+- assertVisible: "Telefon numarası"
+- assertVisible: "Kullanıcı adı"
+- assertVisible: "Konum"
+- assertVisible: "Şifre"
+- assertVisible: "Bağlı sosyal medya hesabı"
+- assertVisible: "Engellenen kullanıcılar"
+- scrollUntilVisible:
+    element: "Hesabı sil"
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: hasta-hesap-bilgileri
+# TC-PROFIL-005 3. "Engellenen kullanıcılar": the list or its empty state
+- tapOn: "Engellenen kullanıcılar"
+- extendedWaitUntil:
+    visible: "Henüz kimseyi engellemediniz\\.|Engeli kaldır"
+    timeout: 15000
+- assertVisible: "Engellenen kullanıcılar"
+- assertNotVisible: "Hesabı sil"
+- takeScreenshot: engellenen-kullanicilar
+- back
+# TC-PROFIL-005 3. "Bağlı sosyal medya hesabı": Google and Apple, each with
+# "Bağla" or "Kaldır"
+- extendedWaitUntil:
+    visible: "Bağlı sosyal medya hesabı"
+    timeout: 10000
+- tapOn: "Bağlı sosyal medya hesabı"
+- extendedWaitUntil:
+    visible: "Sosyal medya hesapları"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Google"
+    timeout: 15000
+- assertVisible: "Apple"
+- assertVisible:
+    text: "Bağla|Kaldır"
+    index: 1
+- takeScreenshot: sosyal-medya-hesaplari
+- back
+- extendedWaitUntil:
+    visible: "Engellenen kullanıcılar"
+    timeout: 10000
+- back
+# TC-PROFIL-005 4. "Uygulama ayarları": its rows, the app language Türkçe
+- extendedWaitUntil:
+    visible: "Uygulama ayarları"
+    timeout: 10000
+- tapOn: "Uygulama ayarları"
+- extendedWaitUntil:
+    visible: "Bildirimler"
+    timeout: 10000
+- assertVisible: "Konum ve saat dilimi"
+- assertVisible: "Uygulama dili"
+- assertVisible: "Türkçe"
+- assertVisible: "Destek"
+- takeScreenshot: hasta-uygulama-ayarlari
+# TC-PROFIL-005 5. The practitioner's Ayarlar and "Profesyonel bilgiler"
+# (sign-in.yaml's clean launch signs the patient out)
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PRACTITIONER_EMAIL}
+      PASSWORD: ${MAESTRO_PRACTITIONER_PASSWORD}
+- runFlow: ../../subflows/open-settings.yaml
+- assertVisible: "Hesap bilgileri"
+- assertVisible: "Bilgilerim"
+- assertVisible: "Profesyonel bilgiler"
+- assertVisible: "Çıkış yap"
+- assertNotVisible: "İşletme bilgileri"
+- assertNotVisible: "İşletme detayları"
+- takeScreenshot: hekim-ayarlar
+- tapOn: "Profesyonel bilgiler"
+- extendedWaitUntil:
+    visible: "Uzmanlık"
+    timeout: 10000
+- assertVisible: "Hizmetler"
+- assertVisible: "Konum"
+- assertVisible: "Bağlı işletme"
+- assertVisible: "İletişim bilgileri"
+- assertVisible: "Konuşulan diller"
+- takeScreenshot: hekim-profesyonel-bilgiler-ust
+- scrollUntilVisible:
+    element: "Sık Sorulan Sorular"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Eğitim"
+- assertVisible: "Sertifikalar"
+- assertVisible: "Üyelikler"
+- assertVisible: "Sigortalar"
+- assertVisible: "Uluslararası Hasta Hizmetleri"
+- takeScreenshot: hekim-profesyonel-bilgiler-alt

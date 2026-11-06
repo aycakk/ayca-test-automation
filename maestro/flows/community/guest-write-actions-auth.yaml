@@ -1,0 +1,158 @@
+appId: ${APP_ID}
+name: Misafirde topluluk yazma işlemleri giriş penceresini açıyor, hiçbir şey yazılmıyor
+# TC-TOPLULUK-003. A guest on Topluluk: the top bar's "+" (Akış and Reels),
+# the first card's reaction, a reaction picked from the long-press picker,
+# the bookmark, the post detail's comment box and its "Takip Et" each open
+# the sign-in sheet (AuthSheet through useCommunityGate.requireAuth) instead
+# of the post type sheet or a write, and the reaction count and "Takip Et"
+# stay as they were. Tapping a card's "<n> yorum" opens the detail with the
+# comment box focused, which opens the sign-in sheet at once with no keyboard
+# (checked 2026-11-06). Unlabeled controls: the "+" is tapped by its place
+# (91% across, 10% down, the list at the top); the bookmark as the element
+# right of "<n> yorum" on that row; the picker's five glyphs (Beğendim,
+# Geçmiş olsun, Başarılı, Tebrikler, Bilgilendirici, no labels: the name shows
+# only while a finger is down) by their size, 47x32 dp (123x84 px on the
+# emulator, 1080x2400), "Tebrikler" being the fourth. The bookmark's icon is
+# left to the screenshot. Nothing is written: every action stops at the
+# sign-in sheet. Opening a post is not a profile view, but the feed is read
+# from the test backend only. Android only: iOS hides the sheets' content and
+# has no back key.
+tags:
+  - regression
+  - android-only
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- tapOn: "Topluluk"
+- extendedWaitUntil:
+    visible: "(Gönderi|Soru|Deneyim|[0-9]+/[0-9]+), .*"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "[0-9]+ yorum"
+    timeout: 10000
+# TC-TOPLULUK-003 1. "+" opens the sign-in sheet, not "Gönderi tipi";
+# a swipe down closes it
+- tapOn:
+    point: "91%,10%"
+- extendedWaitUntil:
+    visible: "Medifinder.a Hoş Geldiniz"
+    timeout: 5000
+- assertVisible: "E-posta veya kullanıcı adı"
+- assertNotVisible: "Gönderi tipi"
+- takeScreenshot: arti-giris-penceresi
+- swipe:
+    start: "50%,48%"
+    end: "50%,96%"
+    duration: 400
+- extendedWaitUntil:
+    notVisible: "Medifinder.a Hoş Geldiniz"
+    timeout: 5000
+- assertVisible:
+    text: "Akış"
+    selected: true
+# The first card's reaction count, kept to compare after each step
+- copyTextFrom:
+    text: "[0-9.,]+[BbKkMm]?"
+    leftOf: "[0-9]+ yorum"
+# TC-TOPLULUK-003 2. The reaction: sign-in sheet, the count stays
+- tapOn:
+    text: "[0-9.,]+[BbKkMm]?"
+    leftOf: "[0-9]+ yorum"
+- runFlow:
+    file: ../../subflows/expect-auth-sheet.yaml
+    env:
+      SHOT: begeni-giris-penceresi
+- assertVisible:
+    text: ${maestro.copiedText}
+    leftOf: "[0-9]+ yorum"
+# TC-TOPLULUK-003 3. A long press opens the picker with five reactions;
+# "Tebrikler" (the fourth) opens the sign-in sheet, no reaction is added
+- longPressOn:
+    text: "[0-9.,]+[BbKkMm]?"
+    leftOf: "[0-9]+ yorum"
+- extendedWaitUntil:
+    visible:
+      width: 123
+      height: 84
+      tolerance: 12
+      index: 4
+    timeout: 5000
+- takeScreenshot: tepki-secici
+- tapOn:
+    width: 123
+    height: 84
+    tolerance: 12
+    index: 3
+- runFlow:
+    file: ../../subflows/expect-auth-sheet.yaml
+    env:
+      SHOT: tebrikler-giris-penceresi
+- assertVisible:
+    text: ${maestro.copiedText}
+    leftOf: "[0-9]+ yorum"
+# TC-TOPLULUK-003 4. The bookmark (right of "<n> yorum"): sign-in sheet
+- tapOn:
+    rightOf: "[0-9]+ yorum"
+- runFlow:
+    file: ../../subflows/expect-auth-sheet.yaml
+    env:
+      SHOT: kaydet-giris-penceresi
+- takeScreenshot: kaydet-sonrasi-kart
+# TC-TOPLULUK-003 5. "<n> yorum" opens the post detail ("Paylaşım"); its
+# comment box takes the focus, which opens the sign-in sheet at once
+- tapOn: "[0-9]+ yorum"
+- extendedWaitUntil:
+    visible: "Paylaşım"
+    timeout: 10000
+- assertVisible: "Yorumunu yaz…"
+- runFlow:
+    file: ../../subflows/expect-auth-sheet.yaml
+    env:
+      SHOT: ayrinti-giris-penceresi
+# TC-TOPLULUK-003 6. The comment box again: sign-in sheet, nothing typed
+- tapOn: "Yorumunu yaz…"
+- runFlow:
+    file: ../../subflows/expect-auth-sheet.yaml
+    env:
+      SHOT: yorum-giris-penceresi
+- assertVisible: "Yorumunu yaz…"
+# TC-TOPLULUK-003 7. "Takip Et" by the author, when shown: sign-in sheet,
+# it stays "Takip Et"
+- runFlow:
+    when:
+      visible: "Takip Et"
+    commands:
+      - tapOn: "Takip Et"
+      - runFlow:
+          file: ../../subflows/expect-auth-sheet.yaml
+          env:
+            SHOT: takip-giris-penceresi
+      - assertVisible: "Takip Et"
+      - assertNotVisible: "Takip ediliyor|Takiptesin"
+- back
+- extendedWaitUntil:
+    visible:
+      text: "Akış"
+      selected: true
+    timeout: 5000
+# TC-TOPLULUK-003 8. Reels, "+": sign-in sheet; a swipe down closes it
+- tapOn: "Reels"
+- assertVisible:
+    text: "Reels"
+    selected: true
+- tapOn:
+    point: "91%,10%"
+- extendedWaitUntil:
+    visible: "Medifinder.a Hoş Geldiniz"
+    timeout: 5000
+- assertVisible: "E-posta veya kullanıcı adı"
+- takeScreenshot: reels-arti-giris-penceresi
+- swipe:
+    start: "50%,48%"
+    end: "50%,96%"
+    duration: 400
+- extendedWaitUntil:
+    notVisible: "Medifinder.a Hoş Geldiniz"
+    timeout: 5000
+- assertVisible:
+    text: "Reels"
+    selected: true

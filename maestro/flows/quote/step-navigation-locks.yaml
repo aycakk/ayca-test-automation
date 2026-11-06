@@ -1,0 +1,148 @@
+appId: ${APP_ID}
+name: Teklif formunda adımlar, Devam kilitleri ve En az bir yer seç uyarısı
+# TC-TEKLIF-004. A guest opens "Ücretsiz teklif al" and walks the four steps:
+# "Devam →" stays disabled until a category and a service are picked, the
+# place step refuses to go on with no place and shows "En az bir yer seç",
+# the header's back arrow and Android's back key each go one step back with
+# the choices kept, and back on the first step closes the sheet. Nothing is
+# sent: the flow never taps "Teklifleri başlat", and the clean start of the
+# next flow clears the form's draft. Android only: the form is a bottom sheet,
+# whose content iOS hides from Maestro, and the back key is Android's.
+tags:
+  - regression
+  - prod-safe
+  - android-only
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+# TC-TEKLIF-004 1. Title, progress, step names, question; "Devam" disabled
+- scrollUntilVisible:
+    element: "Ücretsiz teklif al"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Ücretsiz teklif al"
+- extendedWaitUntil:
+    visible: "Ne için teklif istiyorsun\\?"
+    timeout: 15000
+- assertVisible: "Adım 1 / 4"
+- assertVisible: "Kategori"
+- assertVisible: "Servis"
+- assertVisible: "Nerede"
+- assertVisible: "İletişim"
+- assertVisible:
+    text: "Devam →"
+    enabled: false
+- takeScreenshot: teklif-adim-1
+# TC-TEKLIF-004 2. A search with no match, then cleared
+- tapOn: "Uzmanlık ara.*"
+- inputText: "qqqq"
+- extendedWaitUntil:
+    visible: "Eşleşen alan yok\\."
+    timeout: 5000
+- eraseText: 10
+# The first category cards come back (the keyboard hides the rest)
+- extendedWaitUntil:
+    visible: "Diş Tedavileri"
+    timeout: 5000
+- assertNotVisible: "Eşleşen alan yok\\."
+- runFlow: ../../subflows/close-open-keyboard.yaml
+- assertVisible: "Adım 1 / 4"
+# TC-TEKLIF-004 3. A category enables "Devam"; step 2
+- tapOn: "Saç Ekimi"
+- assertVisible:
+    text: "Devam →"
+    enabled: true
+- tapOn: "Devam →"
+- extendedWaitUntil:
+    visible: "Saç Ekimi · hangi işlemler\\?"
+    timeout: 10000
+- assertVisible: "Adım 2 / 4"
+- assertVisible: "Birden fazla seçebilirsin\\. Listede yoksa aşağıya yaz\\."
+# TC-TEKLIF-004 4. No service: disabled; two services: count and enabled
+- assertVisible:
+    text: "Devam →"
+    enabled: false
+- tapOn: "DHI Saç Ekimi"
+- assertVisible:
+    text: "Devam → · 1 seçildi"
+    enabled: true
+- tapOn: "FUE Saç Ekimi"
+- assertVisible:
+    text: "Devam → · 2 seçildi"
+    enabled: true
+- scrollUntilVisible:
+    element: "Seçtiklerin \\(2\\)"
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: teklif-adim-2-iki-secim
+# TC-TEKLIF-004 5. Place step: "Devam" is not disabled but does not go on
+- tapOn: "Devam → · 2 seçildi"
+- extendedWaitUntil:
+    visible: "Tedaviyi nerede olmak istersin\\?"
+    timeout: 10000
+- assertVisible: "Adım 3 / 4"
+- assertVisible: "Yaşadığın yeri değil, tedaviye GİDECEĞİN yeri soruyoruz\\. Birden fazla seçebilirsin\\."
+- assertVisible:
+    text: "Devam →"
+    enabled: true
+- tapOn: "Devam →"
+- extendedWaitUntil:
+    visible: "En az bir yer seç"
+    timeout: 5000
+- assertVisible: "Yakınını, öne çıkan yerleri ya da başka bir ülkeyi seçebilirsin; birden fazla seçim olur\\."
+- assertVisible: "Adım 3 / 4"
+- takeScreenshot: teklif-adim-3-yer-uyarisi
+# TC-TEKLIF-004 6. A featured place clears the error
+- tapOn: "Saç Ekimi için öne çıkan yerler"
+- extendedWaitUntil:
+    visible: "Türkiye · şehir"
+    timeout: 10000
+- tapOn:
+    text: "Türkiye · şehir"
+    index: 0
+- extendedWaitUntil:
+    notVisible: "En az bir yer seç"
+    timeout: 5000
+- copyTextFrom: ".* seçildi"
+- evalScript: ${output.place = maestro.copiedText}
+# TC-TEKLIF-004 7. Contact step; back arrow to 3, back key to 2, choices kept
+- tapOn: "Devam →"
+- extendedWaitUntil:
+    visible: "Teklif özetin"
+    timeout: 10000
+- assertVisible: "Adım 4 / 4"
+- assertVisible: "Teklifler nereye gelsin\\?"
+- takeScreenshot: teklif-adim-4
+- tapOn: "Geri"
+- extendedWaitUntil:
+    visible: "Tedaviyi nerede olmak istersin\\?"
+    timeout: 10000
+- assertVisible: "Adım 3 / 4"
+- assertVisible: ${output.place}
+- assertVisible:
+    text: "Devam →"
+    enabled: true
+- pressKey: back
+- extendedWaitUntil:
+    visible: "Saç Ekimi · hangi işlemler\\?"
+    timeout: 10000
+- assertVisible: "Adım 2 / 4"
+- assertVisible:
+    text: "Devam → · 2 seçildi"
+    enabled: true
+- takeScreenshot: teklif-geri-adim-2
+# TC-TEKLIF-004 8. Back key to step 1, then the sheet closes
+- pressKey: back
+- extendedWaitUntil:
+    visible: "Ne için teklif istiyorsun\\?"
+    timeout: 10000
+- assertVisible: "Adım 1 / 4"
+- assertVisible:
+    text: "Devam →"
+    enabled: true
+- pressKey: back
+- extendedWaitUntil:
+    notVisible: "Ne için teklif istiyorsun\\?"
+    timeout: 10000
+- assertVisible: "Ana Sayfa"
+- assertVisible: "Ücretsiz teklif al"
+- takeScreenshot: teklif-kapandi

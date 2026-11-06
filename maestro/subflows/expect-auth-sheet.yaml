@@ -1,0 +1,15 @@
+# Expects the guest sign-in sheet (AuthSheet, "Medifinder'a Hoş Geldiniz")
+# that the step before opened, takes a screenshot named SHOT, closes it with
+# the back key (useSheetBackHandler) and waits until it is gone. Android only:
+# iOS hides a sheet's content from Maestro and has no back key.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: "Medifinder.a Hoş Geldiniz"
+    timeout: 5000
+- assertVisible: "E-posta veya kullanıcı adı"
+- takeScreenshot: ${SHOT}
+- back
+- extendedWaitUntil:
+    notVisible: "Medifinder.a Hoş Geldiniz"
+    timeout: 5000

@@ -1,0 +1,173 @@
+appId: ${APP_ID}
+name: Kurum yöneticisi İşletmem > Mesajlar'da sohbetleri arıyor, eşleşmeyen arama "Sonuç bulunamadı" diyor, sohbet kurum adına açılıyor ve gelen kutusunda da görünüyor
+# TC-MESAJ-011. The clinic manager signs in, which starts at the main identity
+# ("Ana"), and switches to the first managed page from the "Profil değiştir"
+# sheet that a long press on the Sen tab opens (IdentitySwitchModal; its rows
+# read "<page>, yönetici profili"). The Sen header's own dropdown would do the
+# same, but its rows are clipped out of the accessibility tree on Android.
+# İşletmem > "Mesajlar" (BusinessMessagesScreen) shows the active identity's
+# conversations from the same query as the inbox tab (useThreads), and its
+# "Hızlı ara..." box filters the loaded list on the device: name, username or
+# last message, case aside. A row reads "<name>, <last message>, <time>";
+# maestro/scripts/thread-row-name.js takes the name and three letters of it
+# to type. With no conversation the flow checks the empty state and skips
+# steps 4–5. Only reads: tapping a row opens the chat and marks it read, no
+# message is sent. Never swipe a row: right deletes the conversation, left
+# marks it read. The search box's clear icon has no label, so the flow clears
+# with eraseText. Android only: the identity sheet is a bottom sheet, whose
+# content iOS hides from Maestro, and the flow goes back with the system back
+# key. Not prod-safe: it signs in.
+tags:
+  - regression
+  - signed-in
+  - as-provider-admin
+  - android-only
+---
+# TC-MESAJ-011 Ön koşul. Sign in with the clinic manager; the managed page as
+# the active identity
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PROVIDER_ADMIN_EMAIL}
+      PASSWORD: ${MAESTRO_PROVIDER_ADMIN_PASSWORD}
+- longPressOn: "Sen"
+- extendedWaitUntil:
+    visible: "Yönetmek istediğin profili seç"
+    timeout: 10000
+- tapOn:
+    text: ".+, yönetici profili"
+    index: 0
+- extendedWaitUntil:
+    visible: "İşletmem"
+    timeout: 15000
+- assertNotVisible: ".*, Ana, .*"
+# TC-MESAJ-011 1. İşletmem > "Mesajlar": the title and "Hızlı ara...", then
+# the list or the empty state, never the error
+- tapOn: "İşletmem"
+- extendedWaitUntil:
+    visible: "Genel özellikler"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Mesajlar"
+      below: "Genel özellikler"
+    centerElement: true
+- tapOn:
+    text: "Mesajlar"
+    below: "Genel özellikler"
+- extendedWaitUntil:
+    visible: "Hızlı ara..."
+    timeout: 10000
+- assertVisible: "Mesajlar"
+- extendedWaitUntil:
+    visible:
+      text: ".+, .*, .+|Henüz mesaj yok"
+      below: "Hızlı ara..."
+    timeout: 15000
+- assertNotVisible: "Bir şeyler ters gitti"
+- takeScreenshot: isletmem-mesajlar
+- runFlow:
+    when:
+      visible: "Henüz mesaj yok"
+    commands:
+      - assertVisible: "Hastalarınızdan gelen mesajlar burada görünecek."
+- runFlow:
+    when:
+      notVisible: "Henüz mesaj yok"
+    commands:
+      - copyTextFrom:
+          text: ".+, .*, .+"
+          below: "Hızlı ara..."
+          index: 0
+      - runScript: ../../scripts/thread-row-name.js
+# TC-MESAJ-011 2. A text no conversation has: "Sonuç bulunamadı"
+- tapOn: "Hızlı ara..."
+- inputText: "zzqxw"
+- extendedWaitUntil:
+    visible: "Sonuç bulunamadı"
+    timeout: 5000
+- assertVisible: "Aramanla eşleşen bir sohbet yok."
+- assertNotVisible:
+    text: ".+, .*, .+"
+    below: "Sonuç bulunamadı"
+# TC-MESAJ-011 3. The search cleared: the list (or the empty state) again
+- eraseText: 10
+- extendedWaitUntil:
+    notVisible: "Sonuç bulunamadı"
+    timeout: 5000
+- runFlow:
+    when:
+      true: ${!!output.threadName}
+    commands:
+      - assertVisible:
+          text: "${output.threadName}, .*"
+          below: "Hızlı ara..."
+- runFlow:
+    when:
+      true: ${!output.threadName}
+    commands:
+      - assertVisible: "Henüz mesaj yok"
+# TC-MESAJ-011 4. Three letters of a conversation's name: that conversation
+# stays
+- runFlow:
+    when:
+      true: ${!!output.threadName}
+    commands:
+      - inputText: ${output.threadSearch}
+      - extendedWaitUntil:
+          visible:
+            text: "${output.threadName}, .*"
+            below: "Hızlı ara..."
+          timeout: 5000
+      - assertNotVisible: "Sonuç bulunamadı"
+      - takeScreenshot: isletmem-mesajlar-arama
+# TC-MESAJ-011 5. The conversation opens as the page's chat; the inbox tab
+# lists the same conversation
+- runFlow:
+    when:
+      true: ${!!output.threadName}
+    commands:
+      - tapOn:
+          text: "${output.threadName}, .*"
+          below: "Hızlı ara..."
+      # With the keyboard open the list's first tap only closes it.
+      - extendedWaitUntil:
+          visible: "Mesaj yaz"
+          timeout: 5000
+          optional: true
+      - runFlow:
+          when:
+            notVisible: "Mesaj yaz"
+          commands:
+            - tapOn:
+                text: "${output.threadName}, .*"
+                below: "Hızlı ara..."
+      - extendedWaitUntil:
+          visible: "Mesaj yaz"
+          timeout: 15000
+      - assertNotVisible: "Hızlı ara..."
+      - waitForAnimationToEnd
+      - takeScreenshot: kurum-sohbeti
+      - back
+      # A first BACK may only close the keyboard.
+      - runFlow:
+          when:
+            visible: "Mesaj yaz"
+          commands:
+            - back
+      - extendedWaitUntil:
+          visible: "Hızlı ara..."
+          timeout: 10000
+      - back
+      - extendedWaitUntil:
+          visible: "Genel özellikler"
+          timeout: 10000
+      - back
+      - tapOn: "([0-9]+ okunmamış sohbet, )?Mesajlar"
+      - extendedWaitUntil:
+          visible: "Gelen Kutusu"
+          timeout: 10000
+      - extendedWaitUntil:
+          visible: ".*${output.threadName}.*"
+          timeout: 15000
+      - takeScreenshot: gelen-kutusu

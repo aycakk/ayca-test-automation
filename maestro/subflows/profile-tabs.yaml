@@ -1,0 +1,115 @@
+# Goes through a practitioner or organization profile's tabs (Profile_tabbar):
+# Hakkında, Medya, Akış and, when the profile has Atlas articles, Makaleler,
+# each with its content or its empty state and never the error view; then
+# Genel Bakış to its end, the reviews block with "Değerlendirme yaz", back to
+# the top and a pull to refresh, which keeps the profile. Start on the profile
+# with its tab bar on screen. A tab bar that loses "Makaleler" a moment after
+# the profile shows is left to the screenshots, named after KIND (hekim,
+# kurum).
+appId: ${APP_ID}
+---
+- scrollUntilVisible:
+    element: "Akış"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Genel Bakış"
+- assertVisible: "Hakkında"
+- assertVisible: "Medya"
+- takeScreenshot: ${KIND}-sekmeler
+# A tab's content starts below the tab bar, off screen when the profile's top
+# is tall (an organization's cover and media strip): scroll down to it, and
+# back up to the tab bar before the next tab.
+# Hakkında: the tab's own heading ("Hakkında", "<name> Hakkında") or its
+# empty state below the tab bar
+- tapOn: "Hakkında"
+- scrollUntilVisible:
+    element:
+      text: "Henüz detay eklenmemiş|(.+ )?Hakkında"
+      below: "Genel Bakış"
+    direction: DOWN
+    timeout: 20000
+- assertNotVisible: "Bir şeyler ters gitti"
+- takeScreenshot: ${KIND}-hakkinda
+- scrollUntilVisible:
+    element: "Medya"
+    direction: UP
+    timeout: 20000
+- tapOn: "Medya"
+- scrollUntilVisible:
+    element: "Medya Özeti|Henüz medya yok"
+    direction: DOWN
+    timeout: 20000
+- assertNotVisible: "Bir şeyler ters gitti"
+- takeScreenshot: ${KIND}-medya
+- scrollUntilVisible:
+    element: "Akış"
+    direction: UP
+    timeout: 20000
+- tapOn: "Akış"
+- scrollUntilVisible:
+    element: "Gönderi bulunamadı|Henüz gönderi yok|[0-9]+ yorum|.+, [0-9]+ (sn|dk|sa|g|hf|ay|y), .*"
+    direction: DOWN
+    timeout: 30000
+- assertNotVisible: "Bir şeyler ters gitti"
+- takeScreenshot: ${KIND}-akis
+- scrollUntilVisible:
+    element: "Genel Bakış"
+    direction: UP
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Makaleler"
+    commands:
+      - tapOn: "Makaleler"
+      - scrollUntilVisible:
+          element:
+            text: "Henüz makale yok|.+"
+            below: "Makaleler"
+          direction: DOWN
+          timeout: 20000
+      - assertNotVisible: "Bir şeyler ters gitti"
+      - takeScreenshot: ${KIND}-makaleler
+      - scrollUntilVisible:
+          element: "Genel Bakış"
+          direction: UP
+          timeout: 20000
+# Genel Bakış to its end: the reviews block, empty ("Bu profil MediFinder’da
+# yeni!") or with reviews, and "Değerlendirme yaz"
+- tapOn: "Genel Bakış"
+- scrollUntilVisible:
+    element: "Değerlendirme yaz"
+    direction: DOWN
+    timeout: 60000
+    visibilityPercentage: 50
+- assertVisible: "Hasta değerlendirmeleri"
+- assertNotVisible: "Bir şeyler ters gitti"
+- takeScreenshot: ${KIND}-degerlendirmeler
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          direction: UP
+          duration: 400
+- takeScreenshot: ${KIND}-genel-bakis-son
+# Back to the top, then pull to refresh from the top card
+- scrollUntilVisible:
+    element: "Takip et"
+    direction: UP
+    timeout: 60000
+- repeat:
+    times: 2
+    commands:
+      - swipe:
+          direction: DOWN
+          duration: 400
+- swipe:
+    start: 50%, 30%
+    end: 50%, 80%
+    duration: 800
+- extendedWaitUntil:
+    visible: "Takip et"
+    timeout: 20000
+- assertVisible: "İletişim"
+- assertVisible: "Genel Bakış"
+- assertNotVisible: "Bir şeyler ters gitti"
+- takeScreenshot: ${KIND}-yenilendi

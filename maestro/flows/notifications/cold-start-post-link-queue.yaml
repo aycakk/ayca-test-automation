@@ -1,0 +1,90 @@
+appId: ${APP_ID}
+name: Kapalı uygulamada açılan gönderi bağlantısı karşılamada bekliyor, misafir olunca gönderi, sonra yorum ve hekim bağlantıları açılıyor
+# TC-BILDIRIM-006. With the app's data cleared and the app stopped, the link
+# medifinder://community/posts/<id> starts it: the welcome screen opens (no
+# session) and the post waits in the queue (pendingNavigation: the post
+# detail is not in the navigator before a session or the guest choice).
+# "Misafir olarak devam et" then opens the post detail ("Paylaşım") over the
+# guest home, and back shows the home. With the app open, the same post's
+# link with ?comment=<id> opens it with that comment marked "Bildirimdeki
+# yorum" (TargetCommentCard), and medifinder://users/<username> opens a
+# practitioner's profile. The post, the comment and the practitioner are read
+# from the test backend at run time (scripts/community-post-comment.js): a
+# "Gönderi" with a top-level comment among the latest posts, and a
+# practitioner who wrote one of them; the case's own practitioner test account
+# has no saved username, and any practitioner's profile shows the same thing.
+# Whether the marked comment is the one scrolled to stays a look at the
+# screenshot. Only reads, but opening a profile counts as a view: not
+# prod-safe. Android only for now: step 3 is the system back key (the top
+# bar's back has no label).
+tags:
+  - regression
+  - deeplink
+  - android-only
+---
+- runScript: ../../scripts/community-post-comment.js
+# TC-BILDIRIM-006 1. The app is closed, with no session: a first launch cleared
+# of its data, its leftover dialogs answered, then stopped
+- runFlow: ../../subflows/open-welcome.yaml
+- stopApp
+- runFlow:
+    file: ../../subflows/open-deeplink.yaml
+    env:
+      LINK: medifinder://community/posts/${output.postId}
+# TC-BILDIRIM-006 1: the welcome screen, not the post
+- extendedWaitUntil:
+    visible: "Misafir olarak devam et.*"
+    timeout: 20000
+- assertVisible: "Giriş / Kayıt"
+- assertNotVisible: "Paylaşım"
+- takeScreenshot: baglanti-karsilamada
+# TC-BILDIRIM-006 2. Continue as a guest
+- tapOn: "Misafir olarak devam et.*"
+- runFlow: ../../subflows/dismiss-location-settings.yaml
+# TC-BILDIRIM-006 2: the queued link opens the post's detail
+- extendedWaitUntil:
+    visible: "Paylaşım"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Yorumunu yaz…"
+    timeout: 10000
+- assertNotVisible: "Bildirimdeki yorum"
+- assertNotVisible: "Bu gönderi artık mevcut değil"
+- takeScreenshot: misafir-gonderi-ayrintisi
+# TC-BILDIRIM-006 3. Back
+- back
+# TC-BILDIRIM-006 3: the guest home
+- runFlow: ../../subflows/dismiss-location-settings.yaml
+- extendedWaitUntil:
+    visible: "Ana Sayfa"
+    timeout: 10000
+- assertNotVisible: "Paylaşım"
+- assertNotVisible: "Misafir olarak devam et.*"
+# TC-BILDIRIM-006 4. With the app open, the post's link to one of its comments
+- runFlow:
+    file: ../../subflows/open-deeplink.yaml
+    env:
+      LINK: medifinder://community/posts/${output.postId}?comment=${output.commentId}
+# TC-BILDIRIM-006 4: the same post, with that comment marked
+- extendedWaitUntil:
+    visible: "Paylaşım"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "Bildirimdeki yorum"
+    timeout: 15000
+- assertVisible:
+    text: ".*${output.commentText}.*"
+    below: "Bildirimdeki yorum"
+- takeScreenshot: bildirimdeki-yorum
+# TC-BILDIRIM-006 5. A practitioner's profile link
+- runFlow:
+    file: ../../subflows/open-deeplink.yaml
+    env:
+      LINK: medifinder://users/${output.practitionerUsername}
+# TC-BILDIRIM-006 5: the practitioner's profile
+- extendedWaitUntil:
+    visible: "Ücretsiz konsültasyon talep et"
+    timeout: 20000
+- assertVisible: ".*${output.practitionerName}.*"
+- assertNotVisible: "Paylaşım"
+- takeScreenshot: hekim-profili

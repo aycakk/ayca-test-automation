@@ -1,0 +1,26 @@
+# Launches the app as a new install with the device language set for this
+# launch only (iOS launch arguments AppleLanguages and AppleLocale, as
+# maestro/language/welcome.yaml does): LANG_CODE (e.g. de) and LOCALE (e.g.
+# de_DE). Clears the app's data like launch-clean.yaml: the run's helper on the
+# simulator (SIM_CLEAR_URL), else clearState. iOS only: Android takes its
+# language from the device settings, which a flow cannot change.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      true: ${typeof SIM_CLEAR_URL !== 'undefined' && SIM_CLEAR_URL != ''}
+    commands:
+      - runScript: ../scripts/clear-app-data.js
+      - launchApp:
+          arguments:
+            AppleLanguages: "(${LANG_CODE})"
+            AppleLocale: "${LOCALE}"
+- runFlow:
+    when:
+      true: ${typeof SIM_CLEAR_URL === 'undefined' || SIM_CLEAR_URL == ''}
+    commands:
+      - launchApp:
+          clearState: true
+          arguments:
+            AppleLanguages: "(${LANG_CODE})"
+            AppleLocale: "${LOCALE}"

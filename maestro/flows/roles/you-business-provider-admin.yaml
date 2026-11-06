@@ -1,0 +1,104 @@
+appId: ${APP_ID}
+name: Rol × yüzey - kurum yöneticisinde Sen panosu ve İşletmem satırları
+# TC-ROL-003 3, 4, 5 (the clinic manager; the patient and the practitioner
+# are roles/you-business-patient-practitioner.yaml). The manager signs in,
+# which starts at the main identity ("Ana"), and switches to its first
+# managed page from the "Profil değiştir" sheet of a long press on Sen
+# (IdentitySwitchModal; its rows read "<page>, yönetici profili"). There
+# ProviderYouScreen shows "İşletmem" and "Gönderilerim", the summary "Aktif
+# plan", "M kredi" and "Lead", and the sections "Son leadler",
+# "Konsültasyonlar", "Ülkeye göre ziyaretçiler", "Atlas: En çok okunan". Its
+# İşletmem has "Ekip" (the team screen) and neither "Gönderilerim" nor
+# "Gelen davetler"; the "Yakında" rows and the Atlas toast:
+# subflows/business-coming-soon-rows.yaml. Only reads. Not prod-safe: it
+# signs in. Android only: the identity sheet is a bottom sheet, whose content
+# iOS hides from Maestro, and the flow goes back with the system's BACK.
+tags:
+  - regression
+  - signed-in
+  - as-provider-admin
+  - android-only
+---
+# TC-ROL-003 3. The clinic manager on its managed page: Sen with plan, credit and lead
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PROVIDER_ADMIN_EMAIL}
+      PASSWORD: ${MAESTRO_PROVIDER_ADMIN_PASSWORD}
+- longPressOn: "Sen"
+- extendedWaitUntil:
+    visible: "Yönetmek istediğin profili seç"
+    timeout: 10000
+- tapOn:
+    text: ".+, yönetici profili"
+    index: 0
+- extendedWaitUntil:
+    visible: "İşletmem"
+    timeout: 15000
+- assertVisible: "Gönderilerim"
+- assertNotVisible: "Sağlığım"
+- extendedWaitUntil:
+    visible: "Aktif plan"
+    timeout: 15000
+- assertVisible: "M kredi"
+- assertVisible: "Lead"
+- takeScreenshot: kurum-sen
+- scrollUntilVisible:
+    element: "Atlas: En çok okunan"
+    direction: DOWN
+    timeout: 15000
+- assertVisible: "Ülkeye göre ziyaretçiler"
+- assertNotVisible: "İlaçlar"
+- scrollUntilVisible:
+    element: "Son leadler"
+    direction: UP
+    timeout: 10000
+- assertVisible: "Konsültasyonlar"
+- scrollUntilVisible:
+    element: "İşletmem"
+    direction: UP
+    timeout: 10000
+# TC-ROL-003 3. The manager's İşletmem: "Ekip", no "Gönderilerim" or "Gelen davetler"
+- tapOn: "İşletmem"
+- extendedWaitUntil:
+    visible: "Genel özellikler"
+    timeout: 10000
+- assertNotVisible:
+    text: "Gönderilerim"
+    below: "Genel özellikler"
+- assertVisible: "Lead havuzu"
+- assertVisible: "Konsültasyonlar"
+- assertVisible: "Açık sorular"
+- assertVisible:
+    text: "Mesajlar"
+    below: "Genel özellikler"
+- takeScreenshot: kurum-isletmem-ust
+- scrollUntilVisible:
+    element: "Öne Çık.*"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Medya"
+- assertVisible: "Değerlendirmeler"
+- assertVisible: "Ekip"
+- assertVisible: "Kaydedilenler"
+- assertNotVisible: "Gelen davetler"
+- assertVisible: "Abonelikler"
+- assertVisible: "Listeler"
+- assertVisible: "Faturalama.*"
+- assertVisible: "Atlas Makaleleri.*"
+- assertVisible: "Web siteleri.*"
+- assertVisible: "Reklamlar.*"
+- takeScreenshot: kurum-isletmem-alt
+# TC-ROL-003 4. Manager: the same "Yakında" rows and Atlas toast
+- runFlow: ../../subflows/business-coming-soon-rows.yaml
+# TC-ROL-003 5. Manager: "Ekip" opens the team screen
+- tapOn: "Ekip"
+- extendedWaitUntil:
+    visible: "Üye davet et|Takımda henüz kimse yok|İsim veya e-posta ara"
+    timeout: 15000
+- assertNotVisible: "Gelişmiş özellikler"
+- takeScreenshot: kurum-ekip
+- back
+- extendedWaitUntil:
+    visible: "Gelişmiş özellikler"
+    timeout: 10000

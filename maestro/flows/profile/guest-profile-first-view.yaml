@@ -1,0 +1,104 @@
+appId: ${APP_ID}
+name: Misafir hekim ve kurum profilini açıyor, üst kart, sekmeler, yenileme ve değerlendirme bölümü görünüyor
+# TC-UZMAN-001. A guest opens the first practitioner and the first
+# organization of the "dis" search (ProfileDetailScreenContent): the top card
+# (ProfileInfoSection) with the counts ("<n> değerlendirme", "Girdi",
+# "takipçi"), "Ücretsiz konsültasyon talep et", "İletişim", "Takip et" and the
+# free-request note; the claim strip (ProfileClaimStrip) on a profile without
+# an owner, "Bu profil size mi ait?" on a practitioner and "Bu <type>
+# siz mi yönetiyorsunuz?" on an organization; the tabs Genel Bakış, Hakkında,
+# Medya, Akış (and Makaleler only with Atlas articles), each with its content
+# or empty state and never the error view ("Bir şeyler ters gitti", "Tekrar
+# dene"); the overview's reviews block at the bottom with "Değerlendirme yaz";
+# a pull to refresh keeps the profile.
+# Profiles come from the server and change: the flow expects no name. The
+# search opens in Uzmanlar from the home search bar (BUG-008), which is the
+# tab this case starts from. The top bar's back, bookmark and "⋯" icons have
+# no labels, and the skeleton before the profile and a tab bar that loses
+# "Makaleler" a moment later are too quick to assert: screenshots. "dis"
+# instead of "diş": Maestro types only ASCII on Android, and the server finds
+# the same profiles. Searches feed "popular searches" and opening a profile
+# counts as a view, so not prod-safe. Android only for now: it goes back to
+# the results with the system back key (the top bar's back has no label).
+tags:
+  - regression
+  - android-only
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- runFlow:
+    file: ../../subflows/search-count.yaml
+    env:
+      QUERY: dis
+# TC-UZMAN-001 1. The first card of Uzmanlar opens the practitioner's profile
+- assertVisible:
+    text: "Uzmanlar"
+    selected: true
+- tapOn:
+    text: ".+, .+, .+"
+    below: "[0-9.,]+ sonuç"
+- extendedWaitUntil:
+    visible: "Ücretsiz konsültasyon talep et"
+    timeout: 20000
+- takeScreenshot: hekim-profili-ilk-kare
+# TC-UZMAN-001 2. Top card: counts, buttons, the note and the claim strip
+- runFlow: ../../subflows/profile-first-view.yaml
+- extendedWaitUntil:
+    visible: "Bu profil size mi ait\\?|Sahiplen"
+    timeout: 3000
+    optional: true
+- runFlow:
+    when:
+      visible: "Sahiplen"
+    commands:
+      - assertVisible: "Bu profil size mi ait\\?"
+- takeScreenshot: hekim-profili-ust-kart
+# TC-UZMAN-001 3-4. The tabs, the overview to its end, the pull to refresh
+- runFlow:
+    file: ../../subflows/profile-tabs.yaml
+    env:
+      KIND: hekim
+# TC-UZMAN-001 5. Back to the results; the first card of Kuruluşlar
+- back
+- extendedWaitUntil:
+    visible: "Kuruluşlar"
+    timeout: 10000
+- tapOn: "Kuruluşlar"
+- extendedWaitUntil:
+    visible:
+      text: "Kuruluşlar"
+      selected: true
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      text: ".+, .+, .+"
+      below: "[0-9.,]+ sonuç"
+    timeout: 20000
+- tapOn:
+    text: ".+, .+, .+"
+    below: "[0-9.,]+ sonuç"
+- extendedWaitUntil:
+    visible: "İletişim"
+    timeout: 20000
+- takeScreenshot: kurum-profili-ilk-kare
+# A pharmacy's main button is "Hemen ara", without the free-request note
+- runFlow:
+    when:
+      visible: "Hemen ara"
+      notVisible: "Ücretsiz konsültasyon talep et"
+    commands:
+      - assertNotVisible: "Ücretsiz talep · Yükümlülük yok · Yanıt genellikle 24 saat içinde"
+- runFlow:
+    when:
+      visible: "Ücretsiz konsültasyon talep et"
+    commands:
+      - runFlow: ../../subflows/profile-first-view.yaml
+- runFlow:
+    when:
+      visible: "Sahiplen"
+    commands:
+      - assertVisible: "Bu (kliniği|hastaneyi|eczaneyi|laboratuvarı|güzellik merkezini|işletmeyi) siz mi yönetiyorsunuz\\?"
+- takeScreenshot: kurum-profili-ust-kart
+- runFlow:
+    file: ../../subflows/profile-tabs.yaml
+    env:
+      KIND: kurum

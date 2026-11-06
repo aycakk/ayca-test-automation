@@ -1,0 +1,176 @@
+appId: ${APP_ID}
+name: Arama odağı iki karakterden sonra önizleme gösteriyor, tüm sonuçlar Tümü sekmesinde açılıyor
+# TC-ARAMA-007. The home search bar opens the search focus screen
+# (GlobalSearchFocus, SearchFocusScreen): from two characters on it asks the
+# server (useSearchFocusResults, 400 ms debounce) and lists the typed text with
+# its count ("dis, 1597 sonuç") above at most 9 rows, with "<n> sonucu göster"
+# below them; one character shows only the typed text with "0 sonuç". The
+# preview's counts are checked against each other: the Tümü row is the sum of
+# the Uzmanlar and Kuruluşlar rows, and "sonucu göster" repeats the tab's row.
+# The results screen replaces the focus screen, so back goes to the home
+# screen.
+# Known bug BUG-008: from the home search bar the results screen opens in
+# "Uzmanlar" without a "Tümü" tab (GlobalSearchResults drops the free-text
+# search's `source`), while the same search from the Keşfet tab opens in
+# "Tümü". This flow expects "Tümü", so it fails at step 4 until the fix; then
+# its known-bug tag becomes regression.
+# Maestro types only ASCII on Android, so the word is "dis" there (the server
+# finds dentists for it as for "diş") and "diş" on iOS. A guest's recent
+# searches stay on the device; searches feed "popular searches", so not
+# prod-safe.
+# since: 1.6.6 (248) 9ad24e77
+tags:
+  - known-bug
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- evalScript: "${output.q = maestro.platform == 'ios' ? 'diş' : 'dis'}"
+# TC-ARAMA-007 1. One character: no server search, so no rows, no
+# "sonucu göster" and no "Sonuç bulunamadı."; only the typed text's own row
+- tapOn: "Doktor, klinik ya da tedavi ara"
+- extendedWaitUntil:
+    visible: "Doktor, klinik veya tedavi ara"
+    timeout: 10000
+- inputText: "d"
+- extendedWaitUntil:
+    visible: "d, 0 sonuç"
+    timeout: 10000
+# Longer than the 400 ms debounce: anything the server sent would show by now.
+- extendedWaitUntil:
+    visible: "[0-9]+ sonucu göster|Sonuç bulunamadı\\.|.+, .+, .+"
+    timeout: 3000
+    optional: true
+- runFlow:
+    when:
+      visible: "[0-9]+ sonucu göster|Sonuç bulunamadı\\.|.+, .+, .+"
+    commands:
+      - assertTrue:
+          condition: ${false}
+          label: "Tek karakterde önizleme ya da 'Sonuç bulunamadı.' göründü"
+- takeScreenshot: odak-tek-karakter
+# TC-ARAMA-007 2. Two characters: the preview comes with a count above zero
+- inputText: "i"
+- extendedWaitUntil:
+    visible: "di, [1-9][0-9]* sonuç"
+    timeout: 15000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - inputText: "s"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - inputText: "ş"
+- extendedWaitUntil:
+    visible: "${output.q}, [1-9][0-9]* sonuç"
+    timeout: 15000
+- runFlow:
+    file: ../../subflows/dismiss-keyboard.yaml
+    env:
+      UNCOVERED: "[0-9]+ sonucu göster"
+- assertVisible:
+    text: "Tümü"
+    selected: true
+- copyTextFrom: "${output.q}, [0-9]+ sonuç"
+- evalScript: ${output.all = parseInt(maestro.copiedText.match(/([0-9]+) sonuç/)[1], 10)}
+- assertVisible: "${output.all} sonucu göster"
+- assertVisible: ".+, .+, .+"
+- takeScreenshot: odak-onizleme
+# TC-ARAMA-007 3. The tabs: Uzmanlar and Kuruluşlar count their own kind and
+# add up to Tümü; Kullanıcılar has no typed-text row
+- tapOn: "Uzmanlar"
+- extendedWaitUntil:
+    notVisible: "${output.q}, ${output.all} sonuç"
+    timeout: 10000
+- copyTextFrom: "${output.q}, [0-9]+ sonuç"
+- evalScript: ${output.specialists = parseInt(maestro.copiedText.match(/([0-9]+) sonuç/)[1], 10)}
+- runFlow:
+    when:
+      visible: "[0-9]+ sonucu göster"
+    commands:
+      - assertVisible: "${output.specialists} sonucu göster"
+- tapOn: "Kuruluşlar"
+- extendedWaitUntil:
+    notVisible: "${output.q}, ${output.specialists} sonuç"
+    timeout: 10000
+- copyTextFrom: "${output.q}, [0-9]+ sonuç"
+- evalScript: ${output.facilities = parseInt(maestro.copiedText.match(/([0-9]+) sonuç/)[1], 10)}
+- assertTrue:
+    condition: ${output.specialists + output.facilities == output.all}
+    label: "Uzmanlar ve Kuruluşlar sayılarının toplamı Tümü sayısına eşit"
+- tapOn: "Kullanıcılar"
+- extendedWaitUntil:
+    notVisible: "${output.q}, [0-9]+ sonuç"
+    timeout: 10000
+- tapOn: "Tümü"
+- extendedWaitUntil:
+    visible: "${output.q}, ${output.all} sonuç"
+    timeout: 10000
+# TC-ARAMA-007 4. "<n> sonucu göster": the results screen in Tümü with the word
+- tapOn: "${output.all} sonucu göster"
+- extendedWaitUntil:
+    visible: "Gönderiler"
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible: "Sonuçlar yükleniyor.*"
+    timeout: 20000
+- assertVisible: "${output.q}"
+- takeScreenshot: sonuclar-tumu
+- assertVisible:
+    text: "Tümü"
+    selected: true
+# TC-ARAMA-007 5. Back goes to the home screen, not to the focus screen
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Geri dön"
+- extendedWaitUntil:
+    visible: "Doktor, klinik ya da tedavi ara"
+    timeout: 10000
+- assertVisible: "Ana Sayfa"
+- assertNotVisible: "Aramayı temizle"
+# TC-ARAMA-007 6. Searching from the focus screen's Uzmanlar tab: the results
+# open in Uzmanlar and have no Tümü tab
+- tapOn: "Doktor, klinik ya da tedavi ara"
+- extendedWaitUntil:
+    visible: "Doktor, klinik veya tedavi ara"
+    timeout: 10000
+- inputText: ${output.q}
+- extendedWaitUntil:
+    visible: "${output.q}, [1-9][0-9]* sonuç"
+    timeout: 15000
+- tapOn: "Uzmanlar"
+- extendedWaitUntil:
+    visible: "${output.q}, ${output.specialists} sonuç"
+    timeout: 10000
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Gönderiler"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "[0-9.,]+ sonuç"
+    timeout: 20000
+- assertVisible:
+    text: "Uzmanlar"
+    selected: true
+- assertNotVisible: "Tümü"
+- takeScreenshot: sonuclar-uzmanlar
+# TC-ARAMA-007 7. An unmatched word on the results screen: "Sonuç bulunamadı."
+# and no error
+- tapOn: "Aramayı temizle"
+- tapOn: "Doktor, klinik veya tedavi ara"
+- inputText: "qzxqzx"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Sonuç bulunamadı\\."
+    timeout: 20000
+- assertVisible: "0 sonuç"
+- assertNotVisible: "Tekrar dene"
+- takeScreenshot: sonuclar-bos

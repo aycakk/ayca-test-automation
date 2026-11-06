@@ -1,0 +1,38 @@
+appId: ${APP_ID}
+name: Teklif formundaki KVKK bağlantısı KVKK aydınlatma metnini açıyor
+# TC-TEKLIF-007 3. Known bug BUG-010: the contact step's "KVKK Aydınlatma
+# Metni'ni" link opens the legal screen with that title but the terms of
+# service ("Hizmet Koşulları"), as ContactStep passes
+# SeoRouteKey.TermsOfService. This flow expects any document but the terms,
+# so it fails at that step until the link is fixed; then its known-bug tag
+# becomes regression. Nothing is sent: the KVKK box is never ticked. Android
+# only: the form is a bottom sheet, whose content iOS hides from Maestro.
+tags:
+  - known-bug
+  - prod-safe
+  - android-only
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- runFlow: ../../subflows/open-quote-contact.yaml
+- scrollUntilVisible:
+    element: "Gizlilik Sözleşmesi'ni"
+    direction: DOWN
+    timeout: 10000
+# The tick box carries the same label as the link; the link is the one left of
+# the privacy link
+- tapOn:
+    text: "KVKK Aydınlatma Metni'ni"
+    leftOf: "Gizlilik Sözleşmesi'ni"
+- extendedWaitUntil:
+    visible: "KVKK Aydınlatma Metni'ni"
+    timeout: 15000
+- assertNotVisible: "Adım 4 / 4"
+# The document's text loads from the server (the terms show "MEDIFINDER" first)
+- extendedWaitUntil:
+    visible: "MEDIFINDER"
+    timeout: 15000
+    optional: true
+- takeScreenshot: kvkk-belgesi
+- assertNotVisible:
+    text: "Hizmet Koşulları"
+    label: "KVKK bağlantısı Hizmet Koşulları'nı açmıyor"

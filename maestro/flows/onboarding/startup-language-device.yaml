@@ -1,0 +1,56 @@
+appId: ${APP_ID}
+name: Açılış dili cihaz dilinden seçiliyor, desteklenmeyen dilde İngilizce
+# TC-ACILIS-002 steps 1 and 2: the app picks its first language from the
+# device (src/i18n/config.ts: saved choice, then device language when it is
+# one of the 16, else en). The device language comes in through iOS launch
+# arguments (subflows/launch-clean-language.yaml), so the flow is iOS only.
+# Step 3 needs a saved choice, which a guest cannot make (the Sen tab opens the
+# sign-in sheet), and step 4 (no first frame in another language) is a visual
+# check: both stay manual.
+tags:
+  - regression
+  - prod-safe
+  - ios-only
+---
+# TC-ACILIS-002 1. Device language German (supported): the welcome is German
+- runFlow:
+    file: ../../subflows/launch-clean-language.yaml
+    env:
+      LANG_CODE: de
+      LOCALE: de_DE
+- extendedWaitUntil:
+    visible: "Anmelden / Registrieren"
+    timeout: 30000
+- assertVisible: "Als Gast fortfahren.*"
+- assertNotVisible: "Giriş / Kayıt"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: karsilama-almanca
+
+# TC-ACILIS-002 2. Device language Dutch (not supported): the welcome is English
+- runFlow:
+    file: ../../subflows/launch-clean-language.yaml
+    env:
+      LANG_CODE: nl
+      LOCALE: nl_NL
+- extendedWaitUntil:
+    visible: "Sign In / Register"
+    timeout: 30000
+- assertVisible: "Continue as guest.*"
+- assertNotVisible: "Anmelden / Registrieren"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: karsilama-desteklenmeyen-dil
+
+# TC-ACILIS-002 3. Device language Turkish again, clean start: the welcome is
+# Turkish, so nothing of the earlier languages was kept
+- runFlow:
+    file: ../../subflows/launch-clean-language.yaml
+    env:
+      LANG_CODE: tr
+      LOCALE: tr_TR
+- extendedWaitUntil:
+    visible: "Giriş / Kayıt"
+    timeout: 30000
+- assertVisible: "Misafir olarak devam et.*"
+- takeScreenshot: karsilama-turkce

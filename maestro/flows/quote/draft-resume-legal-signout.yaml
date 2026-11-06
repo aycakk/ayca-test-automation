@@ -1,0 +1,199 @@
+appId: ${APP_ID}
+name: Teklif formunun taslağı kapatıp açınca ve yeniden başlatınca sürüyor, yasal bağlantılar açılıyor, çıkışta siliniyor
+# TC-TEKLIF-007. A guest walks "Ücretsiz teklif al" to the contact step and
+# types a name: closed with the header's "Kapat" and opened again, and after
+# the app is stopped and started, the form comes back at step 4 with the
+# choices and the name. The KVKK and privacy links close the sheet and open
+# the legal document screen with the link's title; back on the home screen
+# the sheet stays closed and opens again at step 4. "Düzenle" goes to step 2
+# with the service kept. Then the patient account fills the form to step 4
+# (the account's name and e-mail come in by themselves, a made-up phone
+# number), signs out from Ayarlar, and the guest's form starts clean: step 1,
+# "Devam" locked, and at step 4 empty fields with the guest's account box.
+# Which document the KVKK link opens is BUG-010
+# (quote/draft-kvkk-link-document.yaml); here only its title is checked.
+# Nothing is sent: the KVKK box is never ticked. No screenshots on the
+# patient's part: the fields show the account's name and e-mail. Android
+# only: the form is a bottom sheet, whose content iOS hides from Maestro.
+tags:
+  - regression
+  - signed-in
+  - as-patient
+  - android-only
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+# TC-TEKLIF-007 1. Contact step with a name; closed and opened again
+- runFlow: ../../subflows/open-quote-contact.yaml
+- tapOn: "Ad"
+- inputText: "Taslak"
+- runFlow: ../../subflows/close-open-keyboard.yaml
+- scrollUntilVisible:
+    element: "Yazdıkların kaydedilir; geri gelirsen kaldığın yerden devam eder\\."
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: taslak-notu
+- tapOn: "Kapat"
+- extendedWaitUntil:
+    notVisible: "Adım 4 / 4"
+    timeout: 5000
+- tapOn: "Ücretsiz teklif al"
+- extendedWaitUntil:
+    visible: "Adım 4 / 4"
+    timeout: 10000
+- assertVisible: "Saç Ekimi · DHI Saç Ekimi"
+- assertVisible: "Türkiye: .*"
+- assertVisible: "Taslak"
+# TC-TEKLIF-007 2. The app stopped and started: the same step and name
+- stopApp
+- launchApp
+- runFlow: ../../subflows/dismiss-location-settings.yaml
+- extendedWaitUntil:
+    visible: "Ana Sayfa"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Ücretsiz teklif al"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Ücretsiz teklif al"
+- extendedWaitUntil:
+    visible: "Adım 4 / 4"
+    timeout: 10000
+- assertVisible: "Saç Ekimi · DHI Saç Ekimi"
+- assertVisible: "Taslak"
+- takeScreenshot: taslak-yeniden-acilista
+# TC-TEKLIF-007 3. The KVKK link: the sheet closes, the legal screen with its title
+- scrollUntilVisible:
+    element: "Gizlilik Sözleşmesi'ni"
+    direction: DOWN
+    timeout: 10000
+# The tick box carries the same label as the link; the link is the one left of
+# the privacy link
+- tapOn:
+    text: "KVKK Aydınlatma Metni'ni"
+    leftOf: "Gizlilik Sözleşmesi'ni"
+- extendedWaitUntil:
+    visible: "MEDIFINDER"
+    timeout: 15000
+- assertVisible: "KVKK Aydınlatma Metni'ni"
+- assertNotVisible: "Adım 4 / 4"
+- takeScreenshot: kvkk-baglantisi
+- back
+- extendedWaitUntil:
+    visible: "Ücretsiz teklif al"
+    timeout: 10000
+- assertNotVisible: "Bottom Sheet"
+# TC-TEKLIF-007 4. The privacy link, then the form again at step 4
+- tapOn: "Ücretsiz teklif al"
+- extendedWaitUntil:
+    visible: "Adım 4 / 4"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Gizlilik Sözleşmesi'ni"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Gizlilik Sözleşmesi'ni"
+- extendedWaitUntil:
+    visible: "Gizlilik Sözleşmesi'ni"
+    timeout: 15000
+- assertNotVisible: "Adım 4 / 4"
+# The privacy policy's text is missing from the accessibility tree (only the
+# title is there), so its content is left to the screenshot; the terms of
+# service, which the KVKK link opens, would show "Hizmet Koşulları"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible: "Hizmet Koşulları"
+- takeScreenshot: gizlilik-baglantisi
+- back
+- extendedWaitUntil:
+    visible: "Ücretsiz teklif al"
+    timeout: 10000
+- assertNotVisible: "Bottom Sheet"
+- tapOn: "Ücretsiz teklif al"
+- extendedWaitUntil:
+    visible: "Adım 4 / 4"
+    timeout: 10000
+- assertVisible: "Taslak"
+# TC-TEKLIF-007 5. "Düzenle": step 2 with the service kept
+- tapOn: "Düzenle"
+- extendedWaitUntil:
+    visible: "Saç Ekimi · hangi işlemler\\?"
+    timeout: 10000
+- assertVisible: "Adım 2 / 4"
+- assertVisible:
+    text: "Devam → · 1 seçildi"
+    enabled: true
+- takeScreenshot: duzenle-adim-2
+# TC-TEKLIF-007 6. The patient fills the form to step 4 and signs out
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+- runFlow: ../../subflows/open-quote-contact.yaml
+- assertVisible: "isteğe bağlı"
+- tapOn: "Telefon numarası gir"
+- inputText: "5321234567"
+- runFlow: ../../subflows/close-open-keyboard.yaml
+- tapOn: "Kapat"
+- extendedWaitUntil:
+    notVisible: "Adım 4 / 4"
+    timeout: 5000
+- tapOn: "Sen"
+- extendedWaitUntil:
+    visible: "Sağlığım"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Ana"
+    direction: UP
+    timeout: 10000
+# The Sen tab's settings button has no label (YouHeader's cog): top right
+- tapOn:
+    point: "90%,11%"
+- extendedWaitUntil:
+    visible: "Uygulama ayarları"
+    timeout: 10000
+- tapOn: "Çıkış yap"
+- extendedWaitUntil:
+    visible: "Çıkış yapmak istiyor musun\\?"
+    timeout: 5000
+- tapOn:
+    text: "Çıkış yap"
+    below: "Çıkış yapmak istiyor musun\\?"
+- extendedWaitUntil:
+    visible: "Hoş geldin"
+    timeout: 15000
+# TC-TEKLIF-007 6: the guest's form starts clean
+- scrollUntilVisible:
+    element: "Ücretsiz teklif al"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Ücretsiz teklif al"
+- extendedWaitUntil:
+    visible: "Ne için teklif istiyorsun\\?"
+    timeout: 15000
+- assertVisible: "Adım 1 / 4"
+- assertVisible:
+    text: "Devam →"
+    enabled: false
+- takeScreenshot: cikis-sonrasi-adim-1
+- tapOn: "Kapat"
+- extendedWaitUntil:
+    notVisible: "Adım 1 / 4"
+    timeout: 5000
+- runFlow: ../../subflows/open-quote-contact.yaml
+# Empty name fields show their hints
+- assertVisible: "Ad"
+- assertVisible: "Soyad"
+- assertVisible: "Uyruk seç"
+- assertVisible: "Telefon numarası gir"
+- assertVisible: "ornek@eposta.com"
+- assertNotVisible: "isteğe bağlı"
+- assertNotVisible:
+    text: "${MAESTRO_PATIENT_EMAIL}"
+    label: "Hesabın e-postası formda yok"
+- scrollUntilVisible:
+    element: "KVKK Aydınlatma Metni'ni ve Gizlilik Sözleşmesi'ni okudum, onaylıyorum\\."
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Formu tamamladığımda hesabım da oluşturulsun"
+- takeScreenshot: cikis-sonrasi-bos-iletisim

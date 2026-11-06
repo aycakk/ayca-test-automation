@@ -1,0 +1,31 @@
+# Asserts the sections of the Keşfet tab (SearchExploreScreenV4) a guest and
+# a signed-in user share: the launcher search bar, the ten categories in two
+# rows, at least one "Popüler aramalar" chip and the "Ülke" title. Start on
+# the Keşfet tab.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: "Diş Hekimi"
+    timeout: 15000
+- assertVisible: "Doktor, klinik veya tedavi ara"
+- assertVisible: "Doktor"
+- assertVisible: "Diyetisyen"
+- assertVisible: "Psikolog"
+- assertVisible:
+    text: "Hemşire"
+    above: "Laboratuvar"
+- assertVisible: "Hastane"
+- assertVisible: "Klinik"
+- assertVisible: "Eczane"
+- assertVisible: "Veteriner"
+- assertVisible: "Laboratuvar"
+- scrollUntilVisible:
+    element: "Ülke"
+    direction: DOWN
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      text: ".+"
+      below: "Popüler aramalar"
+      above: "Ülke"
+    timeout: 15000

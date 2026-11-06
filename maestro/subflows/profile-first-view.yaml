@@ -1,0 +1,12 @@
+# Checks a profile's top card (ProfileInfoSection) on a practitioner or
+# organization profile with the consultation button: the counts, the three
+# buttons and the free-request note. Start on the profile, scrolled to the top.
+appId: ${APP_ID}
+---
+- assertVisible: "[0-9]+ değerlendirme"
+- assertVisible: "Girdi|Gönderi"
+- assertVisible: "takipçi"
+- assertVisible: "Ücretsiz konsültasyon talep et"
+- assertVisible: "İletişim"
+- assertVisible: "Takip et"
+- assertVisible: "Ücretsiz talep · Yükümlülük yok · Yanıt genellikle 24 saat içinde"

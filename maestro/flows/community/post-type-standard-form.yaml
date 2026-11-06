@@ -1,0 +1,141 @@
+appId: ${APP_ID}
+name: Hastanın gönderi türü seçimi ve standart gönderi formu sınırları, onayı ve iptali
+# TC-TOPLULUK-007. The patient account opens Topluluk's "+" chooser (a
+# patient sees only the "Toplulukta paylaş" group), the "Gönderi paylaş"
+# form, checks its counters, the 150-character title limit, the share
+# button that needs a title, the identity confirmation (left with
+# "Vazgeç"), the type switch from the header (the draft kept) and the
+# discard question of "İptal Et". Nothing is shared. Android only: the
+# chooser and the type sheet are bottom sheets, whose content iOS hides
+# from Maestro. The chooser has no subtitle: "Gerçek soru ve deneyimler" is
+# in the translations but no screen shows it. The "+" has no label: it is tapped where it sits, top right.
+# The back key leaves the form without asking (BUG-004): not checked here.
+tags:
+  - regression
+  - signed-in
+  - as-patient
+  - android-only
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+# TC-TOPLULUK-007 1. Topluluk's "+"
+- tapOn: "Topluluk"
+- extendedWaitUntil:
+    visible: "Akış"
+    timeout: 15000
+- tapOn:
+    point: "91%,10%"
+# TC-TOPLULUK-007 1: "Ne paylaşmak istersin?", the patient's five options, none of the practitioner's
+- extendedWaitUntil:
+    visible: "Ne paylaşmak istersin\\?"
+    timeout: 5000
+- assertVisible: "Toplulukta paylaş"
+- assertVisible: "Soru sor"
+- assertVisible: "Gönderi paylaş"
+- assertVisible: "Deneyim paylaş"
+- assertVisible: "Video / Reel paylaş"
+- assertVisible: "Öncesi - Sonrası ekle"
+- assertNotVisible: "Profilinde paylaş"
+- assertNotVisible: "Vaka / süreç paylaş"
+- assertNotVisible: "Soruları yanıtla"
+# TC-TOPLULUK-007 2. "Gönderi paylaş"
+- tapOn: "Gönderi paylaş"
+# TC-TOPLULUK-007 2: the form with its title and description fields and their counters
+- extendedWaitUntil:
+    visible: "Gönderine başlık yazabilirsin.."
+    timeout: 10000
+- assertVisible: "Gönderi paylaş"
+- assertVisible: "Başlık"
+- assertVisible: "Açıklama"
+- assertVisible: "Gönderin hakkında açıklama yazabilirsin.."
+- assertVisible: "0 / 150"
+- assertVisible: "0 / 2000"
+# TC-TOPLULUK-007 3: "İptal Et" enabled, "Toplulukta Paylaş" not until a title is written
+- assertVisible:
+    text: "İptal Et"
+    enabled: true
+- assertVisible:
+    text: "Toplulukta Paylaş"
+    enabled: false
+# TC-TOPLULUK-007 4. 151 characters into the title
+- tapOn: "Gönderine başlık yazabilirsin.."
+- inputText: "QAbaslikdenemesiQAbaslikdenemesiQAbaslikdenemesiQAbaslikdenemesiQAbaslikdenemesiQAbaslikdenemesiQAbaslikdenemesiQAbaslikdenemesiQAbaslikdenemesiQAbaslikdX"
+# TC-TOPLULUK-007 4: the field stops at 150
+- extendedWaitUntil:
+    visible: "150 / 150"
+    timeout: 5000
+# TC-TOPLULUK-007 5. The title down to one letter, a short description
+- eraseText: 149
+- extendedWaitUntil:
+    visible: "1 / 150"
+    timeout: 5000
+- tapOn: "Gönderin hakkında açıklama yazabilirsin.."
+- inputText: "QA aciklama"
+- extendedWaitUntil:
+    visible: "11 / 2000"
+    timeout: 5000
+- runFlow:
+    file: ../../subflows/dismiss-keyboard.yaml
+    env:
+      UNCOVERED: "Toplulukta Paylaş"
+# TC-TOPLULUK-007 5: "Toplulukta Paylaş" enabled
+- assertVisible:
+    text: "Toplulukta Paylaş"
+    enabled: true
+# TC-TOPLULUK-007 6. "Toplulukta Paylaş", then "Vazgeç" in the confirmation
+- tapOn: "Toplulukta Paylaş"
+# TC-TOPLULUK-007 6: "Bu kimlikle paylaşılsın mı?" with the account's name, "Vazgeç" and "Evet, paylaş"
+- extendedWaitUntil:
+    visible: "Bu kimlikle paylaşılsın mı\\?"
+    timeout: 5000
+- assertVisible: ".+ olarak toplulukta paylaşıyorsun\\."
+- assertVisible: "Evet, paylaş"
+- tapOn: "Vazgeç"
+# TC-TOPLULUK-007 6: the dialog closes, the form stays as it was
+- extendedWaitUntil:
+    notVisible: "Bu kimlikle paylaşılsın mı\\?"
+    timeout: 5000
+- assertVisible: "Gönderi paylaş"
+- assertVisible: "1 / 150"
+- assertVisible: "QA aciklama"
+# TC-TOPLULUK-007 7. The form's title, then "Deneyim paylaş"
+- tapOn: "Gönderi paylaş"
+- extendedWaitUntil:
+    visible: "Gönderi tipi"
+    timeout: 5000
+- tapOn: "Deneyim paylaş"
+# TC-TOPLULUK-007 7: the form is "Deneyim paylaş", the title and description kept
+- extendedWaitUntil:
+    notVisible: "Gönderi tipi"
+    timeout: 5000
+- assertVisible: "Deneyim paylaş"
+- assertNotVisible: "Gönderi paylaş"
+- assertVisible: "1 / 150"
+- assertVisible: "QA aciklama"
+# TC-TOPLULUK-007 8. "İptal Et", "Düzenlemeye devam"
+- tapOn: "İptal Et"
+# TC-TOPLULUK-007 8: "Gönderi silinsin mi?" / "Değişikliklerin kaybolacak."
+- extendedWaitUntil:
+    visible: "Gönderi silinsin mi\\?"
+    timeout: 5000
+- assertVisible: "Değişikliklerin kaybolacak\\."
+- tapOn: "DÜZENLEMEYE DEVAM|Düzenlemeye devam"
+# TC-TOPLULUK-007 8: the form as it was
+- extendedWaitUntil:
+    notVisible: "Gönderi silinsin mi\\?"
+    timeout: 5000
+- assertVisible: "Deneyim paylaş"
+- assertVisible: "QA aciklama"
+# TC-TOPLULUK-007 8. "İptal Et" again, "Vazgeç": back on the feed
+- tapOn: "İptal Et"
+- extendedWaitUntil:
+    visible: "Gönderi silinsin mi\\?"
+    timeout: 5000
+- tapOn: "VAZGEÇ|Vazgeç"
+- extendedWaitUntil:
+    visible: "Akış"
+    timeout: 10000
+- assertNotVisible: "Gönderine başlık yazabilirsin.."

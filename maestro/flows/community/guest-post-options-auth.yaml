@@ -1,0 +1,53 @@
+appId: ${APP_ID}
+name: Misafirde gönderi "⋯" menüsü giriş penceresini açıyor, engelleme ve şikayet yok
+# TC-TOPLULUK-004. A guest on Topluluk: the first card's "⋯" and the post
+# detail header's "⋯" open the sign-in sheet (postOptionsStore.open checks
+# isGuest and opens the auth modal) instead of the options menu, so
+# "Kullanıcıyı engelle", "Şikayet et", "Düzenle" and "Sil" never show and no
+# block request goes out ("Kullanıcı engellenemedi" never shows). Checked on
+# the emulator 2026-11-06: the case's menu step (1-3) is the sign-in sheet
+# in this build. Unlabeled controls: the card's "⋯" is the element right of
+# the author's time ("6 ay", "3 hf", "şimdi"), the detail's right of its
+# title ("Paylaşım" or "Soru - Cevap"). The detail opens through "<n> yorum",
+# whose focused comment box opens the sign-in sheet at once (TC-TOPLULUK-003),
+# closed with the back key first. Nothing is written. Android only: iOS hides
+# the sheets' content and has no back key.
+tags:
+  - regression
+  - android-only
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- tapOn: "Topluluk"
+- extendedWaitUntil:
+    visible: "[0-9]+ yorum"
+    timeout: 15000
+# TC-TOPLULUK-004 1-3. The card's "⋯": the sign-in sheet, no options menu
+- tapOn:
+    rightOf: "şimdi|[0-9]+ (dk|sa|g|hf|ay|y)"
+- runFlow:
+    file: ../../subflows/expect-auth-sheet.yaml
+    env:
+      SHOT: kart-menu-giris-penceresi
+- assertNotVisible: "Kullanıcıyı engelle|Engeli kaldır|Şikayet et|Düzenle|Sil"
+- assertNotVisible: "Kullanıcı engellenemedi.*"
+- assertVisible:
+    text: "Akış"
+    selected: true
+# TC-TOPLULUK-004 4. The post detail's header "⋯" behaves the same
+- tapOn: "[0-9]+ yorum"
+- extendedWaitUntil:
+    visible: "Paylaşım|Soru - Cevap"
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/expect-auth-sheet.yaml
+    env:
+      SHOT: ayrinti-yorum-giris-penceresi
+- tapOn:
+    rightOf: "Paylaşım|Soru - Cevap"
+- runFlow:
+    file: ../../subflows/expect-auth-sheet.yaml
+    env:
+      SHOT: ayrinti-menu-giris-penceresi
+- assertNotVisible: "Kullanıcıyı engelle|Engeli kaldır|Şikayet et|Düzenle|Sil"
+- assertNotVisible: "Kullanıcı engellenemedi.*"
+- assertVisible: "Paylaşım|Soru - Cevap"

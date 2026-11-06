@@ -1,0 +1,124 @@
+appId: ${APP_ID}
+name: Hasta profilden konsültasyon formunu açıyor, hizmet listesi profilinkiyle sınırlı, gönderilmeden dönülüyor, "Teklif al" hizmeti seçili açıyor
+# TC-UZMAN-004 steps 1-4. The patient opens the first practitioner of the
+# "dis" search (ProfileDetailScreenContent) and taps "Ücretsiz konsültasyon
+# talep et": the consultation form (GeneralConsultation, "Talep Gönder") opens
+# with the profile note on its first step. Its service picker
+# (ConsultationSelectionBottomSheet) lists only the profile's own services
+# (providerServiceIds, getConsultationServiceIds): "anjiyo" finds no row there,
+# only the custom '"anjiyo" ekle', although "Anjiyo ve Stent" is in the
+# app's catalogue (bootstrap, checked 2026-11-06) and no profile of the "dis"
+# search offers it. Back without sending: the profile again, its button still
+# enabled (a request sent would disable it, has_consultation). Then the first
+# "Teklif al" of "Tedaviler & Hizmetler" (ProfileTreatmentsAccordion) opens the
+# form with that service already chosen in place of "Servis seçin".
+# Nothing is sent: the flow never passes the form's first step. Step 5 needs a
+# profile the patient already has an open request with (test data) and stays
+# manual. Searches feed "popular searches" and opening a profile counts as a
+# view, so not prod-safe. Android only: it leaves the form and the sheet with
+# the system back key (the form's back has no label) and iOS hides the
+# sheet's content.
+tags:
+  - regression
+  - signed-in
+  - as-patient
+  - android-only
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+- runFlow:
+    file: ../../subflows/search-count.yaml
+    env:
+      QUERY: dis
+- assertVisible:
+    text: "Uzmanlar"
+    selected: true
+- tapOn:
+    text: ".+, .+, .+"
+    below: "[0-9.,]+ sonuç"
+- extendedWaitUntil:
+    visible: "Ücretsiz konsültasyon talep et"
+    timeout: 20000
+- takeScreenshot: hasta-hekim-profili
+# TC-UZMAN-004 1. The button opens the form with the profile note
+- tapOn:
+    text: "Ücretsiz konsültasyon talep et"
+    enabled: true
+- extendedWaitUntil:
+    visible: "Talep Gönder"
+    timeout: 10000
+- assertVisible: "MediFinder, sizi mevcut en iyi kliniklerle eşleştirmek için ziyaret ettiğiniz profili referans olarak kullanacak."
+- assertVisible: "Hangi tedavi ile ilgileniyorsunuz\\?"
+- assertVisible: "Servis seçin"
+- assertVisible: "Sonraki Adım \\(1/2\\)"
+- takeScreenshot: konsultasyon-formu
+# TC-UZMAN-004 2. The picker lists the profile's services, not the catalogue
+- tapOn: "Servis seçin"
+- extendedWaitUntil:
+    visible: "Bitti"
+    timeout: 5000
+- assertVisible: "Diğer"
+- assertVisible:
+    text: ".+"
+    below: "Ara"
+    above: "Diğer"
+- takeScreenshot: hizmet-listesi
+- tapOn: "Ara"
+- inputText: "anjiyo"
+- extendedWaitUntil:
+    visible: "\"anjiyo\" ekle"
+    timeout: 5000
+- assertNotVisible: "Anjiyo ve Stent"
+- takeScreenshot: hizmet-listesi-katalog-disi
+# Keyboard, then the sheet
+- back
+- runFlow:
+    when:
+      visible: "Bitti"
+    commands:
+      - back
+- extendedWaitUntil:
+    notVisible: "Bitti"
+    timeout: 5000
+- assertVisible: "Talep Gönder"
+# TC-UZMAN-004 3. Back without sending: the profile, its button still enabled
+- back
+- extendedWaitUntil:
+    visible: "Ücretsiz konsültasyon talep et"
+    timeout: 10000
+- assertNotVisible: "Talep Gönder"
+- assertVisible:
+    text: "Ücretsiz konsültasyon talep et"
+    enabled: true
+# TC-UZMAN-004 4. A service's "Teklif al" opens the form with that service chosen
+- scrollUntilVisible:
+    element: "Teklif al"
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- assertVisible: "Tedaviler & Hizmetler"
+- takeScreenshot: tedaviler-ve-hizmetler
+- tapOn: "Teklif al"
+- extendedWaitUntil:
+    visible: "Talep Gönder"
+    timeout: 10000
+- assertVisible: "MediFinder, sizi mevcut en iyi kliniklerle eşleştirmek için ziyaret ettiğiniz profili referans olarak kullanacak."
+- assertNotVisible: "Servis seçin"
+- copyTextFrom:
+    text: ".+"
+    below: "İlgilendiğiniz tedavi veya servisi seçin."
+    above: "Ek Not"
+- evalScript: ${output.service = maestro.copiedText.replace(/[^0-9A-Za-zÇĞİÖŞÜçğıöşü ]/g, '.')}
+- takeScreenshot: teklif-al-formu
+- back
+- extendedWaitUntil:
+    visible: "Teklif al"
+    timeout: 10000
+- assertNotVisible: "Talep Gönder"
+- assertVisible:
+    text: ${output.service}
+    above: "Teklif al"
+    label: "Formda seçili gelen hizmet profilin listesinde"

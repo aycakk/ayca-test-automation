@@ -1,0 +1,139 @@
+appId: ${APP_ID}
+name: Hastanın Konsültasyonlar listesi sayılı çiplerle açılıyor, çipler listeyi süzüyor, aşağı çekince yenileniyor
+# TC-TEKLIF-011 steps 1-2. The patient's "Konsültasyonlar"
+# (HealthConsultationsScreen, the requests the account sent:
+# GET /consultation/list/?direction=outgoing) from the "Tümünü gör" of the Sen
+# tab's "Konsültasyonlar" section. Its chips carry the counts of the
+# unfiltered list ("Tümü (n)", "Yeni (n)", "Yanıtlandı (n)"); "Yeni" is the
+# requests without a first answer, "Yanıtlandı" those with one, so Tümü is
+# their sum. A chip with no request shows "Henüz konsültasyon yok"; a card
+# under "Yeni" never offers "Mesajlara Git", one under "Yanıtlandı" never
+# waits with "Yanıt bekleniyor" (ConsultationListCard's button; a general
+# request has none). The flow holds for any data the account has, an empty
+# list included. Only reads: steps 3-6 send and cancel a request a clinic
+# sees, and stay manual. Not prod-safe: it signs in.
+tags:
+  - regression
+  - signed-in
+  - as-patient
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+# TC-TEKLIF-011 1. "Sen", the "Tümünü gör" of "Konsültasyonlar"
+- tapOn: "Sen"
+- scrollUntilVisible:
+    element: "İlaçlar"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    text: "Tümünü gör"
+    below: "Konsültasyonlar"
+    above: "İlaçlar"
+# TC-TEKLIF-011 1: the title and the three chips with their counts, "Tümü" chosen
+- extendedWaitUntil:
+    visible: "Tümü \\([0-9]+\\)"
+    timeout: 15000
+- assertVisible: "Konsültasyonlar"
+- assertVisible:
+    text: "Tümü \\([0-9]+\\)"
+    selected: true
+- assertVisible: "Yeni \\([0-9]+\\)"
+- assertVisible: "Yanıtlandı \\([0-9]+\\)"
+- assertNotVisible: "İlaçlar"
+- copyTextFrom: "Tümü \\([0-9]+\\)"
+- evalScript: ${output.all = parseInt(maestro.copiedText.replace(/[^0-9]/g, ''), 10)}
+- copyTextFrom: "Yeni \\([0-9]+\\)"
+- evalScript: ${output.new = parseInt(maestro.copiedText.replace(/[^0-9]/g, ''), 10)}
+- copyTextFrom: "Yanıtlandı \\([0-9]+\\)"
+- evalScript: ${output.answered = parseInt(maestro.copiedText.replace(/[^0-9]/g, ''), 10)}
+# TC-TEKLIF-011 2: the counts agree with the total
+- assertTrue:
+    condition: ${output.all == output.new + output.answered}
+    label: "Tümü sayısı Yeni ile Yanıtlandı'nın toplamı"
+# TC-TEKLIF-011 1: with no request the empty state, else no empty state
+- runFlow:
+    when:
+      true: ${output.all == 0}
+    commands:
+      - extendedWaitUntil:
+          visible: "Henüz konsültasyon yok"
+          timeout: 10000
+      - assertVisible: "Bir doktordan onay aldığında burada görünecek."
+- runFlow:
+    when:
+      true: ${output.all > 0}
+    commands:
+      - extendedWaitUntil:
+          visible: ".*(Beklemede|Onaylandı|Reddedildi|İptal edildi).*"
+          timeout: 10000
+      - assertNotVisible: "Henüz konsültasyon yok"
+# TC-TEKLIF-011 2. "Yeni": only requests waiting for an answer
+- tapOn: "Yeni \\([0-9]+\\)"
+- extendedWaitUntil:
+    visible:
+      text: "Yeni \\([0-9]+\\)"
+      selected: true
+    timeout: 5000
+- assertVisible:
+    text: "Tümü \\([0-9]+\\)"
+    selected: false
+- runFlow:
+    when:
+      true: ${output.new == 0}
+    commands:
+      - extendedWaitUntil:
+          visible: "Henüz konsültasyon yok"
+          timeout: 10000
+- runFlow:
+    when:
+      true: ${output.new > 0}
+    commands:
+      - extendedWaitUntil:
+          visible: ".*(Beklemede|Onaylandı|Reddedildi|İptal edildi).*"
+          timeout: 10000
+      - assertNotVisible: ".*Mesajlara Git.*"
+# TC-TEKLIF-011 2. "Yanıtlandı": only answered requests
+- tapOn: "Yanıtlandı \\([0-9]+\\)"
+- extendedWaitUntil:
+    visible:
+      text: "Yanıtlandı \\([0-9]+\\)"
+      selected: true
+    timeout: 5000
+- runFlow:
+    when:
+      true: ${output.answered == 0}
+    commands:
+      - extendedWaitUntil:
+          visible: "Henüz konsültasyon yok"
+          timeout: 10000
+- runFlow:
+    when:
+      true: ${output.answered > 0}
+    commands:
+      - extendedWaitUntil:
+          visible: ".*(Beklemede|Onaylandı|Reddedildi|İptal edildi).*"
+          timeout: 10000
+      - assertNotVisible: ".*Yanıt bekleniyor.*"
+# TC-TEKLIF-011 2. Back to "Tümü", then pull the list down
+- tapOn: "Tümü \\([0-9]+\\)"
+- extendedWaitUntil:
+    visible:
+      text: "Tümü \\([0-9]+\\)"
+      selected: true
+    timeout: 5000
+- swipe:
+    start: "50%,30%"
+    end: "50%,75%"
+    duration: 800
+# TC-TEKLIF-011 2: after the refresh the same screen with the same chips
+- extendedWaitUntil:
+    visible:
+      text: "Tümü \\([0-9]+\\)"
+      selected: true
+    timeout: 15000
+- assertVisible: "Konsültasyonlar"
+- assertVisible: "Yeni \\([0-9]+\\)"
+- assertVisible: "Yanıtlandı \\([0-9]+\\)"

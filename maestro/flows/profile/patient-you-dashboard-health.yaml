@@ -1,0 +1,206 @@
+appId: ${APP_ID}
+name: Hastanın Sen panosu üst bölümü, bölümlerin Tümünü gör bağlantıları ve Sağlığım menüsü
+# TC-PROFIL-004. The patient's Sen tab (UserYouScreen): the header with the
+# account's name and handle (YouHeader) and the "Ana" tag, "Sağlığım" and
+# "Gönderilerim" tiles, "Profil önizlemesini gör"; none of the business
+# dashboard's "İşletmem", "Atlas makaleleri" or "Kredi al". The "Profilini
+# tamamla" card (%n) shows while the profile is not full and opens the
+# settings editor of its first missing field (whose save button "Kaydet");
+# nothing is saved there. The preview opens the account's own public profile
+# (UserProfileScreen) with its handle and post and follower counts. The
+# "Tümünü gör" of "Konsültasyonlar", "İlaçlar" and "Randevular" open their
+# screens; each section shows either its list or its empty state, and the
+# flow takes either. "Dokümanlar" is hidden in the app (commented out in
+# you/user/index.tsx), as is the "Randevu al" button. "Sağlığım" lists five
+# rows, each opening its screen. Only reads; the account keeps what it has.
+# Not prod-safe: it signs in. Android only: it goes back with the system's
+# BACK.
+tags:
+  - regression
+  - signed-in
+  - as-patient
+  - android-only
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+# TC-PROFIL-004 1. The Sen tab's top block
+- tapOn: "Sen"
+- extendedWaitUntil:
+    visible: "Profil önizlemesini gör"
+    timeout: 15000
+- assertVisible: "Ana"
+- copyTextFrom: "@[A-Za-z0-9._-]+"
+- evalScript: ${output.handle = maestro.copiedText.trim()}
+- assertVisible: "Sağlığım"
+- assertVisible: "Gönderilerim"
+- assertNotVisible: "İşletmem"
+- assertNotVisible: "Atlas makaleleri"
+- assertNotVisible: "Kredi al"
+- takeScreenshot: sen-ust
+# TC-PROFIL-004 2. The profile completion card opens the first missing field's
+# editor (absent when the profile is full)
+- runFlow:
+    when:
+      visible: "Profilini tamamla"
+    commands:
+      - assertVisible: "%[0-9]{1,2}"
+      - tapOn: "Profilini tamamla"
+      - extendedWaitUntil:
+          visible: "Kaydet"
+          timeout: 10000
+      - assertNotVisible: "Profil önizlemesini gör"
+      - takeScreenshot: profil-tamamla-duzenleyici
+      - back
+      - extendedWaitUntil:
+          visible: "Profil önizlemesini gör"
+          timeout: 10000
+# TC-PROFIL-004 3. The preview opens the account's own profile as others see it
+- tapOn: "Profil önizlemesini gör"
+- extendedWaitUntil:
+    visible: "[0-9]+ takipçi"
+    timeout: 15000
+- assertVisible: "[0-9]+ Gönderi"
+- assertVisible:
+    text: ${output.handle}
+    label: "Önizlemede hesabın kendi kullanıcı adı"
+- assertNotVisible: "Profil önizlemesini gör"
+- takeScreenshot: profil-onizleme
+- back
+- extendedWaitUntil:
+    visible: "Profil önizlemesini gör"
+    timeout: 10000
+# TC-PROFIL-004 4. Each section's list or empty state; no "Dokümanlar"
+- scrollUntilVisible:
+    element: "Randevular"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Konsültasyonlar"
+- assertVisible: "İlaçlar"
+- assertNotVisible: "Dokümanlar"
+- assertNotVisible: "Henüz doküman yok"
+- assertNotVisible: "Randevu al"
+- runFlow:
+    when:
+      visible: "Henüz ilaç eklenmedi"
+    commands:
+      - assertVisible: "Hatırlatma almak için düzenli ilaçlarını ekle."
+      - assertVisible: "İlaç ekle"
+- runFlow:
+    when:
+      visible: "Yaklaşan randevu.*"
+    commands:
+      - assertVisible:
+          text: "Yaklaşan randevu yok"
+          label: "Randevular boş kartının başlığı"
+      - assertVisible: "Randevu aldığında burada listelenecek."
+- takeScreenshot: sen-bolumler
+# TC-PROFIL-004 4. "Konsültasyonlar" → its screen with the counted chips
+- tapOn:
+    text: "Tümünü gör"
+    below: "Konsültasyonlar"
+    above: "İlaçlar"
+- extendedWaitUntil:
+    visible: "Tümü \\([0-9]+\\)"
+    timeout: 15000
+- assertVisible: "Konsültasyonlar"
+- assertNotVisible: "İlaçlar"
+- back
+# TC-PROFIL-004 4. "İlaçlar" → "İlaçlarım"
+- scrollUntilVisible:
+    element: "Randevular"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    text: "Tümünü gör"
+    below: "İlaçlar"
+    above: "Randevular"
+- extendedWaitUntil:
+    visible: "Kayıtlı ilaçlarım"
+    timeout: 10000
+- assertVisible: "İlaçlarım"
+- back
+# TC-PROFIL-004 4, 6. "Randevular" → the month calendar and "Randevularım", always empty
+- scrollUntilVisible:
+    element: "Randevular"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    text: "Tümünü gör"
+    below: "Randevular"
+- extendedWaitUntil:
+    visible: "Randevularım"
+    timeout: 10000
+- assertVisible: "Randevular"
+- assertVisible: "bugün"
+- assertVisible: "Pzt"
+- assertVisible: "Paz"
+- assertVisible:
+    text: "Yaklaşan randevu yok"
+    label: "Randevularım boş kartının başlığı"
+- assertVisible: "Randevu aldığında burada listelenecek."
+- assertNotVisible: "Randevu al"
+- takeScreenshot: randevular
+- back
+# TC-PROFIL-004 5. "Sağlığım" and its five rows
+- scrollUntilVisible:
+    element: "Sağlığım"
+    direction: UP
+    timeout: 10000
+- tapOn: "Sağlığım"
+- extendedWaitUntil:
+    visible: "Kaydedilenler"
+    timeout: 10000
+- assertVisible: "Sağlığım"
+- assertVisible: "Konsültasyonlar"
+- assertVisible: "İlaçlarım"
+- assertVisible: "Randevular"
+- assertVisible: "Değerlendirmeler"
+- assertNotVisible: "Dokümanlar"
+- assertNotVisible: "Mesajlar"
+- takeScreenshot: sagligim
+- tapOn: "Konsültasyonlar"
+- extendedWaitUntil:
+    visible: "Tümü \\([0-9]+\\)"
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: "Kaydedilenler"
+    timeout: 10000
+- tapOn: "İlaçlarım"
+- extendedWaitUntil:
+    visible: "Kayıtlı ilaçlarım"
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible: "Kaydedilenler"
+    timeout: 10000
+- tapOn: "Randevular"
+- extendedWaitUntil:
+    visible: "Randevularım"
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible: "Kaydedilenler"
+    timeout: 10000
+- tapOn: "Değerlendirmeler"
+- extendedWaitUntil:
+    visible: "Değerlendirmelerim"
+    timeout: 10000
+- takeScreenshot: degerlendirmelerim
+- back
+- extendedWaitUntil:
+    visible: "Kaydedilenler"
+    timeout: 10000
+- tapOn: "Kaydedilenler"
+- extendedWaitUntil:
+    visible: "Profiller"
+    timeout: 10000
+- assertVisible: "Gönderiler"
+- takeScreenshot: kaydedilenler
+- back
+- extendedWaitUntil:
+    visible: "Değerlendirmeler"
+    timeout: 10000

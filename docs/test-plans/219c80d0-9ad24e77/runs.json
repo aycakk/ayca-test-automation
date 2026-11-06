@@ -128,5 +128,19 @@
         "status": "pass"
       }
     ]
+  },
+  {
+    "id": "2026-11-05_2329-test-places-summary-by-country",
+    "at": "2026-11-05T23:29:00",
+    "env": "test",
+    "package": "9ad24e77",
+    "version": "1.6.6 (248)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "Teklif özetinde seçilen yerler ülkeye göre gruplanıyor",
+        "status": "pass"
+      }
+    ]
   }
 ]

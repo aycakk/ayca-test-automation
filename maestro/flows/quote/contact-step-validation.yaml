@@ -1,0 +1,201 @@
+appId: ${APP_ID}
+name: Teklif formunun iletişim adımı misafirde ve girişli hastada alanları doğruluyor
+# TC-TEKLIF-006. The contact step of "Ücretsiz teklif al", first as a guest:
+# the summary card, the fields with their "Gerekli" tags and hints, the
+# "create my account" box ticked; an empty submit shows every field's error
+# and a letter typed into a field clears its own; a short phone number shows
+# the warning on leaving the field and locks the button; a valid number
+# unlocks it; "qa@" is not an e-mail; with everything else right only the
+# KVKK error stays. Then the patient account: name, surname, e-mail and
+# nationality come from the account, the e-mail is optional (an empty one is
+# no error) and there is no "create my account" box. The KVKK box is never
+# ticked, so the form can never be sent (the app checks the form before any
+# request); the phone number is a made-up one. The clean start of the next
+# flow clears the form's draft. No screenshots on the patient's part: the
+# fields show the account's name and e-mail. Android only: the form is a
+# bottom sheet, whose content iOS hides from Maestro.
+tags:
+  - regression
+  - signed-in
+  - as-patient
+  - android-only
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+# TC-TEKLIF-006 1. Guest: summary card, fields, tags and hints
+- runFlow: ../../subflows/open-quote-contact.yaml
+- assertVisible: "Servis"
+- assertVisible: "Yer"
+- assertVisible: "Zaman"
+- assertVisible: "Düzenle"
+- assertVisible: "Teklifler nereye gelsin\\?"
+- assertVisible: "Adın"
+- assertVisible: "Soyadın"
+- assertVisible: "Uyruğun"
+- assertVisible: "Telefon numaran"
+- assertVisible: "Teklifler ve giriş linkin buraya gelir\\. Doktorlar ve klinikler sana bu numaradan ulaşır\\."
+- assertVisible: "E-posta adresin"
+- assertVisible:
+    text: "Gerekli"
+    index: 4
+- takeScreenshot: iletisim-misafir-alanlar
+- scrollUntilVisible:
+    element: "KVKK Aydınlatma Metni'ni ve Gizlilik Sözleşmesi'ni okudum, onaylıyorum\\."
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Giriş bilgilerin ve tekliflerin buraya gelir\\."
+- assertVisible:
+    text: "Formu tamamladığımda hesabım da oluşturulsun"
+    checked: true
+- assertVisible:
+    text: "KVKK Aydınlatma Metni'ni"
+    checked: false
+- takeScreenshot: iletisim-misafir-onaylar
+# TC-TEKLIF-006 2. Empty form: the button is enabled and every field shows its error
+- assertVisible:
+    text: "Teklifleri başlat →"
+    enabled: true
+- tapOn: "Teklifleri başlat →"
+# The form stays where it was: the KVKK error is at its bottom
+- scrollUntilVisible:
+    element: "Devam etmek için KVKK ve gizlilik onayını işaretle\\."
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "E-postanı yaz\\."
+- assertVisible: "Telefon numaranı yaz\\."
+- scrollUntilVisible:
+    element: "Adını yaz\\."
+    direction: UP
+    timeout: 10000
+- assertVisible: "Soyadını yaz\\."
+- assertVisible: "Uyruğunu seç\\."
+- assertVisible: "Adım 4 / 4"
+- takeScreenshot: iletisim-bos-form-hatalari
+# TC-TEKLIF-006 5. A letter in a field clears that field's error at once
+- tapOn: "Ad"
+- inputText: "T"
+- extendedWaitUntil:
+    notVisible: "Adını yaz\\."
+    timeout: 3000
+- assertVisible: "Soyadını yaz\\."
+- tapOn: "Soyad"
+- inputText: "D"
+- extendedWaitUntil:
+    notVisible: "Soyadını yaz\\."
+    timeout: 3000
+- assertVisible: "Uyruğunu seç\\."
+# TC-TEKLIF-006 3. A short number: the warning on leaving the field, the button locked
+- tapOn: "Telefon numarası gir"
+- inputText: "53212345"
+- extendedWaitUntil:
+    notVisible: "Telefon numaranı yaz\\."
+    timeout: 3000
+- tapOn: "ornek@eposta.com"
+- extendedWaitUntil:
+    visible: "Numara eksik görünüyor; haneleri kontrol et\\."
+    timeout: 5000
+# The tap on the e-mail field opened the keyboard; with it open the footer
+# button is drawn but missing from the hierarchy
+- runFlow: ../../subflows/close-open-keyboard.yaml
+- assertVisible:
+    text: "Teklifleri başlat →"
+    enabled: false
+- takeScreenshot: iletisim-eksik-numara
+# TC-TEKLIF-006 4. A valid number unlocks it; "qa@" is not an e-mail
+- tapOn: "ornek@eposta.com"
+- inputText: "qa@"
+- tapOn: "532.*"
+- eraseText: 20
+- inputText: "5321234567"
+- extendedWaitUntil:
+    notVisible: "Numara eksik görünüyor; haneleri kontrol et\\."
+    timeout: 5000
+- runFlow: ../../subflows/close-open-keyboard.yaml
+- assertVisible:
+    text: "Teklifleri başlat →"
+    enabled: true
+- tapOn: "Teklifleri başlat →"
+- extendedWaitUntil:
+    visible: "Geçerli bir e-posta yaz\\."
+    timeout: 5000
+- takeScreenshot: iletisim-gecersiz-eposta
+# TC-TEKLIF-006 5. Everything right but KVKK: only the KVKK error stays
+- tapOn: "qa@"
+- eraseText: 10
+- inputText: "qa@example.com"
+- extendedWaitUntil:
+    notVisible: "Geçerli bir e-posta yaz\\."
+    timeout: 3000
+- runFlow: ../../subflows/close-open-keyboard.yaml
+- scrollUntilVisible:
+    element: "Uyruk seç"
+    direction: UP
+    timeout: 10000
+- tapOn: "Uyruk seç"
+- extendedWaitUntil:
+    visible: "Ülke ara"
+    timeout: 10000
+- tapOn: "Ülke ara"
+- inputText: "Almanya"
+# The search box holds the typed "Almanya" too: the row is the second match
+- extendedWaitUntil:
+    visible:
+      text: "Almanya"
+      index: 1
+    timeout: 10000
+- tapOn:
+    text: "Almanya"
+    index: 1
+- extendedWaitUntil:
+    visible: "Uyruğun"
+    timeout: 10000
+- assertNotVisible: "Uyruğunu seç\\."
+- assertVisible: "Almanya"
+- tapOn: "Teklifleri başlat →"
+# The form stays where it was: the KVKK error is at its bottom
+- scrollUntilVisible:
+    element: "Devam etmek için KVKK ve gizlilik onayını işaretle\\."
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Adım 4 / 4"
+- assertNotVisible: "Adını yaz\\.|Soyadını yaz\\.|Uyruğunu seç\\.|Telefon numaranı yaz\\.|E-postanı yaz\\.|Geçerli bir e-posta yaz\\.|Numara eksik görünüyor.*"
+- assertNotVisible: "Talebin gönderilemedi"
+- takeScreenshot: iletisim-yalniz-kvkk-hatasi
+# TC-TEKLIF-006 6. The patient: fields from the account, e-mail optional, no account box
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+- runFlow: ../../subflows/open-quote-contact.yaml
+# Maestro also matches a field's hint ("Ad", "Soyad"), so the filled name
+# fields are proven at step 7, where they show no error
+- assertNotVisible: "Uyruk seç"
+- assertVisible: "Telefon numarası gir"
+- assertVisible: "isteğe bağlı"
+- assertVisible:
+    text: "${MAESTRO_PATIENT_EMAIL}"
+    label: "E-posta alanında hesabın e-postası var"
+- scrollUntilVisible:
+    element: "KVKK Aydınlatma Metni'ni ve Gizlilik Sözleşmesi'ni okudum, onaylıyorum\\."
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Giriş bilgilerini e-postana da yollarız; boş geçebilirsin\\."
+- assertNotVisible: "Formu tamamladığımda hesabım da oluşturulsun"
+# TC-TEKLIF-006 7. An empty e-mail is no error for the patient: only KVKK
+- tapOn:
+    text: "${MAESTRO_PATIENT_EMAIL}"
+    label: "E-posta alanına dokunuluyor"
+- eraseText: 80
+- tapOn: "Telefon numarası gir"
+- inputText: "5321234567"
+- runFlow: ../../subflows/close-open-keyboard.yaml
+- tapOn: "Teklifleri başlat →"
+# The form stays where it was: the KVKK error is at its bottom
+- scrollUntilVisible:
+    element: "Devam etmek için KVKK ve gizlilik onayını işaretle\\."
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "ornek@eposta.com"
+- assertNotVisible: "Adını yaz\\.|Soyadını yaz\\.|Uyruğunu seç\\.|Telefon numaranı yaz\\.|E-postanı yaz\\.|Geçerli bir e-posta yaz\\.|Numara eksik görünüyor.*"
+- assertNotVisible: "Talebin gönderilemedi"
+- assertVisible: "Adım 4 / 4"

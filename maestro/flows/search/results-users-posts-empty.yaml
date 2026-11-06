@@ -1,0 +1,225 @@
+appId: ${APP_ID}
+name: Arama sonuçlarında Kullanıcılar ve Gönderiler sekmeleri açılıyor, eşleşmeyen sözcükte her sekme boş durum gösteriyor
+# TC-ARAMA-009. The results screen (SearchScreenV3) as a guest: five tabs,
+# the Kullanıcılar tab's rows ("<name>, @<username>", GET /search/community/
+# with the app keeping only profile_type user) open the person's profile, the
+# Gönderiler tab's cards (PostList, the community's own card) send a guest's
+# like and bookmark to the sign-in sheet without changing the count, and a
+# card's text opens the post ("Paylaşım"). An unmatched word gives every tab
+# an empty state, with the filter bar kept on Uzmanlar and Kuruluşlar.
+# The search starts from the Keşfet tab: from the home search bar the results
+# open without "Tümü" (BUG-008, search/search-focus-preview.yaml).
+# The word "test" finds our test backend's QA users and posts on several pages
+# (ASCII, so it types on Android too). The bookmark icon has no label: it is
+# the first card's clickable right of "<n> yorum", below the card header's
+# time and above the second card's header, after the header's "⋯" and its
+# icon (index 2). On Gönderiler an unmatched word shows "Henüz gönderi yok"
+# instead of "Sonuç bulunamadı." (BUG-009): this flow accepts both and checks
+# only that the page is not blank. Which cards repeat after the next pages
+# load, and the quote cards between result rows, stay with the screenshots.
+# Android only for now: it leaves the profile and the post with the system
+# back key. Searches feed "popular searches", so not prod-safe.
+tags:
+  - regression
+  - android-only
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+# TC-ARAMA-009 1. Search "test": five tabs, "Tümü" selected
+- tapOn: "Keşfet"
+- extendedWaitUntil:
+    visible: "Doktor, klinik veya tedavi ara"
+    timeout: 10000
+- tapOn: "Doktor, klinik veya tedavi ara"
+- inputText: "test"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Kuruluşlar"
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible: "Sonuçlar yükleniyor.*"
+    timeout: 20000
+# The tabs are the list's header: on Android the list opens scrolled past
+# them, down to the Kuruluşlar section
+- scrollUntilVisible:
+    element: "Gönderiler"
+    direction: UP
+    timeout: 20000
+- assertVisible:
+    text: "Tümü"
+    selected: true
+- assertVisible: "Uzmanlar"
+- assertVisible: "Kuruluşlar"
+- assertVisible: "Kullanıcılar"
+- takeScreenshot: sonuclar-tumu
+# TC-ARAMA-009 2. Kullanıcılar: rows with name and username; the first one
+# opens that person's profile
+- tapOn: "Kullanıcılar"
+- extendedWaitUntil:
+    visible: ".+, @.+"
+    timeout: 15000
+- assertVisible:
+    text: "Kullanıcılar"
+    selected: true
+- takeScreenshot: sonuclar-kullanicilar
+- copyTextFrom: ".+, @.+"
+- evalScript: ${output.username = '@' + maestro.copiedText.split(', @').pop()}
+- tapOn: ".+, @.+"
+- extendedWaitUntil:
+    visible: "Takip et"
+    timeout: 15000
+- assertVisible: ${output.username}
+- assertVisible: "[0-9]+ takipçi"
+- takeScreenshot: kullanici-profili
+- back
+- extendedWaitUntil:
+    visible: ".+, @.+"
+    timeout: 10000
+- assertVisible:
+    text: "Kullanıcılar"
+    selected: true
+# TC-ARAMA-009 3. Gönderiler: like and bookmark open the sign-in sheet and
+# leave the count; the card's text opens the post
+- tapOn: "Gönderiler"
+- extendedWaitUntil:
+    visible: "[0-9]+ yorum"
+    timeout: 15000
+- assertVisible:
+    text: "Gönderiler"
+    selected: true
+- takeScreenshot: sonuclar-gonderiler
+- copyTextFrom:
+    text: "[0-9]+"
+    leftOf: "[0-9]+ yorum"
+- evalScript: ${output.likes = maestro.copiedText}
+- tapOn:
+    text: "[0-9]+"
+    leftOf: "[0-9]+ yorum"
+- extendedWaitUntil:
+    visible: "Bottom Sheet"
+    timeout: 5000
+- assertVisible: "Medifinder.a Hoş Geldiniz"
+- takeScreenshot: begeni-giris-penceresi
+- swipe:
+    from: "Medifinder.a Hoş Geldiniz"
+    direction: DOWN
+- extendedWaitUntil:
+    notVisible: "Bottom Sheet"
+    timeout: 5000
+- copyTextFrom:
+    text: "[0-9]+"
+    leftOf: "[0-9]+ yorum"
+- assertTrue:
+    condition: ${maestro.copiedText == output.likes}
+    label: "Misafirin beğenisi beğeni sayısını değiştirmedi"
+- tapOn:
+    rightOf: "[0-9]+ yorum"
+    below: "[0-9]+ (sn|dk|sa|g|hf|ay|y)"
+    above:
+      text: ".+, [0-9]+ (sn|dk|sa|g|hf|ay|y), .*"
+      index: 1
+    index: 2
+- extendedWaitUntil:
+    visible: "Bottom Sheet"
+    timeout: 5000
+- assertVisible: "Medifinder.a Hoş Geldiniz"
+- takeScreenshot: kaydet-giris-penceresi
+- swipe:
+    from: "Medifinder.a Hoş Geldiniz"
+    direction: DOWN
+- extendedWaitUntil:
+    notVisible: "Bottom Sheet"
+    timeout: 5000
+# The card itself, not its header (author, time, specialty)
+- tapOn:
+    text: "(?!.*, [0-9]+ (sn|dk|sa|g|hf|ay|y)(,|$)).+, .+"
+    below: "Gönderiler"
+- extendedWaitUntil:
+    visible: "Paylaşım"
+    timeout: 15000
+- assertVisible: "Yorumlar"
+- takeScreenshot: gonderi-ayrintisi
+- back
+- extendedWaitUntil:
+    visible: "[0-9]+ yorum"
+    timeout: 10000
+- assertVisible:
+    text: "Gönderiler"
+    selected: true
+# TC-ARAMA-009 4. Scrolling down loads the next pages without an error
+- repeat:
+    times: 10
+    commands:
+      - swipe:
+          direction: UP
+          duration: 400
+- extendedWaitUntil:
+    visible: "[0-9]+ yorum"
+    timeout: 15000
+- assertNotVisible: "Gönderiler yüklenemedi"
+- assertNotVisible: "Tekrar dene"
+- takeScreenshot: gonderiler-sonraki-sayfalar
+# TC-ARAMA-009 5. "qzxqzx": every tab shows its empty state, never a blank
+# page. Scrolling back up through the posts takes minutes, so the new search
+# starts from the Keşfet tab, which the back key returns to; it opens in Tümü.
+- back
+- extendedWaitUntil:
+    visible: "Popüler aramalar"
+    timeout: 10000
+- tapOn: "Doktor, klinik veya tedavi ara"
+- inputText: "qzxqzx"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Sonuç bulunamadı\\."
+    timeout: 20000
+- assertVisible:
+    text: "Tümü"
+    selected: true
+- assertVisible: "Daha genel bir anahtar kelime deneyin veya sekme değiştirin\\."
+- takeScreenshot: bos-tumu
+- tapOn: "Uzmanlar"
+- extendedWaitUntil:
+    visible: "0 sonuç"
+    timeout: 20000
+- assertVisible: "Sonuç bulunamadı\\."
+- assertVisible: "Daha genel bir anahtar kelime deneyin veya sekme değiştirin\\."
+- assertVisible: "Ülke"
+- assertVisible: "Rol"
+- takeScreenshot: bos-uzmanlar
+- tapOn: "Kuruluşlar"
+- extendedWaitUntil:
+    visible:
+      text: "Kuruluşlar"
+      selected: true
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "0 sonuç"
+    timeout: 20000
+- assertVisible: "Sonuç bulunamadı\\."
+- assertVisible: "Daha genel bir anahtar kelime deneyin veya sekme değiştirin\\."
+- assertVisible: "Ülke"
+- assertVisible: "Rol"
+- takeScreenshot: bos-kuruluslar
+- tapOn: "Kullanıcılar"
+- extendedWaitUntil:
+    visible:
+      text: "Kullanıcılar"
+      selected: true
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Sonuç bulunamadı\\."
+    timeout: 20000
+- assertVisible: "Daha genel bir anahtar kelime deneyin veya sekme değiştirin\\."
+- assertNotVisible: ".+, @.+"
+- takeScreenshot: bos-kullanicilar
+# BUG-009: "Henüz gönderi yok" here instead of "Sonuç bulunamadı."
+- tapOn: "Gönderiler"
+- extendedWaitUntil:
+    visible:
+      text: "Gönderiler"
+      selected: true
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Henüz gönderi yok|Sonuç bulunamadı\\."
+    timeout: 20000
+- assertNotVisible: "[0-9]+ yorum"
+- takeScreenshot: bos-gonderiler

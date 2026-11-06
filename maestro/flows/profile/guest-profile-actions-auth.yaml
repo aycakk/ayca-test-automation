@@ -1,0 +1,146 @@
+appId: ${APP_ID}
+name: Misafirde hekim profilindeki işlemler giriş penceresini açıyor, form ya da şikâyet açılmıyor
+# TC-UZMAN-002. A guest on the first practitioner of the "dis" search
+# (ProfileDetailScreenContent): "Ücretsiz konsültasyon talep et", "Takip et",
+# the bookmark, the contact sheet's "Direkt mesaj gönder" and "Siteyi ziyaret
+# et", the "⋯" menu's "Kullanıcıyı bildir" and "Engelle", "Değerlendirme yaz"
+# and the claim strip's "Sahiplen" each open the sign-in sheet
+# (openAuthModal) instead of the consultation form, the report or block sheet,
+# the review screen or the claim form, and "Takip et" stays as it was.
+# "Hemen ara" is open to guests and calls a real number: never tapped here.
+# The top bar's "⋯" and bookmark have no labels: they are tapped by their
+# place (81% and 92% across, 9% down; checked on the emulator, 1080x2400),
+# and the bookmark's colour is left to the screenshot. Nothing is written:
+# every action stops at the sign-in sheet. Searches feed "popular searches"
+# and opening a profile counts as a view, so not prod-safe. Android only:
+# iOS hides the sheets' content and has no back key.
+tags:
+  - regression
+  - android-only
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- runFlow:
+    file: ../../subflows/search-count.yaml
+    env:
+      QUERY: dis
+- assertVisible:
+    text: "Uzmanlar"
+    selected: true
+- tapOn:
+    text: ".+, .+, .+"
+    below: "[0-9.,]+ sonuç"
+- extendedWaitUntil:
+    visible: "Ücretsiz konsültasyon talep et"
+    timeout: 20000
+- takeScreenshot: misafir-hekim-profili
+# TC-UZMAN-002 1. The consultation button opens the sign-in sheet, not the form
+- tapOn: "Ücretsiz konsültasyon talep et"
+- runFlow:
+    file: ../../subflows/expect-auth-sheet.yaml
+    env:
+      SHOT: konsultasyon-giris-penceresi
+- assertNotVisible: "Talep Gönder"
+- assertVisible: "Ücretsiz konsültasyon talep et"
+# TC-UZMAN-002 2. "Takip et" opens the sign-in sheet and stays "Takip et"
+- tapOn: "Takip et"
+- runFlow:
+    file: ../../subflows/expect-auth-sheet.yaml
+    env:
+      SHOT: takip-giris-penceresi
+- assertVisible: "Takip et"
+- assertNotVisible: "Takip ediliyor"
+# TC-UZMAN-002 3. The bookmark (top right) opens the sign-in sheet
+- tapOn:
+    point: "92%,9%"
+- runFlow:
+    file: ../../subflows/expect-auth-sheet.yaml
+    env:
+      SHOT: kaydet-giris-penceresi
+- takeScreenshot: kaydet-sonrasi-yer-imi
+# TC-UZMAN-002 4. "İletişim": the rows; "Direkt mesaj gönder" opens the sign-in sheet
+- tapOn: "İletişim"
+- extendedWaitUntil:
+    visible: "Direkt mesaj gönder"
+    timeout: 5000
+- takeScreenshot: iletisim-penceresi
+- tapOn: "Direkt mesaj gönder"
+- runFlow:
+    file: ../../subflows/expect-auth-sheet.yaml
+    env:
+      SHOT: mesaj-giris-penceresi
+- assertNotVisible: "Direkt mesaj gönder"
+# "Siteyi ziyaret et" only on a profile with a website
+- tapOn: "İletişim"
+- extendedWaitUntil:
+    visible: "Direkt mesaj gönder"
+    timeout: 5000
+- runFlow:
+    when:
+      visible: "Siteyi ziyaret et"
+    commands:
+      - tapOn: "Siteyi ziyaret et"
+      - runFlow:
+          file: ../../subflows/expect-auth-sheet.yaml
+          env:
+            SHOT: site-giris-penceresi
+- runFlow:
+    when:
+      visible: "Direkt mesaj gönder"
+    commands:
+      - swipe:
+          from: "Bottom sheet handle"
+          direction: DOWN
+      - extendedWaitUntil:
+          notVisible: "Direkt mesaj gönder"
+          timeout: 5000
+- assertVisible: "Ücretsiz konsültasyon talep et"
+# TC-UZMAN-002 5. "⋯": report, block (practitioner), share; report and block open the sign-in sheet
+- tapOn:
+    point: "81%,9%"
+- extendedWaitUntil:
+    visible: "Kullanıcıyı bildir"
+    timeout: 5000
+- assertVisible: "Engelle"
+- assertVisible: "Paylaş"
+- takeScreenshot: uc-nokta-menusu
+- tapOn: "Kullanıcıyı bildir"
+- runFlow:
+    file: ../../subflows/expect-auth-sheet.yaml
+    env:
+      SHOT: bildir-giris-penceresi
+- assertNotVisible: "Kullanıcıyı bildir"
+- tapOn:
+    point: "81%,9%"
+- extendedWaitUntil:
+    visible: "Engelle"
+    timeout: 5000
+- tapOn: "Engelle"
+- runFlow:
+    file: ../../subflows/expect-auth-sheet.yaml
+    env:
+      SHOT: engelle-giris-penceresi
+- assertNotVisible: "Engelle"
+- assertVisible: "Ücretsiz konsültasyon talep et"
+# TC-UZMAN-002 7. "Sahiplen" on the claim strip opens the sign-in sheet, not the claim form
+- runFlow:
+    when:
+      visible: "Sahiplen"
+    commands:
+      - tapOn: "Sahiplen"
+      - runFlow:
+          file: ../../subflows/expect-auth-sheet.yaml
+          env:
+            SHOT: sahiplen-giris-penceresi
+      - assertVisible: "Bu profil size mi ait\\?"
+# TC-UZMAN-002 6. "Değerlendirme yaz" in Genel Bakış opens the sign-in sheet
+- scrollUntilVisible:
+    element: "Değerlendirme yaz"
+    direction: DOWN
+    timeout: 30000
+    visibilityPercentage: 100
+- tapOn: "Değerlendirme yaz"
+- runFlow:
+    file: ../../subflows/expect-auth-sheet.yaml
+    env:
+      SHOT: degerlendirme-giris-penceresi
+- assertVisible: "Değerlendirme yaz"
