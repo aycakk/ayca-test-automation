@@ -9,9 +9,15 @@
 //   startedAt, updatedAt, endedAt (ISO times; endedAt null while it runs)
 //   items      one per case id, in the order given:
 //     id, state, step (the latest step, "3/5 …"), flow (area/file.yaml),
-//     note (the question, or why it stopped), updatedAt
+//     note (the question, or why it stopped), updatedAt, and attempts: the
+//     test runs made while the flow was written, oldest first, each
+//     { at, run (its reports/ folder), result (summary.md's line), passed,
+//     reason (the first failed test's, in Turkish) }, the newest MAX_ATTEMPTS,
+//     and tries, how many there were in all
+import fs from 'node:fs';
 import path from 'node:path';
 import { readJson, writeJson } from './plans.mjs';
+import { statusOf, summaryResult } from './runs.mjs';
 
 export const CASE_ID = /^TC-[A-Z]+-\d+$/;
 // queued: not started; working: on a step; automated: the flow passes (or
@@ -83,6 +89,46 @@ export const step = (root, id, text) => updateItem(root, id, { state: 'working',
 export const finishItem = (root, id, state, { flow = null, note = null } = {}) => {
   if (!FINAL_STATES.has(state)) throw new Error(`Bitiş durumu değil: ${state}`);
   return updateItem(root, id, { state, flow, note });
+};
+
+// A run's tries are kept up to this many, the newest.
+export const MAX_ATTEMPTS = 30;
+
+// The case a test run belongs to: AUTOMATION_CASE names it (the skill's run
+// line), else the case on a step among MF_AUTOMATION_CASES (scripts/automate.sh
+// sets them for Claude's whole run). Runs outside an automation have neither.
+export const attemptCase = (progress, env = process.env) => {
+  if (!isRunning(progress)) return null;
+  const named = env.AUTOMATION_CASE?.trim();
+  if (named) return progress.items.some(item => item.id === named) ? named : null;
+  const ids = (env.MF_AUTOMATION_CASES ?? '').split(/\s+/).filter(Boolean);
+  return progress.items.find(item => ids.includes(item.id) && item.state === 'working')?.id ?? null;
+};
+
+// What a run's summary.md says: its result line and the first failed test's reason.
+export const attemptOf = md => {
+  const result = summaryResult(md);
+  // Maestro quotes the text it looked for as a regex: "nerede olmak istersin\?".
+  const reason = md.match(/^\| Test \| Süre \| Neden \|\n\|---\|---\|---\|\n\| [^|\n]* \| [^|\n]* \| ([^\n]*) \|$/m)?.[1]?.trim().replace(/\\(.)/g, '$1') ?? null;
+  const passed = statusOf('test', result) === 'pass';
+  return { result, passed, reason: passed ? null : reason };
+};
+
+// Records the run in reports/<run> as a try of the case being automated, if
+// there is one; the case's state and step stay as Claude last wrote them.
+export const recordAttempt = (root, runDir, env = process.env) => {
+  const progress = readProgress(root);
+  const id = attemptCase(progress, env);
+  if (!id) return null;
+  const md = fs.readFileSync(path.join(runDir, 'summary.md'), 'utf8');
+  const item = progress.items.find(entry => entry.id === id);
+  const attempt = { at: now(), run: path.basename(runDir), ...attemptOf(md) };
+  item.attempts = [...(item.attempts ?? []), attempt].slice(-MAX_ATTEMPTS);
+  item.tries = (item.tries ?? 0) + 1;
+  item.updatedAt = attempt.at;
+  progress.updatedAt = attempt.at;
+  writeJson(progressFile(root), progress);
+  return { id, ...attempt, tries: item.tries };
 };
 
 // The session is over: a case still on a step stopped there; cases it never

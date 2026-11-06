@@ -12,15 +12,19 @@
 //        node scripts/automation.mjs fail <TC-id> "<why no stable flow>"
 //        node scripts/automation.mjs end
 //        node scripts/automation.mjs show
+//        node scripts/automation.mjs attempt <reports/run dir>
+// "attempt" is the run scripts' (scripts/summarize-run.sh): it records a test
+// run as a try of the case being automated (AUTOMATION_CASE or
+// MF_AUTOMATION_CASES in the environment) and does nothing outside one.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { automationView, endSession, finishItem, startSession, step } from './lib/automation.mjs';
+import { automationView, endSession, finishItem, recordAttempt, startSession, step } from './lib/automation.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [command, ...args] = process.argv.slice(2);
 
 const usage = () => {
-  console.error('Kullanım: node scripts/automation.mjs start|step|done|ask|skip|fail|end|show … (ayrıntı dosyanın başında)');
+  console.error('Kullanım: node scripts/automation.mjs start|step|done|ask|skip|fail|end|show|attempt … (ayrıntı dosyanın başında)');
   process.exit(1);
 };
 const text = value => {
@@ -67,6 +71,11 @@ try {
     case 'show':
       console.log(JSON.stringify(automationView(ROOT), null, 2));
       break;
+    case 'attempt': {
+      const attempt = recordAttempt(ROOT, path.resolve(text(args[0])));
+      if (attempt) console.log(`${attempt.id}: ${attempt.tries}. deneme ${attempt.passed ? 'geçti' : 'kaldı'}`);
+      break;
+    }
     default:
       usage();
   }

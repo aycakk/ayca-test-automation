@@ -1457,9 +1457,37 @@ const automationList = session =>
         ),
         el('span', { class: 'auto-label' }, look.label),
         detail ? el('span', { class: 'auto-detail' }, detail) : null,
+        automationTries(item),
       );
     }),
   );
+
+// The test runs made while the case's flow was written (scripts/summarize-run.sh
+// records them): one mark per try, and the latest one in words.
+const automationTries = item => {
+  const tries = item.attempts ?? [];
+  if (!tries.length) return null;
+  const first = (item.tries ?? tries.length) - tries.length + 1;
+  const words = attempt => `${attempt.passed ? 'geçti' : 'kaldı'}${attempt.reason ? `: ${attempt.reason}` : ''}`;
+  const last = tries.at(-1);
+  const passed = tries.filter(attempt => attempt.passed).length;
+  return el(
+    'div',
+    { class: 'auto-tries', title: `${tries.length} deneme gösteriliyor, ${passed} geçti` },
+    el(
+      'span',
+      { class: 'auto-marks' },
+      tries.map((attempt, index) =>
+        el(
+          'span',
+          { class: `auto-mark ${attempt.passed ? 'pass' : 'fail'}`, title: `${first + index}. deneme · ${ago(attempt.at)} · ${words(attempt)}\n${attempt.run}` },
+          icon(attempt.passed ? 'check' : 'x'),
+        ),
+      ),
+    ),
+    el('span', { class: 'auto-last' }, `${first + tries.length - 1}. deneme ${words(last)} · ${ago(last.at)}`),
+  );
+};
 
 // Started from the chat: its own box under the run card.
 const renderAutomation = () => {

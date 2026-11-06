@@ -103,9 +103,9 @@ translate() {
   [[ "$RERUN" -eq 0 ]] || echo "| Yeniden koşu | **$RERUN** test: Maestro'nun test sürücüsü cihazda koptu, bu testler yeni bir oturumda bir kez daha koşuldu; sonuçları o koşudan, ayrıntı aşağıda |"
   if compgen -G "$RUN_DIR/iphone-*/report.json" >/dev/null; then
     # maestro-runner's own report per repetition (run-ios-tests.sh on the iPhone).
-    echo "| Rapor | \`report.html\`: her tekrarın raporuna bağlantı; ekran görüntüleri \`iphone-NN/\` klasörlerinde |"
+    echo "| Rapor | \`report.html\`: testlerin sonuçları; adımlar ve ekran görüntüleri her tekrarın iPhone raporunda (\`iphone-NN/report.html\`) |"
   else
-    echo "| Rapor | \`report.html\`; ekran görüntüleri \`artifacts/\` klasöründe |"
+    echo "| Rapor | \`report.html\`: her testin adımları ve ekran görüntüleri; Maestro'nun teknik raporu \`maestro-report.html\` |"
   fi
   if [[ "$FAILED" -gt 0 ]]; then
     echo
@@ -134,3 +134,9 @@ translate() {
     sed -nE 's/^\[Passed\] (.*) \(([0-9hms ]+)\)$/- \1 (\2)/p' <<<"$RESULTS"
   fi
 } >"$RUN_DIR/summary.md"
+
+# A run made while /automate-case writes a flow is one of its tries, which the
+# dashboard lists under the case (scripts/automation.mjs attempt).
+if [[ -n "${AUTOMATION_CASE:-}${MF_AUTOMATION_CASES:-}" ]]; then
+  node "$ROOT/scripts/automation.mjs" attempt "$RUN_DIR" >/dev/null 2>&1 || true
+fi

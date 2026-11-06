@@ -670,9 +670,17 @@ button.top-chip:hover { border-color: var(--accent); color: var(--text); }
 .auto-id { font: 600 12px var(--mono); }
 .auto-label { font-weight: 600; white-space: nowrap; }
 .auto-detail { min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
+/* The test runs of the flow being written: a mark per try, the latest in words. */
+.auto-tries { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.auto-marks { display: flex; flex-wrap: wrap; gap: 3px; }
+.auto-mark { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; }
+.auto-mark .icon { width: 11px; height: 11px; }
+.auto-mark.pass { background: var(--pass-soft); color: var(--pass); }
+.auto-mark.fail { background: var(--fail-soft); color: var(--fail); }
+.auto-last { min-width: 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 @media (max-width: 640px) {
   .auto-item { grid-template-columns: auto minmax(0, 1fr); }
-  .auto-label, .auto-detail { grid-column: 2; }
+  .auto-label, .auto-detail, .auto-tries { grid-column: 2; }
 }
 .live-actions { display: flex; gap: 8px; }
 .bar { height: 6px; margin-top: 14px; overflow: hidden; border-radius: 999px; background: var(--surface-2); }

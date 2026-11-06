@@ -40,6 +40,10 @@ End with a short report in Turkish, one line per id: its flow and runs, or what 
 EOF
 )"
 
+# Every test run Claude makes reports itself as a try of the case on a step
+# (scripts/summarize-run.sh), so the dashboard shows the tries as they happen.
+export MF_AUTOMATION_CASES="$*"
+
 "$CLAUDE" -p "/automate-case $*" \
   --permission-mode auto \
   --permission-prompts none \
