@@ -1,0 +1,26 @@
+# Cancels the patient's request whose card in "Konsültasyonlar" matches CARD
+# (the card's label: "<name>, <service>, <country>, Beklemede, <date>"): the
+# card opens "Konsültasyon Detayı", its "Talebi iptal et" asks "Talep iptal
+# edilsin mi?", and the confirmation shows the "Talep iptal edildi" toast.
+# Start on "Konsültasyonlar" (open-patient-consultations.yaml). Android only:
+# the detail and the question are bottom sheets, whose content iOS hides.
+appId: ${APP_ID}
+---
+- tapOn:
+    text: ${CARD}
+    index: 0
+- extendedWaitUntil:
+    visible: "Konsültasyon Detayı"
+    timeout: 10000
+- tapOn:
+    text: "Talebi iptal et"
+    below: "Hastanın mesajı|Oluşturulma"
+- extendedWaitUntil:
+    visible: "Talep iptal edilsin mi\\?"
+    timeout: 5000
+- tapOn:
+    text: "Talebi iptal et"
+    rightOf: "Vazgeç"
+- extendedWaitUntil:
+    visible: "Talep iptal edildi"
+    timeout: 10000

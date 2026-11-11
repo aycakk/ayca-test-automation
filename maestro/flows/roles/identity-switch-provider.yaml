@@ -1,0 +1,98 @@
+appId: ${APP_ID}
+name: Kimlik değiştirme - hesap menüsünden ve Sen sekmesinden bireysel ↔ kurumsal profil
+# TC-ROL-005 (probe)
+tags:
+  - regression
+  - signed-in
+  - as-practitioner
+  - android-only
+---
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PRACTITIONER_EMAIL}
+      PASSWORD: ${MAESTRO_PRACTITIONER_PASSWORD}
+- extendedWaitUntil:
+    visible: "Hızlı erişim"
+    timeout: 15000
+- copyTextFrom:
+    text: ".+, ${MAESTRO_PRACTITIONER_EMAIL}"
+    label: "Kimlik çipindeki adı oku"
+- runScript:
+    file: ../../scripts/identity-row-name.js
+    env:
+      NAME: main
+# TC-ROL-005 1
+- tapOn:
+    text: ".+, ${MAESTRO_PRACTITIONER_EMAIL}"
+    label: "Kimlik çipine dokun"
+- extendedWaitUntil:
+    visible: "Hesabım"
+    timeout: 5000
+- assertVisible: ".*Hasta / Hekim / Kurumsal profil.*"
+- assertVisible: ".*Dil, bildirimler, gizlilik.*"
+- assertVisible: ".*Yardım ve destek.*"
+- assertVisible: ".*Çıkış yap.*"
+# TC-ROL-005 2
+- tapOn: "Profil değiştir"
+- extendedWaitUntil:
+    visible: "Profil ekle"
+    timeout: 5000
+- takeScreenshot: profil-degistir
+- copyTextFrom:
+    text: ".+, (?!Doğrulama bekleniyor$)[^@,]+"
+    below: "${output.main}, ${MAESTRO_PRACTITIONER_EMAIL}"
+    index: 0
+    label: "İlk kurum satırının adını oku"
+- runScript:
+    file: ../../scripts/identity-row-name.js
+    env:
+      NAME: clinic
+- assertVisible: "${output.clinic}, .*"
+- scrollUntilVisible:
+    element: "Aynı hesaba bağlı profiller arasında geçiş yapabilirsin.*"
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: profil-degistir-alt
+# TC-ROL-005 3
+- tapOn:
+    text: "${output.clinic}"
+    below: "Profil ekle|Profil değiştir"
+    label: "Kurum satırına dokun"
+- extendedWaitUntil:
+    visible: "Kurumsal profile geçiliyor…"
+    timeout: 5000
+- assertVisible: "Teklifler ve mesajlar yükleniyor"
+- extendedWaitUntil:
+    notVisible: "Teklifler ve mesajlar yükleniyor"
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible: "Bottom Sheet"
+    timeout: 5000
+- assertVisible: "${output.clinic}"
+- takeScreenshot: kurum-secili
+# TC-ROL-005 4
+- tapOn: "Sen"
+- extendedWaitUntil:
+    visible: "İşletmem"
+    timeout: 15000
+- assertVisible: "Gönderilerim"
+- takeScreenshot: kurum-sen
+- tapOn: "([0-9]+ okunmamış sohbet, )?Mesajlar"
+- takeScreenshot: kurum-mesajlar
+# TC-ROL-005 5
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Ana Sayfa"
+    timeout: 30000
+- runFlow: ../../subflows/dismiss-location-settings.yaml
+- extendedWaitUntil:
+    visible: "${output.clinic}"
+    timeout: 15000
+# TC-ROL-005 6
+- longPressOn: "Sen"
+- extendedWaitUntil:
+    visible: "Yönetmek istediğin profili seç"
+    timeout: 10000
+- takeScreenshot: kimlik-penceresi

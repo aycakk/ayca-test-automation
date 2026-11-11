@@ -1,0 +1,304 @@
+appId: ${APP_ID}
+name: Hasta profilden konsültasyon talebi gönderiyor, düğme pasifleşiyor, talep Konsültasyonlar'da görünüyor ve iptal ediliyor
+# TC-TEKLIF-015. The patient opens our own test practitioner's profile
+# (medifinder://users/<username>; the username, the name and the profile's
+# first service are read at run time by maestro/scripts/account-profile.js)
+# and sends a consultation request from its "Ücretsiz konsültasyon talep et"
+# (GeneralConsultation in provider mode: "Talep Gönder", two steps): that
+# service, a note, then the contact step, which the account fills (name,
+# e-mail, "+90", country; the phone only when the account has none:
+# 500 000 53 97, a number no operator uses). POST /consultation/create/
+# answers with the full screen success ("Talebiniz alındı",
+# ConsultationFinalSuccessScreen), which closes by itself after 5 s and pops
+# the form and the profile: back on the screen the link was opened over.
+# The profile again: after a pull to refresh its button is disabled
+# (state.has_consultation). Possible bug, kept as a screenshot: before the
+# refresh the button still looks enabled (the cached profile; seen on
+# 2026-11-11 with 1.6.7 (250), while the API already said has_consultation).
+# Then the patient's "Konsültasyonlar": the card "<name>, <service>, TR,
+# Beklemede, <date>", "Konsültasyon Detayı" with the service and the note,
+# "Talebi iptal et", first "Vazgeç" (it closes the question and the detail,
+# the card stays "Beklemede"), then the confirmation: "Talep iptal edildi"
+# and the card "İptal edildi". The profile's button is enabled again.
+# The request goes only to our own practitioner account and is cancelled at
+# the end. A run that stopped between sending and cancelling leaves a pending
+# request, which disables the button: the flow then cancels that one first.
+# Writes to the test backend, so not prod-safe. Android only: the service
+# picker, the detail and the question are bottom sheets, whose content iOS
+# hides, and it leaves the profile with the back key.
+tags:
+  - regression
+  - signed-in
+  - as-patient
+  - as-practitioner
+  - android-only
+---
+- runScript:
+    file: ../../scripts/account-profile.js
+    env:
+      EMAIL: ${MAESTRO_PRACTITIONER_EMAIL}
+      PASSWORD: ${MAESTRO_PRACTITIONER_PASSWORD}
+- evalScript: ${output.pendingCard = output.profileName + ', ' + output.serviceName + ', .*Beklemede, .*'}
+- evalScript: ${output.anyPendingCard = output.profileName + ', .*Beklemede, .*'}
+- evalScript: ${output.cancelledCard = output.profileName + ', ' + output.serviceName + ', .*İptal edildi, .*'}
+- runFlow:
+    file: ../../subflows/sign-in.yaml
+    env:
+      EMAIL: ${MAESTRO_PATIENT_EMAIL}
+      PASSWORD: ${MAESTRO_PATIENT_PASSWORD}
+- runFlow:
+    file: ../../subflows/open-deeplink.yaml
+    env:
+      LINK: medifinder://users/${output.profileUsername}
+- extendedWaitUntil:
+    visible: "Ücretsiz konsültasyon talep et"
+    timeout: 20000
+- assertVisible: ${output.profileName}
+# A pending request from a run that stopped halfway: cancel it first
+- runFlow:
+    when:
+      visible:
+        text: "Ücretsiz konsültasyon talep et"
+        enabled: false
+    commands:
+      - takeScreenshot: onceki-kosudan-bekleyen-talep
+      - back
+      - runFlow: ../../subflows/open-patient-consultations.yaml
+      - runFlow:
+          file: ../../subflows/cancel-consultation.yaml
+          env:
+            CARD: ${output.anyPendingCard}
+      - runFlow:
+          file: ../../subflows/open-deeplink.yaml
+          env:
+            LINK: medifinder://users/${output.profileUsername}
+      - extendedWaitUntil:
+          visible: "Ücretsiz konsültasyon talep et"
+          timeout: 20000
+      - swipe:
+          start: 50%,45%
+          end: 50%,80%
+      - extendedWaitUntil:
+          visible:
+            text: "Ücretsiz konsültasyon talep et"
+            enabled: true
+          timeout: 10000
+- takeScreenshot: hasta-hedef-profil
+# TC-TEKLIF-015 1. The form, step 1: the profile's first service and a note
+- tapOn:
+    text: "Ücretsiz konsültasyon talep et"
+    enabled: true
+- extendedWaitUntil:
+    visible: "Talep Gönder"
+    timeout: 10000
+- assertVisible: "MediFinder, sizi mevcut en iyi kliniklerle eşleştirmek için ziyaret ettiğiniz profili referans olarak kullanacak."
+- assertVisible: "Sonraki Adım \\(1/2\\)"
+- tapOn: "Servis seçin"
+- extendedWaitUntil:
+    visible: "Bitti"
+    timeout: 5000
+# The rows have no labels of their own and the form behind the sheet shares
+# the screen, so the service is tapped by its name
+- scrollUntilVisible:
+    element:
+      text: ${output.serviceName}
+      below: "Bitti"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    text: ${output.serviceName}
+    below: "Bitti"
+- tapOn: "Bitti"
+- extendedWaitUntil:
+    notVisible: "Bitti"
+    timeout: 5000
+- assertVisible:
+    text: ${output.serviceName}
+    below: "İlgilendiğiniz tedavi veya servisi seçin."
+- tapOn: "Notunuzu buraya yazın..."
+- inputText: "QA otomasyon TC-TEKLIF-015 testi, dikkate almayin"
+- runFlow:
+    file: ../../subflows/dismiss-keyboard.yaml
+    env:
+      UNCOVERED: "Sonraki Adım \\(1/2\\)"
+- takeScreenshot: form-adim-1
+- tapOn: "Sonraki Adım \\(1/2\\)"
+# TC-TEKLIF-015 2. The contact step comes filled from the account. Maestro
+# matches a field's hint too, so the values are read instead
+- extendedWaitUntil:
+    visible: "Size nasıl ulaşabiliriz\\?"
+    timeout: 10000
+- copyTextFrom:
+    text: ".+"
+    below: "Ad soyad"
+    above: "E-posta adresi"
+    index: 0
+- assertTrue:
+    condition: ${maestro.copiedText.trim().length > 0 && maestro.copiedText != 'Adınız ve soyadınız'}
+    label: "Ad soyad hesaptan dolu geliyor"
+- copyTextFrom:
+    text: ".+"
+    below: "E-posta adresi"
+    above: "Telefon numarası"
+    index: 0
+- assertTrue:
+    condition: ${maestro.copiedText.toLowerCase() == MAESTRO_PATIENT_EMAIL.toLowerCase()}
+    label: "E-posta hesabın e-postası olarak dolu geliyor"
+- takeScreenshot: form-adim-2
+- runFlow:
+    when:
+      visible: "Kod"
+    commands:
+      - tapOn: "Kod"
+      - extendedWaitUntil:
+          visible: "Bitti"
+          timeout: 5000
+      - tapOn: "Ülke veya kod ara"
+      - inputText: "+90"
+      - tapOn:
+          text: "Türkiye"
+          below: "Bitti"
+- runFlow:
+    when:
+      visible: "Telefon numaranızı girin"
+    commands:
+      - tapOn: "Telefon numaranızı girin"
+      - inputText: "5000005397"
+      - runFlow:
+          file: ../../subflows/dismiss-keyboard.yaml
+          env:
+            UNCOVERED: "Konsültasyon talebi oluştur"
+- runFlow:
+    when:
+      visible: "Ülke seçin"
+    commands:
+      - tapOn: "Ülke seçin"
+      - extendedWaitUntil:
+          visible: "Bitti"
+          timeout: 5000
+      - tapOn: "Ülke ara"
+      - inputText: "rkiye"
+      - tapOn:
+          text: "Türkiye"
+          below: "Bitti"
+- takeScreenshot: form-adim-2-dolu
+# TC-TEKLIF-015 3. Send: the full screen success. It closes by itself after
+# 5 s, so the wait itself is the check
+- tapOn: "Konsültasyon talebi oluştur"
+- extendedWaitUntil:
+    visible: "Sizi uygun sağlık profesyonelleri ve kliniklerle eşleştiriyoruz.|Gönderim başarısız"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Gönderim başarısız"
+    commands:
+      - takeScreenshot: gonderim-basarisiz
+      - assertTrue:
+          condition: ${false}
+          label: "Talep gönderilemedi: \"Gönderim başarısız\" penceresi açıldı"
+# It pops the form and the profile: back on the screen the link was opened
+# over (the home screen, or "Konsültasyonlar" after the clean-up above)
+- extendedWaitUntil:
+    notVisible: "Talebiniz alındı"
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible: "Talep Gönder"
+    timeout: 10000
+- assertNotVisible: "Ücretsiz konsültasyon talep et"
+- takeScreenshot: gonderim-sonrasi
+# TC-TEKLIF-015 4. The profile again: after a refresh its button is disabled
+- runFlow:
+    file: ../../subflows/open-deeplink.yaml
+    env:
+      LINK: medifinder://users/${output.profileUsername}
+- extendedWaitUntil:
+    visible: "Ücretsiz konsültasyon talep et"
+    timeout: 20000
+- assertVisible: ${output.profileName}
+- takeScreenshot: profil-gonderim-sonrasi-yenilemeden
+- swipe:
+    start: 50%,45%
+    end: 50%,80%
+- extendedWaitUntil:
+    visible:
+      text: "Ücretsiz konsültasyon talep et"
+      enabled: false
+    timeout: 10000
+- takeScreenshot: profil-gonderim-sonrasi
+- back
+# TC-TEKLIF-015 5. "Konsültasyonlar": the pending request with the
+# practitioner's name and the service
+# Back from the link: the home screen, or "Konsültasyonlar" itself after the
+# clean-up above, where a pull to refresh brings the new request
+- extendedWaitUntil:
+    visible: "Sen|Tümü \\([0-9]+\\)"
+    timeout: 10000
+- runFlow:
+    when:
+      visible: "Tümü \\([0-9]+\\)"
+    commands:
+      - swipe:
+          start: 50%,40%
+          end: 50%,80%
+- runFlow:
+    when:
+      notVisible: "Tümü \\([0-9]+\\)"
+    commands:
+      - runFlow: ../../subflows/open-patient-consultations.yaml
+- extendedWaitUntil:
+    visible: ${output.pendingCard}
+    timeout: 10000
+- takeScreenshot: konsultasyonlar-beklemede
+# TC-TEKLIF-015 6. The detail; "Talebi iptal et", then "Vazgeç" changes nothing
+- tapOn:
+    text: ${output.pendingCard}
+    index: 0
+- extendedWaitUntil:
+    visible: "Konsültasyon Detayı"
+    timeout: 10000
+- assertVisible: "Konsültasyon #[0-9]+"
+- assertVisible:
+    text: ${output.serviceName}
+    below: "İlgilendiği işlemler"
+- assertVisible: "QA otomasyon TC-TEKLIF-015 testi, dikkate almayin"
+- takeScreenshot: konsultasyon-detayi
+- tapOn:
+    text: "Talebi iptal et"
+    below: "Hastanın mesajı"
+- extendedWaitUntil:
+    visible: "Talep iptal edilsin mi\\?"
+    timeout: 5000
+- assertVisible: "Bu işlem geri alınamaz. Klinik bu talebe artık yanıt veremez."
+- takeScreenshot: iptal-sorusu
+- tapOn: "Vazgeç"
+- extendedWaitUntil:
+    notVisible: "Talep iptal edilsin mi\\?"
+    timeout: 5000
+- assertVisible: ${output.pendingCard}
+# TC-TEKLIF-015 7. Cancel for real: the toast, the card "İptal edildi"
+- runFlow:
+    file: ../../subflows/cancel-consultation.yaml
+    env:
+      CARD: ${output.pendingCard}
+- assertVisible: "Konsültasyon talebiniz iptal edildi."
+- extendedWaitUntil:
+    visible: ${output.cancelledCard}
+    timeout: 10000
+- takeScreenshot: talep-iptal-edildi
+# TC-TEKLIF-015 8. The profile's button is enabled again (after a refresh)
+- runFlow:
+    file: ../../subflows/open-deeplink.yaml
+    env:
+      LINK: medifinder://users/${output.profileUsername}
+- extendedWaitUntil:
+    visible: "Ücretsiz konsültasyon talep et"
+    timeout: 20000
+- swipe:
+    start: 50%,45%
+    end: 50%,80%
+- extendedWaitUntil:
+    visible:
+      text: "Ücretsiz konsültasyon talep et"
+      enabled: true
+    timeout: 10000
+- takeScreenshot: profil-iptal-sonrasi

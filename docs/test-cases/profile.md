@@ -9,8 +9,8 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `9ad24e77`),
 | Kimlik | Başlık | Öncelik | Otomasyon |
 |---|---|---|---|
 | TC-UZMAN-001 | Misafirin hekim ve kurum profili: ilk görünüm ve sekmeler | P1 | otomatik |
-| TC-UZMAN-002 | Misafirde profil işlemleri giriş penceresini açar | P1 | otomatik |
-| TC-UZMAN-003 | Misafirde hizmetin "Teklif al"ı ile üst düğme aynı kurala uymalı | P2 | yazılabilir |
+| TC-UZMAN-002 | Misafirde profilde konsültasyon formu açılır, diğer işlemler giriş penceresini açar | P1 | otomatik |
+| TC-UZMAN-003 | Misafirde hizmetin "Teklif al"ı ile üst düğme aynı kurala uymalı | P2 | kısmen |
 | TC-UZMAN-004 | Hastanın profilden konsültasyon formuna geçişi | P1 | kısmen (Android) |
 | TC-UZMAN-005 | Hastada "İletişim" penceresi ve eczanede "Hemen ara" | P2 | yazılabilir |
 | TC-UZMAN-006 | Profili kaydetme ve Kaydedilenler > Profiller | P2 | yazılabilir |
@@ -19,6 +19,10 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `9ad24e77`),
 | TC-UZMAN-009 | Değerlendirmelerim: düzenleme ve korunan kriter puanları | P2 | engelli: test verisi, onay gerekli |
 | TC-UZMAN-010 | Bulunamayan profil: "Profil bulunamadı" | P2 | yazılabilir |
 | TC-UZMAN-011 | Kişisel kullanıcı profili: görünüm, korumalı profil ve misafir işlemleri | P2 | yazılabilir |
+| TC-UZMAN-012 | Randevu kartı: hekim profilinde hizmet seçimi ve "Randevu al" | P1 | engelli: test verisi, erişilebilirlik düzeltmesi |
+| TC-UZMAN-013 | Randevu talebi uçtan uca: hizmet, tarih ve saat, onay, sonuç | P1 | engelli: test verisi, onay gerekli |
+| TC-UZMAN-014 | Randevu: kilit süresi, geri dönüş, dolu saat ve doğrulanmamış telefon | P1 | engelli: test verisi, test hesabı |
+| TC-UZMAN-015 | Klinik profilinde randevu: hekim seçimi | P2 | engelli: test verisi |
 
 **Ortak ön koşullar**
 - Test ortamı (apiv3): kullanımdaki test paketi. Emülatör `MF_QA_Pixel` (Türkçe, konum İstanbul).
@@ -51,16 +55,17 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `9ad24e77`),
 - 4: Profil yenilenir, sayfa yerinde kalır.
 - 5: Kurum profilinde kategori rozeti (ör. "Klinik"), kapak görseli kaydırmayla birlikte kayar; varsa "Ekip" ya da "Bağlı Klinikler" bölümü. Eczane profilinde ana düğme "Ücretsiz konsültasyon talep et" değil "Hemen ara"dır ve alttaki "Ücretsiz talep…" notu yoktur.
 
-### TC-UZMAN-002 · Misafirde profil işlemleri giriş penceresini açar
+### TC-UZMAN-002 · Misafirde profilde konsültasyon formu açılır, diğer işlemler giriş penceresini açar
 
 - **Durum:** Taslak (koddan, 2026-11-05, `9ad24e77`): ilk koşuda gözden geçirilecek.
 - **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #12, #2
 - **Ön koşul ve test verisi:** Misafir, bir hekim profili açık (sahiplenme şeridi olan bir profil tercih edilir).
+- **Sürüm:** 1.6.6 (40) ve sonrası (`e1302fb3`): konsültasyon düğmesi misafire formu açıyor (MF-5397); önceki paketlerde giriş penceresini açıyordu.
 - **Teknik:** Karar tablosu: misafir × işlem (konsültasyon, takip, kaydetme, iletişim kanalları, şikâyet, engelleme, paylaşma, değerlendirme, sahiplenme).
 - **Otomasyon:** Otomatik: `maestro/flows/profile/guest-profile-actions-auth.yaml` (adım 1–7; yalnız Android). Yer iminin rengi ve "İletişim" satırları ekran görüntüsünde kalır; "Siteyi ziyaret et" yalnız ilk hekimin sitesi varsa denenir; "Hemen ara"ya dokunulmaz.
 
 **Adımlar**
-1. "Ücretsiz konsültasyon talep et"e dokun; açılan pencereyi kapat.
+1. "Ücretsiz konsültasyon talep et"e dokun; açılan formu göndermeden geri dön.
 2. "Takip et"e dokun; pencereyi kapat.
 3. Sağ üstteki kaydet (yer imi) simgesine dokun; pencereyi kapat.
 4. "İletişim"e dokun ve satırlara bak; "Direkt mesaj gönder"e dokun. Pencereyi kapat, "İletişim"i yeniden aç ve varsa "Siteyi ziyaret et"e dokun. "Hemen ara" satırına dokunma.
@@ -69,7 +74,8 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `9ad24e77`),
 7. Şerit varsa "Sahiplen"e dokun.
 
 **Beklenen sonuç**
-- 1, 2, 3, 6, 7: Her biri alttan giriş penceresini açar ("Medifinder'a Hoş Geldiniz"). Konsültasyon formu, değerlendirme ekranı ve sahiplenme formu açılmaz; "Takip et" ve yer imi değişmez.
+- 1: Giriş penceresi değil, "Talep Gönder" formu açılır (profil notu, "Sonraki Adım (1/2)"; TC-TEKLIF-013). Geri dönünce profil.
+- 2, 3, 6, 7: Her biri alttan giriş penceresini açar ("Medifinder'a Hoş Geldiniz"). Değerlendirme ekranı ve sahiplenme formu açılmaz; "Takip et" ve yer imi değişmez.
 - 4: Pencerede kanallara göre satırlar: "Direkt mesaj gönder" (vurgulu), "Siteyi ziyaret et", "Hemen ara" (altında numara), "E-posta gönder", WhatsApp için "Mesaj gönder" / "WhatsApp üzerinden". "Direkt mesaj gönder" ve "Siteyi ziyaret et" pencereyi kapatıp giriş penceresini açar. Telefonla arama misafire de açıktır (kod kararı); bu senaryoda denenmez.
 - 5: Menüde "Kullanıcıyı bildir", "Engelle" (yalnız hekim ve kişisel profillerde; kurum profilinde yok) ve "Paylaş". "Kullanıcıyı bildir" ve "Engelle" şikâyet ya da onay penceresi açmadan giriş penceresini açar.
 
@@ -79,7 +85,8 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `9ad24e77`),
 - **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #12, #14
 - **Ön koşul ve test verisi:** Misafir, hizmet listesi olan bir hekim ya da klinik profili açık.
 - **Teknik:** Karar tablosu: misafir × iki konsültasyon girişi; hata tahmini: tutarsız koruma.
-- **Otomasyon:** Yazılabilir: misafir; form açılırsa hiçbir şey gönderilmeden geri dönülür.
+- **Sürüm:** 1.6.6 (40) ve sonrası (`e1302fb3`): üst düğme de formu açıyor (MF-5397).
+- **Otomasyon:** Kısmen: `maestro/flows/quote/guest-consultation-entry-points.yaml` (1 ve 3; 2. adım yalnız ana sayfanın ilk kartının profilinde hizmet varsa denenir; yalnız Android). Kalanı yazılabilir (hizmeti olan bir profilde 2: ör. kendi test hekimimizin profili).
 
 **Adımlar**
 1. Üstteki "Ücretsiz konsültasyon talep et"e dokun; açılan pencereyi kapat.
@@ -87,8 +94,8 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `9ad24e77`),
 3. Form açıldıysa hiçbir şey seçmeden geri dön.
 
 **Beklenen sonuç**
-- 1: Giriş penceresi açılır.
-- 2: Aynı konsültasyon isteğine giden iki giriş misafirde aynı davranır (ürün kararına göre ikisi de giriş penceresi ya da ikisi de form; doğrulanmalı). Olası hata: üst düğme misafiri giriş penceresine gönderirken (`ProfileInfoSection.tsx:101`) hizmetin "Teklif al"ı misafiri doğrudan "Talep Gönder" formuna götürüyor (`ProfileOverviewDetails.tsx:52`).
+- 1: Giriş penceresi değil, "Talep Gönder" formu açılır (MF-5397 kararı: misafir talep oluşturabilir). Geri dönünce profil.
+- 2: Hizmetin "Teklif al"ı da aynı formu açar; iki giriş misafirde aynı davranır. 1.6.6 (40) `e1302fb3` öncesinde üst düğme giriş penceresini açıyordu.
 - 3: Form açıldıysa üstte "Talep Gönder" başlığı, profil notu ("MediFinder, sizi mevcut en iyi kliniklerle eşleştirmek için ziyaret ettiğiniz profili referans olarak kullanacak.") ve seçilen hizmet seçili gelir; geri dönünce profile dönülür, hiçbir şey gönderilmez.
 
 ### TC-UZMAN-004 · Hastanın profilden konsültasyon formuna geçişi
@@ -97,7 +104,7 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `9ad24e77`),
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #12, #14
 - **Ön koşul ve test verisi:** Hasta hesabıyla oturum. Hastanın açık konsültasyonu olmayan bir hekim profili. 5. adım için hastanın açık konsültasyonu olan bir profil (test verisi; yoksa adım atlanır).
 - **Teknik:** Durum geçişi: profil → form → profil; denklik sınıfları: talep yok, açık talep var.
-- **Otomasyon:** Kısmen: `maestro/flows/profile/patient-profile-consultation-form.yaml` (adım 1–4; yalnız Android). Form gönderilmez. 2. adımda listenin profille sınırlı olduğu, katalogdaki "Anjiyo ve Stent"in "anjiyo" aramasında çıkmamasıyla denetlenir; 3. adımda talep oluşmadığı, düğmenin etkin kalmasıyla. Elle kalan: 5. adım. Engel: test verisi (hastanın açık konsültasyonu olan bir profil gerekir, talep göndermek onay ister).
+- **Otomasyon:** Kısmen: `maestro/flows/profile/patient-profile-consultation-form.yaml` (adım 1–4; yalnız Android). Form gönderilmez. 2. adımda listenin profille sınırlı olduğu, katalogdaki "Anjiyo ve Stent"in "anjiyo" aramasında çıkmamasıyla denetlenir; 3. adımda talep oluşmadığı, düğmenin etkin kalmasıyla. 5. adımın üst düğme kısmı `maestro/flows/quote/patient-consultation-submit-cancel.yaml`de (TC-TEKLIF-015 4: kendi hekimimize talep gönderilip yenilenince düğme pasif). Kalanı yazılabilir (5: hizmetlerin "Teklif al"ının pasifliği, aynı akışa eklenebilir).
 
 **Adımlar**
 1. Hekim profilinde "Ücretsiz konsültasyon talep et"e dokun.
@@ -261,3 +268,97 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `9ad24e77`),
 - 2: İkisi de giriş penceresini açar; takip durumu değişmez.
 - 3: Kullanıcıyla sohbet ekranı açılır.
 - 4: "Bu profil korumalı" ve "İstek göndermek için @{{username}} kullanıcısını takip et. Onaylandığında gönderilerini görebilirsin."; "Mesaj" düğmesi yoktur, gönderiler listelenmez. "Takip et"e basılırsa düğme "İstek gönderildi" olur (bu senaryoda basılmaz: onay gerekli).
+
+### TC-UZMAN-012 · Randevu kartı: hekim profilinde hizmet seçimi ve "Randevu al"
+
+- **Durum:** Taslak (1.6.7 (250), `0942703b`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.7 (42) ve sonrası (`0942703b`): profildeki randevu kartı bu sürümde geldi.
+- **Öncelik:** P1 · **Rol:** Misafir, hasta · **İlgili risk:** #12
+- **Ön koşul ve test verisi:** Test sunucusunda DoctorCalendar'a bağlı ve randevu alınabilen (`calendar.bookable`) bir hekim profili; hangi hekim olduğu ekipten öğrenilir (test verisi). Varsa iki takvimli (muayenehane ve klinik) bir hekim. Misafir için temiz başlangıç; hasta için Hesaplar sayfasındaki hasta hesabı.
+- **Teknik:** Ekran denetimi; denklik sınıfları: randevu alınabilen hekim / alınamayan hekim / kendi profili; misafir × üye.
+- **Otomasyon:** Engelli. Engel: test verisi (randevu alınabilen hekim); erişilebilirlik düzeltmesi (randevu penceresi alttan açılır).
+
+**Adımlar**
+1. Hasta olarak randevu alınabilen hekimin profilini aç; üst kartın altına kaydır.
+2. Hizmet seçmeden "Randevu al"a bak.
+3. Bir hizmete dokun, sonra "Randevu al"a dokun.
+4. Pencereyi kapat. Hekimin ikiden çok hizmeti varsa "Tüm hizmetleri göster ({{total}})" bağlantısına dokun.
+5. İki takvimli hekimde üstteki yer çiplerinden diğerine dokun.
+6. Randevu alınamayan bir hekimin profiline ve hekim hesabıyla kendi profiline bak.
+7. Misafir olarak 1 ve 3'ü yap; açılan giriş penceresinden hasta hesabıyla giriş yap.
+
+**Beklenen sonuç**
+- 1: Kart başlığı "Randevu için hizmet seç", altında "Tarihi bir sonraki adımda seçersin". En çok iki hizmet satırı (ad, "{{minutes}} dakika", "Klinikte" / "Online" / "Klinikte / Online", fiyat ya da "Ücretsiz", varsa "En erken {{date}}"). Altta "Randevu al" ve "Talebin kuruluşa iletilir; onaydan sonra randevun netleşir." Hizmetler yüklenirken gri iskelet; hizmet yoksa "Şu an online randevu alınamıyor."; hata olursa "Tekrar dene".
+- 2: "Randevu al" pasiftir.
+- 3: Alttan "Randevu talebi oluşturun" penceresi doğrudan "Tarih ve saat" adımında açılır ("Adım 2 / 3"); başlık altında hekimin adı.
+- 4: Pencere "Hizmet seçimi" adımında ("Adım 1 / 3") bütün hizmetlerle açılır.
+- 5: Seçili hizmet düşer, hizmet listesi o yerin hizmetleriyle yenilenir. Boş saati olmayan yerin çipi soluk ve dokunulamaz.
+- 6: Randevu kartı hiç görünmez.
+- 7: Misafirde "Randevu al" giriş penceresini açar ("Medifinder'a Hoş Geldiniz"). Giriş tamamlanıp pencere kapanınca randevu penceresi aynı hizmetle açılır. Giriş yapmadan kapatılırsa randevu penceresi açılmaz.
+
+### TC-UZMAN-013 · Randevu talebi uçtan uca: hizmet, tarih ve saat, onay, sonuç
+
+- **Durum:** Taslak (1.6.7 (250), `0942703b`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.7 (42) ve sonrası (`0942703b`): randevu talebi bu sürümde geldi.
+- **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #12
+- **Ön koşul ve test verisi:** TC-UZMAN-012'deki hekim. Telefonu doğrulanmış hasta hesabı. Talep hekimin gerçek takvimine düşer: hangi hekim ve saatle deneneceği ekiple konuşulur (onay gerekli).
+- **Teknik:** Durum geçişi: hizmet → tarih ve saat → onay (5 dakikalık kilit) → sonuç.
+- **Otomasyon:** Engelli. Engel: test verisi; onay gerekli; erişilebilirlik düzeltmesi.
+
+**Adımlar**
+1. Kartta hizmet seçmeden "Tüm hizmetleri göster"le pencereyi aç; "Devam et"e bak, bir hizmet seçip "Devam et"e dokun.
+2. "Tarih ve saat" adımında gün şeridine ve saat ızgarasına bak; hizmet online da veriliyorsa "Online"a dokun.
+3. Bir saat seçip "Devam et"e dokun.
+4. "Onay" adımına bak.
+5. "Talebi gönder"e dokun.
+6. "Kapat"a dokun; Sen > "Randevular"a ve "Randevular" ekranına bak (TC-PROFIL-013).
+
+**Beklenen sonuç**
+- 1: Hizmet seçilmeden "Devam et" pasiftir; seçince "Tarih ve saat" adımı açılır. "Vazgeç" pencereyi kapatır.
+- 2: Başlık "Tarih ve saat seçiniz". Gün şeridi bugünden başlar, bugün "Bugün" diye yazar; boş saati olmayan gün soluktur. İlk boş gün seçili gelir. Dolu saatler soluk ve dokunulamaz. Kurumun saat dilimi cihazınkinden farklıysa "Saatler kurumun yerel saatine göre gösteriliyor.". Hiç boş saat yoksa "Önümüzdeki haftalarda boş saat yok.". "Klinikte" / "Online" değişince seçili gün ve saat düşer.
+- 3: Saat seçilmeden "Devam et" pasiftir; dokununca düğmede yükleniyor göstergesi, sonra "Onay" adımı ("Adım 3 / 3").
+- 4: "Talebinizi kontrol edin"; "{{ad}} olarak devam ediyorsunuz" ve maskeli telefonla "· doğrulanmış". "Randevu talebi özeti": Hizmet, Tarih ve saat, (iki takvimli hekimde) Kurum, Görüşme türü, Ücret. Altında "Bu saat sizin için {{mm:ss}} boyunca ayrıldı" (5 dakikadan geri sayar) ve "Bu bir kesinleşmiş randevu değildir. Kuruluş onayından sonra randevunuz netleşir."
+- 5: "Randevu talebiniz iletildi"; "Talep detayları"nda "Talep no" (#…), hizmet, tarih ve saat, görüşme türü; onay bekliyorsa "Yanıt bekliyor" rozeti. "Talep detaylarını telefon numaranıza gönderdik." ve kesinleşmemiş uyarısı. Olası hata: SMS gerçekten gitmese de bu satır her zaman görünür (`ResultStep.tsx`); telefona SMS gelip gelmediğine bak.
+- 6: Pencere kapanır. Talep "Yaklaşan" listesinde "Yanıt bekliyor" rozetiyle görünür (liste talep gönderilince yenilenir).
+
+### TC-UZMAN-014 · Randevu: kilit süresi, geri dönüş, dolu saat ve doğrulanmamış telefon
+
+- **Durum:** Taslak (1.6.7 (250), `0942703b`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.7 (42) ve sonrası (`0942703b`): randevu talebi bu sürümde geldi.
+- **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #12
+- **Ön koşul ve test verisi:** TC-UZMAN-012'deki hekim. Telefonu doğrulanmış bir hasta hesabı ve telefonu olmayan ya da doğrulanmamış ikinci bir hasta hesabı (test hesabı). 4. adım için aynı saati aynı anda isteyen ikinci bir cihaz ya da hesap.
+- **Teknik:** Durum geçişi (kilit: alındı → bırakıldı / süresi doldu); hata tahmini: yarış durumu.
+- **Otomasyon:** Engelli. Engel: test verisi; test hesabı; erişilebilirlik düzeltmesi.
+
+**Adımlar**
+1. Onay adımına gel (TC-UZMAN-013, 1–3); "Geri"ye dokun, aynı saati yeniden seç ve "Devam et"e dokun.
+2. Onay adımında Android geri tuşuna bas; sonra pencereyi aşağı çekerek kapat ve kartı yeniden aç.
+3. Onay adımında 5 dakika bekle.
+4. İki hesapta aynı saati seç; birinde "Devam et"e dokunduktan sonra diğerinde dokun.
+5. Telefonu doğrulanmamış hesapla bir saat seçip "Devam et"e dokun; "Telefonu doğrula"ya dokun.
+
+**Beklenen sonuç**
+- 1: "Geri" saati bırakır ve "Tarih ve saat" adımına döner; aynı saat yeniden seçilebilir ve kilit yeniden alınır.
+- 2: Geri tuşu "Tarih ve saat" adımına döner (ilk adımda ve sonuçta pencereyi kapatır). Kapatınca kilit bırakılır; yeniden açılan pencerede aynı saat boş görünür.
+- 3: Süre dolunca "Saat ayırma süresi doldu. Lütfen saati yeniden seçin." bildirimi; "Tarih ve saat" adımına dönülür, seçili saat düşer, saatler yenilenir.
+- 4: İkinci hesapta sunucunun mesajıyla hata bildirimi (409 `slot_taken`); seçili saat düşer ve saatler yenilenir, saat artık dolu görünür. Bildirimde ham tarih listesi görünmez.
+- 5: Kilit alınmadan "Onay" adımı açılır: kimlik kutusu uyarı renginde, "Randevu için telefon numaranızı doğrulayın." ve "Telefonu doğrula"; "Talebi gönder" pasif. "Telefonu doğrula" ya da "Değiştir" pencereyi kapatır ve Ayarlar'daki telefon düzenleyicisini açar.
+
+### TC-UZMAN-015 · Klinik profilinde randevu: hekim seçimi
+
+- **Durum:** Taslak (1.6.7 (250), `0942703b`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.7 (42) ve sonrası (`0942703b`): profildeki randevu kartı bu sürümde geldi.
+- **Öncelik:** P2 · **Rol:** Hasta · **İlgili risk:** #12
+- **Ön koşul ve test verisi:** Test sunucusunda randevu alınabilen (`calendar.bookable`) ve DoctorCalendar'a bağlı hekimleri olan bir klinik profili (test verisi).
+- **Teknik:** Ekran denetimi; denklik sınıfları: boş saati olan hekim / olmayan hekim / hekim yok.
+- **Otomasyon:** Engelli. Engel: test verisi; erişilebilirlik düzeltmesi.
+
+**Adımlar**
+1. Kliniğin profilini aç; randevu kartına bak.
+2. Hekim seçmeden "Randevu al"a bak; bir hekim seç ve "Randevu al"a dokun.
+3. Pencerede hizmet seçip tarih ve saat adımına geç, sonra pencereyi kapat.
+
+**Beklenen sonuç**
+- 1: Kart başlığı "Randevu için hekim seç", altında "Hizmeti ve tarihi sonraki adımlarda seçersin". Her satırda hekimin fotoğrafı ve adı; boş saati olmayan hekim soluk, altında "Şu an randevu alınamıyor", seçilemez. Hekim yoksa "Şu an randevu alan hekim yok.".
+- 2: Hekim seçilmeden "Randevu al" pasiftir. Pencere "Hizmet seçimi" adımında açılır; başlık altında hekimin adı ve kliniğin adı.
+- 3: Akış TC-UZMAN-013 gibidir; onay adımında "Kurum" satırı kliniğin adını gösterir.

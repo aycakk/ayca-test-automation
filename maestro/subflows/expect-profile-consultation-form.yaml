@@ -1,0 +1,15 @@
+# Expects the consultation form a profile's button or a home card opened for
+# that profile (GeneralConsultation in provider mode: "Talep Gönder", the
+# profile note, two steps), not the guest sign-in sheet, and takes a
+# screenshot named SHOT.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: "Talep Gönder|Medifinder.a Hoş Geldiniz"
+    timeout: 10000
+- assertNotVisible: "Medifinder.a Hoş Geldiniz"
+- assertVisible: "Talep Gönder"
+- assertVisible: "MediFinder, sizi mevcut en iyi kliniklerle eşleştirmek için ziyaret ettiğiniz profili referans olarak kullanacak."
+- assertVisible: "Hangi tedavi ile ilgileniyorsunuz\\?"
+- assertVisible: "Sonraki Adım \\(1/2\\)"
+- takeScreenshot: ${SHOT}

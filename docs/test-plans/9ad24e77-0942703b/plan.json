@@ -1,0 +1,955 @@
+{
+  "summary": "Yeni sürüm (1.6.7) randevu almayı getiriyor: randevu alınabilen hekim ve klinik profillerinde randevu kartı ve alttan açılan dört adımlı randevu penceresi, sunucudan gelen Randevularım ve İşletmem'de \"Takvimim\". Ayrıca ana uzmanlık değişikliği onaya düşüyor, dört yeni bildirim türü geldi ve bildirime dokununca kimlik alıcıya göre seçiliyor; topluluk akışı \"En yeni\" ile açılıyor, \"Yakınımdakiler\" sekmeleri sonuca göre sıralanıyor, misafir profilden konsültasyon formuna girebiliyor. En büyük risk: Randevularım'ın ucu canlı sunucuda yok; bu kodla yayına çıkılırsa her üyenin Sen panosunda ve Randevular ekranında hata görünür.",
+  "size": "Büyük",
+  "sizeReason": "Yeni bir özellik (randevu), gezinme (yeni global pencere ve rota parametresi), bildirim yönlendirmesi ve 11 alan değişti; native tarafta yalnız sürüm numaraları ve runtimeVersion (1.6.7).",
+  "areas": [
+    {
+      "key": "profile",
+      "files": 25,
+      "note": "Yeni randevu kartı ve randevu penceresi (booking/, api/booking/, bookingSheetStore); misafirde konsültasyon düğmesi forma gidiyor; ödeme yöntemi çip etiketi."
+    },
+    {
+      "key": "account",
+      "files": 10,
+      "note": "Randevularım ve Sen panosu sunucudan okuyor (/practitioner/booking/appointments/, canlıda yok); ana uzmanlık değişikliği talebi ve geri çekme."
+    },
+    {
+      "key": "roles",
+      "files": 16,
+      "note": "İşletmem'de \"Takvimim\" (DoctorCalendar); ekip ve medya dosyalarında yalnız biçim düzeltmesi."
+    },
+    {
+      "key": "leads",
+      "files": 10,
+      "note": "Bildirimden lead ayrıntısı açılıyor (useOpenLeadFromRoute); kalan değişiklik yalnız biçim (prettier)."
+    },
+    {
+      "key": "notifications",
+      "files": 1,
+      "note": "Dört yeni olay; havuz lead'i ayrıntıya gidiyor; push'ta kimlik alıcı tipine göre (notificationRouting.ts, notificationIdentity.ts). Yönlendirme dosyaları ortak kodda (src/utils/, 4 dosya)."
+    },
+    {
+      "key": "home",
+      "files": 4,
+      "note": "\"Yakınımdakiler\" sekme sırası ve \"Size en yakın\" modu; hastanın \"Senin için\"inde 403 düzeltmesi."
+    },
+    {
+      "key": "onboarding",
+      "files": 16,
+      "note": "Yalnız çeviri dosyaları: 16 dilde 85 yeni anahtar (randevu, Takvimim, uzmanlık talebi, bildirimler); mevcut Türkçe metin değişmedi."
+    },
+    {
+      "key": "community",
+      "files": 2,
+      "note": "\"Sana özel\" sıralaması kaldırıldı, varsayılan \"En yeni\"; ana sayfa önizlemesi de."
+    },
+    {
+      "key": "search",
+      "files": 1,
+      "note": "Rol başına sonuç sayısı sorgusu (useEntityCardTotals), yalnız ana sayfa kullanıyor."
+    },
+    {
+      "key": "quote",
+      "files": 1,
+      "note": "Konsültasyon sorgularının kimlik kapısı (consultation/hooks.ts)."
+    },
+    {
+      "key": "payments",
+      "files": 1,
+      "note": "Cüzdan kancaları: tekil lead'i elle çekme; \"Kredi yüklendi\" Planım'ı açıyor."
+    }
+  ],
+  "risks": [
+    "YAYIN ENGELİ: /practitioner/booking/appointments/ canlı sunucuda yok (404, testte var). Bu kodla yayına çıkılırsa her üyenin Sen panosunda \"Randevular\" bölümü ve \"Randevular\" ekranı hata ve \"Tekrar dene\" gösterir (önceki pakette sahte boş liste vardı).",
+    "Randevu uçlarının canlıdaki durumu tam görülemedi: /practitioner/booking/holds/{id}/ iki sunucuda da 404 verdi (0 numaralı kilit olmadığı için olabilir, doğrulanmalı); /provider/{id}/booking/doctors/ canlıda yok ama kodda kullanılmıyor.",
+    "Randevu kartı yalnız sunucu \"calendar.bookable\" dediğinde görünür; test sunucusunda böyle bir hekim ya da klinik yoksa randevu akışı test edilemez. Talep gerçek DoctorCalendar takvimine düşer.",
+    "Bildirime dokununca kimlik artık bildirimin alıcı alanına göre değişiyor; hekimde kişisel kimlik hekim kartı. Yanlış kimlikte açılan bildirim yetki hatası ya da boş ekran verebilir (push gerçek cihazda).",
+    "Topluluk akışı \"En yeni\" ile açılıyor ve \"Sana özel\" kalktı; misafir \"Ücretsiz konsültasyon talep et\"te artık forma gidiyor; Randevularım'ın başlığı değişti. Üç otomatik test bu pakette geçemez, güncellenene kadar ayrıldı.",
+    "Ana uzmanlık değişikliği artık hemen yazılmıyor, onaya düşüyor (202); açık talep varken kaydet kapalı. Talep ucu hata verirse uzmanlık düzenleyicisinde hata görünümü çıkar.",
+    "runtimeVersion 1.6.7 oldu: bu değişiklikler OTA ile eski paketlere gitmez, yeni mağaza paketi gerekir."
+  ],
+  "automated": [
+    {
+      "flow": "profile/guest-profile-first-view.yaml",
+      "why": "Profil detayına randevu kartı eklendi (ProfileDetailScreenContent.tsx, 0942703b) ve üst kartın konsültasyon düğmesi değişti (ProfileInfoSection.tsx): ilk görünüm, sekmeler ve sahiplenme şeridi bozulmamalı.",
+      "priority": "P1"
+    },
+    {
+      "flow": "profile/patient-profile-consultation-form.yaml",
+      "why": "Üye için konsültasyon düğmesi aynı kalmalı (ProfileInfoSection.tsx, MF-5397) ve üst kartın altına randevu kartı gelebiliyor (0942703b).",
+      "priority": "P1"
+    },
+    {
+      "flow": "roles/you-business-patient-practitioner.yaml",
+      "why": "İşletmem'in \"Genel özellikler\"i artık \"Takvimim\" ile başlıyor (you/business/config.ts, 0942703b): kaydırmadan aranan \"Mesajlar\" satırı ekranın altına itilebilir; sonuç ona göre okunmalı. Sen panosunun \"Randevular\" bölümü sunucudan okuyor (you/user/index.tsx).",
+      "priority": "P1"
+    },
+    {
+      "flow": "roles/you-business-provider-admin.yaml",
+      "why": "Kurumun İşletmem'i de \"Takvimim\" ile başlıyor (you/business/config.ts, 0942703b): satırlar bir aşağı kaydı.",
+      "priority": "P1"
+    },
+    {
+      "flow": "home/guest-home-first-view.yaml",
+      "why": "\"Yakınımdakiler\" sekmeleri sonuca göre sıralanıyor, sonuç azsa başlık \"Size en yakın\" oluyor (NearbySection.tsx, useNearbyLayout.ts, 0942703b); \"Topluluktan\" önizlemesi \"En yeni\" sıralamasına geçti (community/hooks.ts). Emülatör İstanbul'dayken başlık \"Yakınımdakiler\" kalmalı.",
+      "priority": "P1"
+    },
+    {
+      "flow": "home/nearby-location-denied.yaml",
+      "why": "\"Yakınımdakiler\" bölümü yeni düzen kancasıyla sarıldı (NearbySection.tsx, 0942703b); izin reddi penceresi aynı kalmalı.",
+      "priority": "P1"
+    },
+    {
+      "flow": "home/patient-home-top.yaml",
+      "why": "Hastanın \"Senin için\" bölümü artık lead satın alma sayısını istemiyor (hastada 403 dönüyordu; consultation/hooks.ts, 0942703b); bildirim zili yeni bildirim türlerini listeliyor (e1302fb3).",
+      "priority": "P1"
+    },
+    {
+      "flow": "community/guest-write-actions-auth.yaml",
+      "why": "Akışın varsayılan sıralaması \"En yeni\" oldu (communityConfig.ts, 0942703b): ilk kart başka bir gönderi olur; giriş kapıları aynı kalmalı.",
+      "priority": "P2"
+    },
+    {
+      "flow": "community/guest-post-options-auth.yaml",
+      "why": "Akış \"En yeni\" ile açılıyor (0942703b); ilk kartın \"⋯\" menüsü yine giriş istemeli.",
+      "priority": "P2"
+    },
+    {
+      "flow": "community/guest-post-detail-comments.yaml",
+      "why": "Akış \"En yeni\" ile açılıyor (0942703b); ilk gönderinin ayrıntısı ve yorumlar aynı kalmalı (ilk gönderinin yorumu olmayabilir).",
+      "priority": "P2"
+    },
+    {
+      "flow": "account/medication-add-edit-delete.yaml",
+      "why": "Hastanın Sen panosundaki \"Randevular\" bölümü artık sunucudan yükleniyor ve hata görünümü gösterebiliyor (you/user/index.tsx, 0942703b); akış aynı panodan \"İlaçlar\"a geçiyor.",
+      "priority": "P2"
+    }
+  ],
+  "manual": [
+    {
+      "id": "TC-LEAD-005",
+      "why": "Lead ekranlarında bu pakette yalnız biçim düzeltmesi var (prettier, 0942703b); davranış aynı kalmalı.",
+      "priority": "P0",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-006",
+      "why": "Lead ekranlarında bu pakette yalnız biçim düzeltmesi var (prettier, 0942703b); davranış aynı kalmalı.",
+      "priority": "P0",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-008",
+      "why": "Lead ekranlarında bu pakette yalnız biçim düzeltmesi var (prettier, 0942703b); davranış aynı kalmalı.",
+      "priority": "P0",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-008",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Liste satışı kodu değişmedi.",
+      "priority": "P0",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-002",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Ödeme kodu değişmedi; cüzdan kancalarına yalnız ekleme var (wallet/hooks.ts).",
+      "priority": "P0",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-006",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Ödeme kodu değişmedi; cüzdan kancalarına yalnız ekleme var (wallet/hooks.ts).",
+      "priority": "P0",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-021",
+      "why": "Yeni: \"Yakınımdakiler\" sekme sırası ve \"Size en yakın\" modu (nearbyLayout.ts, useNearbyLayout.ts, search/hooks.ts useEntityCardTotals, 0942703b).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-BILDIRIM-012",
+      "why": "Yeni: \"Havuzda yeni lead\", \"Kredi yüklendi\", \"Yeni beğeni\", \"Ziyaret doğrulandı\" ve alıcıya göre kimlik (e1302fb3).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-PROFIL-013",
+      "why": "Yeni: Randevularım, sunucudan gelen yaklaşan ve geçmiş randevular (appointments/index.tsx, AppointmentCard.tsx, 0942703b).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-PROFIL-014",
+      "why": "Yeni: ana uzmanlık değişikliği onaya düşüyor, talep geri çekilebiliyor (SpecialtyEditor.tsx, MainSpecialityRequestNotice.tsx, you/services.ts, e1302fb3).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-UZMAN-012",
+      "why": "Yeni: hekim profilindeki randevu kartı (ProfileBookingCard.tsx, useBookingLauncher.ts, 0942703b).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-UZMAN-013",
+      "why": "Yeni: randevu talebi akışı, hizmetten sonuca (BookingSheetHost.tsx, steps/, bookingService.ts, 0942703b).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-UZMAN-014",
+      "why": "Yeni: saat kilidi, süre dolumu, dolu saat (409 slot_taken) ve doğrulanmamış telefon (useBookingHold.ts, useHoldCountdown.ts, 0942703b).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-ROL-012",
+      "why": "Yeni: İşletmem > \"Takvimim\" DoctorCalendar'a geçiş (useOpenDoctorCalendar.ts, 0942703b).",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-TOPLULUK-002",
+      "why": "Akışın \"Sana özel\" sıralaması kaldırıldı, akış her açılışta \"En yeni\" ile başlıyor; \"Akışını seç\"te yalnız \"En yeni\" ve \"Popüler\" var (communityConfig.ts, 0942703b). Beklenen sonuç güncellenmeli (adım 1 ve 4); otomatik testi bu pakette ayrıldı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TOPLULUK-003",
+      "why": "Akış artık \"En yeni\" ile açılıyor (communityConfig.ts, 0942703b): ilk kart başka bir gönderi olur, giriş kapıları aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TOPLULUK-004",
+      "why": "Akışın varsayılan sıralaması \"En yeni\" oldu (0942703b): \"⋯\" menüsü ilk kartta yine giriş istemeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TOPLULUK-005",
+      "why": "Akışın varsayılan sıralaması değişti (0942703b); ayrıntıya ilk karttan geçiş ve yorumlar aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-001",
+      "why": "\"Yakınımdakiler\" sekmeleri artık sonuca göre sıralanıyor, sonuç azsa başlık \"Size en yakın\" oluyor (NearbySection.tsx, useNearbyLayout.ts, 0942703b); \"Topluluktan\" önizlemesi \"En yeni\" gönderileri gösteriyor (community/hooks.ts).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-008",
+      "why": "Sekme sırası ve seçili sekme artık sonuç sayılarına göre (nearbyLayout.ts, 0942703b). Senaryo sabit sıra ve ilk sekme varsayıyorsa beklenen sonuç güncellenmeli (doğrulanmalı).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-016",
+      "why": "Hastanın \"Senin için\" bölümü artık lead satın alma sayısını istemiyor (hastada 403 dönüyordu; consultation/hooks.ts, 0942703b).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-018",
+      "why": "\"Yakınımdakiler\" bölümü yeni düzen kancasıyla sarıldı (NearbySection.tsx, 0942703b); izin reddi penceresi aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-019",
+      "why": "\"Yakınımdakiler\" konum gelince sekme düzenini yeniden hesaplıyor (useNearbyLayout.ts, 0942703b).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-020",
+      "why": "\"Yakınımdakiler\" bölümü değişti (NearbySection.tsx, 0942703b); konum alınamadı penceresi aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-001",
+      "why": "\"Genel özellikler\" artık \"Takvimim\" ile başlıyor (you/business/config.ts, 0942703b). Beklenen sonuç güncellenmeli (adım 1 ve 7).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-003",
+      "why": "Lead havuzu bildirimden açılınca lead ayrıntısını da açabiliyor (useOpenLeadFromRoute.ts yerine geçti, 0942703b); liste ve sekmeler aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-012",
+      "why": "Kurum tarafına \"Ziyaret doğrulandı\" bildirimi geldi ve gelen konsültasyonları açıyor (notificationRouting.ts, e1302fb3).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-011",
+      "why": "Konsültasyon sorgularının kimlik kapısı değişti (consultation/hooks.ts, 0942703b); hastanın listesi aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-BILDIRIM-001",
+      "why": "Dört yeni bildirim türü ve yeni hedefler (notificationRouting.ts, constants/notifications.ts, e1302fb3); listedeki satırlar ve dokununca açılan ekranlar yeniden denenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-BILDIRIM-004",
+      "why": "Push'a dokununca kimlik artık bildirimin alıcı alanına göre seçiliyor (notificationRouting.ts recipientIdentity, e1302fb3).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-BILDIRIM-005",
+      "why": "Kimlik kuralı değişti: alıcı tipi ve kurum kimliği (recipient_type, recipient_id) varsa o kullanılıyor, hekimde kişisel kimlik hekim kartı (notificationIdentity.ts, notificationRouting.ts, e1302fb3). Beklenen sonuç güncellenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-001",
+      "why": "\"Kredi yüklendi\" bildirimi Planım'ı açıyor (notificationRouting.ts, e1302fb3); cüzdan kancaları değişti (wallet/hooks.ts).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-004",
+      "why": "Sen panosundaki \"Randevular\" ve \"Randevular\" ekranı artık sunucudan okuyor (/practitioner/booking/appointments/, 0942703b); \"Randevularım\" başlığı kalktı, liste her zaman boş değil, hata olursa \"Tekrar dene\" var. Beklenen sonuç güncellenmeli (adım 4 ve 6); otomatik testi bu pakette ayrıldı. Canlı sunucuda bu uç yok (yayın engeli).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-005",
+      "why": "Hekimin \"Uzmanlık\" düzenleyicisi açık talebi sorguluyor ve bilgi bandı gösterebiliyor (SpecialtyEditor.tsx, e1302fb3); Ayarlar bölümleri aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-007",
+      "why": "Randevu onayındaki \"Telefonu doğrula\" telefon düzenleyicisine götürüyor (ConfirmStep.tsx, 0942703b); düzenleyici aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-UZMAN-001",
+      "why": "Profil detayına randevu kartı eklendi (ProfileDetailScreenContent.tsx, ProfileBookingCard, 0942703b): randevu alınabilen profilde üst kartın altında görünür, diğerlerinde görünmemeli. Ödeme yöntemi çiplerinde katalogda olmayan anahtar artık \"payment_\" öneki atılarak yazılıyor (ProfileChipBills.tsx).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-UZMAN-002",
+      "why": "Misafirde \"Ücretsiz konsültasyon talep et\" artık giriş penceresi yerine talep formunu açıyor (ProfileInfoSection.tsx, MF-5397, 0942703b). Beklenen sonuç güncellenmeli (adım 1); otomatik testi bu pakette ayrıldı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-UZMAN-004",
+      "why": "Profil üst kartının konsültasyon düğmesi değişti (ProfileInfoSection.tsx) ve altına randevu kartı geldi (0942703b); hastanın forma geçişi aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-003",
+      "why": "İşletmem'in \"Genel özellikler\"i artık \"Takvimim\" ile başlıyor, hekimde de kurumda da (you/business/config.ts, 0942703b). Beklenen sonuç güncellenmeli (satır tablosu).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-005",
+      "why": "Bildirime dokununca kişisel kimlik artık hekimde hekim kartı (notificationIdentity.ts, e1302fb3); hesap menüsünden kimlik değiştirme aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-001",
+      "why": "Büyük paket: her P1 koşulur. Giriş kodu değişmedi; misafirde randevu kartı girişten sonra pencereyi yeniden açıyor (useBookingLauncher.ts), giriş akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-003",
+      "why": "Büyük paket: her P1 koşulur. Giriş kodu değişmedi; misafirde randevu kartı girişten sonra pencereyi yeniden açıyor (useBookingLauncher.ts), giriş akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-004",
+      "why": "Büyük paket: her P1 koşulur. Giriş kodu değişmedi; misafirde randevu kartı girişten sonra pencereyi yeniden açıyor (useBookingLauncher.ts), giriş akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-005",
+      "why": "Büyük paket: her P1 koşulur. Giriş kodu değişmedi; misafirde randevu kartı girişten sonra pencereyi yeniden açıyor (useBookingLauncher.ts), giriş akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-006",
+      "why": "Büyük paket: her P1 koşulur. Giriş kodu değişmedi; misafirde randevu kartı girişten sonra pencereyi yeniden açıyor (useBookingLauncher.ts), giriş akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-008",
+      "why": "Büyük paket: her P1 koşulur. Giriş kodu değişmedi; misafirde randevu kartı girişten sonra pencereyi yeniden açıyor (useBookingLauncher.ts), giriş akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-012",
+      "why": "Büyük paket: her P1 koşulur. Giriş kodu değişmedi; misafirde randevu kartı girişten sonra pencereyi yeniden açıyor (useBookingLauncher.ts), giriş akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-013",
+      "why": "Büyük paket: her P1 koşulur. Giriş kodu değişmedi; misafirde randevu kartı girişten sonra pencereyi yeniden açıyor (useBookingLauncher.ts), giriş akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-014",
+      "why": "Büyük paket: her P1 koşulur. Giriş kodu değişmedi; misafirde randevu kartı girişten sonra pencereyi yeniden açıyor (useBookingLauncher.ts), giriş akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-101",
+      "why": "Büyük paket: her P1 koşulur. Giriş kodu değişmedi; misafirde randevu kartı girişten sonra pencereyi yeniden açıyor (useBookingLauncher.ts), giriş akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-102",
+      "why": "Büyük paket: her P1 koşulur. Giriş kodu değişmedi; misafirde randevu kartı girişten sonra pencereyi yeniden açıyor (useBookingLauncher.ts), giriş akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-103",
+      "why": "Büyük paket: her P1 koşulur. Giriş kodu değişmedi; misafirde randevu kartı girişten sonra pencereyi yeniden açıyor (useBookingLauncher.ts), giriş akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-105",
+      "why": "Büyük paket: her P1 koşulur. Giriş kodu değişmedi; misafirde randevu kartı girişten sonra pencereyi yeniden açıyor (useBookingLauncher.ts), giriş akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-106",
+      "why": "Büyük paket: her P1 koşulur. Giriş kodu değişmedi; misafirde randevu kartı girişten sonra pencereyi yeniden açıyor (useBookingLauncher.ts), giriş akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-108",
+      "why": "Büyük paket: her P1 koşulur. Giriş kodu değişmedi; misafirde randevu kartı girişten sonra pencereyi yeniden açıyor (useBookingLauncher.ts), giriş akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-110",
+      "why": "Büyük paket: her P1 koşulur. Giriş kodu değişmedi; misafirde randevu kartı girişten sonra pencereyi yeniden açıyor (useBookingLauncher.ts), giriş akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-114",
+      "why": "Büyük paket: her P1 koşulur. Giriş kodu değişmedi; misafirde randevu kartı girişten sonra pencereyi yeniden açıyor (useBookingLauncher.ts), giriş akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TOPLULUK-001",
+      "why": "Akışın varsayılan sıralaması \"En yeni\" oldu (0942703b); bu senaryonun ekranı değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TOPLULUK-007",
+      "why": "Akışın varsayılan sıralaması \"En yeni\" oldu (0942703b); bu senaryonun ekranı değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TOPLULUK-008",
+      "why": "Akışın varsayılan sıralaması \"En yeni\" oldu (0942703b); bu senaryonun ekranı değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TOPLULUK-009",
+      "why": "Akışın varsayılan sıralaması \"En yeni\" oldu (0942703b); bu senaryonun ekranı değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ACIL-001",
+      "why": "Büyük paket: her P1 koşulur. Acil durum kodu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ACIL-002",
+      "why": "Büyük paket: her P1 koşulur. Acil durum kodu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ACIL-003",
+      "why": "Büyük paket: her P1 koşulur. Acil durum kodu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-002",
+      "why": "Büyük paket: her P1 koşulur. Ana sayfada \"Yakınımdakiler\" ve \"Topluluktan\" değişti; bu bölüm değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-004",
+      "why": "Büyük paket: her P1 koşulur. Ana sayfada \"Yakınımdakiler\" ve \"Topluluktan\" değişti; bu bölüm değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-006",
+      "why": "Büyük paket: her P1 koşulur. Ana sayfada \"Yakınımdakiler\" ve \"Topluluktan\" değişti; bu bölüm değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-007",
+      "why": "Büyük paket: her P1 koşulur. Ana sayfada \"Yakınımdakiler\" ve \"Topluluktan\" değişti; bu bölüm değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-002",
+      "why": "Lead ekranlarında bu pakette yalnız biçim düzeltmesi var (prettier, 0942703b); davranış aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-004",
+      "why": "Lead ekranlarında bu pakette yalnız biçim düzeltmesi var (prettier, 0942703b); davranış aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-007",
+      "why": "Lead ekranlarında bu pakette yalnız biçim düzeltmesi var (prettier, 0942703b); davranış aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-009",
+      "why": "Lead ekranlarında bu pakette yalnız biçim düzeltmesi var (prettier, 0942703b); davranış aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-010",
+      "why": "Lead ekranlarında bu pakette yalnız biçim düzeltmesi var (prettier, 0942703b); davranış aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-011",
+      "why": "Lead ekranlarında bu pakette yalnız biçim düzeltmesi var (prettier, 0942703b); davranış aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-001",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Liste satışı kodu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-002",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Liste satışı kodu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-003",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Liste satışı kodu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-005",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Liste satışı kodu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-006",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Liste satışı kodu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-007",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Liste satışı kodu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-009",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Liste satışı kodu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-010",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Liste satışı kodu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-MESAJ-001",
+      "why": "Büyük paket: her P1 koşulur. Mesaj kodu değişmedi; mesaj push'unda kimlik alıcıya göre seçiliyor (e1302fb3).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-MESAJ-002",
+      "why": "Büyük paket: her P1 koşulur. Mesaj kodu değişmedi; mesaj push'unda kimlik alıcıya göre seçiliyor (e1302fb3).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-MESAJ-003",
+      "why": "Büyük paket: her P1 koşulur. Mesaj kodu değişmedi; mesaj push'unda kimlik alıcıya göre seçiliyor (e1302fb3).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-MESAJ-004",
+      "why": "Büyük paket: her P1 koşulur. Mesaj kodu değişmedi; mesaj push'unda kimlik alıcıya göre seçiliyor (e1302fb3).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-MESAJ-005",
+      "why": "Büyük paket: her P1 koşulur. Mesaj kodu değişmedi; mesaj push'unda kimlik alıcıya göre seçiliyor (e1302fb3).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-MESAJ-010",
+      "why": "Büyük paket: her P1 koşulur. Mesaj kodu değişmedi; mesaj push'unda kimlik alıcıya göre seçiliyor (e1302fb3).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-MESAJ-011",
+      "why": "Büyük paket: her P1 koşulur. Mesaj kodu değişmedi; mesaj push'unda kimlik alıcıya göre seçiliyor (e1302fb3).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-MESAJ-012",
+      "why": "Büyük paket: her P1 koşulur. Mesaj kodu değişmedi; mesaj push'unda kimlik alıcıya göre seçiliyor (e1302fb3).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-001",
+      "why": "Büyük paket: her P1 koşulur. Teklif ve konsültasyon formu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-003",
+      "why": "Büyük paket: her P1 koşulur. Teklif ve konsültasyon formu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-004",
+      "why": "Büyük paket: her P1 koşulur. Teklif ve konsültasyon formu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-006",
+      "why": "Büyük paket: her P1 koşulur. Teklif ve konsültasyon formu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-007",
+      "why": "Büyük paket: her P1 koşulur. Teklif ve konsültasyon formu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-008",
+      "why": "Büyük paket: her P1 koşulur. Teklif ve konsültasyon formu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-009",
+      "why": "Büyük paket: her P1 koşulur. Teklif ve konsültasyon formu değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-BILDIRIM-006",
+      "why": "Bildirim yönlendirmesi ve kimlik kuralı değişti (e1302fb3); bu senaryonun adımları yeniden denenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-BILDIRIM-007",
+      "why": "Bildirim yönlendirmesi ve kimlik kuralı değişti (e1302fb3); bu senaryonun adımları yeniden denenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-BILDIRIM-009",
+      "why": "Bildirim yönlendirmesi ve kimlik kuralı değişti (e1302fb3); bu senaryonun adımları yeniden denenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-BILDIRIM-010",
+      "why": "Bildirim yönlendirmesi ve kimlik kuralı değişti (e1302fb3); bu senaryonun adımları yeniden denenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ACILIS-002",
+      "why": "Büyük paket: her P1 koşulur. Açılışa 85 yeni çeviri anahtarı eklendi (16 dil), mevcut metin değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-003",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Ödeme kodu değişmedi; cüzdan kancalarına yalnız ekleme var (wallet/hooks.ts).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-004",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Ödeme kodu değişmedi; cüzdan kancalarına yalnız ekleme var (wallet/hooks.ts).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-005",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Ödeme kodu değişmedi; cüzdan kancalarına yalnız ekleme var (wallet/hooks.ts).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-007",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Ödeme kodu değişmedi; cüzdan kancalarına yalnız ekleme var (wallet/hooks.ts).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-008",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Ödeme kodu değişmedi; cüzdan kancalarına yalnız ekleme var (wallet/hooks.ts).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-011",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Ödeme kodu değişmedi; cüzdan kancalarına yalnız ekleme var (wallet/hooks.ts).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-013",
+      "why": "Büyük paket: her P0 ve P1 koşulur. Ödeme kodu değişmedi; cüzdan kancalarına yalnız ekleme var (wallet/hooks.ts).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-001",
+      "why": "Büyük paket: her P1 koşulur. Sen ve Ayarlar'da randevu ve uzmanlık talebi değişti; bu senaryonun ekranı değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-002",
+      "why": "Büyük paket: her P1 koşulur. Sen ve Ayarlar'da randevu ve uzmanlık talebi değişti; bu senaryonun ekranı değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-003",
+      "why": "Büyük paket: her P1 koşulur. Sen ve Ayarlar'da randevu ve uzmanlık talebi değişti; bu senaryonun ekranı değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-006",
+      "why": "Büyük paket: her P1 koşulur. Sen ve Ayarlar'da randevu ve uzmanlık talebi değişti; bu senaryonun ekranı değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-010",
+      "why": "Büyük paket: her P1 koşulur. Sen ve Ayarlar'da randevu ve uzmanlık talebi değişti; bu senaryonun ekranı değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-011",
+      "why": "Büyük paket: her P1 koşulur. Sen ve Ayarlar'da randevu ve uzmanlık talebi değişti; bu senaryonun ekranı değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-012",
+      "why": "Büyük paket: her P1 koşulur. Sen ve Ayarlar'da randevu ve uzmanlık talebi değişti; bu senaryonun ekranı değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-UZMAN-007",
+      "why": "Profil detayına randevu kartı geldi (0942703b); bu senaryonun akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-UZMAN-008",
+      "why": "Profil detayına randevu kartı geldi (0942703b); bu senaryonun akışı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-001",
+      "why": "Büyük paket: her P1 koşulur. İşletmem'e \"Takvimim\" eklendi, ekip ekranlarında yalnız biçim düzeltmesi var.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-002",
+      "why": "Büyük paket: her P1 koşulur. İşletmem'e \"Takvimim\" eklendi, ekip ekranlarında yalnız biçim düzeltmesi var.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-004",
+      "why": "Büyük paket: her P1 koşulur. İşletmem'e \"Takvimim\" eklendi, ekip ekranlarında yalnız biçim düzeltmesi var.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-006",
+      "why": "Büyük paket: her P1 koşulur. İşletmem'e \"Takvimim\" eklendi, ekip ekranlarında yalnız biçim düzeltmesi var.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-007",
+      "why": "Büyük paket: her P1 koşulur. İşletmem'e \"Takvimim\" eklendi, ekip ekranlarında yalnız biçim düzeltmesi var.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-009",
+      "why": "Büyük paket: her P1 koşulur. İşletmem'e \"Takvimim\" eklendi, ekip ekranlarında yalnız biçim düzeltmesi var.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-010",
+      "why": "Büyük paket: her P1 koşulur. İşletmem'e \"Takvimim\" eklendi, ekip ekranlarında yalnız biçim düzeltmesi var.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-001",
+      "why": "Büyük paket: her P1 koşulur. Arama servisine yalnız sayı sorgusu eklendi (search/hooks.ts useEntityCardTotals); arama ekranları değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-002",
+      "why": "Büyük paket: her P1 koşulur. Arama servisine yalnız sayı sorgusu eklendi (search/hooks.ts useEntityCardTotals); arama ekranları değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-004",
+      "why": "Büyük paket: her P1 koşulur. Arama servisine yalnız sayı sorgusu eklendi (search/hooks.ts useEntityCardTotals); arama ekranları değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-005",
+      "why": "Büyük paket: her P1 koşulur. Arama servisine yalnız sayı sorgusu eklendi (search/hooks.ts useEntityCardTotals); arama ekranları değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-007",
+      "why": "Büyük paket: her P1 koşulur. Arama servisine yalnız sayı sorgusu eklendi (search/hooks.ts useEntityCardTotals); arama ekranları değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-009",
+      "why": "Büyük paket: her P1 koşulur. Arama servisine yalnız sayı sorgusu eklendi (search/hooks.ts useEntityCardTotals); arama ekranları değişmedi.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-UZMAN-015",
+      "why": "Yeni: klinik profilinde hekim seçimi (ProfileBookingCard.tsx ProviderBookingBody, 0942703b).",
+      "priority": "P2",
+      "new": true
+    },
+    {
+      "id": "TC-ANASAYFA-009",
+      "why": "Seçili sekme artık \"dokunuldu mu\" bilgisine bağlı (useTabSubcategory.ts touched, 0942703b): profilden dönüşte aynı çipin seçili kalması yeniden denenmeli.",
+      "priority": "P2",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-014",
+      "why": "\"Topluluktan\" önizlemesi artık \"En yeni\" sıralamasını izliyor (community/hooks.ts, communityConfig.ts, 0942703b).",
+      "priority": "P2",
+      "new": false
+    },
+    {
+      "id": "TC-UZMAN-003",
+      "why": "İki konsültasyon girişi artık misafirde aynı davranıyor: ikisi de forma gidiyor (ProfileInfoSection.tsx, MF-5397). Senaryodaki \"olası hata\" giderilmiş görünüyor; beklenen sonuç güncellenmeli.",
+      "priority": "P2",
+      "new": false
+    }
+  ],
+  "fixes": [],
+  "setAside": [
+    {
+      "flow": "community/guest-feed-tabs-sort.yaml",
+      "why": "İlk sekmeyi \"Sana özel\" ya da \"Popüler gönderiler\", \"Akışını seç\"te \"Sana özel\"i bekliyor; 0942703b'de varsayılan \"En yeni\" oldu ve \"Sana özel\" seçeneği kalktı (communityConfig.ts). Akış ve TC-TOPLULUK-002 güncellenmeli."
+    },
+    {
+      "flow": "profile/guest-profile-actions-auth.yaml",
+      "why": "Misafirde \"Ücretsiz konsültasyon talep et\"in giriş penceresini açmasını bekliyor; 0942703b'de misafir talep formuna gidiyor (ProfileInfoSection.tsx, MF-5397). Akış ve TC-UZMAN-002 güncellenmeli."
+    },
+    {
+      "flow": "profile/patient-you-dashboard-health.yaml",
+      "why": "Randevular ekranında \"Randevularım\" başlığını bekliyor; 0942703b'de başlık kalktı ve liste sunucudan geliyor (appointments/index.tsx). Akış ve TC-PROFIL-004 güncellenmeli."
+    }
+  ]
+}

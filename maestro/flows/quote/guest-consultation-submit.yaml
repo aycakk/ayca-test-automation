@@ -1,0 +1,166 @@
+appId: ${APP_ID}
+name: Misafir profilden konsültasyon talebi gönderebiliyor ve "Talebiniz alındı" ekranını görüyor
+# since: 1.6.6 (40) e1302fb3
+# TC-TEKLIF-014 (MF-5397, MF-5380). Known bug: the guest's request is refused.
+# A guest opens our own test practitioner's profile
+# (medifinder://users/<username>; the username, the name and the profile's
+# first service are read at run time by maestro/scripts/account-profile.js,
+# which signs in to the API with the practitioner account: hence the
+# signed-in tag, while the app itself stays a guest) and fills the form its
+# "Ücretsiz konsültasyon talep et" opens: that service and a note, then the
+# empty contact step: "QA Misafir Test", the patient account's address with a
+# "+misafir" tag (one inbox of ours, not the account itself), "+90",
+# 500 000 53 97 (a number no operator uses) and Türkiye. Expected: the full
+# screen success ("Talebiniz alındı"), as for a signed-in patient
+# (TC-TEKLIF-015). On 2026-11-11 with 1.6.7 (250) on the test backend the
+# app shows "Gönderim başarısız" with "Authentication credentials were not
+# provided.": POST /consultation/create/ refuses every request without a
+# token (401; the schema lists it with bearerAuth only), although MF-5380
+# (accept guest requests) is done. When it passes, the tag becomes
+# regression; a guest cannot cancel, so each run then leaves a pending
+# request on our own practitioner, which that account can decline.
+# Writes to the test backend, so not prod-safe. Android only: the pickers
+# are bottom sheets, whose content iOS hides.
+tags:
+  - known-bug
+  - signed-in
+  - as-patient
+  - as-practitioner
+  - android-only
+---
+- runScript:
+    file: ../../scripts/account-profile.js
+    env:
+      EMAIL: ${MAESTRO_PRACTITIONER_EMAIL}
+      PASSWORD: ${MAESTRO_PRACTITIONER_PASSWORD}
+- evalScript: ${output.guestEmail = MAESTRO_PATIENT_EMAIL.replace('@', '+misafir@')}
+- runFlow: ../../subflows/enter-as-guest.yaml
+- runFlow:
+    file: ../../subflows/open-deeplink.yaml
+    env:
+      LINK: medifinder://users/${output.profileUsername}
+- extendedWaitUntil:
+    visible: "Ücretsiz konsültasyon talep et"
+    timeout: 20000
+- assertVisible: ${output.profileName}
+- takeScreenshot: misafir-hedef-profil
+# TC-TEKLIF-014 1. The form, not the sign-in sheet; step 1: the service, a note
+- tapOn: "Ücretsiz konsültasyon talep et"
+- runFlow:
+    file: ../../subflows/expect-profile-consultation-form.yaml
+    env:
+      SHOT: misafir-form-adim-1
+- tapOn: "Servis seçin"
+- extendedWaitUntil:
+    visible: "Bitti"
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      text: ${output.serviceName}
+      below: "Bitti"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    text: ${output.serviceName}
+    below: "Bitti"
+- tapOn: "Bitti"
+- extendedWaitUntil:
+    notVisible: "Bitti"
+    timeout: 5000
+- assertVisible:
+    text: ${output.serviceName}
+    below: "İlgilendiğiniz tedavi veya servisi seçin."
+- tapOn: "Notunuzu buraya yazın..."
+- inputText: "QA otomasyon TC-TEKLIF-014 misafir testi, dikkate almayin"
+- runFlow:
+    file: ../../subflows/dismiss-keyboard.yaml
+    env:
+      UNCOVERED: "Sonraki Adım \\(1/2\\)"
+- tapOn: "Sonraki Adım \\(1/2\\)"
+# TC-TEKLIF-014 2. The contact step is empty for a guest
+- extendedWaitUntil:
+    visible: "Size nasıl ulaşabiliriz\\?"
+    timeout: 10000
+- copyTextFrom:
+    text: ".+"
+    below: "Ad soyad"
+    above: "E-posta adresi"
+    index: 0
+- assertTrue:
+    condition: ${maestro.copiedText == 'Adınız ve soyadınız'}
+    label: "Misafirde ad soyad boş geliyor"
+- takeScreenshot: misafir-form-adim-2-bos
+- tapOn: "Adınız ve soyadınız"
+- inputText: "QA Misafir Test"
+- runFlow:
+    file: ../../subflows/dismiss-keyboard.yaml
+    env:
+      UNCOVERED: "Konsültasyon talebi oluştur"
+- tapOn: "E-posta adresiniz"
+- inputText:
+    text: ${output.guestEmail}
+    label: "Misafir e-postası yazılıyor (hasta hesabının adresi, +misafir etiketiyle)"
+- runFlow:
+    file: ../../subflows/dismiss-keyboard.yaml
+    env:
+      UNCOVERED: "Konsültasyon talebi oluştur"
+# The code and the country may come preset (seen both ways on the emulator)
+- runFlow:
+    when:
+      visible: "Kod"
+    commands:
+      - tapOn: "Kod"
+      - extendedWaitUntil:
+          visible: "Bitti"
+          timeout: 5000
+      - tapOn: "Ülke veya kod ara"
+      - inputText: "+90"
+      - tapOn:
+          text: "Türkiye"
+          below: "Bitti"
+      - extendedWaitUntil:
+          notVisible: "Bitti"
+          timeout: 5000
+- tapOn: "Telefon numaranızı girin"
+- inputText: "5000005397"
+- runFlow:
+    file: ../../subflows/dismiss-keyboard.yaml
+    env:
+      UNCOVERED: "Konsültasyon talebi oluştur"
+- runFlow:
+    when:
+      visible: "Ülke seçin"
+    commands:
+      - tapOn: "Ülke seçin"
+      - extendedWaitUntil:
+          visible: "Bitti"
+          timeout: 5000
+      - tapOn: "Ülke ara"
+      - inputText: "rkiye"
+      - tapOn:
+          text: "Türkiye"
+          below: "Bitti"
+      - extendedWaitUntil:
+          notVisible: "Bitti"
+          timeout: 5000
+- assertNotVisible: "Geçerli bir ad soyad girin|Adınızı ve soyadınızı girin|Geçerli bir e-posta adresi girin|Geçerli bir telefon numarası girin"
+- takeScreenshot: misafir-form-adim-2-dolu
+# TC-TEKLIF-014 3. Send: expected the full screen success (it closes by
+# itself after 5 s, so the wait itself is the check)
+- tapOn: "Konsültasyon talebi oluştur"
+- extendedWaitUntil:
+    visible: "Sizi uygun sağlık profesyonelleri ve kliniklerle eşleştiriyoruz.|Gönderim başarısız"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Gönderim başarısız"
+    commands:
+      - takeScreenshot: misafir-gonderim-basarisiz
+      - assertTrue:
+          condition: ${false}
+          label: "Misafir talebi gönderilemedi: \"Gönderim başarısız\" (bilinen hata: sunucu misafir talebini 401 ile reddediyor, MF-5380)"
+- extendedWaitUntil:
+    notVisible: "Talebiniz alındı"
+    timeout: 10000
+- assertNotVisible: "Talep Gönder"
+- takeScreenshot: misafir-gonderim-sonrasi

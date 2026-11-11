@@ -1,0 +1,90 @@
+appId: ${APP_ID}
+name: Misafirde ana sayfa kartı ve aynı kurumun profilindeki düğme aynı konsültasyon formunu açıyor, giriş penceresi açılmıyor
+# since: 1.6.6 (40) e1302fb3
+# TC-TEKLIF-013 (MF-5397). A guest taps "Konsültasyon al" on the first card of
+# the home screen's "Yakınımdakiler" (NearbySection, openConsultation) and
+# then, from the same card's "Profil", the profile's "Ücretsiz konsültasyon
+# talep et" (ProfileInfoSection, handlePrimaryAction): both open the same
+# consultation form (GeneralConsultation in provider mode: "Talep Gönder",
+# the profile note, "Sonraki Adım (1/2)"), never the sign-in sheet ("Medifinder'a
+# Hoş Geldiniz"). Before e1302fb3 the profile's button opened the sign-in sheet
+# while the card opened the form. The card's name is read from its label
+# ("<type>, <name>, <field>, <city>, <country>") and checked on the profile.
+# If the profile lists services, the first service's "Teklif al" opens the
+# same form with that service chosen (TC-UZMAN-003). Nothing is sent: every
+# form is left with the back key on its first step. Opening a profile counts
+# as a view, so not prod-safe. Android only: it leaves the form with the back
+# key (the form's own back has no label).
+tags:
+  - regression
+  - android-only
+---
+- runFlow: ../../subflows/enter-as-guest.yaml
+- scrollUntilVisible:
+    element: "Konsültasyon al"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- copyTextFrom:
+    text: "[^,]+, [^,]+, .+"
+    above: "Önerilen uzmanlar"
+    index: 0
+# As a regex: every sign other than a letter, digit or space matches any
+# character (braces in the script would end Maestro's ${...})
+- evalScript: ${output.name = maestro.copiedText.split(', ')[1].replace(/[^0-9A-Za-zÇĞİÖŞÜçğıöşü ]/g, '.')}
+- takeScreenshot: ana-sayfa-karti
+# TC-TEKLIF-013 1. The home card's "Konsültasyon al": the form, no sign-in
+- tapOn:
+    text: "Konsültasyon al"
+    index: 0
+- runFlow:
+    file: ../../subflows/expect-profile-consultation-form.yaml
+    env:
+      SHOT: kart-konsultasyon-formu
+- back
+- extendedWaitUntil:
+    visible: "Konsültasyon al"
+    timeout: 10000
+- assertNotVisible: "Talep Gönder"
+# TC-TEKLIF-013 2. The same card's profile
+- tapOn:
+    text: "Profil"
+    index: 0
+- extendedWaitUntil:
+    visible: "Ücretsiz konsültasyon talep et"
+    timeout: 20000
+- assertVisible: ${output.name}
+- takeScreenshot: kart-profili
+# TC-TEKLIF-013 3. The profile's button: the same form, no sign-in
+- tapOn: "Ücretsiz konsültasyon talep et"
+- runFlow:
+    file: ../../subflows/expect-profile-consultation-form.yaml
+    env:
+      SHOT: profil-konsultasyon-formu
+- back
+- extendedWaitUntil:
+    visible: "Ücretsiz konsültasyon talep et"
+    timeout: 10000
+- assertNotVisible: "Talep Gönder"
+# TC-TEKLIF-013 4. A service's "Teklif al" (only on a profile with services):
+# the same form with that service chosen
+- scrollUntilVisible:
+    element: "Teklif al"
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+    optional: true
+- runFlow:
+    when:
+      visible: "Teklif al"
+    commands:
+      - tapOn: "Teklif al"
+      - runFlow:
+          file: ../../subflows/expect-profile-consultation-form.yaml
+          env:
+            SHOT: hizmet-teklif-al-formu
+      - assertNotVisible: "Servis seçin"
+      - back
+      - extendedWaitUntil:
+          visible: "Teklif al"
+          timeout: 10000

@@ -18,6 +18,8 @@ Kimlik öneki: `TC-PROFIL`. Sen panosu (hasta), Ayarlar menüsü ve bölümleri,
 | TC-PROFIL-010 | Destek talepleri: liste, filtreler ve yeni talep formu | P1 | kısmen (1–4); engelli: onay gerekli (5–6) |
 | TC-PROFIL-011 | Hesap silme: basılı tutmayı erken bırakmak ve onaydan vazgeçmek hesabı silmez | P1 | yazılabilir |
 | TC-PROFIL-012 | Hesap silme: engeli olmayan tek kullanımlık hesap silinir ve oturum kapanır | P1 | engelli: test hesabı, e-posta kodu |
+| TC-PROFIL-013 | Randevularım: yaklaşan ve geçmiş randevular, durum ve "Görüşmeye katıl" | P1 | engelli: test verisi |
+| TC-PROFIL-014 | Ana uzmanlık değişikliği onaya düşer ve talep geri çekilir | P1 | engelli: onay gerekli |
 
 **Ortak ön koşullar**
 - Test ortamı (apiv3): `scripts/build-android.sh test` ile derlenen paket. Emülatör `MF_QA_Pixel` (Türkçe, konum İstanbul).
@@ -319,3 +321,49 @@ Kimlik öneki: `TC-PROFIL`. Sen panosu (hasta), Ayarlar menüsü ve bölümleri,
 - 3: Oturum kapanır ve giriş ekranı açılır (misafir ana sayfası değil; doğrulanmalı). Hesaba bağlı yerel veri (teklif taslağı, kimlik) temizlenmiştir.
 - 4: Giriş olmaz ya da sunucu hesabın silinme sürecinde olduğunu bildirir (30 gün geri alma, doğrulanmalı: görünen metin).
 - 5: Pencere kapanır, ekranda hata metni görünür (sunucunun metni ya da "Bir şeyler ters gitti. Lütfen tekrar deneyin."); oturum açık kalır. Aktif aboneliği olan hesapta (409) engel listesi gelir (TC-PROFIL-002).
+
+### TC-PROFIL-013 · Randevularım: yaklaşan ve geçmiş randevular, durum ve "Görüşmeye katıl"
+
+- **Durum:** Taslak (1.6.7 (250), `0942703b`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.7 (42) ve sonrası (`0942703b`): randevular sunucudan bu sürümde gelmeye başladı (önceden liste hep boştu).
+- **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #13
+- **Ön koşul ve test verisi:** Hasta hesabı. Randevusu olmayan bir hesap ve TC-UZMAN-013 ile talep göndermiş (ya da geçmiş randevusu olan) bir hesap (test verisi). Online randevu için toplantı bağlantısı olan yaklaşan bir randevu.
+- **Teknik:** Denklik sınıfları: randevu yok / yalnız yaklaşan / yalnız geçmiş / ikisi; durumlar: bekliyor, onaylandı, tamamlandı, iptal, gelinmedi.
+- **Otomasyon:** Engelli. Engel: test verisi (randevusu olan hesap). Boş hesaptaki 1–2'yi `maestro/flows/profile/patient-you-dashboard-health.yaml` denetliyordu; akış bu pakette ayrıldı (beklediği "Randevularım" başlığı artık çizilmiyor), güncellenince yeniden kapsar.
+
+**Adımlar**
+1. Randevusu olmayan hesapla Sen > "Randevular" bölümüne bak; "Tümünü gör"e dokun.
+2. "Randevular" ekranına bak.
+3. Randevusu olan hesapla 1–2'yi tekrarla.
+4. Yaklaşan online randevuda "Görüşmeye katıl"a dokun.
+5. İnterneti kapatıp ekranı yeniden aç; "Tekrar dene"ye dokun, interneti açıp yeniden dokun.
+
+**Beklenen sonuç**
+- 1: Bölümde "Yaklaşan randevu yok" ve "Randevu aldığında burada listelenecek." (BUG-012: Android'de "yok" kesik görünebilir). Yüklenirken gri iskelet.
+- 2: Başlık "Randevular", aylık takvim. Randevu yokken altında yalnız boş kart; "Randevularım", "Yaklaşan" ya da "Geçmiş" başlığı yoktur.
+- 3: Sen panosunda yalnız yaklaşanların ilk üçü (en çok 3 kart); karta dokununca "Randevular" açılır. Ekranda önce "Yaklaşan" (yaklaşan yoksa altında boş kart), varsa "Geçmiş". Her kartta hizmet adı, durum rozeti ("Yanıt bekliyor", "Onaylandı", "Tamamlandı", "İptal edildi", "Gelinmedi"), hekim ve uzmanlık, yer (online'da "Online"), tarih ve saat aralığı. Takvimde randevu günleri işaretlidir; ay değiştirmek liste isteği atmaz.
+- 4: Toplantı bağlantısı tarayıcıda ya da uygulamasında açılır; açılamazsa "Görüşme bağlantısı açılamadı.". Geçmiş ya da yüz yüze randevuda düğme yoktur.
+- 5: Hata görünümü ve "Tekrar dene"; bağlantı gelince liste yüklenir. Bilinen yayın engeli: canlı sunucuda randevu ucu yok (`/practitioner/booking/appointments/`, 404); canlıda her üyede bu hata görünümü çıkar.
+
+### TC-PROFIL-014 · Ana uzmanlık değişikliği onaya düşer ve talep geri çekilir
+
+- **Durum:** Taslak (1.6.7 (250), `0942703b`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.6 (40) ve sonrası (`e1302fb3`): ana uzmanlık değişikliği talebi bu commit'le geldi.
+- **Öncelik:** P1 · **Rol:** Hekim · **İlgili risk:** #13, #10
+- **Ön koşul ve test verisi:** Ana uzmanlığı olan onaylı hekim hesabı. Talep sunucuda incelemeye düşer (onay gerekli); senaryo sonunda geri çekilir.
+- **Teknik:** Durum geçişi: talep yok → onay bekliyor → geri çekildi; hata tahmini: açık talep varken ikinci değişiklik.
+- **Otomasyon:** Engelli. Engel: onay gerekli.
+
+**Adımlar**
+1. Ayarlar > "Profesyonel bilgiler" > "Uzmanlık"ı aç.
+2. Başka bir ana uzmanlık seçip kaydet.
+3. "Uzmanlık" düzenleyicisini yeniden aç.
+4. Yeni bir uzmanlık seçmeyi dene.
+5. "Talebi geri çek"e dokun.
+
+**Beklenen sonuç**
+- 1: Açık talep yoksa düzenleyici her zamanki gibi; bilgi bandı yok. Talep sorgusu yüklenirken kısa bir gösterge; hata olursa "Tekrar dene".
+- 2: "Kaydedildi" denmez: "Onaya gönderildi" başlıklı, "Ana uzmanlığınız talep incelendikten sonra değişecek." metinli bildirim; düzenleyici kapanır. Profildeki ana uzmanlık değişmez.
+- 3: Üstte "Değişiklik onay bekliyor" bandı: "Ana uzmanlığınızı {{name}} olarak değiştirme talebiniz inceleniyor."; onayda düşecek alt uzmanlıklar varsa "Onaylanırsa şu alt uzmanlıklar kaldırılacak: {{names}}"; "Talebi geri çek" düğmesi.
+- 4: Kaydet düğmesi açık talep varken pasiftir.
+- 5: Düğmede yükleniyor göstergesi, sonra "Talep geri çekildi" bildirimi; bant kaybolur, kaydet yeniden kullanılabilir. Geri çekme başarısız olursa sunucunun mesajı ya da genel hata metni düzenleyicide görünür.

@@ -12,7 +12,7 @@ Bu liste her yerde aynı adlarla kullanılır: test klasörleri, manuel senaryol
 | Giriş ve oturum | `auth` | `auth-session.md` | `auth/`, `src/store/authStore.ts`, `src/app/utils/validations/`, `src/services/api/auth/`, `src/services/auth/` |
 | Ana sayfa | `home` | `home.md` | `home/`, `home_legacy/`, `src/services/api/explore/` |
 | Arama ve keşif | `search` | `search.md` | `search/`, `directory/`, `src/services/api/search/` |
-| Uzman profili | `profile` | `profile.md` | `profile/`, `provider/`, `you/review/`, `src/services/api/profile/`, `src/services/api/practitioner/`, `src/services/api/review/`, `src/services/api/rating/`, `src/services/api/social/` |
+| Uzman profili | `profile` | `profile.md` | `profile/`, `provider/`, `booking/`, `src/services/api/booking/`, `src/store/ui/bookingSheetStore.ts`, `you/review/`, `src/services/api/profile/`, `src/services/api/practitioner/`, `src/services/api/review/`, `src/services/api/rating/`, `src/services/api/social/` |
 | Topluluk | `community` | `community.md` | `community/`, `community_legacy/`, `bookmarks/`, `you/posts/`, `src/services/api/community/`, `src/services/api/feed/`, `src/services/api/moderation/` |
 | Teklif ve Talebim | `quote` | `my-request-quote.md` | `quote/`, `consultation/`, `you/myRequest/`, `src/services/api/consultation/` |
 | Mesajlar | `messaging` | `messaging.md` | `inbox/`, `you/business/messages/`, `src/services/api/message/`, `src/app/realtime/` |

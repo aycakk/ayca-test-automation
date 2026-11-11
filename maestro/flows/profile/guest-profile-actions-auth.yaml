@@ -1,17 +1,21 @@
 appId: ${APP_ID}
-name: Misafirde hekim profilindeki işlemler giriş penceresini açıyor, form ya da şikâyet açılmıyor
+name: Misafirde hekim profilinde konsültasyon formu açılıyor, diğer işlemler giriş penceresini açıyor
+# since: 1.6.6 (40) e1302fb3
 # TC-UZMAN-002. A guest on the first practitioner of the "dis" search
-# (ProfileDetailScreenContent): "Ücretsiz konsültasyon talep et", "Takip et",
-# the bookmark, the contact sheet's "Direkt mesaj gönder" and "Siteyi ziyaret
-# et", the "⋯" menu's "Kullanıcıyı bildir" and "Engelle", "Değerlendirme yaz"
-# and the claim strip's "Sahiplen" each open the sign-in sheet
-# (openAuthModal) instead of the consultation form, the report or block sheet,
-# the review screen or the claim form, and "Takip et" stays as it was.
+# (ProfileDetailScreenContent): "Ücretsiz konsültasyon talep et" opens the
+# consultation form ("Talep Gönder"), as the home cards do (MF-5397, since
+# e1302fb3; before it opened the sign-in sheet), and the form is
+# left unsent. "Takip et", the bookmark, the contact sheet's "Direkt mesaj
+# gönder" and "Siteyi ziyaret et", the "⋯" menu's "Kullanıcıyı bildir" and
+# "Engelle", "Değerlendirme yaz" and the claim strip's "Sahiplen" each open
+# the sign-in sheet (openAuthModal) instead of the report or block sheet, the
+# review screen or the claim form, and "Takip et" stays as it was.
 # "Hemen ara" is open to guests and calls a real number: never tapped here.
 # The top bar's "⋯" and bookmark have no labels: they are tapped by their
 # place (81% and 92% across, 9% down; checked on the emulator, 1080x2400),
 # and the bookmark's colour is left to the screenshot. Nothing is written:
-# every action stops at the sign-in sheet. Searches feed "popular searches"
+# the form is left on its first step, every other action stops at the
+# sign-in sheet. Searches feed "popular searches"
 # and opening a profile counts as a view, so not prod-safe. Android only:
 # iOS hides the sheets' content and has no back key.
 tags:
@@ -33,14 +37,18 @@ tags:
     visible: "Ücretsiz konsültasyon talep et"
     timeout: 20000
 - takeScreenshot: misafir-hekim-profili
-# TC-UZMAN-002 1. The consultation button opens the sign-in sheet, not the form
+# TC-UZMAN-002 1. The consultation button opens the form, not the sign-in
+# sheet (MF-5397); back without sending
 - tapOn: "Ücretsiz konsültasyon talep et"
 - runFlow:
-    file: ../../subflows/expect-auth-sheet.yaml
+    file: ../../subflows/expect-profile-consultation-form.yaml
     env:
-      SHOT: konsultasyon-giris-penceresi
+      SHOT: konsultasyon-formu
+- back
+- extendedWaitUntil:
+    visible: "Ücretsiz konsültasyon talep et"
+    timeout: 10000
 - assertNotVisible: "Talep Gönder"
-- assertVisible: "Ücretsiz konsültasyon talep et"
 # TC-UZMAN-002 2. "Takip et" opens the sign-in sheet and stays "Takip et"
 - tapOn: "Takip et"
 - runFlow:

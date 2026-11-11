@@ -1,0 +1,217 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DOC Retest Build 18</title><style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#14171c;--mut:#5d6672;--line:#e3e6ea;--ok:#0f7a3f;--okbg:#e3f5ea;--pt:#8a5a00;--ptbg:#fff1d6;--acc:#2a6fdb;--code:#f0f2f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111418;--card:#1a1e24;--fg:#e8eaed;--mut:#9aa3ad;--line:#2b3138;--ok:#5fd28f;--okbg:#173524;--pt:#f0c060;--ptbg:#3a2e12;--acc:#7aa7ff;--code:#22272e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 64px}h1{font-size:24px;margin:0 0 4px}.mut{color:var(--mut)}
+.kpis{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:120px}.kpi b{display:block;font-size:22px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}td,th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--mut)}
+.tw{overflow-x:auto}a{color:var(--acc)}.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 10px;white-space:nowrap}.ok{background:var(--okbg);color:var(--ok)}.part{background:var(--ptbg);color:var(--pt)}
+section.issue{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:20px 0}section.issue h2{font-size:18px;margin:6px 0 10px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}figure{margin:0}figure img{width:100%;border:1px solid var(--line);border-radius:8px;cursor:zoom-in}figcaption{font-size:12px;color:var(--mut);margin-top:4px}
+details{margin-top:12px}summary{cursor:pointer;color:var(--acc)}pre{background:var(--code);padding:12px;border-radius:8px;white-space:pre-wrap;font-size:13px}
+.note{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--pt);border-radius:8px;padding:10px 14px}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;padding:16px}#lb img{max-width:100%;max-height:100%}
+</style></head><body><main>
+<h1>DOC retest · DC 1.0.2 (18)</h1><div class="mut">DC Android 1.0.2 (18) · Samsung Galaxy A17 (Android 16) · dev · 9 Kasım 2026<br>Telefon saat dilimi Europe/Istanbul, hekim takvimi Asia/Kabul (UTC+4:30). Hekim hesabı Ayça Ka, klinik "Ayca Pazartesi Test".</div>
+<div class="kpis"><div class="kpi"><b>9</b>İş</div><div class="kpi"><b>7</b>Düzeldi</div><div class="kpi"><b>2</b>Kısmen doğrulandı</div><div class="kpi"><b>0</b>Hâlâ hatalı</div></div>
+<div class="tw"><table><thead><tr><th>İş</th><th>Başlık</th><th>Sonuç</th></tr></thead><tbody>
+<tr><td><a href="#DOC-655">DOC-655</a></td><td>MediFinder randevuları mobil uygulamada kurum saati yerine cihaz saatiyle görüntüleniyor</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-656">DOC-656</a></td><td>Mobil randevu ayrıntısında MediFinder talep numarası (RND) ve MediFinder kaynak işareti yok</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-631">DOC-631</a></td><td>İptal edilen randevu mobil takvimde aktif randevu gibi görüntüleniyor ve randevu sayısına dahil ediliyor</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-632">DOC-632</a></td><td>Randevular ekranında randevu kartında randevu tarihi yerine oluşturulma tarihi görüntüleniyor</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-633">DOC-633</a></td><td>Alt pencere açıkken Android geri tuşu yalnızca pencereyi değil ekranı veya uygulamayı kapatıyor</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-634">DOC-634</a></td><td>“Saat seç” penceresinde “Uygula” butonu klavyenin ve gezinme çubuğunun altında kalıyor</td><td><span class="pill part">Kısmen doğrulandı</span></td></tr>
+<tr><td><a href="#DOC-635">DOC-635</a></td><td>Sıradaki randevu kartında saat iki satıra bölünerek görüntüleniyor</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-638">DOC-638</a></td><td>Randevular ekranında haftalık gün şeridi kaydırılamıyor, ay seçildiğinde yalnızca ayın ilk haftası görüntüleniyor</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-639">DOC-639</a></td><td>Randevu, randevu saatinden çok önce “Geldi” olarak işaretlenebiliyor</td><td><span class="pill part">Kısmen düzeldi</span></td></tr>
+</tbody></table></div>
+<p class="note"><b>Test verisi:</b> DOC-632 ve DOC-639 için 10 Kasım 10:30'a test randevusu oluşturuldu (RND-47279978, hasta Ayca Ka, Muayene); açık duruyor. <b>Kapsam dışı gözlem (açılmadı):</b> Randevular sekmesinin başlığı "Hastalar" yazıyor.</p>
+<section class="issue" id="DOC-655"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-655">DOC-655</a><h2>MediFinder randevuları mobil uygulamada kurum saati yerine cihaz saatiyle görüntüleniyor</h2><ul>
+<li>MediFinder&#x27;dan alınan 9 Kasım 17:40 randevusu (RND-47148830) her yerde kurum saatiyle görünüyor: Ana Sayfa hafta şeridi &quot;17:40 - 18:00&quot;, Sıradaki kartı 17:40, Takvim listesi 17:40, Randevu Detayı &quot;17:40–18:00 · 20 dk&quot;.</li>
+<li>Sıradaki kartındaki geri sayım doğru (13:42 İstanbul&#x27;da &quot;2 s 27 dk&quot;, yani 17:40 Kabul).</li>
+<li>Bildirim Detayı: metin &quot;10 Kasım 2026 17:00&quot;, &quot;Tarih&quot; satırı &quot;10 Kasım · 17:00&quot;; ikisi aynı.</li>
+<li>Oluştur &gt; Saat seç: uygun saatler 09:00&#x27;dan başlıyor (vardiya 09:00–18:00 Kabul; önceden 07:30&#x27;dan başlıyordu).</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Cihaz saat dilimini değiştirerek deneme yapılmadı (kabul kriteri 3).</li><li>Ayrı iş olarak açıldı: DOC-706. Bildirim Detayı&#x27;ndaki bildirim zamanı da kurum saatiyle yazılıyor. 14:27 civarında (İstanbul) gönderilen 24 Kasım 09:00 talebinin bildirimi &quot;9 Kasım 2026, 15:57&quot; gösteriyor; telefon saati o sırada 14:31, yani bildirim 1,5 saat ileri tarihli görünüyor.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18/655-home.jpg" alt="Ana Sayfa: 17:40 - 18:00, geri sayım"><figcaption>Ana Sayfa: 17:40 - 18:00, geri sayım<br><code>655-home.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/655-takvim-liste.jpg" alt="Takvim listesi: 17:40"><figcaption>Takvim listesi: 17:40<br><code>655-takvim-liste.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/656-detay-ust.jpg" alt="Randevu Detayı: 17:40–18:00"><figcaption>Randevu Detayı: 17:40–18:00<br><code>656-detay-ust.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/655-bildirim.jpg" alt="Bildirim: metin ve Tarih 17:00"><figcaption>Bildirim: metin ve Tarih 17:00<br><code>655-bildirim.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/655-saat-listesi.jpg" alt="Saat seç: 09:00&#x27;dan başlıyor"><figcaption>Saat seç: 09:00&#x27;dan başlıyor<br><code>655-saat-listesi.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/655-bildirim-zaman.jpg" alt="Bildirim zamanı 15:57, telefon saati 14:31"><figcaption>Bildirim zamanı 15:57, telefon saati 14:31<br><code>655-bildirim-zaman.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Samsung Galaxy A17 (Android 16) · dev · 9 Kasım 2026
+**Sonuç:** ✅ Düzeldi
+
+Telefon saat dilimi Europe/Istanbul, hekim takvimi Asia/Kabul (UTC+4:30).
+
+- MediFinder&#x27;dan alınan 9 Kasım 17:40 randevusu (RND-47148830) her yerde kurum saatiyle görünüyor: Ana Sayfa hafta şeridi &quot;17:40 - 18:00&quot;, Sıradaki kartı 17:40, Takvim listesi 17:40, Randevu Detayı &quot;17:40–18:00 · 20 dk&quot;.
+- Sıradaki kartındaki geri sayım doğru (13:42 İstanbul&#x27;da &quot;2 s 27 dk&quot;, yani 17:40 Kabul).
+- Bildirim Detayı: metin &quot;10 Kasım 2026 17:00&quot;, &quot;Tarih&quot; satırı &quot;10 Kasım · 17:00&quot;; ikisi aynı.
+- Oluştur &gt; Saat seç: uygun saatler 09:00&#x27;dan başlıyor (vardiya 09:00–18:00 Kabul; önceden 07:30&#x27;dan başlıyordu).
+
+**Not:**
+- Cihaz saat dilimini değiştirerek deneme yapılmadı (kabul kriteri 3).
+- Ayrı iş olarak açıldı: DOC-706. Bildirim Detayı&#x27;ndaki bildirim zamanı da kurum saatiyle yazılıyor. 14:27 civarında (İstanbul) gönderilen 24 Kasım 09:00 talebinin bildirimi &quot;9 Kasım 2026, 15:57&quot; gösteriyor; telefon saati o sırada 14:31, yani bildirim 1,5 saat ileri tarihli görünüyor.
+
+**Ekler:** 655-home.jpg, 655-takvim-liste.jpg, 656-detay-ust.jpg, 655-bildirim.jpg, 655-saat-listesi.jpg, 655-bildirim-zaman.jpg</pre></details></section>
+<section class="issue" id="DOC-656"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-656">DOC-656</a><h2>Mobil randevu ayrıntısında MediFinder talep numarası (RND) ve MediFinder kaynak işareti yok</h2><ul>
+<li>MediFinder randevusunun ayrıntısında &quot;Kaynak: MediFinder&quot; (MediFinder simgesiyle) ve &quot;Talep numarası: RND-47148830&quot; görünüyor.</li>
+<li>Durum yönetimi: &quot;Randevu oluşturuldu · MediFinder&quot;.</li>
+<li>Karşılaştırma: DC&#x27;den oluşturulan randevuda &quot;Kaynak: Sistem&quot; yazıyor (RND-47279978).</li>
+</ul>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18/656-detay-ust.jpg" alt="Kaynak: MediFinder, talep numarası"><figcaption>Kaynak: MediFinder, talep numarası<br><code>656-detay-ust.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/656-detay-alt.jpg" alt="Durum yönetimi: MediFinder"><figcaption>Durum yönetimi: MediFinder<br><code>656-detay-alt.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/632-sonuc.jpg" alt="DC&#x27;den oluşturulan randevu: Kaynak Sistem"><figcaption>DC&#x27;den oluşturulan randevu: Kaynak Sistem<br><code>632-sonuc.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Samsung Galaxy A17 (Android 16) · dev · 9 Kasım 2026
+**Sonuç:** ✅ Düzeldi
+
+- MediFinder randevusunun ayrıntısında &quot;Kaynak: MediFinder&quot; (MediFinder simgesiyle) ve &quot;Talep numarası: RND-47148830&quot; görünüyor.
+- Durum yönetimi: &quot;Randevu oluşturuldu · MediFinder&quot;.
+- Karşılaştırma: DC&#x27;den oluşturulan randevuda &quot;Kaynak: Sistem&quot; yazıyor (RND-47279978).
+
+**Ekler:** 656-detay-ust.jpg, 656-detay-alt.jpg, 632-sonuc.jpg</pre></details></section>
+<section class="issue" id="DOC-631"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-631">DOC-631</a><h2>İptal edilen randevu mobil takvimde aktif randevu gibi görüntüleniyor ve randevu sayısına dahil ediliyor</h2><ul>
+<li>Takvim &gt; Günlük ve Aylık, 9 Kasım: 9 iptal randevu soluk, saati üstü çizili ve kırmızı &quot;İptal&quot; etiketiyle görünüyor.</li>
+<li>Gün başlığı &quot;1 randevu&quot;: yalnız aktif 17:40 randevusu sayılıyor.</li>
+<li>Ana Sayfa (&quot;Randevu · Bugün 1&quot;) ve Randevular (&quot;1 randevu&quot;) aynı sayıyı gösteriyor. 10 Kasım&#x27;da da 2 iptal sayılmıyor, &quot;1 randevu&quot;.</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Issue&#x27;daki 12 Eylül örneği başka hesapta olduğu için ayrıca bakılmadı.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18/631-gunluk.jpg" alt="Günlük: 1 randevu, iptaller ayırt ediliyor"><figcaption>Günlük: 1 randevu, iptaller ayırt ediliyor<br><code>631-gunluk.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/631-gunluk2.jpg" alt="Günlük: liste sonu, 17:40 aktif"><figcaption>Günlük: liste sonu, 17:40 aktif<br><code>631-gunluk2.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/631-aylik.jpg" alt="Aylık: 1 randevu"><figcaption>Aylık: 1 randevu<br><code>631-aylik.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Samsung Galaxy A17 (Android 16) · dev · 9 Kasım 2026
+**Sonuç:** ✅ Düzeldi
+
+- Takvim &gt; Günlük ve Aylık, 9 Kasım: 9 iptal randevu soluk, saati üstü çizili ve kırmızı &quot;İptal&quot; etiketiyle görünüyor.
+- Gün başlığı &quot;1 randevu&quot;: yalnız aktif 17:40 randevusu sayılıyor.
+- Ana Sayfa (&quot;Randevu · Bugün 1&quot;) ve Randevular (&quot;1 randevu&quot;) aynı sayıyı gösteriyor. 10 Kasım&#x27;da da 2 iptal sayılmıyor, &quot;1 randevu&quot;.
+
+**Not:**
+- Issue&#x27;daki 12 Eylül örneği başka hesapta olduğu için ayrıca bakılmadı.
+
+**Ekler:** 631-gunluk.jpg, 631-gunluk2.jpg, 631-aylik.jpg</pre></details></section>
+<section class="issue" id="DOC-632"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-632">DOC-632</a><h2>Randevular ekranında randevu kartında randevu tarihi yerine oluşturulma tarihi görüntüleniyor</h2><ul>
+<li>9 Kasım&#x27;da 10 Kasım 10:30 için randevu oluşturuldu (RND-47279978).</li>
+<li>Randevular &gt; 10 Kasım: kartta &quot;10 Kas 2026&quot; yazıyor (oluşturulma günü 9 Kasım değil). Liste başlığı &quot;10 Kasım 2026&quot;, detay &quot;10 Kasım 2026 Salı&quot;; üçü aynı.</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>iOS&#x27;ta denenmedi.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18/632-kart.jpg" alt="Kart: 10 Kas 2026"><figcaption>Kart: 10 Kas 2026<br><code>632-kart.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/632-sonuc.jpg" alt="Detay: 10 Kasım 2026 Salı"><figcaption>Detay: 10 Kasım 2026 Salı<br><code>632-sonuc.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Samsung Galaxy A17 (Android 16) · dev · 9 Kasım 2026
+**Sonuç:** ✅ Düzeldi
+
+- 9 Kasım&#x27;da 10 Kasım 10:30 için randevu oluşturuldu (RND-47279978).
+- Randevular &gt; 10 Kasım: kartta &quot;10 Kas 2026&quot; yazıyor (oluşturulma günü 9 Kasım değil). Liste başlığı &quot;10 Kasım 2026&quot;, detay &quot;10 Kasım 2026 Salı&quot;; üçü aynı.
+
+**Not:**
+- iOS&#x27;ta denenmedi.
+
+**Ekler:** 632-kart.jpg, 632-sonuc.jpg</pre></details></section>
+<section class="issue" id="DOC-633"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-633">DOC-633</a><h2>Alt pencere açıkken Android geri tuşu yalnızca pencereyi değil ekranı veya uygulamayı kapatıyor</h2><ul>
+<li>Ana Sayfa &gt; Klinik seç açıkken geri: yalnız pencere kapandı, Ana Sayfa&#x27;da kalındı; uygulama arka plana gitmedi.</li>
+<li>Oluştur (hasta Ayca Ka seçili) &gt; Saat seç açıkken geri: yalnız pencere kapandı; form ve seçili hasta duruyor.</li>
+<li>Oluştur &gt; İşlem seç ve Randevular &gt; ay seçici pencerelerinde de geri tuşu yalnız pencereyi kapattı.</li>
+</ul>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18/633-klinik.jpg" alt="Klinik seç açık"><figcaption>Klinik seç açık<br><code>633-klinik.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/633-klinik-geri.jpg" alt="Geri sonrası Ana Sayfa"><figcaption>Geri sonrası Ana Sayfa<br><code>633-klinik-geri.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/632-saatler.jpg" alt="Saat seç açık (hasta seçili)"><figcaption>Saat seç açık (hasta seçili)<br><code>632-saatler.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/633-saat-geri.jpg" alt="Geri sonrası form duruyor"><figcaption>Geri sonrası form duruyor<br><code>633-saat-geri.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Samsung Galaxy A17 (Android 16) · dev · 9 Kasım 2026
+**Sonuç:** ✅ Düzeldi
+
+- Ana Sayfa &gt; Klinik seç açıkken geri: yalnız pencere kapandı, Ana Sayfa&#x27;da kalındı; uygulama arka plana gitmedi.
+- Oluştur (hasta Ayca Ka seçili) &gt; Saat seç açıkken geri: yalnız pencere kapandı; form ve seçili hasta duruyor.
+- Oluştur &gt; İşlem seç ve Randevular &gt; ay seçici pencerelerinde de geri tuşu yalnız pencereyi kapattı.
+
+**Ekler:** 633-klinik.jpg, 633-klinik-geri.jpg, 632-saatler.jpg, 633-saat-geri.jpg</pre></details></section>
+<section class="issue" id="DOC-634"><span class="pill part">Kısmen doğrulandı</span> <a href="https://linear.app/lokalde/issue/DOC-634">DOC-634</a><h2>“Saat seç” penceresinde “Uygula” butonu klavyenin ve gezinme çubuğunun altında kalıyor</h2><ul>
+<li>&quot;Saati elle gir&quot; &gt; alana dokununca sayısal klavye açılıyor; pencere klavyenin üstüne çıkıyor, girilen değer ve &quot;Uygula&quot; görünüyor.</li>
+<li>09:00–17:30 saat listesinde &quot;Saati elle gir&quot; ve &quot;Uygula&quot; gezinme çubuğunun üstünde, görünür.</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Hesapta gün boyu (ör. 09:00–23:59) vardiya olmadığı için uzun saat listesi durumu denenemedi.</li><li>DOC-546 (geçersiz saat uyarısı) bu retestte denenmedi.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18/634-elle.jpg" alt="Saati elle gir"><figcaption>Saati elle gir<br><code>634-elle.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/634-klavye.jpg" alt="Klavye açık: Uygula görünür"><figcaption>Klavye açık: Uygula görünür<br><code>634-klavye.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/632-saatler.jpg" alt="Saat listesi: Uygula görünür"><figcaption>Saat listesi: Uygula görünür<br><code>632-saatler.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Samsung Galaxy A17 (Android 16) · dev · 9 Kasım 2026
+**Sonuç:** 🟡 Kısmen doğrulandı
+
+- &quot;Saati elle gir&quot; &gt; alana dokununca sayısal klavye açılıyor; pencere klavyenin üstüne çıkıyor, girilen değer ve &quot;Uygula&quot; görünüyor.
+- 09:00–17:30 saat listesinde &quot;Saati elle gir&quot; ve &quot;Uygula&quot; gezinme çubuğunun üstünde, görünür.
+
+**Not:**
+- Hesapta gün boyu (ör. 09:00–23:59) vardiya olmadığı için uzun saat listesi durumu denenemedi.
+- DOC-546 (geçersiz saat uyarısı) bu retestte denenmedi.
+
+**Ekler:** 634-elle.jpg, 634-klavye.jpg, 632-saatler.jpg</pre></details></section>
+<section class="issue" id="DOC-635"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-635">DOC-635</a><h2>Sıradaki randevu kartında saat iki satıra bölünerek görüntüleniyor</h2><ul>
+<li>Ana Sayfa ve Randevular&#x27;daki Sıradaki kartında &quot;17:40&quot; tek satırda ve tam görünüyor.</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Bugün 23:00 randevusu olmadığı için 17:40 ile denendi.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18/635-pair.jpg" alt="Üst: Ana Sayfa, alt: Randevular Sıradaki"><figcaption>Üst: Ana Sayfa, alt: Randevular Sıradaki<br><code>635-pair.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Samsung Galaxy A17 (Android 16) · dev · 9 Kasım 2026
+**Sonuç:** ✅ Düzeldi
+
+- Ana Sayfa ve Randevular&#x27;daki Sıradaki kartında &quot;17:40&quot; tek satırda ve tam görünüyor.
+
+**Not:**
+- Bugün 23:00 randevusu olmadığı için 17:40 ile denendi.
+
+**Ekler:** 635-pair.jpg</pre></details></section>
+<section class="issue" id="DOC-638"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-638">DOC-638</a><h2>Randevular ekranında haftalık gün şeridi kaydırılamıyor, ay seçildiğinde yalnızca ayın ilk haftası görüntüleniyor</h2><ul>
+<li>Şeride önceki/sonraki hafta okları eklenmiş; şerit sola kaydırılınca 9–15 Kasım → 16–22 Kasım, sağ okla 23–29 Kasım haftasına geçiyor.</li>
+<li>Ay seçiciden Eylül 2026 seçilince 31 Ağustos – 6 Eylül haftası geliyor; okla 7–13 Eylül&#x27;e geçilip 10 Eylül açılabiliyor.</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Issue&#x27;daki 10 Eylül randevuları başka hesapta; bu hesapta 10 Eylül boş (&quot;0 randevu&quot;), ulaşılabildiği doğrulandı.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18/638-once.jpg" alt="9–15 Kasım"><figcaption>9–15 Kasım<br><code>638-once.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/638-kaydirma.jpg" alt="Kaydırma: 16–22 Kasım"><figcaption>Kaydırma: 16–22 Kasım<br><code>638-kaydirma.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/638-ok.jpg" alt="Ok: 23–29 Kasım"><figcaption>Ok: 23–29 Kasım<br><code>638-ok.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/638-eylul.jpg" alt="Eylül seçildi"><figcaption>Eylül seçildi<br><code>638-eylul.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/638-10eylul.jpg" alt="10 Eylül&#x27;e ulaşıldı"><figcaption>10 Eylül&#x27;e ulaşıldı<br><code>638-10eylul.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Samsung Galaxy A17 (Android 16) · dev · 9 Kasım 2026
+**Sonuç:** ✅ Düzeldi
+
+- Şeride önceki/sonraki hafta okları eklenmiş; şerit sola kaydırılınca 9–15 Kasım → 16–22 Kasım, sağ okla 23–29 Kasım haftasına geçiyor.
+- Ay seçiciden Eylül 2026 seçilince 31 Ağustos – 6 Eylül haftası geliyor; okla 7–13 Eylül&#x27;e geçilip 10 Eylül açılabiliyor.
+
+**Not:**
+- Issue&#x27;daki 10 Eylül randevuları başka hesapta; bu hesapta 10 Eylül boş (&quot;0 randevu&quot;), ulaşılabildiği doğrulandı.
+
+**Ekler:** 638-once.jpg, 638-kaydirma.jpg, 638-ok.jpg, 638-eylul.jpg, 638-10eylul.jpg</pre></details></section>
+<section class="issue" id="DOC-639"><span class="pill part">Kısmen düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-639">DOC-639</a><h2>Randevu, randevu saatinden çok önce “Geldi” olarak işaretlenebiliyor</h2><ul>
+<li>Yarınki (10 Kasım 10:30) onaylı randevunun menüsünde yalnız &quot;İptal et&quot; var; &quot;Geldi olarak işaretle&quot; yok.</li>
+<li>Bugün 17:40 (Kabul) randevusunun menüsünde, saatine yaklaşık 2,5 saat varken yalnız &quot;İptal et&quot; ve &quot;Onay bekliyor yap&quot; var.</li>
+<li>Randevu öncesi sınır çalışıyor: aynı 17:40 randevusunda 15:05&#x27;te (İstanbul, randevuya 65 dk kala) &quot;Geldi&quot; yok; 15:12&#x27;de (58 dk kala) &quot;Geldi olarak işaretle&quot; görünüyor. &quot;Geldi&quot; randevudan yaklaşık 60 dk önce açılıyor.</li>
+<li>Sonrası sınırsız: bugün 10:00 (Kabul) onaylı MediFinder randevusunun menüsünde, saatinden yaklaşık 6,5 saat sonra (16:28 Kabul) &quot;Geldi olarak işaretle&quot; hâlâ görünüyor (&quot;Gelmedi olarak işaretle&quot; de var). Kabul kriterindeki &quot;randevudan önce ve sonrasında yakın aralık&quot; sınırı randevu sonrası için uygulanmıyor.</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Sunucu tarafı kural (API ile erken &quot;Geldi&quot;) denenmedi.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18/639-yarin-menu.jpg" alt="Yarınki randevu: yalnız İptal et"><figcaption>Yarınki randevu: yalnız İptal et<br><code>639-yarin-menu.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/639-1740-menu.jpg" alt="Bugün 17:40, 2,5 sa kala: Geldi yok"><figcaption>Bugün 17:40, 2,5 sa kala: Geldi yok<br><code>639-1740-menu.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/639-1740-1505.jpg" alt="15:05, 65 dk kala: Geldi yok"><figcaption>15:05, 65 dk kala: Geldi yok<br><code>639-1740-1505.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/639-1740-1512.jpg" alt="15:12, 58 dk kala: Geldi var"><figcaption>15:12, 58 dk kala: Geldi var<br><code>639-1740-1512.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/639-1000-menu.jpg" alt="Bugün 10:00, 6,5 sa sonra: Geldi var"><figcaption>Bugün 10:00, 6,5 sa sonra: Geldi var<br><code>639-1000-menu.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18/639-1000-detay.jpg" alt="10:00 randevusunun durum geçmişi"><figcaption>10:00 randevusunun durum geçmişi<br><code>639-1000-detay.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Samsung Galaxy A17 (Android 16) · dev · 9 Kasım 2026
+**Sonuç:** 🟡 Kısmen düzeldi
+
+- Yarınki (10 Kasım 10:30) onaylı randevunun menüsünde yalnız &quot;İptal et&quot; var; &quot;Geldi olarak işaretle&quot; yok.
+- Bugün 17:40 (Kabul) randevusunun menüsünde, saatine yaklaşık 2,5 saat varken yalnız &quot;İptal et&quot; ve &quot;Onay bekliyor yap&quot; var.
+- Randevu öncesi sınır çalışıyor: aynı 17:40 randevusunda 15:05&#x27;te (İstanbul, randevuya 65 dk kala) &quot;Geldi&quot; yok; 15:12&#x27;de (58 dk kala) &quot;Geldi olarak işaretle&quot; görünüyor. &quot;Geldi&quot; randevudan yaklaşık 60 dk önce açılıyor.
+- Sonrası sınırsız: bugün 10:00 (Kabul) onaylı MediFinder randevusunun menüsünde, saatinden yaklaşık 6,5 saat sonra (16:28 Kabul) &quot;Geldi olarak işaretle&quot; hâlâ görünüyor (&quot;Gelmedi olarak işaretle&quot; de var). Kabul kriterindeki &quot;randevudan önce ve sonrasında yakın aralık&quot; sınırı randevu sonrası için uygulanmıyor.
+
+**Not:**
+- Sunucu tarafı kural (API ile erken &quot;Geldi&quot;) denenmedi.
+
+**Ekler:** 639-yarin-menu.jpg, 639-1740-menu.jpg, 639-1740-1505.jpg, 639-1740-1512.jpg, 639-1000-menu.jpg, 639-1000-detay.jpg</pre></details></section>
+<div id="lb" onclick="this.style.display='none'"><img alt=""></div>
+<script>document.querySelectorAll('figure img').forEach(function(m){m.onclick=function(){var l=document.getElementById('lb');l.querySelector('img').src=m.src;l.style.display='flex'}})</script>
+</main></body></html>

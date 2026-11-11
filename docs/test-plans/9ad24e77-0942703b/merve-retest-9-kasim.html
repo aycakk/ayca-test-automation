@@ -1,0 +1,365 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Merve Retest</title><style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#14171c;--mut:#5d6672;--line:#e3e6ea;--ok:#0f7a3f;--okbg:#e3f5ea;--pt:#8a5a00;--ptbg:#fff1d6;--na:#5d6672;--nabg:#eceef1;--acc:#2a6fdb;--code:#f0f2f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111418;--card:#1a1e24;--fg:#e8eaed;--mut:#9aa3ad;--line:#2b3138;--ok:#5fd28f;--okbg:#173524;--pt:#f0c060;--ptbg:#3a2e12;--na:#9aa3ad;--nabg:#262b31;--acc:#7aa7ff;--code:#22272e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 64px}h1{font-size:24px;margin:0 0 4px}.mut{color:var(--mut)}
+.kpis{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:120px}.kpi b{display:block;font-size:22px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line)}td,th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--mut)}
+.tw{overflow-x:auto}a{color:var(--acc)}.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 10px;white-space:nowrap}.ok{background:var(--okbg);color:var(--ok)}.part{background:var(--ptbg);color:var(--pt)}.na{background:var(--nabg);color:var(--na)}
+section.issue{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:20px 0}section.issue h2{font-size:18px;margin:6px 0 10px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}figure{margin:0}figure img{width:100%;border:1px solid var(--line);border-radius:8px;cursor:zoom-in}figcaption{font-size:12px;color:var(--mut);margin-top:4px}
+details{margin-top:12px}summary{cursor:pointer;color:var(--acc)}pre{background:var(--code);padding:12px;border-radius:8px;white-space:pre-wrap;font-size:13px}
+.note{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--pt);border-radius:8px;padding:10px 14px}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;padding:16px}#lb img{max-width:100%;max-height:100%}
+</style></head><body><main>
+<h1>Merve'nin işleri · retest · 9 Kasım 2026</h1><div class="mut">Merve Özbay'ın açtığı, In Review'daki 18 iş: 17 DOC (Dr. Calendar 1.0.2 build 18) ve MF-5654 (MediFinder 1.6.7 build 252). dev ortamı. Her işin hangi cihaz ve hesapla denendiği altında yazıyor.</div>
+<div class="kpis"><div class="kpi"><b>18</b>İş</div><div class="kpi"><b>14</b>Düzeldi</div><div class="kpi"><b>4</b>Kısmen / değişmedi</div><div class="kpi"><b>0</b>Test edilemedi</div><div class="kpi"><b>0</b>Hâlâ hatalı</div></div>
+<div class="tw"><table><thead><tr><th>İş</th><th>Başlık</th><th>Sonuç</th></tr></thead><tbody>
+<tr><td><a href="#DOC-522">DOC-522</a></td><td>Haftalık Plan’da mola saati girilirken gösterilen uyarı açıklayıcı değil</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-523">DOC-523</a></td><td>Hizmet Kataloğu’nda “Randevu sonrası ara” 0 girildiğinde kaydedilmiyor ve karttaki ara bilgisi anlaşılır değil</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-524">DOC-524</a></td><td>“Tekrar eden günler” zorunlu alan olarak işaretlenmemiş ve zorunlu alan yıldızları dikkat çekici değil</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-535">DOC-535</a></td><td>Dil seçim ekranında dil isimleri yerine kodlar gösteriliyor</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-537">DOC-537</a></td><td>“Lokasyonu düzenle” ekranında adres boşken kaydedilebiliyor ve adres alanına tıklandığında placeholder aşağı kayıyor</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-539">DOC-539</a></td><td>“Randevu Sayfası” ekranında unvan seçimine tıklanamıyor ve Görünen Ad alanına tıklandığında yazı kayıyor</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-540">DOC-540</a></td><td>Hizmet ücretine çok uzun bir değer girildiğinde uyarı verilmeden kaydetme başarısız oluyor</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-541">DOC-541</a></td><td>“Paket Ekle” ekranında zorunlu alanlar işaretlenmemiş</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-542">DOC-542</a></td><td>Ayarlar ekranında “Medifinder” seçeneğine tıklanamıyor</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-543">DOC-543</a></td><td>Takvim ekranında “Randevu Oluştur” butonu sola yaslanmış görüntüleniyor</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-544">DOC-544</a></td><td>Hizmet Kataloğu ekranında “Düzenle” buton yazıları sola yaslanmış görüntüleniyor</td><td><span class="pill part">Değişmedi (tasarım kararı)</span></td></tr>
+<tr><td><a href="#DOC-547">DOC-547</a></td><td>Profilde “Dil Ekle” listesinde diller isim yerine kod olarak görüntüleniyor</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-550">DOC-550</a></td><td>Bekleme listesine eklerken geçersiz saat girilebiliyor ve uyarı gösterilmiyor</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-571">DOC-571</a></td><td>Yeni görev eklerken bitiş tarihi olarak geçmiş bir tarih seçilebiliyor</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#DOC-526">DOC-526</a></td><td>“Sahip Yetkileri” ekranında değiştirilemeyen switch’ler aktif ve düzenlenebilir gibi görünüyor</td><td><span class="pill part">Kısmen düzeldi</span></td></tr>
+<tr><td><a href="#DOC-527">DOC-527</a></td><td>Yönetici rolüne davet gönderildi uyarısı alınmasına rağmen davet e-postası gelmiyor</td><td><span class="pill part">Kısmen doğrulandı</span></td></tr>
+<tr><td><a href="#DOC-528">DOC-528</a></td><td>Roller ve Yetkiler” ekranında arama yapıldığında sağ üstteki rol sayısı güncellenmiyor</td><td><span class="pill ok">Düzeldi</span></td></tr>
+<tr><td><a href="#MF-5654">MF-5654</a></td><td>Topluluk ekranında varsayılan sıralama “En Yeni” olmalı, “For You” seçeneği şimdilik kapatılmalı</td><td><span class="pill part">Kısmen düzeldi</span></td></tr>
+</tbody></table></div>
+<p class="note"><b>Yeni bulgu adayı (açılmadı):</b> Ayarlar &gt; Dil penceresinde bir dil seçilince seçili düğmenin yazısı kayboluyor (DOC-535 bölümünde görsel). <b>Küçük:</b> geçersiz saat uyarısı Mola penceresinde iki, Bekleme listesi formunda üç kez yazıyor.</p>
+<section class="issue" id="DOC-522"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-522">DOC-522</a><h2>Haftalık Plan’da mola saati girilirken gösterilen uyarı açıklayıcı değil</h2><div class="mut">DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı</div><ul>
+<li>Müsaitlik &gt; Haftalık Plan &gt; Mola &gt; &quot;Mola var&quot;: Başlangıç 25:00 girilip Kaydet&#x27;e basılınca &quot;Geçerli bir saat girin (00:00–23:59).&quot; uyarısı çıkıyor, alan kırmızı.</li>
+<li>Başlangıç 17:30, bitiş 17:00 girilince &quot;Bitiş, başlangıçtan sonra olmalı.&quot; uyarısı çıkıyor.</li>
+<li>Biçim uyarısı (&quot;SS:DD&quot;) artık çıkmıyor.</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Küçük: 25:00 durumunda aynı uyarı iki kez yazıyor (alanın altında ve formun altında).</li><li>Plan kaydedilmedi.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/522-25.jpg" alt="25:00: geçerli saat uyarısı"><figcaption>25:00: geçerli saat uyarısı<br><code>522-25.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18-merve/522-ters.jpg" alt="Ters saat: bitiş uyarısı"><figcaption>Ters saat: bitiş uyarısı<br><code>522-ters.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı
+**Sonuç:** ✅ Düzeldi
+
+- Müsaitlik &gt; Haftalık Plan &gt; Mola &gt; &quot;Mola var&quot;: Başlangıç 25:00 girilip Kaydet&#x27;e basılınca &quot;Geçerli bir saat girin (00:00–23:59).&quot; uyarısı çıkıyor, alan kırmızı.
+- Başlangıç 17:30, bitiş 17:00 girilince &quot;Bitiş, başlangıçtan sonra olmalı.&quot; uyarısı çıkıyor.
+- Biçim uyarısı (&quot;SS:DD&quot;) artık çıkmıyor.
+
+**Not:**
+- Küçük: 25:00 durumunda aynı uyarı iki kez yazıyor (alanın altında ve formun altında).
+- Plan kaydedilmedi.
+
+**Ekler:** 522-25.jpg, 522-ters.jpg</pre></details></section>
+<section class="issue" id="DOC-523"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-523">DOC-523</a><h2>Hizmet Kataloğu’nda “Randevu sonrası ara” 0 girildiğinde kaydedilmiyor ve karttaki ara bilgisi anlaşılır değil</h2><div class="mut">DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı</div><ul>
+<li>Muayene &gt; Düzenle &gt; &quot;Randevu sonrası ara&quot; 0 kaydedildi; tekrar açınca alanda 0 (değer olarak) görünüyor.</li>
+<li>10 kaydedilince kartta &quot;Her randevudan sonra 10 dk boşluk&quot; yazıyor.</li>
+<li>0&#x27;a geri alınınca kartta ara bilgisi görünmüyor.</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Test sonrası değer 0&#x27;a geri alındı.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/523-tekrar-acildi.jpg" alt="0 kaydedildi, tekrar açınca 0"><figcaption>0 kaydedildi, tekrar açınca 0<br><code>523-tekrar-acildi.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18-merve/523-kart-10.jpg" alt="10 dk: kart metni"><figcaption>10 dk: kart metni<br><code>523-kart-10.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18-merve/523-kart-0.jpg" alt="0: kartta ara yok"><figcaption>0: kartta ara yok<br><code>523-kart-0.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı
+**Sonuç:** ✅ Düzeldi
+
+- Muayene &gt; Düzenle &gt; &quot;Randevu sonrası ara&quot; 0 kaydedildi; tekrar açınca alanda 0 (değer olarak) görünüyor.
+- 10 kaydedilince kartta &quot;Her randevudan sonra 10 dk boşluk&quot; yazıyor.
+- 0&#x27;a geri alınınca kartta ara bilgisi görünmüyor.
+
+**Not:**
+- Test sonrası değer 0&#x27;a geri alındı.
+
+**Ekler:** 523-tekrar-acildi.jpg, 523-kart-10.jpg, 523-kart-0.jpg</pre></details></section>
+<section class="issue" id="DOC-524"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-524">DOC-524</a><h2>“Tekrar eden günler” zorunlu alan olarak işaretlenmemiş ve zorunlu alan yıldızları dikkat çekici değil</h2><div class="mut">DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı</div><ul>
+<li>Yeni Vardiya: &quot;Tekrar eden günler *&quot; yıldızlı; Doktor, Lokasyon ve Tekrar eden günler yıldızları kırmızı.</li>
+<li>Gün seçmeden &quot;Vardiyayı Kaydet&quot;: kırmızı &quot;En az bir gün seç&quot; uyarısı, kayıt yapılmadı.</li>
+</ul>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/524-kaydet.jpg" alt="Gün seçmeden kaydet"><figcaption>Gün seçmeden kaydet<br><code>524-kaydet.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı
+**Sonuç:** ✅ Düzeldi
+
+- Yeni Vardiya: &quot;Tekrar eden günler *&quot; yıldızlı; Doktor, Lokasyon ve Tekrar eden günler yıldızları kırmızı.
+- Gün seçmeden &quot;Vardiyayı Kaydet&quot;: kırmızı &quot;En az bir gün seç&quot; uyarısı, kayıt yapılmadı.
+
+**Ekler:** 524-kaydet.jpg</pre></details></section>
+<section class="issue" id="DOC-535"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-535">DOC-535</a><h2>Dil seçim ekranında dil isimleri yerine kodlar gösteriliyor</h2><div class="mut">DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı</div><ul>
+<li>Ayarlar &gt; Dil: seçenekler &quot;Sistem / Türkçe / English&quot;, başlık &quot;Dil&quot;.</li>
+<li>Türkçe seçilince Ayarlar satırı &quot;Dil · Türkçe&quot;; English seçilince arayüz İngilizceye geçiyor (&quot;Language · English&quot;).</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Bulgu adayı (açılmadı): pencere açıkken bir dil seçilince seçili düğmenin yazısı kayboluyor, yalnız mavi düğme kalıyor. İlk açılışta seçili &quot;Sistem&quot; yazısı görünüyor; Türkçe ve English&#x27;te iki kez tekrarlandı.</li><li>Test sonrası dil Sistem&#x27;e geri alındı.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/535-dil.jpg" alt="Dil penceresi: adlar"><figcaption>Dil penceresi: adlar<br><code>535-dil.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18-merve/535-iki.jpg" alt="Seçimden sonra seçili düğmede yazı yok"><figcaption>Seçimden sonra seçili düğmede yazı yok<br><code>535-iki.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı
+**Sonuç:** ✅ Düzeldi
+
+- Ayarlar &gt; Dil: seçenekler &quot;Sistem / Türkçe / English&quot;, başlık &quot;Dil&quot;.
+- Türkçe seçilince Ayarlar satırı &quot;Dil · Türkçe&quot;; English seçilince arayüz İngilizceye geçiyor (&quot;Language · English&quot;).
+
+**Not:**
+- Bulgu adayı (açılmadı): pencere açıkken bir dil seçilince seçili düğmenin yazısı kayboluyor, yalnız mavi düğme kalıyor. İlk açılışta seçili &quot;Sistem&quot; yazısı görünüyor; Türkçe ve English&#x27;te iki kez tekrarlandı.
+- Test sonrası dil Sistem&#x27;e geri alındı.
+
+**Ekler:** 535-dil.jpg, 535-iki.jpg</pre></details></section>
+<section class="issue" id="DOC-537"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-537">DOC-537</a><h2>“Lokasyonu düzenle” ekranında adres boşken kaydedilebiliyor ve adres alanına tıklandığında placeholder aşağı kayıyor</h2><div class="mut">DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı</div><ul>
+<li>Adres alanı &quot;Adres *&quot; (kırmızı yıldız).</li>
+<li>Adres silinince placeholder &quot;Mahalle, cadde, no&quot; alanın ortasında kalıyor, kaymıyor.</li>
+<li>Adres boşken Kaydet: alan kırmızı, &quot;Bu alan zorunlu&quot;, kayıt yapılmadı; lokasyon adresi değişmedi.</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>&quot;Lokasyonu kapat&quot; butonuna basılmadı.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/537-crop.jpg" alt="Sol: placeholder yerinde; sağ: Bu alan zorunlu"><figcaption>Sol: placeholder yerinde; sağ: Bu alan zorunlu<br><code>537-crop.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18-merve/537-kaydet.jpg" alt="Boş adresle kaydet"><figcaption>Boş adresle kaydet<br><code>537-kaydet.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı
+**Sonuç:** ✅ Düzeldi
+
+- Adres alanı &quot;Adres *&quot; (kırmızı yıldız).
+- Adres silinince placeholder &quot;Mahalle, cadde, no&quot; alanın ortasında kalıyor, kaymıyor.
+- Adres boşken Kaydet: alan kırmızı, &quot;Bu alan zorunlu&quot;, kayıt yapılmadı; lokasyon adresi değişmedi.
+
+**Not:**
+- &quot;Lokasyonu kapat&quot; butonuna basılmadı.
+
+**Ekler:** 537-crop.jpg, 537-kaydet.jpg</pre></details></section>
+<section class="issue" id="DOC-539"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-539">DOC-539</a><h2>“Randevu Sayfası” ekranında unvan seçimine tıklanamıyor ve Görünen Ad alanına tıklandığında yazı kayıyor</h2><div class="mut">DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı</div><ul>
+<li>Unvan (&quot;Yok&quot;) dokununca liste açılıyor: Yok, Prof. Dr., Doç. Dr., Uzm. Dr., Op. Dr., Dr.</li>
+<li>Görünen Ad alanına dokununca yazı yerinde kalıyor (önce/sonra aynı hizada).</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Seçim kaydedilmedi.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/539-unvan.jpg" alt="Unvan listesi açık"><figcaption>Unvan listesi açık<br><code>539-unvan.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18-merve/539-ad-crop.jpg" alt="Üst: odak öncesi, alt: odak sonrası"><figcaption>Üst: odak öncesi, alt: odak sonrası<br><code>539-ad-crop.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı
+**Sonuç:** ✅ Düzeldi
+
+- Unvan (&quot;Yok&quot;) dokununca liste açılıyor: Yok, Prof. Dr., Doç. Dr., Uzm. Dr., Op. Dr., Dr.
+- Görünen Ad alanına dokununca yazı yerinde kalıyor (önce/sonra aynı hizada).
+
+**Not:**
+- Seçim kaydedilmedi.
+
+**Ekler:** 539-unvan.jpg, 539-ad-crop.jpg</pre></details></section>
+<section class="issue" id="DOC-540"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-540">DOC-540</a><h2>Hizmet ücretine çok uzun bir değer girildiğinde uyarı verilmeden kaydetme başarısız oluyor</h2><div class="mut">DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı</div><ul>
+<li>Ücret alanına 20 rakam yazıldı; alan 10 rakamda duruyor (1234567890).</li>
+<li>Kaydet: alan kırmızı, &quot;Ücret en fazla 1.000.000 olabilir.&quot; uyarısı; pencere açık kalıyor, listeye dönülmüyor.</li>
+<li>Kaydetmeden çıkınca ücret &quot;Ücretsiz&quot; olarak kaldı.</li>
+</ul>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/540-kaydet.jpg" alt="Uzun ücret: uyarı, pencere açık"><figcaption>Uzun ücret: uyarı, pencere açık<br><code>540-kaydet.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı
+**Sonuç:** ✅ Düzeldi
+
+- Ücret alanına 20 rakam yazıldı; alan 10 rakamda duruyor (1234567890).
+- Kaydet: alan kırmızı, &quot;Ücret en fazla 1.000.000 olabilir.&quot; uyarısı; pencere açık kalıyor, listeye dönülmüyor.
+- Kaydetmeden çıkınca ücret &quot;Ücretsiz&quot; olarak kaldı.
+
+**Ekler:** 540-kaydet.jpg</pre></details></section>
+<section class="issue" id="DOC-541"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-541">DOC-541</a><h2>“Paket Ekle” ekranında zorunlu alanlar işaretlenmemiş</h2><div class="mut">DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı</div><ul>
+<li>Paket Ekle: &quot;Paket Adı *&quot;, &quot;Bağlı Hizmet *&quot;, &quot;Seans sayısı *&quot; kırmızı yıldızlı; diğer formlarla aynı görünüm.</li>
+</ul>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/541-form.jpg" alt="Paket Ekle formu"><figcaption>Paket Ekle formu<br><code>541-form.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı
+**Sonuç:** ✅ Düzeldi
+
+- Paket Ekle: &quot;Paket Adı *&quot;, &quot;Bağlı Hizmet *&quot;, &quot;Seans sayısı *&quot; kırmızı yıldızlı; diğer formlarla aynı görünüm.
+
+**Ekler:** 541-form.jpg</pre></details></section>
+<section class="issue" id="DOC-542"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-542">DOC-542</a><h2>Ayarlar ekranında “Medifinder” seçeneğine tıklanamıyor</h2><div class="mut">DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı</div><ul>
+<li>Ayarlar &gt; Tercihler ve destek &gt; Medifinder satırında &quot;Yakında&quot; etiketi var (ok yok); diğer hazır olmayan satırlarla aynı.</li>
+</ul>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/542-medifinder.jpg" alt="Medifinder · Yakında"><figcaption>Medifinder · Yakında<br><code>542-medifinder.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı
+**Sonuç:** ✅ Düzeldi
+
+- Ayarlar &gt; Tercihler ve destek &gt; Medifinder satırında &quot;Yakında&quot; etiketi var (ok yok); diğer hazır olmayan satırlarla aynı.
+
+**Ekler:** 542-medifinder.jpg</pre></details></section>
+<section class="issue" id="DOC-543"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-543">DOC-543</a><h2>Takvim ekranında “Randevu Oluştur” butonu sola yaslanmış görüntüleniyor</h2><div class="mut">DC Android 1.0.2 (18) · Samsung Galaxy A17 (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Ka</div><ul>
+<li>Takvim &gt; Günlük &gt; 25 Kasım (&quot;Bu gün randevu yok&quot;): &quot;Randevu Oluştur&quot; butonu ortalı (buton 381–697 px, ekran ortası 540).</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Kurulumu tamamlanmamış hesapta aynı yerde &quot;Kuruluma devam et&quot; çıkıyor; o da ortalı.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/543-bos-gun.jpg" alt="Boş gün: Randevu Oluştur ortalı"><figcaption>Boş gün: Randevu Oluştur ortalı<br><code>543-bos-gun.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Samsung Galaxy A17 (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Ka
+**Sonuç:** ✅ Düzeldi
+
+- Takvim &gt; Günlük &gt; 25 Kasım (&quot;Bu gün randevu yok&quot;): &quot;Randevu Oluştur&quot; butonu ortalı (buton 381–697 px, ekran ortası 540).
+
+**Not:**
+- Kurulumu tamamlanmamış hesapta aynı yerde &quot;Kuruluma devam et&quot; çıkıyor; o da ortalı.
+
+**Ekler:** 543-bos-gun.jpg</pre></details></section>
+<section class="issue" id="DOC-544"><span class="pill part">Değişmedi (tasarım kararı)</span> <a href="https://linear.app/lokalde/issue/DOC-544">DOC-544</a><h2>Hizmet Kataloğu ekranında “Düzenle” buton yazıları sola yaslanmış görüntüleniyor</h2><div class="mut">DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı</div><ul>
+<li>Hizmet kartlarındaki &quot;Düzenle&quot; yazısı hâlâ sola yaslı; tüm kartlarda aynı hizada.</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Hakan&#x27;ın 9 Kasım yorumuna göre kod değişmedi; kart içi satır butonları uygulamanın her yerinde sola yaslı olduğu için ürün kararıyla böyle kalıyor. Ürün onayıyla kapatılabilir.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/544-katalog.jpg" alt="Düzenle sola yaslı"><figcaption>Düzenle sola yaslı<br><code>544-katalog.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı
+**Sonuç:** 🟡 Değişmedi (tasarım kararı)
+
+- Hizmet kartlarındaki &quot;Düzenle&quot; yazısı hâlâ sola yaslı; tüm kartlarda aynı hizada.
+
+**Not:**
+- Hakan&#x27;ın 9 Kasım yorumuna göre kod değişmedi; kart içi satır butonları uygulamanın her yerinde sola yaslı olduğu için ürün kararıyla böyle kalıyor. Ürün onayıyla kapatılabilir.
+
+**Ekler:** 544-katalog.jpg</pre></details></section>
+<section class="issue" id="DOC-547"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-547">DOC-547</a><h2>Profilde “Dil Ekle” listesinde diller isim yerine kod olarak görüntüleniyor</h2><div class="mut">DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı</div><ul>
+<li>Profil &gt; Diller &gt; Dil Ekle listesi adlarla: Almanca, Arapça, Çince, Endonezce, Farsça, Felemenkçe, Fransızca, Hintçe, İngilizce…</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Profile dil eklenmedi; eklenmiş dilin adla görünmesi (2. kriter) ayrıca denenmedi.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/547-dil-ekle.jpg" alt="Dil Ekle listesi"><figcaption>Dil Ekle listesi<br><code>547-dil-ekle.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı
+**Sonuç:** ✅ Düzeldi
+
+- Profil &gt; Diller &gt; Dil Ekle listesi adlarla: Almanca, Arapça, Çince, Endonezce, Farsça, Felemenkçe, Fransızca, Hintçe, İngilizce…
+
+**Not:**
+- Profile dil eklenmedi; eklenmiş dilin adla görünmesi (2. kriter) ayrıca denenmedi.
+
+**Ekler:** 547-dil-ekle.jpg</pre></details></section>
+<section class="issue" id="DOC-550"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-550">DOC-550</a><h2>Bekleme listesine eklerken geçersiz saat girilebiliyor ve uyarı gösterilmiyor</h2><div class="mut">DC Android 1.0.2 (18) · Samsung Galaxy A17 (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Ka</div><ul>
+<li>Hasta Ayca Ka, hizmet Muayene; Başlangıç 24:00, Bitiş 29:00 &gt; Listeye ekle: iki alan kırmızı, &quot;Geçerli bir saat girin (00:00–23:59).&quot;; kayıt yapılmadı.</li>
+<li>Başlangıç 15:00, Bitiş 10:00: &quot;Başlangıç bitişten önce olmalı; ikisini birlikte gir.&quot;</li>
+<li>Vazgeç sonrası bekleme listesi boş; buton yazısı &quot;Bekleme listesine ekle&quot;.</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Küçük: geçersiz saatte aynı uyarı üç kez yazıyor (iki alanın altında ve formun altında).</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/550-sonuc.jpg" alt="24:00 / 29:00 uyarıları"><figcaption>24:00 / 29:00 uyarıları<br><code>550-sonuc.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18-merve/550-ters.jpg" alt="15:00 / 10:00 uyarısı"><figcaption>15:00 / 10:00 uyarısı<br><code>550-ters.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18-merve/550-liste-sonra.jpg" alt="Liste boş, buton yazısı"><figcaption>Liste boş, buton yazısı<br><code>550-liste-sonra.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Samsung Galaxy A17 (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Ka
+**Sonuç:** ✅ Düzeldi
+
+- Hasta Ayca Ka, hizmet Muayene; Başlangıç 24:00, Bitiş 29:00 &gt; Listeye ekle: iki alan kırmızı, &quot;Geçerli bir saat girin (00:00–23:59).&quot;; kayıt yapılmadı.
+- Başlangıç 15:00, Bitiş 10:00: &quot;Başlangıç bitişten önce olmalı; ikisini birlikte gir.&quot;
+- Vazgeç sonrası bekleme listesi boş; buton yazısı &quot;Bekleme listesine ekle&quot;.
+
+**Not:**
+- Küçük: geçersiz saatte aynı uyarı üç kez yazıyor (iki alanın altında ve formun altında).
+
+**Ekler:** 550-sonuc.jpg, 550-ters.jpg, 550-liste-sonra.jpg</pre></details></section>
+<section class="issue" id="DOC-571"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-571">DOC-571</a><h2>Yeni görev eklerken bitiş tarihi olarak geçmiş bir tarih seçilebiliyor</h2><div class="mut">DC Android 1.0.2 (18) · Samsung Galaxy A17 (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Ka</div><ul>
+<li>Ana Sayfa &gt; Yeni Görev &gt; Bitiş tarihi: bugünden önceki günler (Kasım 1–8, Ekim&#x27;in tamamı) soluk.</li>
+<li>Geçmiş bir güne (5 Kasım) dokununca seçilmiyor; alan &quot;Tarih seç&quot; olarak kalıyor.</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Hesapta görev olmadığı için Görev düzenleme ekranı denenmedi. Görev oluşturulmadı.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/571-takvim.jpg" alt="Kasım: geçmiş günler soluk"><figcaption>Kasım: geçmiş günler soluk<br><code>571-takvim.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18-merve/571-ekim.jpg" alt="Ekim: tümü soluk"><figcaption>Ekim: tümü soluk<br><code>571-ekim.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Samsung Galaxy A17 (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Ka
+**Sonuç:** ✅ Düzeldi
+
+- Ana Sayfa &gt; Yeni Görev &gt; Bitiş tarihi: bugünden önceki günler (Kasım 1–8, Ekim&#x27;in tamamı) soluk.
+- Geçmiş bir güne (5 Kasım) dokununca seçilmiyor; alan &quot;Tarih seç&quot; olarak kalıyor.
+
+**Not:**
+- Hesapta görev olmadığı için Görev düzenleme ekranı denenmedi. Görev oluşturulmadı.
+
+**Ekler:** 571-takvim.jpg, 571-ekim.jpg</pre></details></section>
+<section class="issue" id="DOC-526"><span class="pill part">Kısmen düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-526">DOC-526</a><h2>“Sahip Yetkileri” ekranında değiştirilemeyen switch’ler aktif ve düzenlenebilir gibi görünüyor</h2><div class="mut">DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap merve test deneme (denemerveler kliniği)</div><ul>
+<li>Sahip Yetkileri ekranının üstüne &quot;Yakında · Rol yetkileri şimdilik sabit; rolleri ve kişiye özel istisnaları düzenleme yakında geliyor.&quot; bilgisi eklenmiş.</li>
+<li>Switch&#x27;lere dokununca değer değişmiyor.</li>
+<li>Switch&#x27;ler hâlâ soluk değil: açık olanlar parlak yeşil, aktif görünüyor; dokununca ayrıca bir bilgi çıkmıyor (kriter: soluk görünüm + dokununca bilgi).</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Gözlem: Sahip rol özeti &quot;1 kişi · 10/10 yetki açık&quot; diyor, ama ekranda &quot;Yakında&quot; etiketli 4 yetki (hasta adları, iletişim, fiyat, ciro) kapalı görünüyor.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/526-sahip.jpg" alt="Sahip: 10/10 yetki açık"><figcaption>Sahip: 10/10 yetki açık<br><code>526-sahip.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18-merve/526-yetkiler.jpg" alt="Yakında bilgisi, switch&#x27;ler aktif görünümde"><figcaption>Yakında bilgisi, switch&#x27;ler aktif görünümde<br><code>526-yetkiler.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap merve test deneme (denemerveler kliniği)
+**Sonuç:** 🟡 Kısmen düzeldi
+
+- Sahip Yetkileri ekranının üstüne &quot;Yakında · Rol yetkileri şimdilik sabit; rolleri ve kişiye özel istisnaları düzenleme yakında geliyor.&quot; bilgisi eklenmiş.
+- Switch&#x27;lere dokununca değer değişmiyor.
+- Switch&#x27;ler hâlâ soluk değil: açık olanlar parlak yeşil, aktif görünüyor; dokununca ayrıca bir bilgi çıkmıyor (kriter: soluk görünüm + dokununca bilgi).
+
+**Not:**
+- Gözlem: Sahip rol özeti &quot;1 kişi · 10/10 yetki açık&quot; diyor, ama ekranda &quot;Yakında&quot; etiketli 4 yetki (hasta adları, iletişim, fiyat, ciro) kapalı görünüyor.
+
+**Ekler:** 526-sahip.jpg, 526-yetkiler.jpg</pre></details></section>
+<section class="issue" id="DOC-527"><span class="pill part">Kısmen doğrulandı</span> <a href="https://linear.app/lokalde/issue/DOC-527">DOC-527</a><h2>Yönetici rolüne davet gönderildi uyarısı alınmasına rağmen davet e-postası gelmiyor</h2><div class="mut">DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap merve test deneme (denemerveler kliniği)</div><ul>
+<li>Roller ve Yetkiler &gt; Meslektaşını davet et (Ad soyad, E-posta) ile ayca.kayacali@lokalde.com davet edildi (16:05); &quot;Davet oluşturuldu&quot; penceresi çıktı.</li>
+<li>E-posta 16:06&#x27;da gelen kutusuna ulaştı: gönderen DoctorCalendar &lt;no-reply@mail.medifinder.com&gt;, konu &quot;denemerveler sizi DoctorCalendar ekibine davet etti&quot;, içinde katılım bağlantısı (apiv3.doctorcalendar.com/invite/…).</li>
+<li>Bağlantı davet akışı yerine DoctorCalendar web giriş sayfasını (İngilizce &quot;Sign in&quot;) açıyor; sayfada davet/klinik bilgisi yok. Tester&#x27;ın girişi &quot;Incorrect email or password&quot; verdi, kabul akışı tamamlanamadı.</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Mobil davet formunda rol seçimi yok; davet Doktor rolüyle gidiyor (issue&#x27;daki Yönetici rolüne davet mobilde yok).</li><li>&quot;Gönderim başarısız olursa hata göster&quot; maddesi Erkam&#x27;ın notuna göre bu düzeltmenin kapsamında değil.</li><li>Davet Merve&#x27;nin hesabını klinik türüne çevirdi (Roller menüsü açıldı).</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/davet-sonuc.jpg" alt="Davet oluşturuldu penceresi"><figcaption>Davet oluşturuldu penceresi<br><code>davet-sonuc.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap merve test deneme (denemerveler kliniği)
+**Sonuç:** 🟡 Kısmen doğrulandı
+
+- Roller ve Yetkiler &gt; Meslektaşını davet et (Ad soyad, E-posta) ile ayca.kayacali@lokalde.com davet edildi (16:05); &quot;Davet oluşturuldu&quot; penceresi çıktı.
+- E-posta 16:06&#x27;da gelen kutusuna ulaştı: gönderen DoctorCalendar &lt;no-reply@mail.medifinder.com&gt;, konu &quot;denemerveler sizi DoctorCalendar ekibine davet etti&quot;, içinde katılım bağlantısı (apiv3.doctorcalendar.com/invite/…).
+- Bağlantı davet akışı yerine DoctorCalendar web giriş sayfasını (İngilizce &quot;Sign in&quot;) açıyor; sayfada davet/klinik bilgisi yok. Tester&#x27;ın girişi &quot;Incorrect email or password&quot; verdi, kabul akışı tamamlanamadı.
+
+**Not:**
+- Mobil davet formunda rol seçimi yok; davet Doktor rolüyle gidiyor (issue&#x27;daki Yönetici rolüne davet mobilde yok).
+- &quot;Gönderim başarısız olursa hata göster&quot; maddesi Erkam&#x27;ın notuna göre bu düzeltmenin kapsamında değil.
+- Davet Merve&#x27;nin hesabını klinik türüne çevirdi (Roller menüsü açıldı).
+
+**Ekler:** davet-sonuc.jpg</pre></details></section>
+<section class="issue" id="DOC-528"><span class="pill ok">Düzeldi</span> <a href="https://linear.app/lokalde/issue/DOC-528">DOC-528</a><h2>Roller ve Yetkiler” ekranında arama yapıldığında sağ üstteki rol sayısı güncellenmiyor</h2><div class="mut">DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap merve test deneme (denemerveler kliniği)</div><ul>
+<li>Başta &quot;3 rol&quot; (Sahip, Yönetici, Doktor).</li>
+<li>&quot;Dok&quot; aranınca &quot;1 rol&quot;, yalnız Doktor listeleniyor.</li>
+<li>&quot;Yo&quot; aranınca &quot;Rol bulunamadı&quot; ve &quot;0 rol&quot;.</li>
+<li>Arama temizlenince yeniden &quot;3 rol&quot;.</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>&quot;Yo&quot; Türkçe &quot;Yönetici&quot; ile eşleşmiyor (ö ≠ o); issue&#x27;daki örnek de &quot;Rol bulunamadı&quot; veriyordu.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/528-once.jpg" alt="Başta 3 rol"><figcaption>Başta 3 rol<br><code>528-once.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18-merve/528-dok.jpg" alt="Dok: 1 rol"><figcaption>Dok: 1 rol<br><code>528-dok.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18-merve/528-yok.jpg" alt="Yo: 0 rol"><figcaption>Yo: 0 rol<br><code>528-yok.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18-merve/528-temiz.jpg" alt="Temizlenince 3 rol"><figcaption>Temizlenince 3 rol<br><code>528-temiz.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** DC Android 1.0.2 (18) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap merve test deneme (denemerveler kliniği)
+**Sonuç:** ✅ Düzeldi
+
+- Başta &quot;3 rol&quot; (Sahip, Yönetici, Doktor).
+- &quot;Dok&quot; aranınca &quot;1 rol&quot;, yalnız Doktor listeleniyor.
+- &quot;Yo&quot; aranınca &quot;Rol bulunamadı&quot; ve &quot;0 rol&quot;.
+- Arama temizlenince yeniden &quot;3 rol&quot;.
+
+**Not:**
+- &quot;Yo&quot; Türkçe &quot;Yönetici&quot; ile eşleşmiyor (ö ≠ o); issue&#x27;daki örnek de &quot;Rol bulunamadı&quot; veriyordu.
+
+**Ekler:** 528-once.jpg, 528-dok.jpg, 528-yok.jpg, 528-temiz.jpg</pre></details></section>
+<section class="issue" id="MF-5654"><span class="pill part">Kısmen düzeldi</span> <a href="https://linear.app/lokalde/issue/MF-5654">MF-5654</a><h2>Topluluk ekranında varsayılan sıralama “En Yeni” olmalı, “For You” seçeneği şimdilik kapatılmalı</h2><div class="mut">MediFinder Android 1.6.7 (252) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı</div><ul>
+<li>Topluluk &gt; Akış açılınca sıralama &quot;En yeni&quot; seçili.</li>
+<li>Sıralama penceresinde (&quot;Akışını seç&quot;) yalnız &quot;En yeni&quot; ve &quot;Popüler&quot; var; &quot;For You&quot; yok.</li>
+<li>Gönderiler yeniden eskiye sıralı (6 g, 1 hf, 1 hf, …).</li>
+<li>Uygulama kapatılıp açılınca sıralama yeniden &quot;En yeni&quot;.</li>
+<li>Ancak &quot;Popüler&quot; seçip Ana Sayfa&#x27;ya geçip Topluluk&#x27;a dönünce &quot;Popüler&quot; seçili kalıyor (kriter: ekrandan çıkıp girince yine &quot;En yeni&quot;).</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Sekme değiştirmenin &quot;ekrandan çıkmak&quot; sayılıp sayılmadığı netleşmeli; sayılıyorsa bu kriter karşılanmıyor.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="doc-retest-b18-merve/5654-1.jpg" alt="Varsayılan: En yeni"><figcaption>Varsayılan: En yeni<br><code>5654-1.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18-merve/5654-2.jpg" alt="Seçenekler: En yeni, Popüler"><figcaption>Seçenekler: En yeni, Popüler<br><code>5654-2.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18-merve/5654-kiyas.jpg" alt="Popüler seçip sekme değiştirince Popüler kalıyor"><figcaption>Popüler seçip sekme değiştirince Popüler kalıyor<br><code>5654-kiyas.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="doc-retest-b18-merve/5654-yeniden-crop.jpg" alt="Uygulama yeniden açılınca En yeni"><figcaption>Uygulama yeniden açılınca En yeni<br><code>5654-yeniden-crop.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** MediFinder Android 1.6.7 (252) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı
+**Sonuç:** 🟡 Kısmen düzeldi
+
+- Topluluk &gt; Akış açılınca sıralama &quot;En yeni&quot; seçili.
+- Sıralama penceresinde (&quot;Akışını seç&quot;) yalnız &quot;En yeni&quot; ve &quot;Popüler&quot; var; &quot;For You&quot; yok.
+- Gönderiler yeniden eskiye sıralı (6 g, 1 hf, 1 hf, …).
+- Uygulama kapatılıp açılınca sıralama yeniden &quot;En yeni&quot;.
+- Ancak &quot;Popüler&quot; seçip Ana Sayfa&#x27;ya geçip Topluluk&#x27;a dönünce &quot;Popüler&quot; seçili kalıyor (kriter: ekrandan çıkıp girince yine &quot;En yeni&quot;).
+
+**Not:**
+- Sekme değiştirmenin &quot;ekrandan çıkmak&quot; sayılıp sayılmadığı netleşmeli; sayılıyorsa bu kriter karşılanmıyor.
+
+**Ekler:** 5654-1.jpg, 5654-2.jpg, 5654-kiyas.jpg, 5654-yeniden-crop.jpg</pre></details></section>
+<div id="lb" onclick="this.style.display='none'"><img alt=""></div>
+<script>document.querySelectorAll('figure img').forEach(function(m){m.onclick=function(){var l=document.getElementById('lb');l.querySelector('img').src=m.src;l.style.display='flex'}})</script>
+</main></body></html>

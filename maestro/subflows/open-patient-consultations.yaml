@@ -1,0 +1,17 @@
+# Opens the signed-in patient's "Konsültasyonlar" (HealthConsultationsScreen)
+# from the "Tümünü gör" of the Sen tab's "Konsültasyonlar" section and waits
+# for its chips. Start on a screen with the tab bar.
+appId: ${APP_ID}
+---
+- tapOn: "Sen"
+- scrollUntilVisible:
+    element: "İlaçlar"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    text: "Tümünü gör"
+    below: "Konsültasyonlar"
+    above: "İlaçlar"
+- extendedWaitUntil:
+    visible: "Tümü \\([0-9]+\\)"
+    timeout: 15000

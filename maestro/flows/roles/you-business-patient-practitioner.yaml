@@ -174,5 +174,5 @@ tags:
 - takeScreenshot: hekim-bekleyen-istekler
 - back
 - extendedWaitUntil:
-    visible: "Gelişmiş özellikler"
+    visible: "Genel özellikler"
     timeout: 10000

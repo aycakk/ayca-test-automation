@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Uygulama | `mf-mobile` (ekran listesi `docs/app-map.md`'den) |
-| Ekran listesi | `docs/app-map.md` bölüm 2 (95 ekran) ve bölüm 2.13 (rota olmayan 15 global pencere ve katman) |
+| Ekran listesi | `docs/app-map.md` bölüm 2 (95 ekran) ve bölüm 2.13 (rota olmayan 16 global pencere ve katman) |
 | Otomatik testler | `maestro/flows/` altında 33 akış: `auth/` 24 (smoke 2, regression 21, known-bug 1; 3'ü yalnız Android), `home/` 4 (1'i yalnız Android), `account/` 1, `community/` 2, `roles/` 2 (regression 1, known-bug 1), `quote/` 1; `account/`, `community/`, `roles/` ve `quote/` yalnız Android. Bütün akışlar 2026-11-04'te emülatörde koşuldu |
-| Manuel senaryolar | `docs/test-cases/` altında 15 dosyada 196 senaryo (P0 6, P1 117, P2 73; sayılar dosya dosya `docs/test-cases/README.md`'de). `auth-session.md` 36 (`qa-automation`'dan aktarıldı), `home.md` 20 (2026-11-02, koddan). Test planı `219c80d0-9ad24e77` (2026-11-03) 16 taslak ekledi. 2026-11-05'te Giriş ve Ana sayfa dışındaki bütün alanlar `9ad24e77` kodundan modül başına 5–13 senaryoya tamamlandı (123 yeni taslak; yeni dosyalar `profile.md` TC-UZMAN ve `onboarding.md` TC-ACILIS). Taslaklar ilk koşuda gözden geçirilir |
+| Manuel senaryolar | `docs/test-cases/` altında 15 dosyada 205 senaryo (P0 6, P1 125, P2 74; sayılar dosya dosya `docs/test-cases/README.md`'de). `auth-session.md` 36 (`qa-automation`'dan aktarıldı), `home.md` 20 (2026-11-02, koddan). Test planı `219c80d0-9ad24e77` (2026-11-03) 16 taslak ekledi. 2026-11-05'te Giriş ve Ana sayfa dışındaki bütün alanlar `9ad24e77` kodundan modül başına 5–13 senaryoya tamamlandı (123 yeni taslak; yeni dosyalar `profile.md` TC-UZMAN ve `onboarding.md` TC-ACILIS). Taslaklar ilk koşuda gözden geçirilir |
 | Platform | Android, gerçek cihaz (Samsung SM-A176U1). iOS yolu scriptlerde duruyor, bu kapsam tablosu Android içindir |
 
 **Durumlar**
@@ -19,10 +19,10 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 
 ## Özet
 
-| | Ekran (95) | Global pencere ve katman (15) |
+| | Ekran (95) | Global pencere ve katman (16) |
 |---|---|---|
 | Otomatik test edilen (tamamen ya da kısmen) | 16 | 3 |
-| Yalnız elle test edilen | 58 | 10 |
+| Yalnız elle test edilen | 58 | 11 |
 | Ölü rota | 10 | 1 |
 | Boşluk | 11 | 1 |
 
@@ -41,7 +41,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 | 9 | "Ücretsiz teklif al" (misafir ve girişli) | Kısmen | `quote/places-summary-by-country` (misafir: yer adımı ve "Teklif özetin"in yer satırı), `quote/step-navigation-locks` (misafir: dört adımın geçişleri, "Devam" kilitleri, "En az bir yer seç", geri oku ve geri tuşu), `quote/contact-step-validation` (misafir ve hasta: iletişim adımının alanları, hata metinleri, telefon kilidi, hesaptan ön dolgu), `quote/draft-resume-legal-signout` (taslak kapatıp açınca ve yeniden başlatınca sürer, yasal bağlantılar, "Düzenle", çıkışta silinir), `quote/draft-kvkk-link-document` (known-bug, BUG-010) | TC-TEKLIF-001–007 | gönderim onay gerekli; kalan adımlar elle |
 | 10 | Teklif → hesap → giriş bağlantısı → Talebim | Boşluk | — | — | — |
 | 11 | Talebim: teklifler ve klinik seçimi | Boşluk | — | — | — |
-| 12 | Doğrudan konsültasyon ve kliniğin yanıtı | Boşluk | — | — | — |
+| 12 | Doğrudan konsültasyon ve kliniğin yanıtı | Kısmen | `quote/guest-consultation-entry-points` (misafir: ana sayfa kartı ve profil düğmesi aynı formu açar), `quote/patient-consultation-submit-cancel` (hasta: kendi hekimimize talep, düğmenin pasifleşmesi, Konsültasyonlar'da kart, ayrıntı, iptal), `quote/guest-consultation-submit` (known-bug: misafir talebi 401) | TC-TEKLIF-013–015, TC-TEKLIF-011 | kliniğin yanıtı: test verisi (TC-LEAD-012); misafir gönderimi bilinen hata |
 | 13 | Mesajlaşma (metin, medya, ses) | Boşluk | — | — | — |
 | 14 | Lead satın alma | Boşluk | — | — | — |
 | 15 | Kredi ve abonelik ödemesi | Boşluk | — | — | — |
@@ -93,7 +93,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 
 | # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
-| 23 | `ExploreHome` | Herkes | `home/nearby-location-denied` (Yakınımdakiler: izin reddi penceresi, yalnız Android), `home/guest-messages-shortcut-auth` (misafirde Hızlı erişim "Mesajlar": giriş penceresi), `home/patient-home-top` (hesapla üst çubuk: kimlik çipi, zil, "Senin için" sırası) | TC-ANASAYFA-001–020, TC-ACIL-004, 007, TC-ACILIS-003, 004 | Otomatik | yok (bugün otomatikleşebilir); üyede eczane araması: onay gerekli, gerçek cihaz; konumun Ayarlar'dan açılması (019, 020) elle kalır |
+| 23 | `ExploreHome` | Herkes | `home/nearby-location-denied` (Yakınımdakiler: izin reddi penceresi, yalnız Android), `home/guest-messages-shortcut-auth` (misafirde Hızlı erişim "Mesajlar": giriş penceresi), `home/patient-home-top` (hesapla üst çubuk: kimlik çipi, zil, "Senin için" sırası) | TC-ANASAYFA-001–020, TC-ACIL-004, 007, TC-ACILIS-003, 004, TC-ANASAYFA-021 | Otomatik | yok (bugün otomatikleşebilir); üyede eczane araması: onay gerekli, gerçek cihaz; konumun Ayarlar'dan açılması (019, 020) elle kalır |
 | 24 | `SearchExplore` | Herkes | `search/explore-first-view` (misafir ve hasta: arama kutusu, kategoriler, popüler aramalar, ülkeler; "Son ziyaretler" yalnız hastada, ilk ziyaretin profili; yalnız Android) | TC-ARAMA-005, 006 | Kısmen | TC-ARAMA-006 yok (bugün otomatikleşebilir); iOS'ta denenmedi |
 | 25 | `SearchFocus` (Keşfet) | Herkes | — | TC-ARAMA-008 | Elle | yok (bugün otomatikleşebilir) |
 | 26 | `SearchResults` (Keşfet) | Herkes | `search/results-users-posts-empty` (misafir: beş sekme, Kullanıcılar satırı profile, Gönderiler kartında beğeni/kaydet giriş penceresi, gönderi ayrıntısı, sonraki sayfalar, eşleşmeyen sözcükte her sekmenin boş durumu; yalnız Android) | TC-ARAMA-001–004 (hangi rotada koştuğu doğrulanmalı), TC-ARAMA-006, 009, 010 | Kısmen | BUG-009 (boş "Gönderiler" metni); TC-ARAMA-001–004, 006, 010 bugün otomatikleşebilir |
@@ -106,7 +106,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 | # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
 | 30 | `UserProfileScreen` | Herkes | `notifications/cold-start-post-link-queue` (`medifinder://users/<kullanıcı adı>` hekim profilini açar; yalnız Android), `profile/patient-you-dashboard-health` (hastanın "Profil önizlemesini gör"ü: kendi kullanıcı adı, gönderi ve takipçi sayısı; yalnız Android) | TC-UZMAN-010, 011, TC-BILDIRIM-006, 007 | Kısmen | gerçek cihaz |
-| 31 | `ProfileDetailScreen` | Herkes | `profile/guest-profile-first-view` (misafir: "dis" aramasındaki ilk hekim ve ilk kurum; üst kart, sayılar, düğmeler, sahiplenme şeridi, dört sekme ve boş durumları, değerlendirme bölümü, aşağı çekerek yenileme; yalnız Android), `profile/guest-profile-actions-auth` (misafir: konsültasyon, takip, yer imi, İletişim'in mesaj ve site satırları, "⋯" menüsünün bildir ve engelle'si, değerlendirme ve sahiplenme giriş penceresini açar; yalnız Android), `profile/patient-profile-consultation-form` (hasta: konsültasyon düğmesi ve hizmetin "Teklif al"ı formu açar, gönderilmeden geri dönülür; yalnız Android) | TC-UZMAN-001–006, 008, 010, TC-ROL-006 | Kısmen | onay gerekli; test verisi; TC-UZMAN-003, 006 bugün otomatikleşebilir |
+| 31 | `ProfileDetailScreen` | Herkes | `profile/guest-profile-first-view` (misafir: "dis" aramasındaki ilk hekim ve ilk kurum; üst kart, sayılar, düğmeler, sahiplenme şeridi, dört sekme ve boş durumları, değerlendirme bölümü, aşağı çekerek yenileme; yalnız Android), `profile/guest-profile-actions-auth` (misafir: konsültasyon düğmesi formu açar; takip, yer imi, İletişim'in mesaj ve site satırları, "⋯" menüsünün bildir ve engelle'si, değerlendirme ve sahiplenme giriş penceresini açar; yalnız Android), `profile/patient-profile-consultation-form` (hasta: konsültasyon düğmesi ve hizmetin "Teklif al"ı formu açar, gönderilmeden geri dönülür; yalnız Android) | TC-UZMAN-001–006, 008, 010, TC-ROL-006, TC-UZMAN-012–015 (randevu kartı) | Kısmen | onay gerekli; test verisi; TC-UZMAN-003, 006 bugün otomatikleşebilir |
 | 32 | `WriteReview` | Oturumlu | — | TC-UZMAN-007–009 | Elle | onay gerekli; test verisi |
 | 33 | `ProviderPagerModal` | — | — | — | Ölü rota | İçerik kaldırılmış |
 
@@ -129,7 +129,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 
 | # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
-| 43 | `Inbox` | Oturumlu (misafirde giriş penceresi) | `home/patient-home-top` (zil "Bildirimler" sekmesini, Hızlı erişim "Mesajlar" sekmesini açar) | TC-ANASAYFA-016, TC-MESAJ-001, 003, 009, 010, 012, TC-BILDIRIM-001, 002, 004 | Kısmen | mesaj listesi ve sohbet yok |
+| 43 | `Inbox` | Oturumlu (misafirde giriş penceresi) | `home/patient-home-top` (zil "Bildirimler" sekmesini, Hızlı erişim "Mesajlar" sekmesini açar) | TC-ANASAYFA-016, TC-MESAJ-001, 003, 009, 010, 012, TC-BILDIRIM-001, 002, 004, TC-BILDIRIM-012 | Kısmen | mesaj listesi ve sohbet yok |
 | 44 | `MessageDetail` | Oturumlu | — | TC-MESAJ-001–008, 010–012, TC-BILDIRIM-004, 005, TC-UZMAN-005, TC-TEKLIF-011 | Elle | test verisi; test hesabı; gerçek cihaz; onay gerekli; erişilebilirlik düzeltmesi; bir kısmı elle kalır |
 | 45 | `NewChat` | Oturumlu | — | TC-MESAJ-002 | Elle | yok (bugün otomatikleşebilir) |
 | 46 | `PDFPreview` | Sohbet kullanıcıları | — | TC-MESAJ-005 | Elle | test hesabı |
@@ -138,7 +138,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 
 | # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
-| 47 | `GeneralConsultation` | Herkes (ekranda koruma yok) | `profile/patient-profile-consultation-form` (profilden açılış: profil notu, profille sınırlı hizmet listesi, "Teklif al"da seçili hizmet; yalnız ilk adım, gönderilmez; yalnız Android) | TC-TEKLIF-003, TC-ANASAYFA-009, TC-TEKLIF-012, TC-UZMAN-003, 004, TC-ROL-006 | Kısmen | gönderim onay gerekli; diğer giriş yolları bugün otomatikleşebilir |
+| 47 | `GeneralConsultation` | Herkes (ekranda koruma yok) | `profile/patient-profile-consultation-form` (profilden açılış: profil notu, profille sınırlı hizmet listesi, "Teklif al"da seçili hizmet; yalnız ilk adım, gönderilmez; yalnız Android), `quote/guest-consultation-entry-points` (misafir: ana sayfa kartı, profil düğmesi ve hizmetin "Teklif al"ı aynı formu açar; yalnız Android), `quote/patient-consultation-submit-cancel` (hasta: iki adım, hesaptan dolu iletişim, gönderim ve tam ekran başarı; kendi hekimimize; yalnız Android), `quote/guest-consultation-submit` (known-bug: misafir gönderimi 401; yalnız Android) | TC-TEKLIF-003, TC-ANASAYFA-009, TC-TEKLIF-012–015, TC-UZMAN-003, 004, TC-ROL-006 | Kısmen | genel form (ülke adımı) ve doğrulamalar bugün otomatikleşebilir; misafir gönderimi bilinen hata |
 | 48 | `MyRequest` | Hasta | — | TC-TEKLIF-009, 010, TC-BILDIRIM-008 | Elle | test verisi; onay gerekli |
 | 49 | `Consultations` | — | — | TC-BILDIRIM-011 | Ölü rota | Yalnız eski push'un `screen` alanı açabilir |
 | 50 | `ConsultationContact` | — | — | — | Ölü rota | Eski akış |
@@ -148,16 +148,16 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 
 | # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
-| 52 | `You` | Oturumlu | `account/medication-add-edit-delete` (hastanın Sen'i: "İlaçlar" > "Tümünü gör", ayar düğmesi; yalnız Android), `profile/patient-you-dashboard-health` (hastanın üst bölümü, profil tamamlama kartı, profil önizleme, bölümlerin "Tümünü gör"ü ve boş durumları; yalnız Android), `roles/page-application-services` (başlıktaki profil menüsü > "Profesyonel profil ekle"; yalnız Android) | TC-PROFIL-001, TC-PROFIL-004, TC-ROL-003–005, 010 | Kısmen | diğer bölümler yok |
+| 52 | `You` | Oturumlu | `account/medication-add-edit-delete` (hastanın Sen'i: "İlaçlar" > "Tümünü gör", ayar düğmesi; yalnız Android), `profile/patient-you-dashboard-health` (hastanın üst bölümü, profil tamamlama kartı, profil önizleme, bölümlerin "Tümünü gör"ü ve boş durumları; yalnız Android), `roles/page-application-services` (başlıktaki profil menüsü > "Profesyonel profil ekle"; yalnız Android), `roles/you-business-patient-practitioner` (hastada ve hekimde hızlı bağlantılar, plan/kredi özeti ve bölümler; yalnız Android) | TC-PROFIL-001, TC-PROFIL-004, TC-ROL-003–005, 010, TC-PROFIL-013 | Kısmen | diğer bölümler yok |
 | 53 | `MyHealth` | Hasta, hekim | `profile/patient-you-dashboard-health` (beş satır ve her birinin ekranı; yalnız Android) | TC-PROFIL-004 | Otomatik | hekim kimliği denenmedi |
 | 54 | `HealthMedications` | Hasta, hekim | `account/medication-add-edit-delete` (liste, "⋯", düzenle ve sil uyarıları; yalnız Android) | TC-PROFIL-001 | Otomatik | — |
 | 55 | `MedicationAdd` | Hasta, hekim | `account/medication-add-edit-delete` (ad, gün, doz, saat, kaydet, düzenle; yalnız Android) | TC-PROFIL-001 | Otomatik | iOS: gün ve saat pencereleri (erişilebilirlik düzeltmesi) |
-| 56 | `HealthAppointments` | Hasta, hekim | `profile/patient-you-dashboard-health` (aylık takvim, "bugün", "Randevularım" boş durumu; yalnız Android) | TC-PROFIL-004 | Otomatik | BUG-012: boş kartta "yok" Android'de kesik (yalnız ekran görüntüsünde) |
-| 57 | `HealthConsultations` | Hasta, hekim | `quote/patient-consultations-filters` (hasta: "Sen"den açılış, sayılı çipler ve toplamı, süzme, boş durum, aşağı çekerek yenileme) | TC-TEKLIF-008, 011 | Kısmen | onay gerekli; e-posta kodu; test verisi; erişilebilirlik düzeltmesi |
+| 56 | `HealthAppointments` | Hasta, hekim | `profile/patient-you-dashboard-health` (aylık takvim, "bugün", boş durum; yalnız Android; 0942703b'de liste sunucudan gelmeye başladı ve "Randevularım" başlığı kalktı: akış güncellenene kadar o pakette ayrıldı) | TC-PROFIL-004, TC-PROFIL-013 | Kısmen | BUG-012: boş kartta "yok" Android'de kesik (yalnız ekran görüntüsünde); randevulu hesap: test verisi; canlıda randevu ucu yok (404) |
+| 57 | `HealthConsultations` | Hasta, hekim | `quote/patient-consultations-filters` (hasta: "Sen"den açılış, sayılı çipler ve toplamı, süzme, boş durum, aşağı çekerek yenileme), `quote/patient-consultation-submit-cancel` (hasta: bekleyen kart, "Konsültasyon Detayı", "Vazgeç", iptal ve "İptal edildi"; yalnız Android) | TC-TEKLIF-008, 011, 015 | Kısmen | e-posta kodu; test verisi (yanıtlanmış talep); erişilebilirlik düzeltmesi |
 | 58 | `MyReviews` | Hasta, hekim | `profile/patient-you-dashboard-health` (yalnız açılış: "Değerlendirmelerim"; yalnız Android) | TC-PROFIL-004, TC-UZMAN-009 | Kısmen | test verisi; onay gerekli |
 | 59 | `YouSettings` | Oturumlu | `account/medication-add-edit-delete` ("Çıkış yap" ve onayı; yalnız Android), `roles/page-application-services` ("Hesap bilgileri" satırı), `profile/settings-sections-person` (hasta ve hekimde bölümler; yalnız Android), `profile/settings-sections-business` (kurumsal profilde bölümler; yazıldı, hesap bekliyor) | TC-PROFIL-001, TC-PROFIL-005 | Kısmen | kurum yöneticisi hesabı girişte reddediliyor (test hesabı) |
 | 60 | `YouSettingsDetail` | Oturumlu | `roles/page-application-services` ("Hesap bilgileri"nin "Konum" satırı; yalnız Android), `profile/settings-sections-person` (hastada "Hesap bilgileri", "Uygulama ayarları"; hekimde "Profesyonel bilgiler"), `profile/settings-sections-business` ("Hesap bilgileri" ve "İşletme bilgileri" kurumsal profilde; hesap bekliyor) | TC-PROFIL-003 (destek talepleri, doğrulanmalı), TC-ROL-002, TC-PROFIL-005 | Kısmen | "Bilgilerim", "İşletme detayları" satırları; kurum yöneticisi hesabı |
-| 61 | `YouSettingsEditor` | Oturumlu | `profile/settings-sections-person` ("Engellenen kullanıcılar" ve "Sosyal medya hesapları" yalnız okunur), `profile/patient-support-tickets-form` ("Destek": liste, filtreler, yeni talep formu; talep gönderilmez), `profile/settings-sections-business` ("Hesabını sil" yalnız okunur; hesap bekliyor) | TC-PROFIL-002 (hesap silme), TC-PROFIL-005–012 | Kısmen | test hesabı; test verisi |
+| 61 | `YouSettingsEditor` | Oturumlu | `profile/settings-sections-person` ("Engellenen kullanıcılar" ve "Sosyal medya hesapları" yalnız okunur), `profile/patient-support-tickets-form` ("Destek": liste, filtreler, yeni talep formu; talep gönderilmez), `profile/settings-sections-business` ("Hesabını sil" yalnız okunur; hesap bekliyor) | TC-PROFIL-002 (hesap silme), TC-PROFIL-005–012, TC-PROFIL-014 | Kısmen | test hesabı; test verisi |
 | 62 | `YouReviewSettingsEditor` | Bekleyen kurum başvurusu sahibi | — | — | Boşluk | — |
 | 63 | `SupportTicketDetail` | Oturumlu | — | TC-PROFIL-010 | Elle | onay gerekli |
 
@@ -165,7 +165,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 
 | # | Ekran / rota | Rol | Otomatik test | Manuel senaryo | Durum | Engel / not |
 |---|---|---|---|---|---|---|
-| 64 | `MyBusiness` | Hekim, kurum yöneticisi ve üyesi | — | TC-LEAD-001, 002, TC-ROL-003, 004, 010, TC-ODEME-006 | Elle | test hesabı; onay gerekli |
+| 64 | `MyBusiness` | Hekim, kurum yöneticisi ve üyesi | `roles/you-business-patient-practitioner` (hekimin satırları, "Yakında" satırları, Atlas bildirimi; yalnız Android), `roles/you-business-provider-admin` (kurumun satırları; kurum hesabının girişi düzelene kadar geçmiyor) | TC-LEAD-001, 002, TC-ROL-003, 004, 010, TC-ODEME-006, TC-ROL-012 | Kısmen | kurum yöneticisi: test hesabı; üye: test hesabı; onay gerekli |
 | 65 | `BusinessLeadPool` | Hekim, kurum yöneticisi | — | TC-LEAD-003–005, 008–011 | Elle | test verisi; erişilebilirlik düzeltmesi; onay gerekli |
 | 66 | `BusinessConsultations` | Hekim, kurum yöneticisi | — | TC-LEAD-005, 012 | Elle | test verisi; onay gerekli; erişilebilirlik düzeltmesi |
 | 67 | `BusinessMessages` | Hekim, kurum yöneticisi | — | TC-MESAJ-011, 012 | Elle | test hesabı |
@@ -174,7 +174,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 | 70 | `BusinessMedia` | Hekim, kurum | — | TC-ROL-004 | Elle | test hesabı |
 | 71 | `BusinessTeam` | Kurum | — | TC-ROL-004, 009, 010 | Elle | test hesabı; onay gerekli |
 | 72 | `BusinessTeamInvite` | Kurum yöneticisi | — | TC-ROL-009, 010 | Elle | onay gerekli |
-| 73 | `BusinessTeamInvitations` | Hekim, kullanıcı, kurum yöneticisi | — | TC-ROL-010 | Elle | onay gerekli |
+| 73 | `BusinessTeamInvitations` | Hekim, kullanıcı, kurum yöneticisi | `roles/you-business-patient-practitioner` (hekimde "Gelen davetler" > "Bekleyen istekler" açılıyor; yalnız Android) | TC-ROL-003, 010 | Kısmen | kabul/ret: onay gerekli |
 | 74 | `TeamInviteJoin` | Herkes (bağlantıyla) | — | TC-ROL-011 | Elle | onay gerekli |
 | 75 | `AtlasMyArticles` | Hekim, kurum | — | — | Boşluk | — |
 
@@ -231,6 +231,7 @@ Engel sütunu, ekranın tam otomasyonunu bekleten şeyi yazar: test hesabı, eri
 | G13 | `NoConnectionOverlay` | Herkes | — | TC-BILDIRIM-010, TC-UZMAN-010 | Elle | yok (bugün otomatikleşebilir) |
 | G14 | `ErrorBoundary` | Herkes | — | — | Boşluk | — |
 | G15 | `LocationAccessModalHost` (konum izni / servis penceresi) | Herkes | `home/nearby-location-denied` (izin reddi, yalnız Android) | TC-ANASAYFA-018–020, TC-ARAMA-004, TC-ACIL-001, TC-ACIL-005 | Otomatik | metni 9ad24e77'de değişti, akış güncellenmeli; servis kapalı dalı (020) elle kalır |
+| G16 | `BookingSheetHost` (randevu talebi) | Üye (misafirde giriş penceresi) | — | TC-UZMAN-012–015 | Elle | test verisi (randevu alınabilen hekim); erişilebilirlik düzeltmesi; onay gerekli |
 
 ## Güncelleme
 

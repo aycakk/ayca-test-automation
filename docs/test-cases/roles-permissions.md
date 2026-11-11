@@ -8,7 +8,7 @@ Kimlik öneki: `TC-ROL`. Misafir korumaları, rol × işlem kuralları, kimlik d
 |---|---|---|---|
 | TC-ROL-001 | Başvurularım: başvurunun gerçek durumu ve reddedilen başvurunun nedeni | P1 | engelli: test hesabı, test verisi |
 | TC-ROL-002 | Sayfa başvurusunda hizmet önerileri kategoriye göre, hizmet listesi uzmanlığa göre gruplu | P1 | kısmen (Android) |
-| TC-ROL-003 | Rol × yüzey: hasta, hekim ve kurum yöneticisinde Sen panosu ve İşletmem | P1 | yazılabilir |
+| TC-ROL-003 | Rol × yüzey: hasta, hekim ve kurum yöneticisinde Sen panosu ve İşletmem | P1 | kısmen: test hesabı |
 | TC-ROL-004 | Kurum üyesi modu: yönetim işlemleri "Bu işlem için yetkin yok" uyarısı verir | P1 | engelli: test hesabı |
 | TC-ROL-005 | Kimlik değiştirme: hesap menüsünden ve Sen sekmesinden hasta ↔ kurumsal profil | P1 | yazılabilir |
 | TC-ROL-006 | Misafir × işlem: giriş isteyen işlemler giriş penceresini açar | P1 | yazılabilir |
@@ -17,6 +17,7 @@ Kimlik öneki: `TC-ROL`. Misafir korumaları, rol × işlem kuralları, kimlik d
 | TC-ROL-009 | Ekip ekranı ve üye davet etme (göndermeden): koltuk kartı, filtreler, uzman arama | P1 | yazılabilir |
 | TC-ROL-010 | Ekip daveti uçtan uca: yönetici davet eder, hekim kabul eder, yönetici çıkarır | P1 | engelli: onay gerekli |
 | TC-ROL-011 | Ekip davet bağlantısı: geçersiz bağlantı, misafir ve oturumlu kullanıcı | P2 | yazılabilir (1–3) |
+| TC-ROL-012 | İşletmem > "Takvimim": DoctorCalendar paneline geçiş | P1 | yazılabilir |
 
 **Ortak ön koşullar**
 - Test ortamı (apiv3): kullanımdaki test paketi. Emülatör `MF_QA_Pixel` (Türkçe).
@@ -79,7 +80,7 @@ Kimlik öneki: `TC-ROL`. Misafir korumaları, rol × işlem kuralları, kimlik d
 - **Öncelik:** P1 · **Rol:** Hasta, hekim, kurum yöneticisi · **İlgili risk:** #4, #5
 - **Ön koşul ve test verisi:** Hesaplar sayfasındaki hasta, hekim ve kurum yöneticisi hesapları. Kurum yöneticisinde kurumsal profil seçili (TC-ROL-005). Yalnız okunur; hiçbir satırın açtığı ekranda işlem yapılmaz.
 - **Teknik:** Karar tablosu: rol × yüzey (aşağıda).
-- **Otomasyon:** Yazılabilir: üç rol hesabıyla, yalnız okur.
+- **Otomasyon:** Kısmen: `maestro/flows/roles/you-business-patient-practitioner.yaml` (1, 2, 4, 5: hasta ve hekim; Atlas bildiriminin yalnız alt metni, başlığı BUG-013); kurum yöneticisinin kısmı `maestro/flows/roles/you-business-provider-admin.yaml` olarak yazıldı, henüz geçmedi. Engel: test hesabı (kurum yöneticisi hesabıyla giriş "E-posta/Kullanıcı Adı veya şifre hatalı." diyor).
 
 **Adımlar**
 1. Hasta hesabıyla giriş yap ve "Sen" sekmesini aç; hızlı bağlantılara, üst özete ve bölümlere bak. Başlıktaki profil menüsüne ve Ana Sayfa'daki kimlik çipinin menüsüne bak.
@@ -299,3 +300,26 @@ Kimlik öneki: `TC-ROL`. Misafir korumaları, rol × işlem kuralları, kimlik d
 - 4: Önizleme: "Ekip daveti", "{{kurum}} seni ekibine davet etti.", "{{tarih}} tarihine kadar geçerli". Düğme "Katılmak için giriş yap"; dokununca giriş ekranına geçilir. Giriş sonrası bağlantı yeniden açılabilir (kendiliğinden sürdürülmez).
 - 5: "{{kurum}} ekibine katıldın" bildirimi; düğme "Ana sayfaya git" olur ve ana sekmeleri açar.
 - 6: "Zaten bu ekiptesin."; iptal edilen bağlantıda "Bu davet linkinin süresi dolmuş ya da iptal edilmiş." Koltuk doluysa "Bu ekipte boş koltuk kalmamış." Sonunda hekim ekipten çıkarılır (TC-ROL-010, 5. adım).
+
+### TC-ROL-012 · İşletmem > "Takvimim": DoctorCalendar paneline geçiş
+
+- **Durum:** Taslak (1.6.7 (250), `0942703b`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.7 (42) ve sonrası (`0942703b`): "Takvimim" satırı bu sürümde geldi.
+- **Öncelik:** P1 · **Rol:** Hekim, kurum yöneticisi · **İlgili risk:** #4, #5
+- **Ön koşul ve test verisi:** Hekim hesabı ve kurum yöneticisi hesabı (Hesaplar sayfası). Varsa DoctorCalendar hesabı olmayan bir kurum yöneticisi ve takvimi engelli (`blocked`) bir hekim (test verisi).
+- **Teknik:** Karar tablosu: kimlik (hekim / hekim olmayan kurum yöneticisi) × takvim durumu (açık / engelli / hesap yok / sunucu hatası).
+- **Otomasyon:** Yazılabilir: hekim ve kurum yöneticisi hesabıyla 1 ve 5 (satırın yeri, tek geçiş); dışarı açılan panel (2–3) ekran görüntüsünde kalır, 4 test verisi ister.
+
+**Adımlar**
+1. Hekim olarak İşletmem'i aç; "Genel özellikler"in ilk satırına bak.
+2. "Takvimim"e dokun.
+3. Kurum yöneticisi olarak 1–2'yi tekrarla.
+4. Takvimi engelli hekimde ve DoctorCalendar hesabı olmayan kurum yöneticisinde "Takvimim"e dokun.
+5. "Takvimim"e art arda iki kez hızlıca dokun.
+
+**Beklenen sonuç**
+- 1: "Genel özellikler" "Takvimim" ile başlar; satırda dış bağlantı oku (↗) vardır. Diğer satırlar ve sırası aynıdır (TC-ROL-003, TC-LEAD-001).
+- 2: Uygulamadan çıkılır: DoctorCalendar uygulaması kuruluysa o, değilse tarayıcıda DoctorCalendar paneli açılır (takvim yoksa açılır). Uygulamaya dönünce İşletmem açık kalır.
+- 3: Kurum yöneticisinde DoctorCalendar hesabına giriş sayfası açılır.
+- 4: Engelli takvimde sunucunun nedeni ya da "Takviminiz şu an açılamıyor."; hesabı olmayan yöneticide "Henüz bir DoctorCalendar hesabınız yok."; sunucu hatasında "DoctorCalendar'a şu an ulaşılamıyor. Lütfen tekrar deneyin."; bağlantı açılamazsa "DoctorCalendar açılamadı.". Uygulamadan çıkılmaz.
+- 5: Yalnız bir geçiş olur (istek sürerken ikinci dokunuş yok sayılır).

@@ -19,6 +19,7 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `9ad24e77`),
 | TC-BILDIRIM-009 | Zorunlu güncelleme kapısı | P1 | engelli: test verisi |
 | TC-BILDIRIM-010 | Bağlantı yok katmanı: "İnternet bağlantısı yok" ve geri gelince kaybolması | P1 | yazılabilir |
 | TC-BILDIRIM-011 | Eski biçimli push (`screen` alanı) | P2 | engelli: gerçek cihaz, test verisi |
+| TC-BILDIRIM-012 | Yeni bildirim türleri ve alıcıya göre kimlik | P1 | engelli: test verisi, gerçek cihaz |
 
 **Ortak ön koşullar**
 - Test ortamı (apiv3). Push senaryoları (004, 005, 011) yalnız TestFlight ya da mağaza paketiyle, gerçek telefonda yapılır: kaynaktan derlenen paketlerde push kapalıdır. Telefonda uygulamanın bildirim izni açık olmalı.
@@ -267,3 +268,26 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `9ad24e77`),
 - 1: Eski gönderi ekranı yerine yeni gönderi ayrıntısı açılır.
 - 2: Ölü bir ekran açılmamalı; hiçbir yere gidilmez ya da güncel karşılığı açılır (doğrulanmalı: app-map §2.14'e göre eski konsültasyon ekranları push ile açılabiliyor).
 - 3: Uygulama açılır ve bulunduğu ekranda kalır; çökme ya da boş ekran olmaz.
+
+### TC-BILDIRIM-012 · Yeni bildirim türleri ve alıcıya göre kimlik
+
+- **Durum:** Taslak (1.6.7 (250), `0942703b`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.6 (40) ve sonrası (`e1302fb3`): bu bildirim türleri ve alıcı alanı bu commit'le geldi.
+- **Öncelik:** P1 · **Rol:** Hasta, hekim, kurum yöneticisi · **İlgili risk:** #9, #4
+- **Ön koşul ve test verisi:** Her türden en az bir bildirim (test verisi): "Havuzda yeni lead" (tek lead'li ve toplu), "Kredi yüklendi", "Yeni beğeni", kurum tarafında "Ziyaret doğrulandı". Hekim hesabı ve kurum yöneticisi hesabı. Push adımları gerçek cihazda.
+- **Teknik:** Karar tablosu: olay × alıcı tipi (`user` / `practitioner` / `provider`) × aktif kimlik.
+- **Otomasyon:** Engelli. Engel: test verisi; gerçek cihaz (push adımları).
+
+**Adımlar**
+1. Bildirimler sekmesinde her yeni türün satırına bak.
+2. Tek lead'li "Havuzda yeni lead"e dokun; sonra toplu olanına dokun.
+3. Lead artık kapanmış ya da satılmışken "Havuzda yeni lead"e dokun.
+4. "Kredi yüklendi"ye, "Yeni beğeni"ye ve "Ziyaret doğrulandı"ya dokun.
+5. Gerçek cihazda, aktif kimlik kişiselken kuruma gelen bir push'a, aktif kimlik kurumken kişisel bir push'a dokun; hekim hesabında kişisel push'a dokun.
+
+**Beklenen sonuç**
+- 1: Başlık ve metinler: "Havuzda yeni lead" / "Hizmetlerinize uygun yeni bir lead havuzda.", "Kredi yüklendi" / "Bakiyenize kredi eklendi.", "Yeni beğeni" / "{{username}} gönderinizi beğendi.", "Ziyaret doğrulandı" / "Hastanın ziyareti doğrulandı.". Hiçbiri ham anahtar (`notifications.events…`) göstermez.
+- 2: Tek lead'li bildirim Lead havuzunu açar ve o lead'in ayrıntı penceresi üstte açılır; toplu bildirim yalnız havuz listesini açar. Geri gelince pencere yeniden açılmaz.
+- 3: Havuz listesi açılır, pencere açılmaz, hata gösterilmez.
+- 4: "Kredi yüklendi" Planım'ı, "Yeni beğeni" gönderinin ayrıntısını, "Ziyaret doğrulandı" kurumun gelen konsültasyonlarını açar.
+- 5: Push hangi kimliğe geldiyse (`recipient_type`) o kimliğe geçilir: kuruma gelen o kuruma (birden çok kurum yönetiliyorsa doğru kuruma), kişisele gelen kişisel kimliğe. Hekimde kişisel kimlik hekim kartıdır, düz kullanıcı değil. Alıcı alanı olmayan eski bildirimlerde eski kural sürer (TC-BILDIRIM-005).

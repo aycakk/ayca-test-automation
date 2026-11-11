@@ -18,10 +18,13 @@ Kimlik öneki: `TC-TEKLIF`. Ana Sayfa'daki "Ücretsiz teklif al" formu (misafir 
 | TC-TEKLIF-010 | Talebim bağlantısı: başka hesabın talebi ve misafir | P2 | yazılabilir |
 | TC-TEKLIF-011 | Hastanın Konsültasyonlar listesi: filtreler, ayrıntı penceresi ve talebi iptal etme | P1 | kısmen (1–2 otomatik) |
 | TC-TEKLIF-012 | Konsültasyon formu: adım doğrulamaları ve gönderim sonucu | P2 | yazılabilir (1–4) |
+| TC-TEKLIF-013 | Misafirde ana sayfa kartı ve profil düğmesi aynı konsültasyon formunu açar | P1 | otomatik |
+| TC-TEKLIF-014 | Misafir profilden konsültasyon talebi gönderir | P1 | otomatik (known-bug) |
+| TC-TEKLIF-015 | Hasta profilden konsültasyon talebi gönderir, talebi görür ve iptal eder | P1 | otomatik (Android) |
 
 **Ortak ön koşullar**
 - Test ortamı (apiv3): kullanımdaki test paketi. Emülatör `MF_QA_Pixel` (Türkçe, konum İstanbul).
-- Misafir yeterlidir (TC-GIRIS-016). Form gönderilmez: gönderim test hesaplarımızın dışında görünen veri yazar (onay gerekli). Gönderen senaryolar (008, 009, 011'in iptal kısmı, 012'nin gönderim kısmı) yalnız tester karar verince koşulur; her denemede yeni bir e-posta (ekibin test posta kutusunun takma adı) ve telefon olarak ekibin kendi numarası kullanılır (README, "Kişisel veri").
+- Misafir yeterlidir (TC-GIRIS-016). Form gönderilmez: gönderim test hesaplarımızın dışında görünen veri yazar (onay gerekli). Gönderen senaryolar (008, 009, 011'in iptal kısmı, 012'nin gönderim kısmı) yalnız tester karar verince koşulur; 014 ve 015 talebi yalnız kendi test hekim hesabımıza gönderir (tester 2026-11-11'de onayladı), 015 talebi sonunda iptal eder; her denemede yeni bir e-posta (ekibin test posta kutusunun takma adı) ve telefon olarak ekibin kendi numarası kullanılır (README, "Kişisel veri").
 - Yerler, kategoriler ve kurumlar sunucudan gelir; senaryolar ekranda ilk görüneni kullanır.
 - "Ücretsiz teklif al" formunun taslağı cihazda kalır (`quote-sheet-draft`): form kapatılıp açılınca kaldığı adımdan sürer. Temiz başlamak için uygulama verisi silinir ya da çıkış yapılır (çıkış taslağı siler). Form alttan açılan bir penceredir; iOS'ta içi Maestro'ya görünmüyor (`docs/testid-request.md` §1), Android'de görünüyor.
 - Hasta senaryoları panelin Hesaplar sayfasındaki hasta hesabıyla koşulur.
@@ -269,7 +272,7 @@ Kimlik öneki: `TC-TEKLIF`. Ana Sayfa'daki "Ücretsiz teklif al" formu (misafir 
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #14, #6
 - **Ön koşul ve test verisi:** Hasta hesabı. 3–6. adımlar için hesapta bir kuruma ya da hekime gönderilmiş, "Beklemede" durumunda bir talep (profilden gönderilir, TC-TEKLIF-012) ve yanıtlanmış (onaylı) bir talep.
 - **Teknik:** Durum geçişi: beklemede → iptal edildi; karar tablosu: durum × düğmeler.
-- **Otomasyon:** Kısmen: `maestro/flows/quote/patient-consultations-filters.yaml` (1–2: başlık, sayılı çipler, Tümü = Yeni + Yanıtlandı, çipe göre süzme, talep yoksa boş durum, aşağı çekerek yenileme). Engel: test verisi (beklemede ve yanıtlanmış talep); onay gerekli (talebi göndermek ve iptal etmek kuruma görünür); erişilebilirlik düzeltmesi (iOS'ta ayrıntı penceresinin içi görünmüyor).
+- **Otomasyon:** Kısmen: `maestro/flows/quote/patient-consultations-filters.yaml` (1–2: başlık, sayılı çipler, Tümü = Yeni + Yanıtlandı, çipe göre süzme, talep yoksa boş durum, aşağı çekerek yenileme); `maestro/flows/quote/patient-consultation-submit-cancel.yaml` (3–4: kendi hekimimize gönderilen talebin kartı, ayrıntısı, "Vazgeç" ve iptal; yalnız Android, TC-TEKLIF-015). Engel: test verisi (yanıtlanmış talep: 6. adım); erişilebilirlik düzeltmesi (iOS'ta ayrıntı penceresinin içi görünmüyor).
 
 **Adımlar**
 1. "Sen" sekmesinde "Konsültasyonlar" bölümünün "Tümünü gör"üne dokun (ya da "Sağlığım" > "Konsültasyonlar").
@@ -312,3 +315,70 @@ Kimlik öneki: `TC-TEKLIF`. Ana Sayfa'daki "Ücretsiz teklif al" formu (misafir 
 - 5: "Talebiniz alındı" ve "Sizi uygun sağlık profesyonelleri ve kliniklerle eşleştiriyoruz."; "Geri dön" Ana Sayfa'yı açar.
 - 6: Tam ekran başarı görünür ve 5 saniyede kendiliğinden kapanır; profilden önceki ekrana dönülür.
 - 7: "Gönderim başarısız" ve "Bu sağlayıcı için zaten bekleyen bir konsültasyon talebiniz var. Yeni bir talep göndermeden önce yanıt beklemeniz gerekiyor." Bağlantı yokken metin "Talep gönderilemedi. Lütfen bağlantınızı kontrol edip tekrar deneyin."; girilenler silinmez.
+
+### TC-TEKLIF-013 · Misafirde ana sayfa kartı ve profil düğmesi aynı konsültasyon formunu açar
+
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #12, #14
+- **Sürüm:** 1.6.6 (40) ve sonrası (`e1302fb3`): profilin "Ücretsiz konsültasyon talep et"i misafire de formu açıyor (MF-5397); önceki paketlerde giriş penceresini açıyordu, ana sayfa kartı ise formu.
+- **Ön koşul ve test verisi:** Misafir ana sayfası. "Yakınımdakiler"de en az bir kurum ya da hekim kartı (sunucudan gelir; ilk kart kullanılır).
+- **Teknik:** Karar tablosu: misafir × üç konsültasyon girişi (ana sayfa kartı, profilin üst düğmesi, hizmetin "Teklif al"ı); hata tahmini: girişe göre değişen koruma.
+- **Otomasyon:** Otomatik: `maestro/flows/quote/guest-consultation-entry-points.yaml` (1–4; yalnız Android). Kartın adı kartın etiketinden okunur ve profilde aranır. 4. adım yalnız ilk kartın profilinde hizmet varsa denenir. Hiçbir form gönderilmez.
+
+**Adımlar**
+1. Ana Sayfa'da "Yakınımdakiler"in ilk kartında "Konsültasyon al"a dokun; açılan ekrana bak, gönderme ve geri dön.
+2. Aynı kartın "Profil"ine dokun.
+3. Profilde "Ücretsiz konsültasyon talep et"e dokun; açılan ekrana bak, gönderme ve geri dön.
+4. Profilde hizmet varsa, "Genel Bakış"taki ilk hizmetin "Teklif al"ına dokun; geri dön.
+
+**Beklenen sonuç**
+- 1: Giriş penceresi ("Medifinder'a Hoş Geldiniz") açılmaz. "Talep Gönder" başlıklı form açılır: profil notu ("MediFinder, sizi mevcut en iyi kliniklerle eşleştirmek için ziyaret ettiğiniz profili referans olarak kullanacak."), "Hangi tedavi ile ilgileniyorsunuz?", "Servis seçin", "Ek Not" ve "Sonraki Adım (1/2)". Geri dönünce ana sayfa.
+- 2: Kartta yazan kurumun ya da hekimin profili açılır.
+- 3: 1. adımdaki formun aynısı açılır; giriş penceresi açılmaz. Geri dönünce profil.
+- 4: Aynı form, dokunulan hizmet seçili olarak ("Servis seçin" yerine hizmetin adı) açılır.
+
+### TC-TEKLIF-014 · Misafir profilden konsültasyon talebi gönderir
+
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #12, #14
+- **Sürüm:** 1.6.6 (40) ve sonrası (`e1302fb3`): misafir profilden forma ulaşabiliyor (MF-5397). Sunucu tarafı: MF-5380 (misafir talebi kabul eden servis).
+- **Ön koşul ve test verisi:** Misafir. Hedef profil: kendi test hekim hesabımızın profili (talep yalnız bizim hesabımıza düşer; otomasyon kullanıcı adını, adı ve ilk hizmeti koşu sırasında sunucudan okur). E-posta: ekibin test posta kutusunun takma adı (otomasyonda hasta hesabının adresine "+misafir" eklenir). Telefon: hiçbir operatörün kullanmadığı +90 500 000 53 97 (README'deki "ekibin numarası" kuralından bilinçli sapma: talep yalnız bizim hekimimize gider).
+- **Teknik:** Durum geçişi: profil → form (2 adım) → gönderim → sonuç; denklik sınıfı: oturumsuz kullanıcı.
+- **Otomasyon:** Otomatik: `maestro/flows/quote/guest-consultation-submit.yaml` (1–4; known-bug, yalnız Android). Bilinen hata düzelince akış etiketi regression olur; misafir talebi iptal edemediği için her koşu hekimimizde bekleyen bir talep bırakır.
+
+**Adımlar**
+1. Hekim profilini aç ve "Ücretsiz konsültasyon talep et"e dokun.
+2. Profilin hizmetlerinden birini seç, "Ek Not"a kısa bir not yaz ve "Sonraki Adım (1/2)"ye dokun.
+3. "Size nasıl ulaşabiliriz?" adımına bak; "Ad soyad", "E-posta adresi", telefon kodu ve numarası, "Bulunduğunuz ülke" alanlarını doldur.
+4. "Konsültasyon talebi oluştur"a dokun.
+
+**Beklenen sonuç**
+- 1: Giriş penceresi değil, "Talep Gönder" formu açılır (TC-TEKLIF-013).
+- 2: Seçilen hizmet alanda görünür; ikinci adıma geçilir.
+- 3: Ad soyad ve e-posta boş gelir (ipuçları "Adınız ve soyadınız", "E-posta adresiniz"). Telefon kodu ve ülke boş ("Kod", "Ülke seçin") ya da cihaza göre "+90" ve "Türkiye" dolu gelebilir (emülatörde iki türlü de görüldü). Doldurulunca alan hatası kalmaz.
+- 4: Tam ekran "Talebiniz alındı" ve "Sizi uygun sağlık profesyonelleri ve kliniklerle eşleştiriyoruz." görünür; 5 saniyede kendiliğinden kapanır ve profilden önceki ekrana dönülür. Bilinen hata (2026-11-11, 1.6.7 (250), test sunucusu): "Gönderim başarısız" ve "Authentication credentials were not provided." açılır, talep oluşmaz. Sunucu `POST /consultation/create/` isteğini oturumsuz olarak 401 ile reddediyor (şemada yalnız oturumlu); MF-5380 "Done" görünse de test sunucusunda etkin değil. Aynı sonuç ana sayfa kartından açılan formda da görülür.
+
+### TC-TEKLIF-015 · Hasta profilden konsültasyon talebi gönderir, talebi görür ve iptal eder
+
+- **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #12, #14, #6
+- **Ön koşul ve test verisi:** Hasta hesabıyla oturum. Hedef profil: kendi test hekim hesabımızın profili (talep yalnız bizim hesabımıza düşer ve sonunda iptal edilir). Hastanın bu hekime bekleyen talebi olmamalı (varsa önce iptal edilir; otomasyon bunu kendisi yapar). Hesapta telefon yoksa +90 500 000 53 97 yazılır.
+- **Teknik:** Durum geçişi: talep yok → beklemede → iptal edildi; karar tablosu: durum × profil düğmesi.
+- **Otomasyon:** Otomatik: `maestro/flows/quote/patient-consultation-submit-cancel.yaml` (1–8; yalnız Android: hizmet listesi, ayrıntı ve iptal sorusu alttan açılan pencereler). Hekim hesabının kullanıcı adı, adı ve ilk hizmeti koşu sırasında sunucudan okunur (`maestro/scripts/account-profile.js`). Yarıda kalmış bir koşunun bıraktığı bekleyen talebi başta iptal eder.
+
+**Adımlar**
+1. Hekim profilinde "Ücretsiz konsültasyon talep et"e dokun; profilin hizmetlerinden birini seç, "Ek Not"a kısa bir not yaz ve "Sonraki Adım (1/2)"ye dokun.
+2. "Size nasıl ulaşabiliriz?" adımına bak; boş alan varsa doldur.
+3. "Konsültasyon talebi oluştur"a dokun ve 5 saniye bekle.
+4. Hekimin profilini yeniden aç; düğmeye bak. Profili aşağı çekerek yenile ve düğmeye yeniden bak.
+5. "Sen" > "Konsültasyonlar" bölümünün "Tümünü gör"üne dokun.
+6. Bu hekimin "Beklemede" kartına dokun; ayrıntıya bak. "Talebi iptal et"e, açılan soruda "Vazgeç"e dokun.
+7. Kartı yeniden aç; "Talebi iptal et"e ve soruda "Talebi iptal et"e dokun.
+8. Hekimin profilini yeniden açıp yenile; düğmeye bak.
+
+**Beklenen sonuç**
+- 1: "Talep Gönder" formu profil notuyla açılır; seçilen hizmet alanda görünür; ikinci adıma geçilir.
+- 2: Ad soyad ve e-posta hesaptan dolu gelir (e-posta hesabın adresi); telefon kodu "+90" ve ülke hesaptan gelir. Hesapta telefon yoksa numara alanı boştur.
+- 3: Tam ekran "Talebiniz alındı" ve "Sizi uygun sağlık profesyonelleri ve kliniklerle eşleştiriyoruz."; 5 saniyede kendiliğinden kapanır, form ve profil kapanır, profilden önceki ekrana dönülür.
+- 4: "Ücretsiz konsültasyon talep et" pasiftir (soluk). Olası hata (2026-11-11, 1.6.7 (250), iki koşuda görüldü): yenilemeden önce düğme hâlâ etkin (mavi) görünüyor; sunucu o anda `has_consultation: true` diyor, aşağı çekip yenileyince pasifleşiyor. Etkin görünen düğmeyle ikinci talep gönderilirse "zaten bekleyen bir konsültasyon talebiniz var" hatası beklenir (doğrulanmalı; TC-TEKLIF-012 7).
+- 5: En üstte hekimin kartı: "<hekimin adı>", seçilen hizmet, "TR", "Beklemede", tarih ve pasif "Yanıt bekleniyor".
+- 6: "Konsültasyon Detayı": "Konsültasyon #<numara>", "Yeni", hastanın adı, telefonu ve e-postası, "Talep özeti" ("İlgilendiği işlemler"de seçilen hizmet), "Hastanın mesajı"nda not; altta "Talebi iptal et" ve "Mesaj gönder". Soru: "Talep iptal edilsin mi?", "Bu işlem geri alınamaz. Klinik bu talebe artık yanıt veremez.", "Vazgeç" / "Talebi iptal et". "Vazgeç" soruyu ve ayrıntıyı kapatır; kart "Beklemede" kalır.
+- 7: "Talep iptal edildi" / "Konsültasyon talebiniz iptal edildi." bildirimi; kart "İptal edildi" olur.
+- 8: Düğme yeniden etkindir; yeni bir talep gönderilebilir.

@@ -16,7 +16,7 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `d3c1e889`),
 | TC-ANASAYFA-006 | Misafirde "Mesajlar" kısayolu giriş penceresini açar | P1 | otomatik |
 | TC-ANASAYFA-007 | "Teklif al": "Nasıl çalışır?" ve "Ücretsiz teklif al" | P1 | yazılabilir |
 | TC-ANASAYFA-008 | Yakınımdakiler: konum izni ve kategori çipleri | P1 | yazılabilir |
-| TC-ANASAYFA-009 | Yakınımdakiler kartından profile ve konsültasyon formuna geçiş | P2 | yazılabilir |
+| TC-ANASAYFA-009 | Yakınımdakiler kartından profile ve konsültasyon formuna geçiş | P2 | kısmen (1, 3, 4 otomatik) |
 | TC-ANASAYFA-010 | Misafirde eczane kartındaki "Ara" giriş penceresini açar | P2 | yazılabilir |
 | TC-ANASAYFA-011 | Üyede eczane kartındaki "Ara" telefon uygulamasını açar | P2 | engelli: onay gerekli, gerçek cihaz |
 | TC-ANASAYFA-012 | Önerilen uzmanlar: meslek çipleri, kart ve "Tümünü gör" | P2 | yazılabilir |
@@ -28,6 +28,7 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `d3c1e889`),
 | TC-ANASAYFA-018 | Yakınımdakiler: konum izni reddedilince "Konum izni gerekli" penceresi | P1 | otomatik (Android) |
 | TC-ANASAYFA-019 | Yakınımdakiler: Ayarlar'dan izin verip uygulamaya dönünce konum alınır | P1 | elle kalır |
 | TC-ANASAYFA-020 | Yakınımdakiler: cihazın konumu kapalıyken "Konumun alınamadı" penceresi | P1 | elle kalır |
+| TC-ANASAYFA-021 | Yakınımdakiler: sekme sırası sonuca göre ve "Size en yakın" modu | P1 | yazılabilir |
 
 **Ortak ön koşullar**
 - Test ortamı (apiv3): kullanımdaki test paketi. Emülatör `MF_QA_Pixel` (Türkçe, konum İstanbul), iOS simülatörü "MF QA iPhone 17" ya da uygulama dili Türkçe olan telefon.
@@ -176,7 +177,7 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `d3c1e889`),
 - **Öncelik:** P2 · **Rol:** Misafir · **İlgili risk:** #12, #14
 - **Ön koşul ve test verisi:** Misafir ana sayfası; "Yakınımdakiler"de "Hastaneler" seçili, en az bir kart var.
 - **Teknik:** Durum geçişi: kart → profil → ana sayfa; kart → form → ana sayfa.
-- **Otomasyon:** Yazılabilir: misafir; form gönderilmez. Profil açılışı görüntülenme sayar, bu yüzden canlıda koşmaz.
+- **Otomasyon:** Kısmen: `maestro/flows/quote/guest-consultation-entry-points.yaml` (1, 3, 4: ilk kartın formu, aynı kartın profilinde kartın adı; yalnız Android, TC-TEKLIF-013). Kalanı yazılabilir (2: dönüşte çipin seçili kalması). Profil açılışı görüntülenme sayar, bu yüzden canlıda koşmaz.
 
 **Adımlar**
 1. İlk kartın adını not et ve kartta "Profil"e dokun.
@@ -187,7 +188,7 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `d3c1e889`),
 **Beklenen sonuç**
 - 1: O kurumun profili açılır; profilde kartın adı yazar.
 - 2: Ana sayfaya dönülür; "Yakınımdakiler"de aynı çip seçili kalır (doğrulanmalı).
-- 3: Konsültasyon formu o kurum için açılır (doğrulanmalı: formda kurumun adı ya da profil notu).
+- 3: Misafire de giriş penceresi değil, "Talep Gönder" formu açılır; formda kurumun adı yazmaz, ilk adımda profil notu ("MediFinder, sizi mevcut en iyi kliniklerle eşleştirmek için ziyaret ettiğiniz profili referans olarak kullanacak.") ve "Sonraki Adım (1/2)" görünür (2026-11-11, 1.6.7 (250)).
 - 4: Ana sayfaya dönülür, talep gönderilmez.
 
 ### TC-ANASAYFA-010 · Misafirde eczane kartındaki "Ara" giriş penceresini açar
@@ -385,3 +386,24 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `d3c1e889`),
 - 3: Android'de sistemin "Konum" ayar ekranı açılır (uygulamanın sayfası değil).
 - 4: Uygulama ana sayfada açılır; "Konumu aç" satırı kaybolur, kartlar en yakından başlayarak yenilenir. Konum ilk açılışta 5 saniyeden geç gelirse satır kalabilir; "Konumu aç"a yeniden dokunmak "Konumun alınamadı" penceresini gereksiz yere açıyorsa olası hata (bkz. test planı `d3c1e889-219c80d0`).
 - 5: iOS uygulamaya cihazın genel konum ekranını açtıramaz: "Konumun alınamadı" penceresi çıkar, "Ayarları Aç" MediFinder'ın kendi ayar sayfasını açar (doğrulanmalı). Kullanıcı Konum Servisleri'ni oradan kendisi bulmalıdır.
+
+### TC-ANASAYFA-021 · Yakınımdakiler: sekme sırası sonuca göre ve "Size en yakın" modu
+
+- **Durum:** Taslak (1.6.7 (250), `0942703b`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.7 (42) ve sonrası (`0942703b`): sekme düzeni bu sürümde geldi.
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #11
+- **Ön koşul ve test verisi:** Misafir, konum izni verilmiş. Emülatörün konumu iki yerde denenir: İstanbul (her sekmede sonuç var) ve yakında az kurum olan bir yer (ör. Elazığ: 50 km içinde yalnız eczane).
+- **Teknik:** Denklik sınıfları: dolu sekme sayısı ≥ 2 / < 2 / konum yok; durum geçişi: konum çözülüyor → düzen kararı.
+- **Otomasyon:** Yazılabilir: misafir, emülatörün konumu `setLocation` ile değiştirilir; yalnız okur.
+
+**Adımlar**
+1. Konum İstanbul'dayken Ana Sayfa'yı aç, "Yakınımdakiler"e kaydır.
+2. Konumu Elazığ'a al, uygulamayı yeniden aç ve bölüme kaydır.
+3. Başka bir sekmeye dokun; sonra ilk sekmeye dön.
+4. Konum izni yokken bölüme bak.
+
+**Beklenen sonuç**
+- 1: Başlık "Yakınımdakiler"; sekmeler varsayılan sırada: hastane, eczane, klinik, uzman (etiketler sunucudan gelir), ilk sekme seçili, kartlarda uzaklık görünür. Sonuç sayıları gelene kadar şerit puana göre listede kalır, boş sekme bir an bile görünmez.
+- 2: Dolu sekme ikiden azsa başlık "Size en yakın" olur; yarıçap kalkar, kartlar en yakından sıralanır (uzaklık yazmaz; doğrulanmalı). İki ya da daha çok sekme doluysa boş sekmeler sona geçer ve ilk dolu sekme seçili gelir.
+- 3: Dokunulan sekme seçili kalır; sıra yeniden hesaplansa da seçim değişmez.
+- 4: Başlık "Yakınımdakiler", varsayılan sıra, liste puana göre (TC-ANASAYFA-008, 018).

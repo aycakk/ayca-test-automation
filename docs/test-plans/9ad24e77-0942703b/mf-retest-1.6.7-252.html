@@ -1,0 +1,75 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MF Retest 252</title><style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#14171c;--mut:#5d6672;--line:#e3e6ea;--ok:#0f7a3f;--okbg:#e3f5ea;--pt:#8a5a00;--ptbg:#fff1d6;--na:#5d6672;--nabg:#eceef1;--acc:#2a6fdb;--code:#f0f2f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111418;--card:#1a1e24;--fg:#e8eaed;--mut:#9aa3ad;--line:#2b3138;--ok:#5fd28f;--okbg:#173524;--pt:#f0c060;--ptbg:#3a2e12;--na:#9aa3ad;--nabg:#262b31;--acc:#7aa7ff;--code:#22272e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 64px}h1{font-size:24px;margin:0 0 4px}.mut{color:var(--mut)}
+.kpis{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:120px}.kpi b{display:block;font-size:22px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line)}td,th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--mut)}
+.tw{overflow-x:auto}a{color:var(--acc)}.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 10px;white-space:nowrap}.ok{background:var(--okbg);color:var(--ok)}.part{background:var(--ptbg);color:var(--pt)}.na{background:var(--nabg);color:var(--na)}
+section.issue{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:20px 0}section.issue h2{font-size:18px;margin:6px 0 10px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}figure{margin:0}figure img{width:100%;border:1px solid var(--line);border-radius:8px;cursor:zoom-in}figcaption{font-size:12px;color:var(--mut);margin-top:4px}
+details{margin-top:12px}summary{cursor:pointer;color:var(--acc)}pre{background:var(--code);padding:12px;border-radius:8px;white-space:pre-wrap;font-size:13px}
+.note{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--pt);border-radius:8px;padding:10px 14px}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;padding:16px}#lb img{max-width:100%;max-height:100%}
+</style></head><body><main>
+<h1>MF işleri · retest · MediFinder 1.6.7 (252)</h1><div class="mut">9 Kasım 2026, dev. Ayça'nın MF işleri ve Merve'nin MF-5654'ü. Emülatör (Android 16), hesap Ayça Kayacalı.</div>
+<div class="kpis"><div class="kpi"><b>6</b>İş</div><div class="kpi"><b>1</b>Düzeldi</div><div class="kpi"><b>1</b>Kısmen / değişmedi</div><div class="kpi"><b>4</b>Test edilemedi</div><div class="kpi"><b>0</b>Hâlâ hatalı</div></div>
+<div class="tw"><table><thead><tr><th>İş</th><th>Başlık</th><th>Sonuç</th></tr></thead><tbody>
+<tr><td><a href="#MF-5390">MF-5390</a></td><td>Teklif formunda birden fazla ülke ve şehir seçildiğinde özet metni ülke ile şehirleri yanlış eşleştiriyor</td><td><span class="pill ok">Düzeldi (Android)</span></td></tr>
+<tr><td><a href="#MF-5654">MF-5654</a></td><td>Topluluk ekranında varsayılan sıralama “En Yeni” olmalı, “For You” seçeneği şimdilik kapatılmalı</td><td><span class="pill part">Kısmen düzeldi</span></td></tr>
+<tr><td><a href="#engel">MF-5404</a></td><td class="mut">Ön koşul gerekiyor</td><td><span class="pill na">Test edilemedi</span></td></tr>
+<tr><td><a href="#engel">MF-5397</a></td><td class="mut">Ön koşul gerekiyor</td><td><span class="pill na">Test edilemedi</span></td></tr>
+<tr><td><a href="#engel">MF-5304</a></td><td class="mut">Ön koşul gerekiyor</td><td><span class="pill na">Test edilemedi</span></td></tr>
+<tr><td><a href="#engel">MF-4560</a></td><td class="mut">Ön koşul gerekiyor</td><td><span class="pill na">Test edilemedi</span></td></tr>
+</tbody></table></div>
+<section class="issue" id="MF-5390"><span class="pill ok">Düzeldi (Android)</span> <a href="https://linear.app/lokalde/issue/MF-5390">MF-5390</a><h2>Teklif formunda birden fazla ülke ve şehir seçildiğinde özet metni ülke ile şehirleri yanlış eşleştiriyor</h2><div class="mut">MediFinder Android 1.6.7 (252) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı</div><ul>
+<li>Ücretsiz teklif al &gt; Diş Tedavileri · Diş İmplantları &gt; Başka bir ülke: Türkiye (İzmir, Ankara) ve İtalya (Rome, Tüm Veneto) seçildi.</li>
+<li>Adım 4 özetinde Yer: &quot;Türkiye: İzmir, Ankara; İtalya: Rome, Veneto&quot;. Her şehir kendi ülkesiyle, iki ülke de görünüyor.</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>iOS&#x27;ta denenmedi.</li><li>Form gönderilmedi (teklif oluşturulmadı).</li><li>Küçük: İtalyan şehri İngilizce adıyla görünüyor (&quot;Rome&quot;, Türkçesi &quot;Roma&quot;).</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="mf-retest-1.6.7-252/5390-12.jpg" alt="Adım 3: iki ülke ve şehirler"><figcaption>Adım 3: iki ülke ve şehirler<br><code>5390-12.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="mf-retest-1.6.7-252/5390-13.jpg" alt="Adım 4 özeti"><figcaption>Adım 4 özeti<br><code>5390-13.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** MediFinder Android 1.6.7 (252) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı
+**Sonuç:** ✅ Düzeldi (Android)
+
+- Ücretsiz teklif al &gt; Diş Tedavileri · Diş İmplantları &gt; Başka bir ülke: Türkiye (İzmir, Ankara) ve İtalya (Rome, Tüm Veneto) seçildi.
+- Adım 4 özetinde Yer: &quot;Türkiye: İzmir, Ankara; İtalya: Rome, Veneto&quot;. Her şehir kendi ülkesiyle, iki ülke de görünüyor.
+
+**Not:**
+- iOS&#x27;ta denenmedi.
+- Form gönderilmedi (teklif oluşturulmadı).
+- Küçük: İtalyan şehri İngilizce adıyla görünüyor (&quot;Rome&quot;, Türkçesi &quot;Roma&quot;).
+
+**Ekler:** 5390-12.jpg, 5390-13.jpg</pre></details></section>
+<section class="issue" id="MF-5654"><span class="pill part">Kısmen düzeldi</span> <a href="https://linear.app/lokalde/issue/MF-5654">MF-5654</a><h2>Topluluk ekranında varsayılan sıralama “En Yeni” olmalı, “For You” seçeneği şimdilik kapatılmalı</h2><div class="mut">MediFinder Android 1.6.7 (252) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı</div><ul>
+<li>Topluluk &gt; Akış açılınca sıralama &quot;En yeni&quot; seçili.</li>
+<li>Sıralama penceresinde (&quot;Akışını seç&quot;) yalnız &quot;En yeni&quot; ve &quot;Popüler&quot; var; &quot;For You&quot; yok.</li>
+<li>Gönderiler yeniden eskiye sıralı (6 g, 1 hf, 1 hf, …).</li>
+<li>Uygulama kapatılıp açılınca sıralama yeniden &quot;En yeni&quot;.</li>
+<li>Ancak &quot;Popüler&quot; seçip Ana Sayfa&#x27;ya geçip Topluluk&#x27;a dönünce &quot;Popüler&quot; seçili kalıyor (kriter: ekrandan çıkıp girince yine &quot;En yeni&quot;).</li>
+</ul>
+<div class="mut"><b>Not:</b><ul><li>Sekme değiştirmenin &quot;ekrandan çıkmak&quot; sayılıp sayılmadığı netleşmeli; sayılıyorsa bu kriter karşılanmıyor.</li></ul></div>
+<div class="shots">
+<figure><img loading="lazy" src="mf-retest-1.6.7-252/5654-1.jpg" alt="Varsayılan: En yeni"><figcaption>Varsayılan: En yeni<br><code>5654-1.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="mf-retest-1.6.7-252/5654-2.jpg" alt="Seçenekler: En yeni, Popüler"><figcaption>Seçenekler: En yeni, Popüler<br><code>5654-2.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="mf-retest-1.6.7-252/5654-kiyas.jpg" alt="Popüler seçip sekme değiştirince Popüler kalıyor"><figcaption>Popüler seçip sekme değiştirince Popüler kalıyor<br><code>5654-kiyas.jpg</code></figcaption></figure>
+<figure><img loading="lazy" src="mf-retest-1.6.7-252/5654-yeniden-crop.jpg" alt="Uygulama yeniden açılınca En yeni"><figcaption>Uygulama yeniden açılınca En yeni<br><code>5654-yeniden-crop.jpg</code></figcaption></figure>
+</div><details><summary>Linear yorumu</summary><pre>**Retest:** MediFinder Android 1.6.7 (252) · Android emülatörü (Android 16) · dev · 9 Kasım 2026 · hesap Ayça Kayacalı
+**Sonuç:** 🟡 Kısmen düzeldi
+
+- Topluluk &gt; Akış açılınca sıralama &quot;En yeni&quot; seçili.
+- Sıralama penceresinde (&quot;Akışını seç&quot;) yalnız &quot;En yeni&quot; ve &quot;Popüler&quot; var; &quot;For You&quot; yok.
+- Gönderiler yeniden eskiye sıralı (6 g, 1 hf, 1 hf, …).
+- Uygulama kapatılıp açılınca sıralama yeniden &quot;En yeni&quot;.
+- Ancak &quot;Popüler&quot; seçip Ana Sayfa&#x27;ya geçip Topluluk&#x27;a dönünce &quot;Popüler&quot; seçili kalıyor (kriter: ekrandan çıkıp girince yine &quot;En yeni&quot;).
+
+**Not:**
+- Sekme değiştirmenin &quot;ekrandan çıkmak&quot; sayılıp sayılmadığı netleşmeli; sayılıyorsa bu kriter karşılanmıyor.
+
+**Ekler:** 5654-1.jpg, 5654-2.jpg, 5654-kiyas.jpg, 5654-yeniden-crop.jpg</pre></details></section>
+<section class="issue" id="engel"><span class="pill na">Test edilemedi</span><h2>MF-5404, MF-5397, MF-5304, MF-4560 · denenmedi</h2><p>MF-5404 adminde bir kurum başvurusunun reddedilmesini, MF-5397 misafir (çıkış yapılmış) kullanıcıyı, MF-5304 iOS App Store (canlı) sürümünü, MF-4560 iptal edilmiş bir Pro aboneliği gerektiriyor; bu turda denenmedi.</p></section>
+<div id="lb" onclick="this.style.display='none'"><img alt=""></div>
+<script>document.querySelectorAll('figure img').forEach(function(m){m.onclick=function(){var l=document.getElementById('lb');l.querySelector('img').src=m.src;l.style.display='flex'}})</script>
+</main></body></html>
