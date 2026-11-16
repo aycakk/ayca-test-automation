@@ -1,0 +1,44 @@
+# Test data: creates a QA-TEST patient from Randevular › + › Oluştur › "+ Yeni Hasta" and returns to Oluştur with it
+# selected (also covers the developer's appointment-new-patient.yaml). WRITES a patient (the API has no patient delete).
+#   maestro test setup-qa-test-patient.yaml -e LAST=Hasta1 -e PHONE=5550000001
+# Use made-up numbers only; keep SMS / e-mail off on every appointment made for these patients.
+appId: com.doctorcalendar.app
+name: Test verisi — QA-TEST hastası
+tags:
+  - setup
+  - patients
+  - write
+env:
+  LAST: Hasta1
+  PHONE: "5550000001"
+---
+- runFlow: ../../subflows/ensure-session.yaml
+- openLink: doctorcalendar://appointments/new
+- extendedWaitUntil:
+    visible:
+      id: "appointment-form-new-patient"
+    timeout: 15000
+- tapOn:
+    id: "appointment-form-new-patient"
+- extendedWaitUntil:
+    visible:
+      id: "patient-new-first-name"
+    timeout: 10000
+- tapOn:
+    id: "patient-new-first-name"
+- inputText: "QA-TEST"
+- tapOn:
+    id: "patient-new-last-name"
+- inputText: ${LAST}
+- tapOn:
+    id: "patient-new-phone"
+- inputText: ${PHONE}
+- tapOn:
+    id: "patient-new-footer-primary"
+- extendedWaitUntil:
+    visible:
+      id: "appointment-form-patient-added"
+    timeout: 15000
+- assertVisible: "QA-TEST ${LAST}"
+- assertVisible:
+    id: "appointment-form-contact-role"

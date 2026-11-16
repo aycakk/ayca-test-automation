@@ -97,6 +97,7 @@ const TAG_NAMES = {
   smoke: 'Smoke',
   regression: 'Regresyon',
   'known-bug': 'Bilinen hata',
+  write: 'Veri yazar',
   'signed-in': 'Hesaplı',
   'prod-safe': 'Canlıda da',
   iphone: "iPhone'da da",
@@ -718,8 +719,9 @@ const FORM_SUITES = { smoke: 'test', regression: 'test', 'signed-in': 'test', 'k
 const scopeFlows = (scope, env, platform = primaryPlatform(), onIphone = false) => {
   let flows;
   if (scope.kind === 'flow') flows = [scope.flow];
-  else if (scope.kind === 'area') flows = state.flows.filter(flow => flow.folder === scope.area.key && !flow.tags.includes('known-bug'));
-  else flows = state.flows.filter(flow => flow.tags.includes(scope.suite.kind) && (scope.suite.kind === 'known-bug' || !flow.tags.includes('known-bug')));
+  // A flow that writes data (tag write) runs only on its own.
+  else if (scope.kind === 'area') flows = state.flows.filter(flow => flow.folder === scope.area.key && !flow.tags.includes('known-bug') && !flow.tags.includes('write'));
+  else flows = state.flows.filter(flow => flow.tags.includes(scope.suite.kind) && !flow.tags.includes('write') && (scope.suite.kind === 'known-bug' || !flow.tags.includes('known-bug')));
   const otherPlatform = flows.filter(flow => flow.tags.includes(platform === 'ios' ? 'android-only' : 'ios-only'));
   flows = flows.filter(flow => !otherPlatform.includes(flow));
   // On the iPhone only the flows tried there (tag iphone): they start from the
@@ -1003,7 +1005,8 @@ const openRunForm = scope => {
       if (env === 'prod') note(`Canlı sunucuda yalnız veri yazmayan testler koşar${flows.unsafe ? `: ${flows.unsafe} test atlanır` : ''}.`);
       if (flows.noAccount && count) note(`${flows.noAccount} test için ${ENV_PLACES[env]} ${roleNames(flows.missing)} hesabı yok: atlanır.`, 'warn');
       if (flows.otherPlatform) note(ios ? `${flows.otherPlatform} test Android'e özel: iOS'ta koşmaz.` : `${flows.otherPlatform} test iOS'a özel: Android'de koşmaz.`);
-      if (onPhone && choice.source === 'installed') note(`Her test uygulamanın verisini siler: telefondaki ${appName()} oturumu kapanır.`, 'warn');
+      if (onPhone && choice.source === 'installed' && !state.server?.project?.keepAppData) note(`Her test uygulamanın verisini siler: telefondaki ${appName()} oturumu kapanır.`, 'warn');
+      if (scope.kind === 'flow' && scope.flow.tags.includes('write')) note('Bu test veri yazar (dosyasının başındaki açıklamada ne yazdığı var): yalnız test hesabında koş. Gruplarda ve alan koşularında koşmaz.', 'warn');
       if (flows.notOnIphone && count) note(`${iphoneLeftOut(flows)}: atlanır.`);
       if (onIphone) note("iPhone'daki uygulama silinmez, sıfırlanmaz: testler onun o anki durumundan başlar. Misafir testleri için uygulamada oturum kapalı olmalı.");
     }

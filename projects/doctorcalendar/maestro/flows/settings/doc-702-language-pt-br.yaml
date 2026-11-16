@@ -1,0 +1,53 @@
+# DOC-702 — Dil: Português (Brasil). Play build; session already open (subflows/login-via-mf-takvimim.yaml).
+# Switches to pt-BR, looks at the tabs, the calendar date and the new-appointment form, then returns to "Sistem".
+# WRITES the account's language (src/api/language.ts) and puts it back: tagged write, so it runs only on its own.
+appId: com.doctorcalendar.app
+name: Dil — Português (Brasil)
+tags:
+  - settings
+  - doc-702
+  - write
+---
+- runFlow: ../../subflows/ensure-session.yaml
+- openLink: doctorcalendar://settings
+- scrollUntilVisible:
+    element:
+      id: "settings-row-language"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "settings-row-language"
+- extendedWaitUntil:
+    visible:
+      id: "settings-preferences-sheet-language-pt-BR"
+    timeout: 8000
+- tapOn:
+    id: "settings-preferences-sheet-language-pt-BR"
+- extendedWaitUntil:
+    visible:
+      text: "Português \\(Brasil\\)"
+    timeout: 8000
+- takeScreenshot: DOC-702_ayarlar_pt-BR
+- openLink: doctorcalendar://calendar
+- waitForAnimationToEnd
+- takeScreenshot: DOC-702_takvim_pt-BR
+- openLink: doctorcalendar://appointments/new
+- waitForAnimationToEnd
+- takeScreenshot: DOC-702_randevu_olustur_pt-BR
+- tapOn:
+    id: "appointment-form-screen-header-back"
+    optional: true
+- openLink: doctorcalendar://settings
+- scrollUntilVisible:
+    element:
+      id: "settings-row-language"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "settings-row-language"
+- tapOn:
+    id: "settings-preferences-sheet-language-system"
+- extendedWaitUntil:
+    visible:
+      text: "Sistem|System"
+    timeout: 8000

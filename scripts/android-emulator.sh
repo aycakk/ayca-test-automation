@@ -14,9 +14,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}"
 export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home}"
-AVD="MF_QA_Pixel"
+# Another project's emulator: EMULATOR_AVD and EMULATOR_SERIAL (scripts/lib/
+# platform.sh passes its definition's platforms.android.avd and serial); it
+# is started on that serial's port and never created here.
+AVD="${EMULATOR_AVD:-MF_QA_Pixel}"
 IMAGE="system-images;android-36;google_apis;arm64-v8a"
-SERIAL="emulator-5554"
+SERIAL="${EMULATOR_SERIAL:-emulator-5554}"
 CONFIG="$HOME/.android/avd/$AVD.avd/config.ini"
 LOG="$ROOT/build/logs/emulator.log"
 
@@ -24,6 +27,7 @@ up() { [[ "$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr 
 
 create() {
   [[ -f "$CONFIG" ]] && return 0
+  [[ "$AVD" == MF_QA_Pixel ]] || { echo "Emülatör $AVD yok: Android Studio'da oluştur." >&2; exit 1; }
   [[ -d "$ANDROID_HOME/system-images/android-36/google_apis/arm64-v8a" ]] ||
     { echo "Sistem imajı yok: sdkmanager \"$IMAGE\" ile kur." >&2; exit 1; }
   echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n "$AVD" -k "$IMAGE" -d pixel_7 >/dev/null
@@ -39,7 +43,9 @@ case "${1:-start}" in
     create
     if ! up; then
       mkdir -p "$(dirname "$LOG")"
-      nohup "$ANDROID_HOME/emulator/emulator" -avd "$AVD" -no-snapshot-save -no-boot-anim -gpu host >>"$LOG" 2>&1 &
+      port=()
+      [[ -z "${EMULATOR_SERIAL:-}" ]] || port=(-port "${SERIAL#emulator-}")
+      nohup "$ANDROID_HOME/emulator/emulator" -avd "$AVD" ${port[@]+"${port[@]}"} -no-snapshot-save -no-boot-anim -gpu host >>"$LOG" 2>&1 &
       echo "Emülatör açılıyor…"
       for _ in $(seq 1 90); do
         up && break

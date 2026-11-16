@@ -1,0 +1,101 @@
+# iOS-1 — Bugünkü randevu sayısı ve tarihler ekranlar arasında tutarlı (from ~/dr calender/tests/scenarios.js).
+# Read-only: reads today's count on Ana Sayfa ("Randevu · Bugün" tile), Randevular ("Bugün randevular" pill
+# "N randevu") and Takvim (today's list pill "N randevu"); the three must be equal, and the visible "Bugün randevular"
+# cards must carry today's date ("16 Kas 2026"). Never opens or changes an appointment.
+# Source: dc-mobile e12b821 src/app/(app)/(tabs)/index.tsx (MetricCard, no testID: summary.today_appointments),
+# appointments.tsx and calendar.tsx (ListCard count = countActive(list) for today), src/features/appointments/model.ts
+# (shortDate, card date). The iOS run on 06.11.2026 failed all three checks (11 vs 16 vs 16; 3/4 cards a day early).
+# The date check needs at least one appointment today; with 0 it is skipped (counts are still compared).
+appId: com.doctorcalendar.app
+name: Ana Sayfa — bugünkü randevu sayısı ve tarihler tutarlı
+tags:
+  - home-reports
+  - smoke
+  - signed-in
+  - as-owner
+---
+- runFlow: ../../subflows/ensure-session.yaml
+- runScript: ../../scripts/dates.js
+
+# Ana Sayfa: the number right of "Bugün" in the "Randevu" tile (left of the "Bekleyen" tile).
+- extendedWaitUntil:
+    visible:
+      text: "[0-9]+"
+      rightOf:
+        text: "Bugün"
+      leftOf:
+        text: "Bekleyen"
+    timeout: 15000
+- copyTextFrom:
+    text: "[0-9]+"
+    rightOf:
+      text: "Bugün"
+    leftOf:
+      text: "Bekleyen"
+- evalScript: ${output.homeCount = parseInt(maestro.copiedText, 10)}
+- takeScreenshot: iOS-1_ana_sayfa
+
+# Randevular: "Bugün randevular" count pill and card dates. On Android the pill and the cards sit
+# directly under the screen (appointments-screen), not under appointments-day-list.
+- tapOn:
+    id: "tab-appointments"
+- extendedWaitUntil:
+    visible:
+      text: "[0-9]+ randevu"
+      childOf:
+        id: "appointments-screen"
+    timeout: 15000
+- assertVisible:
+    text: "Bugün randevular"
+    childOf:
+      id: "appointments-screen"
+- copyTextFrom:
+    text: "[0-9]+ randevu"
+    childOf:
+      id: "appointments-screen"
+- evalScript: ${output.appointmentsCount = parseInt(maestro.copiedText, 10)}
+- runFlow:
+    when:
+      true: ${output.appointmentsCount > 0}
+    commands:
+      - assertVisible:
+          text: "${output.dates.todayCard}"
+          childOf:
+            id: "appointments-screen"
+          label: "En az bir kart bugünün tarihini taşıyor (${output.dates.todayCard})"
+      - assertNotVisible:
+          text: "(?!${output.dates.todayCard}$)[0-9]{2} [^ ]+ [0-9]{4}"
+          childOf:
+            id: "appointments-screen"
+          label: "\"Bugün randevular\" kartlarında başka tarih yok"
+- takeScreenshot: iOS-1_randevular
+
+# Takvim: today's list count (DateNavigator reset to today first).
+- tapOn:
+    id: "tab-calendar"
+- extendedWaitUntil:
+    visible:
+      id: "calendar-date-nav-today"
+    timeout: 10000
+- tapOn:
+    id: "calendar-date-nav-today"
+- scrollUntilVisible:
+    element:
+      text: "[0-9]+ randevu"
+      childOf:
+        id: "calendar-screen"
+    direction: DOWN
+    timeout: 15000
+- copyTextFrom:
+    text: "[0-9]+ randevu"
+    childOf:
+      id: "calendar-screen"
+- evalScript: ${output.calendarCount = parseInt(maestro.copiedText, 10)}
+- takeScreenshot: iOS-1_takvim
+
+- assertTrue:
+    condition: ${output.homeCount === output.appointmentsCount}
+    label: "Ana Sayfa = Randevular (${output.homeCount} / ${output.appointmentsCount})"
+- assertTrue:
+    condition: ${output.homeCount === output.calendarCount}
+    label: "Ana Sayfa = Takvim (${output.homeCount} / ${output.calendarCount})"

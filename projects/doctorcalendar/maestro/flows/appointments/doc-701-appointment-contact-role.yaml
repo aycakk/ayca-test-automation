@@ -1,0 +1,72 @@
+# DOC-701 — Oluştur: "Telefon kime ait" → Aracı, randevu kaydedilir, detayda rol görünür.
+# Starts on the Oluştur form with a QA-TEST patient selected (setup-qa-test-patient.yaml).
+# WRITES an appointment on DAY (next month) at 10:30 with SMS and e-mail OFF; cancel it afterwards.
+#   maestro test doc-701-appointment-contact-role.yaml -e DAY=2026-12-28 -e TIME=1030
+appId: com.doctorcalendar.app
+name: Randevu — telefon rolü Aracı
+tags:
+  - appointments
+  - doc-701
+  - write
+env:
+  DAY: "2026-12-28"
+  TIME: "1030"
+---
+- tapOn:
+    id: "appointment-form-contact-role-option-intermediary"
+- scrollUntilVisible:
+    element:
+      id: "appointment-form-time"
+    direction: DOWN
+    centerElement: true
+- waitForAnimationToEnd
+- tapOn:
+    id: "appointment-form-date"
+- extendedWaitUntil:
+    visible:
+      id: "appointment-form-date-sheet-nav-next"
+    timeout: 8000
+- tapOn:
+    id: "appointment-form-date-sheet-nav-next"
+- tapOn:
+    id: "appointment-form-date-sheet-grid-day-${DAY}"
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+- tapOn:
+    id: "appointment-form-time"
+- extendedWaitUntil:
+    visible:
+      id: "appointment-form-time-sheet-apply"
+    timeout: 8000
+- tapOn:
+    id: "appointment-form-time-sheet-manual"
+    optional: true
+- tapOn:
+    id: "appointment-form-time-sheet-start"
+- inputText: ${TIME}
+- tapOn:
+    id: "appointment-form-time-sheet-apply"
+- waitForAnimationToEnd
+# Patient messages off (SMS is on by default).
+- scrollUntilVisible:
+    element:
+      id: "appointment-form-sms-notify"
+    direction: DOWN
+- tapOn:
+    id: "appointment-form-sms-notify"
+- assertNotVisible:
+    id: "appointment-form-email-notify"
+    checked: true
+- assertNotVisible:
+    id: "appointment-form-sms-notify"
+    checked: true
+- takeScreenshot: DOC-701_form_araci
+- tapOn:
+    id: "appointment-form-footer-primary"
+- extendedWaitUntil:
+    visible:
+      id: "appointment-patient-contact"
+    timeout: 20000
+- assertVisible:
+    text: ".*(Intermediary|Aracı).*"
+- takeScreenshot: DOC-701_detay_araci

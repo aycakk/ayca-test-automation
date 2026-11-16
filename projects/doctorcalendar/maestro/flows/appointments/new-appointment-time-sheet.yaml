@@ -1,0 +1,90 @@
+# AC-4 — Bugün için saat seçimi (from ~/dr calender/tests/scenarios.js, iOS Appium).
+# Takvim › + › Oluştur: opens "Saat" for today and checks the free times are listed (on iOS the sheet content was not
+# in the accessibility tree; on Android it is). Picks nothing: closes the sheet with BACK and leaves with "İptal Et".
+# NEVER WRITES: "Randevuyu Oluştur" is not tapped.
+# Needs at least one free slot left today (a working day, before the last slot); otherwise the sheet says
+# "Bu gün için uygun saat yok" and the flow fails on purpose.
+# Source: dc-mobile e12b821 src/app/(app)/appointments/new.tsx, src/features/appointments/sections/time-slot-sheet.tsx
+# (slots after "now" only, DOC-501), src/components/ui/sheet.tsx (Android back closes the open sheet, DOC-633).
+appId: com.doctorcalendar.app
+name: Oluştur — bugün için saat seçenekleri
+tags:
+  - appointments
+  - smoke
+  - signed-in
+  - as-owner
+---
+- runFlow: ../../subflows/ensure-session.yaml
+- runScript: ../../scripts/dates.js
+- openLink: doctorcalendar://calendar
+- extendedWaitUntil:
+    visible:
+      id: "calendar-add"
+    timeout: 15000
+- tapOn:
+    id: "calendar-add"
+- extendedWaitUntil:
+    visible:
+      id: "appointment-form-screen"
+    timeout: 8000
+- scrollUntilVisible:
+    element:
+      id: "appointment-form-time"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "appointment-form-time"
+- extendedWaitUntil:
+    visible:
+      id: "appointment-form-time-sheet-apply"
+    timeout: 8000
+    label: "Saat seçim paneli açılıyor"
+
+# Free times of today (loaded with a skeleton first).
+- extendedWaitUntil:
+    visible:
+      id: "appointment-form-time-sheet-slots"
+    timeout: 15000
+    label: "Bugün için uygun saatler listeleniyor"
+- assertNotVisible:
+    id: "appointment-form-time-sheet-none"
+- assertVisible:
+    id: "appointment-form-time-sheet-slots-option-.*"
+# Each option (…-slots-option-<ISO UTC>) holds its time as a text child.
+- assertVisible:
+    text: "([01][0-9]|2[0-3]):[0-5][0-9]"
+    childOf:
+      id: "appointment-form-time-sheet-slots-option-.*"
+    label: "Saat seçenekleri görünür ağaçta (SS:DD)"
+- assertVisible:
+    id: "appointment-form-time-sheet-manual"
+# First offered time is still ahead of now (only future slots for today).
+- copyTextFrom:
+    text: "([01][0-9]|2[0-3]):[0-5][0-9]"
+    childOf:
+      id: "appointment-form-time-sheet-slots-option-.*"
+    index: 0
+- assertTrue:
+    condition: ${maestro.copiedText > output.dates.now}
+    label: "İlk saat (${maestro.copiedText}) şu andan (${output.dates.now}) sonra"
+- takeScreenshot: AC-4_saat_paneli
+
+# Close without picking: BACK closes the sheet, the form stays and no time is set.
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: "appointment-form-time-sheet-apply"
+    timeout: 5000
+- assertVisible:
+    id: "appointment-form-screen"
+- assertVisible:
+    text: "Saat seç"
+    childOf:
+      id: "appointment-form-time"
+    label: "Saat seçilmedi"
+- tapOn:
+    id: "appointment-form-footer-secondary"
+- extendedWaitUntil:
+    visible:
+      id: "calendar-screen"
+    timeout: 8000

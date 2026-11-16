@@ -29,7 +29,8 @@ export const platformInfo = (root, key, project = projectOf(root)) => {
     key,
     name: PLATFORM_NAMES[key],
     ...rest,
-    serial: key === 'android' ? process.env.ANDROID_SERIAL || envValue(root, 'ANDROID_SERIAL') : null,
+    // A run's own device first, then the project's emulator, then .env.
+    serial: key === 'android' ? process.env.ANDROID_SERIAL || platform.serial || envValue(root, 'ANDROID_SERIAL') : null,
     packagesDir: path.join(root, ...packagesDir.split('/')),
     inUseDir: path.join(root, ...inUseDir.split('/')),
   };

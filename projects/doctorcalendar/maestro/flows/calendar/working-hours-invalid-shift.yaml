@@ -1,0 +1,88 @@
+# AC-2 — Geçersiz vardiya, bitiş < başlangıç (from ~/dr calender/tests/scenarios.js, iOS Appium).
+# Opens Çalışma Saatleri › Yeni vardiya ekle, enters 12:30–11:00 and expects the form to refuse it, then "Vazgeç".
+# NEVER WRITES: no repeat day is picked, so "Vardiyayı Kaydet" is refused on the client by the
+# "En az bir gün seç" check before any request (dc-mobile e12b821 src/app/(app)/working-hours/shift.tsx, submit()),
+# whatever the range check does. A saved shift changes availability and is announced to patients.
+# Assumes a single doctor in the account (more than one opens a doctor picker first).
+#
+# e12b821 validates the range only on submit and never disables the save button; the iOS run on 06.11.2026 failed
+# exactly these AC checks ("hata metni yok", "Kaydet enabled=true"). They run first by default (AC as written).
+# To check only the on-submit refusal:  maestro test working-hours-invalid-shift.yaml -e EXPECT_LIVE_VALIDATION=false
+appId: com.doctorcalendar.app
+name: Çalışma saatleri — geçersiz vardiya reddediliyor
+tags:
+  - calendar
+  - known-bug
+  - signed-in
+  - as-owner
+env:
+  EXPECT_LIVE_VALIDATION: "true"
+---
+- runFlow: ../../subflows/ensure-session.yaml
+- openLink: doctorcalendar://working-hours
+- extendedWaitUntil:
+    visible:
+      id: "working-hours-add-shift"
+    timeout: 15000
+- tapOn:
+    id: "working-hours-add-shift"
+- extendedWaitUntil:
+    visible:
+      text: "Yeni Vardiya"
+    timeout: 8000
+
+# New shift defaults to 09:00–18:00 (TimeInput has no testID; matched by its value).
+- tapOn:
+    text: "09:00"
+- eraseText
+- inputText: "1230"
+- tapOn:
+    text: "18:00"
+- eraseText
+- inputText: "1100"
+# Close the keyboard by tapping a plain label (hideKeyboard acts like BACK in this app).
+- tapOn:
+    text: "Gün ve saat"
+- assertVisible:
+    text: "12:30"
+- assertVisible:
+    text: "11:00"
+- takeScreenshot: AC-2_gecersiz_vardiya
+
+# AC as written: the error shows without saving and "Vardiyayı Kaydet" is disabled. e12b821 shows it
+# only after a save attempt and never disables the button (failed on iOS on 6 Nov too): tagged known-bug.
+- runFlow:
+    when:
+      true: ${EXPECT_LIVE_VALIDATION == 'true'}
+    commands:
+      - assertVisible:
+          text: "Bitiş, başlangıçtan sonra olmalı\\."
+          label: "Hata mesajı kaydetmeden gösteriliyor"
+      - assertVisible:
+          text: "Vardiyayı Kaydet"
+          enabled: false
+          label: "\"Vardiyayı Kaydet\" pasif"
+
+# Safety: no repeat day may be selected before the save tap (keeps the submit refused).
+- assertNotVisible:
+    checked: true
+    label: "Hiçbir gün seçili değil (kayıt yapılamaz)"
+- tapOn:
+    text: "Vardiyayı Kaydet"
+- extendedWaitUntil:
+    visible:
+      text: "Bitiş, başlangıçtan sonra olmalı\\."
+    timeout: 5000
+    label: "Bitiş < başlangıç hatası gösteriliyor"
+- assertVisible:
+    text: "En az bir gün seç"
+- assertVisible:
+    text: "Yeni Vardiya"
+    label: "Form açık kaldı (kayıt yapılmadı)"
+- takeScreenshot: AC-2_gecersiz_vardiya_reddedildi
+- tapOn:
+    text: "Vazgeç"
+- extendedWaitUntil:
+    visible:
+      id: "working-hours-screen"
+    timeout: 8000

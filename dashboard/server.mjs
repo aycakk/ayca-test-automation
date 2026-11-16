@@ -303,9 +303,10 @@ const finish = (exitCode, signal = null) => {
   // Ended by a signal it did not get from "Durdur": still shown as stopped.
   if (signal) current.stopped = true;
   const text = readTail(logPathOf(current), 1 << 20);
-  const reports = [...text.matchAll(/^Report: .*\/reports\/([^/\n]+?)\s*$/gm)];
+  // The run's folder, the last part of the path (reports/<id>, or a project's reports/<project>/<id>).
+  const reports = [...text.matchAll(/^Report: .*\/([^/\n]+?)\s*$/gm)];
   current.reportId = reports.at(-1)?.[1] ?? null;
-  current.nightlyId = text.match(/== done: .*\/reports\/nightly\/([\d_-]+)\.md/)?.[1] ?? null;
+  current.nightlyId = text.match(/== done: .*\/nightly\/([\d_-]+)\.md/)?.[1] ?? null;
   // A test plan keeps every run of its flows with each test's result.
   if (current.planId && current.reportId) {
     try {
@@ -445,6 +446,7 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
     const runnable = flows.filter(
       flow =>
         !flow.tags.includes('known-bug') &&
+        !flow.tags.includes('write') &&
         !flow.tags.includes(skipTag) &&
         (!onIphone || flow.tags.includes('iphone')) &&
         accountReady(flow, env) &&
@@ -473,7 +475,7 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
       const roles = missingRoles(flow, env).map(role => ROLE_NAMES[role]).join(' ve ');
       throw new HttpError(400, `Bu test için önce ${env === 'prod' ? 'canlı' : 'test'} ortamında ${roles} hesabı gerekir: Hesaplar sayfasından ekle.`);
     }
-    spec = { label: `${flow.name}${where ? suffix : ''}`, script: 'run-ios-tests.sh', args: [arg, `maestro/flows/${flow.file}`], total: 1 };
+    spec = { label: `${flow.name}${where ? suffix : ''}`, script: 'run-ios-tests.sh', args: [arg, path.relative(ROOT, path.join(FLOWS_DIR, flow.file))], total: 1 };
   } else if (action === 'plan-run') {
     // A test plan's flows on the package it tests: those not run in the plan
     // yet ("pending"), those whose latest result failed ("failed"), or all.
@@ -544,6 +546,7 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
       spec.total = listFlows().filter(
         f =>
           f.tags.includes(known.tag) &&
+          !f.tags.includes('write') &&
           accountReady(f, known.args[0] === 'prod' ? 'prod' : 'test') &&
           (known.tag === 'known-bug' || !f.tags.includes('known-bug')) &&
           (!onIphone || f.tags.includes('iphone')),
@@ -1979,6 +1982,8 @@ const projectView = () => ({
   // The account roles, and whether flows and cases can be a guest's.
   roles: PROJECT.roles.map(({ key, name, tip }) => ({ key, name, tip: tip ?? null })),
   guest: PROJECT.guest ? { tip: PROJECT.guest.tip ?? null } : null,
+  // The app's data stays between flows (no clearing): its session too.
+  keepAppData: PROJECT.keepAppData === true,
 });
 const switchProject = id => {
   let next;

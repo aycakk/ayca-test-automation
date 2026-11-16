@@ -122,3 +122,25 @@ test('the libraries follow the project in use: plans, cases and the store apps',
     assert.equal(storeConfig(root, androidOnly).testflight.bundleId, null);
   });
 });
+
+test("Dr Calendar's definition: its cases parse, its roles read, its files hold no e-mail address", async () => {
+  const { readCases } = await import('../lib/cases.mjs');
+  const dc = projectById('doctorcalendar');
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+  withEnv({ PROJECT: 'doctorcalendar' }, null, () => {
+    const cases = readCases(root);
+    assert.ok(cases.length >= 210, `${cases.length} case`);
+    assert.ok(cases.every(item => /^TC-DC-[A-Z]+-\d+$/.test(item.id ?? '')), 'every case has a TC-DC-… id');
+    assert.equal(new Set(cases.map(item => item.id)).size, cases.length, 'ids are unique');
+  });
+  const roles = text => caseRolePatterns(dc).filter(([, re]) => re.test(text)).map(([role]) => role);
+  assert.deepEqual(roles('hekim (sahip)'), ['owner']);
+  assert.deepEqual(roles('klinik yöneticisi, hekim (üye)'), ['member', 'clinic-admin']);
+  assert.deepEqual(roles('misafir/oturumsuz'), ['guest']);
+  for (const area of dc.areas) assert.ok(fs.existsSync(path.join(projectDir(root, dc, 'cases'), area.cases)), area.cases);
+  const files = fs.readdirSync(path.join(root, 'projects', 'doctorcalendar'), { recursive: true }).filter(file => /\.(md|ya?ml|json)$/.test(file));
+  for (const file of files) {
+    const text = fs.readFileSync(path.join(root, 'projects', 'doctorcalendar', file), 'utf8');
+    assert.doesNotMatch(text, /[A-Za-z0-9._%+-]+@(lokalde\.com|gmail\.com)/, file);
+  }
+});

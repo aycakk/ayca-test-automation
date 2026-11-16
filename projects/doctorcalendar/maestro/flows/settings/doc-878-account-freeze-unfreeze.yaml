@@ -1,0 +1,38 @@
+# DOC-878 — Ayarlar › Hesap: status badge, freeze then unfreeze through the confirmation dialogs.
+# WRITES (freeze + unfreeze, ends "Aktif"). Never taps "Hesabı kapat".
+# Adapted from dc-mobile .maestro/flows/account-closure.yaml (e12b821) for the Play build (session already open).
+appId: com.doctorcalendar.app
+name: Hesap — dondur / dondurmayı kaldır
+tags:
+  - settings
+  - doc-878
+  - write
+---
+- runFlow: ../../subflows/ensure-session.yaml
+- openLink: doctorcalendar://settings/account
+- extendedWaitUntil:
+    visible:
+      id: "account-status-badge"
+    timeout: 15000
+- assertVisible: "Aktif"
+- takeScreenshot: DOC-878_1_aktif
+- tapOn:
+    id: "account-freeze-action"
+- takeScreenshot: DOC-878_2_dondur_onay
+- tapOn:
+    text: "Freeze|Dondur|DONDUR"
+- extendedWaitUntil:
+    visible:
+      text: "Frozen|Dondurulmuş"
+    timeout: 15000
+- takeScreenshot: DOC-878_3_dondurulmus
+- tapOn:
+    id: "account-freeze-action"
+- takeScreenshot: DOC-878_4_geri_ac_onay
+- tapOn:
+    text: "Reopen|Yeniden aç|YENIDEN AÇ|YENİDEN AÇ"
+- extendedWaitUntil:
+    visible:
+      text: "Active|Aktif"
+    timeout: 15000
+- takeScreenshot: DOC-878_5_yeniden_aktif

@@ -1,0 +1,34 @@
+# Signs DoctorCalendar (Play build) in through MediFinder's "Takvimim":
+# MF app (signed in as a doctor) → "Takvimim" → MF returns https://dev.doctorcalendar.com/auth/mf?code=… (60 s, one use).
+# On dev that host is not an app link of DC, so Android opens Chrome (Vercel login wall, the code is not used there).
+# The flow copies the code from Chrome's address bar and opens https://www.doctorcalendar.com/auth/mf?code=…,
+# which IS a verified app link of com.doctorcalendar.app (DOC-553 / DOC-611 return path).
+# Preconditions: MediFinder app signed in as a doctor; Chrome first-run already dismissed.
+appId: com.yeshan.medifinder
+---
+- launchApp:
+    appId: com.yeshan.medifinder
+- tapOn:
+    text: "Sen"
+- scrollUntilVisible:
+    element:
+      text: "Takvimim"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Takvimim"
+- extendedWaitUntil:
+    visible:
+      id: "com.android.chrome:id/url_bar"
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: ".*code.*"
+    timeout: 10000
+- copyTextFrom:
+    id: "com.android.chrome:id/url_bar"
+- evalScript: ${output.mfCode = decodeURIComponent(decodeURIComponent(maestro.copiedText)).match(/code=([A-Za-z0-9_-]+)/)[1]}
+- openLink: https://www.doctorcalendar.com/auth/mf?code=${output.mfCode}
+- extendedWaitUntil:
+    visible:
+      id: "tab-index"
+    timeout: 30000

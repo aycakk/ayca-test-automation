@@ -11,21 +11,23 @@ TAG="$3"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LOG="$RUN_DIR/maestro.log"
 info() { sed -n "s/^$1=//p" "$RUN_DIR/build-info.txt"; }
-# "messaging,profile" -> "Mesajlar, Uzman profili" from the table in docs/areas.md;
-# fails unless every part is an area.
+# "messaging,profile" -> "Mesajlar, Uzman profili", the areas of the project in
+# use (PROJECT; projects/<id>/project.json); fails unless every part is an area.
 area_names() {
-  local key name names=""
-  for key in ${1//,/ }; do
-    name="$(sed -n "s/^| \([^|]*\) | \`$key\` |.*/\1/p" "$ROOT/docs/areas.md")"
-    [[ -n "$name" ]] || return 1
-    names="${names:+$names, }$name"
-  done
-  printf '%s' "$names"
+  ROOT="$ROOT" node --input-type=module -e '
+    const { areaNames, projectOf } = await import(`${process.env.ROOT}/scripts/lib/projects.mjs`);
+    const names = areaNames(projectOf(process.env.ROOT));
+    const keys = process.argv[1].split(",");
+    if (!keys.every(key => names[key])) process.exit(1);
+    process.stdout.write(keys.map(key => names[key]).join(", "));
+  ' "$1"
 }
+# The project's backends (projects/<id>/project.json).
+backend_of() { ROOT="$ROOT" node --input-type=module -e 'const { projectOf } = await import(`${process.env.ROOT}/scripts/lib/projects.mjs`); process.stdout.write(projectOf(process.env.ROOT).backends?.[process.argv[1]] ?? "?")' "$1"; }
 
 case "$ENV_NAME" in
-  test) ENV_LABEL="test (apiv3.medifinder.com)" ;;
-  prod) ENV_LABEL="canlı (api.medifinder.com)" ;;
+  test) ENV_LABEL="test ($(backend_of test))" ;;
+  prod) ENV_LABEL="canlı ($(backend_of prod))" ;;
   *) ENV_LABEL="$ENV_NAME" ;;
 esac
 

@@ -24,7 +24,8 @@ if [[ -f "$ROOT/build/.nightly-permission-check" ]]; then
 fi
 
 STAMP="$(date '+%Y-%m-%d_%H%M')"
-OUT_DIR="$ROOT/reports/nightly"
+# The project in use's reports folder (scripts/lib/platform.sh, sourced again below).
+OUT_DIR="$(source "$ROOT/scripts/lib/platform.sh" && printf '%s' "$REPORTS_DIR")/nightly"
 SUMMARY="$OUT_DIR/$STAMP.md"
 LOG="$ROOT/build/logs/nightly-$STAMP.log"
 mkdir -p "$OUT_DIR" "$(dirname "$LOG")"

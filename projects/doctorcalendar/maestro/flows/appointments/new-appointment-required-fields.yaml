@@ -1,0 +1,63 @@
+# AC-6 — Zorunlu alan doğrulaması (from ~/dr calender/tests/scenarios.js, iOS Appium).
+# Takvim › + › Oluştur: submits the EMPTY form and expects "Hasta seçin." and "Saat seçin.", the form stays open,
+# then leaves with "İptal Et".
+# NEVER WRITES: with no patient and no time, submit() returns before any request
+# (dc-mobile e12b821 src/app/(app)/appointments/new.tsx). Nothing is typed or picked.
+appId: com.doctorcalendar.app
+name: Oluştur — boş form reddediliyor
+tags:
+  - appointments
+  - smoke
+  - signed-in
+  - as-owner
+---
+- runFlow: ../../subflows/ensure-session.yaml
+- openLink: doctorcalendar://calendar
+- extendedWaitUntil:
+    visible:
+      id: "calendar-add"
+    timeout: 15000
+- tapOn:
+    id: "calendar-add"
+- extendedWaitUntil:
+    visible:
+      id: "appointment-form-screen"
+    timeout: 8000
+# Default type is "Randevu" (patient + time required); nothing picked yet.
+- assertVisible:
+    id: "appointment-form-kind-option-appointment"
+    selected: true
+    optional: true
+- assertNotVisible:
+    id: "appointment-form-patient-error"
+- assertNotVisible:
+    id: "appointment-form-time-error"
+- tapOn:
+    id: "appointment-form-footer-primary"
+- extendedWaitUntil:
+    visible:
+      id: "appointment-form-patient-error"
+    timeout: 5000
+- assertVisible:
+    id: "appointment-form-patient-error"
+    text: "Hasta seçin\\."
+    label: "Hasta hatası: \"Hasta seçin.\""
+- scrollUntilVisible:
+    element:
+      id: "appointment-form-time-error"
+    direction: DOWN
+    centerElement: true
+- assertVisible:
+    id: "appointment-form-time-error"
+    text: "Saat seçin\\."
+    label: "Saat hatası: \"Saat seçin.\""
+- assertVisible:
+    id: "appointment-form-screen"
+    label: "Form açık kaldı (kayıt yapılmadı)"
+- takeScreenshot: AC-6_bos_form
+- tapOn:
+    id: "appointment-form-footer-secondary"
+- extendedWaitUntil:
+    visible:
+      id: "calendar-screen"
+    timeout: 8000

@@ -70,8 +70,8 @@ if [[ "$TAG" == *.flows ]]; then
   [[ -f "$TAG" ]] || { echo "No flow list at $TAG" >&2; exit 1; }
   while IFS= read -r line || [[ -n "$line" ]]; do
     [[ -n "$line" ]] || continue
-    [[ -f "$ROOT/maestro/flows/$line" ]] || { echo "No flow at maestro/flows/$line" >&2; exit 1; }
-    FLOW_LIST+=("$ROOT/maestro/flows/$line")
+    [[ -f "$FLOWS_DIR/$line" ]] || { echo "No flow at maestro/flows/$line" >&2; exit 1; }
+    FLOW_LIST+=("$FLOWS_DIR/$line")
   done <"$TAG"
   [[ ${#FLOW_LIST[@]} -gt 0 ]] || { echo "No flows in $TAG" >&2; exit 1; }
   TAG="$(basename "$TAG" .flows)"
@@ -83,11 +83,11 @@ elif [[ "$TAG" =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]]; then
   # Areas when every part names a folder in maestro/flows, a tag otherwise.
   AREA="$TAG"
   for area in ${TAG//,/ }; do
-    [[ -d "$ROOT/maestro/flows/$area" ]] || AREA=""
+    [[ -d "$FLOWS_DIR/$area" ]] || AREA=""
   done
 fi
 AREA_DIRS=()
-for area in ${AREA//,/ }; do AREA_DIRS+=("$ROOT/maestro/flows/$area"); done
+for area in ${AREA//,/ }; do AREA_DIRS+=("$FLOWS_DIR/$area"); done
 has_tag() { grep -qE "^[[:space:]]*-[[:space:]]*$2[[:space:]]*\$" "$1"; }
 flow_has_tag() { has_tag "$FLOW" "$1"; }
 # The app already on the device: nothing is installed, and its backend decides
@@ -202,7 +202,7 @@ signs_in() {
     for file in "${FLOW_LIST[@]}"; do has_tag "$file" signed-in && return 0; done
     return 1
   fi
-  for file in "$ROOT"/maestro/flows/*/*.yaml; do
+  for file in "$FLOWS_DIR"/*/*.yaml; do
     [[ -f "$file" ]] || continue
     [[ -z "$AREA" || ",$AREA," == *",$(basename "$(dirname "$file")"),"* ]] || continue
     has_tag "$file" signed-in || continue
@@ -216,7 +216,7 @@ if signs_in; then eval "$("$ROOT/scripts/accounts.sh" export "$ENV_NAME")"; fi
 # The roles without a saved account: their flows are left out, and a run of
 # one such flow stops here.
 MISSING=""
-for role in patient practitioner provider-admin provider-member; do
+for role in $PROJECT_ROLES; do
   password_var="MAESTRO_$(printf '%s' "$role" | tr 'a-z-' 'A-Z_')_PASSWORD"
   [[ -z "${!password_var:-}" ]] || continue
   MISSING="$MISSING,as-$role"
@@ -252,7 +252,7 @@ selected_flows() {
   local file tag
   if [[ -n "$FLOW" ]]; then echo "$FLOW"; return; fi
   if [[ ${#FLOW_LIST[@]} -gt 0 ]]; then printf '%s\n' "${FLOW_LIST[@]}"; return; fi
-  find "$ROOT/maestro/flows" -name '*.yaml' -type f | while IFS= read -r file; do
+  find "$FLOWS_DIR" -name '*.yaml' -type f | while IFS= read -r file; do
     if [[ -n "$AREA" ]]; then
       [[ ",$AREA," == *",$(basename "$(dirname "$file")"),"* ]] || continue
     fi
@@ -262,6 +262,8 @@ selected_flows() {
       [[ -n "$AREA" || "$TAG" == all ]] || has_tag "$file" "$TAG" || continue
     fi
     [[ "$TAG" == known-bug ]] || ! has_tag "$file" known-bug || continue
+    # A flow that writes data (tag write) runs only on its own, never in a group.
+    ! has_tag "$file" write || continue
     for tag in ${MISSING//,/ }; do has_tag "$file" "$tag" && continue 2; done
     has_tag "$file" "$PLATFORM_SKIP" && continue
     [[ -z "$IPHONE" || "${IPHONE_TRY:-}" == 1 ]] || has_tag "$file" iphone || continue
@@ -283,7 +285,7 @@ if [[ -z "$IPHONE" && ( "$PLATFORM" == ios || "${ANDROID_SERIAL:-}" == emulator-
   check_backend "$ENV_NAME" || exit 1
 fi
 
-RUN_DIR="$ROOT/reports/$(date '+%Y-%m-%d_%H%M')-$ENV_NAME-$TAG"
+RUN_DIR="$REPORTS_DIR/$(date '+%Y-%m-%d_%H%M')-$ENV_NAME-$TAG"
 
 if [[ -n "$IPHONE" ]]; then
   # The iPhone's app as it is: nothing to restart or install.
@@ -338,7 +340,8 @@ else
     # when the run form said so (REPLACE_APP=1): it removes the phone's own app,
     # a Play Store build and its data included. Without -g: flows that check a
     # refused permission need it unanswered.
-    if [[ "$ANDROID_SERIAL" == emulator-* || "${REPLACE_APP:-}" == 1 ]]; then
+    # An app that keeps its data (KEEP_APP_DATA) is installed over the old one.
+    if [[ ( "$ANDROID_SERIAL" == emulator-* && -z "$KEEP_APP_DATA" ) || "${REPLACE_APP:-}" == 1 ]]; then
       android_adb uninstall "$APP_ID" >/dev/null 2>&1 || true
     fi
     # A Google Play build taken from a phone is a base APK and its splits.
@@ -398,7 +401,7 @@ echo "Cihaz: $KIND_NAME \"$MODEL\" ($OS)"
 
 # Left out of "all" and area runs: known bugs (they fail until fixed) and the
 # signed-in flows whose account is not saved.
-SKIP="known-bug,$PLATFORM_SKIP${MISSING:+,$MISSING}"
+SKIP="known-bug,write,$PLATFORM_SKIP${MISSING:+,$MISSING}"
 if [[ -n "$FLOW" ]]; then
   TARGET=("$FLOW")
 elif [[ ${#FLOW_LIST[@]} -gt 0 ]]; then
@@ -408,13 +411,13 @@ elif [[ -n "$AREA" && "$ENV_NAME" == prod ]]; then
 elif [[ -n "$AREA" ]]; then
   TARGET=("${AREA_DIRS[@]}" --exclude-tags "$SKIP")
 elif [[ "$TAG" == "all" ]]; then
-  TARGET=("$ROOT/maestro" --exclude-tags "$SKIP")
+  TARGET=("$MAESTRO_DIR" --exclude-tags "$SKIP")
 else
   # A known bug can carry other tags too (signed-in, deeplink); it runs only
   # with the known-bug tag.
-  EXCLUDE="$PLATFORM_SKIP${MISSING:+,$MISSING}"
+  EXCLUDE="write,$PLATFORM_SKIP${MISSING:+,$MISSING}"
   [[ "$TAG" == "known-bug" ]] || EXCLUDE="known-bug,$EXCLUDE"
-  TARGET=("$ROOT/maestro" --include-tags "$TAG" --exclude-tags "$EXCLUDE")
+  TARGET=("$MAESTRO_DIR" --include-tags "$TAG" --exclude-tags "$EXCLUDE")
 fi
 
 # Marks the start, to find Maestro's own logs of this run in ~/.maestro/tests.
@@ -573,8 +576,9 @@ elif [[ "$PLATFORM" == android && "$ANDROID_SERIAL" != emulator-* ]]; then
   # phone the run clears the app and sets its language before each flow, and
   # the flows launch without clearing (KEEP_STATE, subflows/open-sign-in.yaml):
   # one Maestro run per flow, the same selection as below (selected_flows).
+  # An app that keeps its data (KEEP_APP_DATA) keeps its session too.
   clear_phone_app() {
-    android_adb shell pm clear "$APP_ID" </dev/null >/dev/null
+    [[ -n "$KEEP_APP_DATA" ]] || android_adb shell pm clear "$APP_ID" </dev/null >/dev/null
     android_set_app_locale </dev/null
   }
   BEFORE_RUN=clear_phone_app

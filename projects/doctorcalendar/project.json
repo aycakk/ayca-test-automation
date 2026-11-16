@@ -1,0 +1,50 @@
+{
+  "id": "doctorcalendar",
+  "name": "Dr Calendar",
+  "shortName": "DC",
+  "repo": { "envKey": "DC_REPO", "default": "~/Desktop/lokalde/dc-mobile" },
+  "paths": {
+    "flows": "projects/doctorcalendar/maestro/flows",
+    "subflows": "projects/doctorcalendar/maestro/subflows",
+    "cases": "projects/doctorcalendar/test-cases",
+    "bugs": "projects/doctorcalendar/bug-reports",
+    "plans": "projects/doctorcalendar/test-plans",
+    "reports": "reports/doctorcalendar"
+  },
+  "actions": ["smoke", "regression", "signed-in", "known-bug"],
+  "backends": { "test": "apiv3.doctorcalendar.com" },
+  "backendFrom": "bundle",
+  "keepAppData": true,
+  "platforms": {
+    "android": {
+      "appId": "com.doctorcalendar.app",
+      "packagesDir": "build/projects/doctorcalendar/packages-android",
+      "inUseDir": "build/projects/doctorcalendar/android",
+      "packageFile": "DoctorCalendar.apk",
+      "device": "Telefon",
+      "deviceName": "Android telefon",
+      "avd": "SW_QA_Redesign",
+      "serial": "emulator-5560",
+      "prepareEmulator": false,
+      "appLocale": "tr-TR"
+    }
+  },
+  "roles": [
+    { "key": "owner", "name": "hekim (sahip)", "match": "hekim \\(sahip\\)|sahip", "tip": "Takvimin sahibi hekimin hesabıyla" },
+    { "key": "member", "name": "hekim (üye)", "match": "hekim \\(üye\\)|üye", "tip": "Bir kliniğin ekibindeki hekimle" },
+    { "key": "clinic-admin", "name": "klinik yöneticisi", "match": "klinik yöneticisi", "tip": "Kliniği yöneten hesapla" }
+  ],
+  "guest": { "match": "misafir|oturumsuz", "tip": "Giriş yapmadan: giriş ekranları" },
+  "everyone": "herkes",
+  "areas": [
+    { "key": "auth", "name": "Giriş", "icon": "key", "cases": "auth.md" },
+    { "key": "home-reports", "name": "Ana sayfa ve raporlar", "icon": "home", "cases": "home-reports.md" },
+    { "key": "calendar", "name": "Takvim", "icon": "clock", "cases": "calendar.md" },
+    { "key": "appointments", "name": "Randevular", "icon": "clipboard", "cases": "appointments.md" },
+    { "key": "patients", "name": "Hastalar", "icon": "users", "cases": "patients.md" },
+    { "key": "waitlist-recall", "name": "Bekleme ve geri çağırma", "icon": "history", "cases": "waitlist-recall.md" },
+    { "key": "team-roles", "name": "Ekip ve roller", "icon": "team", "cases": "team-roles.md" },
+    { "key": "settings", "name": "Ayarlar", "icon": "settings", "cases": "settings.md" },
+    { "key": "privacy", "name": "Gizlilik", "icon": "shield", "cases": "privacy.md" }
+  ]
+}

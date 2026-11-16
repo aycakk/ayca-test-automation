@@ -1,0 +1,86 @@
+# AC-3 — Takvim navigasyonu (from ~/dr calender/tests/scenarios.js, iOS Appium).
+# Read-only: switches views and moves the date with the DateNavigator; never opens or changes an appointment.
+# Checks: daily view opens on today, "next" moves 1 day, weekly keeps that date, "Bugün" returns to today,
+# monthly next/prev move 1 month (addMonths clamps to the month's last day, like the app).
+# Source: dc-mobile e12b821 src/app/(app)/(tabs)/calendar.tsx (default view is month; week steps 7 days),
+# src/components/domain/calendar/date-navigator.tsx (label "16 Kas 2026", ids <testID>-prev/-next/-today).
+# Expected labels come from ../../scripts/dates.js (host clock, Turkish short months).
+appId: com.doctorcalendar.app
+name: Takvim — gün, hafta, ay navigasyonu
+tags:
+  - calendar
+  - smoke
+  - signed-in
+  - as-owner
+---
+- runFlow: ../../subflows/ensure-session.yaml
+- runScript: ../../scripts/dates.js
+- openLink: doctorcalendar://calendar
+- extendedWaitUntil:
+    visible:
+      id: "calendar-date-nav"
+    timeout: 15000
+
+# Daily view opens on today.
+- tapOn:
+    id: "calendar-view-option-day"
+- assertNotVisible:
+    id: "calendar-month-grid"
+- assertNotVisible:
+    id: "calendar-week-strip"
+- assertVisible:
+    text: "${output.dates.today}"
+    label: "Takvim bugünle açılıyor (${output.dates.today})"
+
+# Daily: next = +1 day.
+- tapOn:
+    id: "calendar-date-nav-next"
+- extendedWaitUntil:
+    visible:
+      text: "${output.dates.tomorrow}"
+    timeout: 5000
+    label: "Günlük: ileri 1 gün (${output.dates.tomorrow})"
+
+# Weekly keeps the picked date.
+- tapOn:
+    id: "calendar-view-option-week"
+- extendedWaitUntil:
+    visible:
+      id: "calendar-week-strip"
+    timeout: 5000
+- assertVisible:
+    text: "${output.dates.tomorrow}"
+    label: "Haftalık görünümde tarih korunuyor"
+- takeScreenshot: AC-3_haftalik
+
+# "Bugün" returns to today.
+- tapOn:
+    id: "calendar-date-nav-today"
+- extendedWaitUntil:
+    visible:
+      text: "${output.dates.today}"
+    timeout: 5000
+    label: "\"Bugün\" bugüne dönüyor"
+
+# Monthly: next = +1 month, prev = -1 month.
+- tapOn:
+    id: "calendar-view-option-month"
+- extendedWaitUntil:
+    visible:
+      id: "calendar-month-grid"
+    timeout: 5000
+- tapOn:
+    id: "calendar-date-nav-next"
+- extendedWaitUntil:
+    visible:
+      text: "${output.dates.nextMonth}"
+    timeout: 5000
+    label: "Aylık: ileri 1 ay (${output.dates.nextMonth})"
+- tapOn:
+    id: "calendar-date-nav-prev"
+- extendedWaitUntil:
+    visible:
+      text: "${output.dates.backMonth}"
+    timeout: 5000
+    label: "Aylık: geri 1 ay (${output.dates.backMonth})"
+- takeScreenshot: AC-3_aylik

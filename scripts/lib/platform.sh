@@ -27,6 +27,22 @@ PROJECT_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/projects/$PROJ
 # empty when it has none.
 project_value() { plutil -extract "$1" raw -o - "$PROJECT_FILE" 2>/dev/null || true; }
 PROJECT_NAME="$(project_value name)"
+# Its account roles (roles[].key), in the definition's order.
+PROJECT_ROLES=""
+while role_key="$(plutil -extract "roles.$(wc -w <<<"$PROJECT_ROLES" | tr -d ' ').key" raw -o - "$PROJECT_FILE" 2>/dev/null)"; do
+  PROJECT_ROLES="${PROJECT_ROLES:+$PROJECT_ROLES }$role_key"
+done
+unset role_key
+# Its flows (FLOWS_DIR; the Maestro workspace with config.yaml is the folder
+# above), and where runs write their reports.
+FLOWS_DIR="$ROOT/$(project_value paths.flows)"
+MAESTRO_DIR="$(dirname "$FLOWS_DIR")"
+REPORTS_DIR="$ROOT/$(project_value paths.reports)"
+# keepAppData: the app's data stays between the flows of a run (no clearing,
+# no fresh install on the emulator): Dr Calendar signs in only through
+# MediFinder, so its flows start from the session a setup flow opened.
+KEEP_APP_DATA="$(project_value keepAppData)"
+[[ "$KEEP_APP_DATA" == true ]] || KEEP_APP_DATA=""
 
 # The app's source on this Mac (mf-mobile for MediFinder): the variable the
 # definition names (APP_REPO for MediFinder) from the environment or .env,
@@ -46,6 +62,9 @@ case "$PLATFORM" in
   ios) PLATFORM_NAME="iOS" ;;
   android)
     PLATFORM_NAME="Android"
+    # A run's own device (the panel's target) first, then the project's
+    # emulator (platforms.android.serial), then .env.
+    ANDROID_SERIAL="${ANDROID_SERIAL:-$(project_value platforms.android.serial)}"
     ANDROID_SERIAL="${ANDROID_SERIAL:-$(env_value ANDROID_SERIAL)}"
     ;;
   *)
@@ -79,7 +98,12 @@ android_check_device() {
   # The test emulator is ours to start (scripts/android-emulator.sh).
   if [[ "$state" != device && "$ANDROID_SERIAL" == emulator-* && -x "$ROOT/scripts/android-emulator.sh" ]]; then
     echo "Emülatör kapalı; açılıyor (1-2 dakika)."
-    "$ROOT/scripts/android-emulator.sh" start >&2 || true
+    # The project's own emulator when it names one (platforms.android.avd and serial).
+    if [[ -n "$(project_value platforms.android.serial)" ]]; then
+      EMULATOR_AVD="$(project_value platforms.android.avd)" EMULATOR_SERIAL="$ANDROID_SERIAL" "$ROOT/scripts/android-emulator.sh" start >&2 || true
+    else
+      "$ROOT/scripts/android-emulator.sh" start >&2 || true
+    fi
     state="$(adb -s "$ANDROID_SERIAL" get-state 2>/dev/null || true)"
   fi
   case "$state" in
@@ -140,6 +164,9 @@ android_set_app_locale() {
 android_prepare_emulator() {
   local i
   [[ "$ANDROID_SERIAL" == emulator-* ]] || return 0
+  # An emulator another project's tests also use (platforms.android.prepareEmulator
+  # false) keeps its own language and location.
+  [[ "$(project_value platforms.android.prepareEmulator)" != false ]] || return 0
   if [[ "$(android_adb shell getprop persist.sys.locale | tr -d '\r')" != "$APP_LOCALE" ]]; then
     echo "Emülatörün dili $APP_LOCALE yapılıyor (bir kez)."
     android_adb root >/dev/null 2>&1 || true
@@ -184,9 +211,23 @@ android_aapt() {
 }
 
 # apk_api_url <apk>: the backend the APK talks to, react-native-config's API_URL
-# resource; empty when it cannot be read.
+# resource (MediFinder); for a project whose definition says backendFrom
+# "bundle" (an Expo app), the first of its backends named in the JS bundle;
+# empty when it cannot be read.
 apk_api_url() {
-  local aapt
+  local aapt host
+  if [[ "$(project_value backendFrom)" == bundle ]]; then
+    for host in "$(project_value backends.test)" "$(project_value backends.prod)"; do
+      [[ -n "$host" ]] || continue
+      # grep reads the whole bundle (-c, not -q): an early exit would fail the
+      # pipe under pipefail.
+      if [[ "$(unzip -p "$1" assets/index.android.bundle 2>/dev/null | LC_ALL=C grep -acF "$host" || true)" -gt 0 ]]; then
+        echo "https://$host"
+        return 0
+      fi
+    done
+    return 0
+  fi
   aapt="$(android_aapt)"
   [[ -n "$aapt" ]] || return 0
   "$aapt" dump resources "$1" 2>/dev/null | grep -A1 -E 'string/API_URL\b' | grep -oE '"https?://[^"]+"' | tr -d '"' | sed -n 1p
