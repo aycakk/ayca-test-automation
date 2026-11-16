@@ -2041,13 +2041,43 @@ const scenarioList = view => {
 
 // Filters on top; below, one card per area (the latest result of each of its
 // automated tests as a dot, its counts, a run button), or the filtered list.
+// Another repository's flows (the project's externalFlows): a read-only list
+// by area; the panel neither copies nor runs them.
+const externalSection = () => {
+  const ext = state.external;
+  if (!ext) return null;
+  const byArea = new Map();
+  for (const flow of ext.flows) byArea.set(flow.area, [...(byArea.get(flow.area) ?? []), flow]);
+  return el(
+    'details',
+    { class: 'card external-flows' },
+    el(
+      'summary',
+      { title: ext.tip ?? '' },
+      icon('folder'),
+      el('strong', {}, ext.label),
+      el('span', { class: 'chip' }, 'salt okunur'),
+      el('span', { class: 'package-sub' }, ext.found ? `${ext.flows.length} akış · ${ext.dir}` : `Klasör bulunamadı: ${ext.dir}`),
+    ),
+    el('p', { class: 'note' }, icon('about'), 'Kopyalanmaz ve panelden koşturulmaz: geliştiricinin akışları kendi geliştirme paketine ve oturum açma yoluna göre yazılmıştır. Bir senaryonu otomatikleştirirken örnek olarak okunur.'),
+    [...byArea].map(([area, flows]) =>
+      el(
+        'div',
+        { class: 'external-area' },
+        el('div', { class: 'package-label' }, `${state.areas.find(item => item.key === area)?.name ?? area} · ${flows.length}`),
+        el('ul', {}, flows.map(flow => el('li', { title: `${flow.file}${flow.tags.length ? `\nEtiketler: ${flow.tags.join(', ')}` : ''}` }, flow.name))),
+      ),
+    ),
+  );
+};
+
 const renderAreas = () => {
   // A role kept from another project's page.
   if (!roleFilters().some(item => item.key === state.role)) state.role = 'all';
   const view = catalog();
   redraw(
     'areas',
-    [state.flows, state.areas, state.cases, state.queue, view.query, state.kind, state.role, [...state.catalogPriorities], [...state.catalogStatuses], isRunning(), String(state.server?.accounts ?? ''), state.loaded, state.server?.run?.key],
+    [state.flows, state.areas, state.external, state.cases, state.queue, view.query, state.kind, state.role, [...state.catalogPriorities], [...state.catalogStatuses], isRunning(), String(state.server?.accounts ?? ''), state.loaded, state.server?.run?.key],
     () => {
       const kinds = [
         { key: 'all', title: 'Tümü', count: view.counts.auto + view.counts.manual, tip: 'Otomatik ve manuel senaryolar birlikte' },
@@ -2146,6 +2176,7 @@ const renderAreas = () => {
       box.replaceChildren(
         el('p', { class: 'note' }, icon('about'), 'Her nokta bir otomatik test, rengi son sonucu. Bir filtre ya da arama seçince senaryolar alanlara göre liste olarak çıkar.'),
         el('div', { class: 'tiles areas' }, cards),
+        externalSection(),
       );
     },
   );
@@ -4528,6 +4559,7 @@ const loadLists = async () => {
     if (!state.doc) loadDoc(GUIDE_PATH);
     state.flows = flows.flows;
     state.areas = flows.areas;
+    state.external = flows.external ?? null;
     state.runs = runs.runs;
     state.nightly = nightly.runs;
     state.packages = packages.packages;

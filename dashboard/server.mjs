@@ -248,6 +248,24 @@ const readFlow = file => {
   };
 };
 
+// Another repository's flows the project names (externalFlows, e.g. the 7W
+// developers' .maestro/flows/<area>/ui-test-yamls/*.yaml): listed only, never
+// copied or run from here; their shared/ subflows are left out.
+const externalFlows = () => {
+  const ext = PROJECT.externalFlows;
+  if (!ext?.dir) return null;
+  const dir = ext.dir.replace(/^~(?=\/|$)/, os.homedir());
+  const flows = walkFiles(dir)
+    .filter(file => /\.ya?ml$/.test(file) && !file.split(path.sep).includes('shared'))
+    .map(file => {
+      const rel = path.relative(dir, file).split(path.sep).join('/');
+      const { name, tags } = readFlow(file);
+      return { file: rel, area: rel.split('/')[0], name, tags };
+    })
+    .sort((a, b) => a.file.localeCompare(b.file));
+  return { label: ext.label ?? 'Dış akışlar', tip: ext.tip ?? null, dir: ext.dir, found: fs.existsSync(dir), flows };
+};
+
 const listFlows = () =>
   walkFiles(FLOWS_DIR)
     .filter(file => /\.ya?ml$/.test(file))
@@ -2167,9 +2185,11 @@ const handle = async (req, res) => {
   if (route === '/api/test-case') return sendJson(res, 200, writtenCase(url.searchParams.get('id') ?? ''));
   if (route === '/api/flows') {
     const latest = lastResults();
+    const external = externalFlows();
     return sendJson(res, 200, {
       areas: listAreas(),
       flows: listFlows().map(flow => ({ ...flow, last: latest.get(flow.name.normalize('NFC')) ?? null })),
+      ...(external ? { external } : {}),
     });
   }
   if (route === '/api/runs') return sendJson(res, 200, { runs: listRuns(Number(url.searchParams.get('limit')) || 40) });

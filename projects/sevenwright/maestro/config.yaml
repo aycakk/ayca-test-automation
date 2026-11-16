@@ -1,0 +1,3 @@
+# Maestro workspace settings for 7W: which flow files belong to the suite.
+flows:
+  - "flows/**"

@@ -1,0 +1,53 @@
+{
+  "id": "sevenwright",
+  "name": "7W",
+  "shortName": "7W",
+  "repo": { "envKey": "SW_REPO", "default": "~/sw/7wright-mobile" },
+  "paths": {
+    "flows": "projects/sevenwright/maestro/flows",
+    "subflows": "projects/sevenwright/maestro/subflows",
+    "cases": "projects/sevenwright/test-cases",
+    "bugs": "projects/sevenwright/bug-reports",
+    "plans": "projects/sevenwright/test-plans",
+    "reports": "reports/sevenwright"
+  },
+  "actions": ["prod"],
+  "backends": { "prod": "apiv3.sevenwright.com" },
+  "backendFrom": "bundle",
+  "keepAppData": true,
+  "externalFlows": {
+    "dir": "~/sw/7wright-mobile/.maestro/flows",
+    "label": "Geliştirici akışları",
+    "tip": "Geliştiricinin 7W reposundaki Maestro akışları (7wright-mobile/.maestro): kopyalanmaz, panel yalnız listeler."
+  },
+  "platforms": {
+    "android": {
+      "appId": "com.sevenwright.app",
+      "packagesDir": "build/projects/sevenwright/packages-android",
+      "inUseDir": "build/projects/sevenwright/android",
+      "packageFile": "SevenWright.apk",
+      "device": "Telefon",
+      "deviceName": "Android telefon",
+      "avd": "SW_QA_Redesign",
+      "serial": "emulator-5560",
+      "prepareEmulator": false,
+      "appLocale": "tr-TR"
+    }
+  },
+  "roles": [
+    { "key": "customer", "name": "müşteri", "match": "müşteri", "tip": "Hizmet arayan müşteri hesabıyla" },
+    { "key": "expert", "name": "uzman", "match": "uzman", "tip": "Hizmet veren uzman hesabıyla" }
+  ],
+  "guest": { "match": "misafir|oturumsuz", "tip": "Giriş yapmadan" },
+  "everyone": "herkes",
+  "areas": [
+    { "key": "home", "name": "Ana sayfa ve keşfet", "icon": "home", "cases": "home.md" },
+    { "key": "auth", "name": "Giriş ve kayıt", "icon": "key" },
+    { "key": "lead", "name": "Talepler ve işler", "icon": "leads", "cases": "lead.md" },
+    { "key": "booking", "name": "Randevu ve planlar", "icon": "clock", "cases": "booking.md" },
+    { "key": "messages", "name": "Mesajlar", "icon": "mail" },
+    { "key": "notifications", "name": "Bildirimler", "icon": "bell", "cases": "notifications.md" },
+    { "key": "provider-setup", "name": "Uzman kurulumu ve profil", "icon": "idCard", "cases": "provider-setup.md" },
+    { "key": "you", "name": "Hesap ve ayarlar", "icon": "settings", "cases": "you.md" }
+  ]
+}

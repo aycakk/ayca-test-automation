@@ -12,8 +12,9 @@ import { caseLabel } from './since.mjs';
 import { projectDir, projectOf } from './projects.mjs';
 
 // A case id: TC-<AREA>-<n> (MediFinder) or with more parts, TC-DC-AYAR-001
-// (a project's prefix first). CASE_ID_SOURCE is for patterns built around it.
-export const CASE_ID_SOURCE = 'TC-[A-Z]+(?:-[A-Z]+)*-\\d+';
+// (a project's prefix first), or a Linear task's number and the case's,
+// TC-SER-1051-01 (7W). CASE_ID_SOURCE is for patterns built around it.
+export const CASE_ID_SOURCE = 'TC-[A-Z]+(?:-[A-Z]+)*-\\d+(?:-\\d+)?';
 export const CASE_ID = new RegExp(`^${CASE_ID_SOURCE}$`);
 const HEADING_ID = new RegExp(`^### (${CASE_ID_SOURCE})`);
 export const caseIdOf = section => section.match(HEADING_ID)?.[1] ?? null;

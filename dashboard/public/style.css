@@ -1108,3 +1108,9 @@ pre.log {
 @media (prefers-reduced-motion: reduce) {
   .tip { transition: none; }
 }
+/* Another repository's flows, listed read-only on the scenarios page. */
+.external-flows { display: grid; gap: 10px; padding: 12px 16px; }
+.external-flows summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; cursor: pointer; }
+.external-flows .chip { font-size: 12px; }
+.external-area ul { margin: 4px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; columns: 2; column-gap: 24px; }
+@media (max-width: 720px) { .external-area ul { columns: 1; } }

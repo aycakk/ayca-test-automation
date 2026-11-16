@@ -91,8 +91,8 @@ test('validateProject names what a definition lacks', () => {
 });
 
 test('case ids may carry a project prefix (TC-DC-AYAR-001) besides TC-<AREA>-<n>', () => {
-  for (const id of ['TC-GIRIS-001', 'TC-DC-AYAR-001', 'TC-DC-GERICAGIRMA-12']) assert.ok(CASE_ID.test(id), id);
-  for (const id of ['TC-X', 'tc-giris-1', 'TC-A-1-2', 'TC--1', 'TC-GIRIS-001 ']) assert.ok(!CASE_ID.test(id), id);
+  for (const id of ['TC-GIRIS-001', 'TC-DC-AYAR-001', 'TC-DC-GERICAGIRMA-12', 'TC-SER-1051-01']) assert.ok(CASE_ID.test(id), id);
+  for (const id of ['TC-X', 'tc-giris-1', 'TC-A-1-2-3', 'TC--1', 'TC-GIRIS-001 ', 'TC-SER-1051-']) assert.ok(!CASE_ID.test(id), id);
   assert.equal(caseIdOf('### TC-DC-AYAR-001 · Ayarlar › Hesap'), 'TC-DC-AYAR-001');
   assert.equal(caseIdOf('### TC-HOME-004 · Ana sayfa'), 'TC-HOME-004');
   assert.equal(caseIdOf('### Başlık'), null);
@@ -142,5 +142,26 @@ test("Dr Calendar's definition: its cases parse, its roles read, its files hold 
   for (const file of files) {
     const text = fs.readFileSync(path.join(root, 'projects', 'doctorcalendar', file), 'utf8');
     assert.doesNotMatch(text, /[A-Za-z0-9._%+-]+@(lokalde\.com|gmail\.com)/, file);
+  }
+});
+
+test("7W's definition: its cases parse with their Linear numbers, its backend is the live one, no e-mail address", async () => {
+  const { readCases } = await import('../lib/cases.mjs');
+  const sw = projectById('sevenwright');
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+  assert.deepEqual(sw.backends, { prod: 'apiv3.sevenwright.com' }, '7W has one backend, the live one');
+  assert.deepEqual(sw.actions, ['prod'], 'only the live check, which runs prod-safe flows');
+  withEnv({ PROJECT: 'sevenwright' }, null, () => {
+    const cases = readCases(root);
+    assert.equal(cases.length, 23);
+    assert.ok(cases.every(item => /^TC-SER-\d+-\d+$/.test(item.id ?? '')), 'every case has a TC-SER-<task>-<n> id');
+    // A case that writes on the live backend waits for the tester.
+    assert.ok(cases.filter(item => item.automation.status === 'Engelli').every(item => item.automation.blockers.some(b => b.kind === 'onay gerekli')));
+  });
+  const roles = text => caseRolePatterns(sw).filter(([, re]) => re.test(text)).map(([role]) => role);
+  assert.deepEqual(roles('uzman; müşteri'), ['customer', 'expert']);
+  const files = fs.readdirSync(path.join(root, 'projects', 'sevenwright'), { recursive: true }).filter(file => /\.(md|ya?ml|json)$/.test(file));
+  for (const file of files) {
+    assert.doesNotMatch(fs.readFileSync(path.join(root, 'projects', 'sevenwright', file), 'utf8'), /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/, file);
   }
 });

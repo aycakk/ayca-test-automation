@@ -1,0 +1,36 @@
+# Known bug from the 30 Oct profile exploration (~/sw/profil_kesif_1030/flows/bug_isletme_profili_geri.yaml).
+# Read-only: opens screens and checks them, writes nothing (prod-safe; 7W has only its live backend).
+# Starts from the session in the app (the project keeps the app data between flows).
+appId: com.sevenwright.app
+name: "Profil → İşletme profili ekle → ← Profil'e dönmeli"
+tags:
+  - you
+  - known-bug
+  - prod-safe
+  - signed-in
+  - as-customer
+---
+# Ön koşul: müşteri profiliyle giriş yapılmış (müşteri hesabı, Hesaplar sayfasında)
+# Başlangıç durumu: uygulamayı yeniden başlat (veri/oturum silinmez), Profil sekmesine geç
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: tab-you
+    timeout: 30000
+- tapOn:
+    id: tab-you
+- waitForAnimationToEnd
+- tapOn:
+    id: customer-profile-add-profile
+- extendedWaitUntil:
+    visible:
+      id: provider-setup-screen
+    timeout: 10000
+# Uygulama içi geri oku
+- tapOn:
+    id: flow-back
+- waitForAnimationToEnd
+# Beklenen: açıldığı Profil ekranına dönmeli (bugün Anasayfa açılıyor)
+- assertVisible:
+    id: customer-profile-screen
