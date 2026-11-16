@@ -37,7 +37,7 @@ import { inUsePackage, libraryPackages } from './lib/plans.mjs';
 import { projectDir, projectOf } from './lib/projects.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// The project in use's flows (PROJECT; MediFinder: maestro/flows).
+// The project in use's flows (PROJECT; MediFinder: projects/medifinder/maestro/flows).
 const FLOWS_DIR = projectDir(ROOT, projectOf(ROOT), 'flows');
 const [command, ...rest] = process.argv.slice(2);
 const fail = message => {
@@ -81,7 +81,7 @@ const newerTexts = (texts, from, at) => {
 
 const flowFile = arg => {
   const file = fs.existsSync(arg) ? path.resolve(arg) : path.join(FLOWS_DIR, arg);
-  if (!fs.existsSync(file)) fail(`${arg} bulunamadı (maestro/flows altına göre yaz).`);
+  if (!fs.existsSync(file)) fail(`${arg} bulunamadı (${path.relative(ROOT, FLOWS_DIR)} altına göre yaz).`);
   return file;
 };
 const header = file => fs.readFileSync(file, 'utf8').split(/^---\s*$/m)[0];
@@ -137,7 +137,7 @@ switch (command) {
     if (!what) usage();
     const at = reference();
     if (CASE_ID.test(what)) {
-      const item = readCases(ROOT).find(entry => entry.id === what) ?? fail(`${what} docs/test-cases içinde yok.`);
+      const item = readCases(ROOT).find(entry => entry.id === what) ?? fail(`${what} ${path.relative(ROOT, projectDir(ROOT, projectOf(ROOT), 'cases'))} içinde yok.`);
       const quoted = caseTexts(item.section);
       const texts = newerTexts(quoted, baseline(), at);
       console.log(`${what}: ${quoted.length} tırnaklı metnin ${texts.length}'i en eski paketten sonra geldi.`);

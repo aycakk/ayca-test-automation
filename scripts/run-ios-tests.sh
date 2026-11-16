@@ -7,7 +7,7 @@
 # Usage: scripts/run-ios-tests.sh [test|prod|installed|phone] [tag|area[,area…]|flow.yaml|list.flows]
 #   test (default): runs the flows with the given tag (default: smoke; "all" runs
 #     every flow except known-bug ones), the flows of one or more areas (folders
-#     in maestro/flows, e.g. community or messaging,profile; known bugs left
+#     in projects/medifinder/maestro/flows, e.g. community or messaging,profile; known bugs left
 #     out), or one flow file
 #   prod: runs only flows tagged "prod-safe" (read-only): all of them, those of
 #     the areas given, or the one flow given if it carries that tag
@@ -16,13 +16,13 @@
 #     its build talks to is read from the APK and decides what may run: apiv3
 #     as a test run, the live backend (or one that cannot be read) as a prod run
 #   phone (Android): installed, on the phone (PHONE_SERIAL in .env)
-#   list.flows: the flows it names, one path per line relative to maestro/flows
+#   list.flows: the flows it names, one path per line relative to projects/medifinder/maestro/flows
 #     (the dashboard writes one for a test plan); the report is named after it
 # REPEAT=<n> (1–9) runs the selected flows n times in a row on the device
 # prepared once, into one report: /automate-case checks a new flow with
 # REPEAT=3 instead of three runs that each reinstall the app.
 # A run installs the app once; each flow then starts it as a new install
-# (maestro/subflows/launch-clean.yaml) with only its data cleared, the same
+# (projects/medifinder/maestro/subflows/launch-clean.yaml) with only its data cleared, the same
 # way on both platforms: on Android Maestro's clearState does that (pm clear),
 # on the simulator a helper of the run (scripts/lib/sim-clear.mjs), because
 # Maestro's clearState deletes and reinstalls the app there.
@@ -70,7 +70,7 @@ if [[ "$TAG" == *.flows ]]; then
   [[ -f "$TAG" ]] || { echo "No flow list at $TAG" >&2; exit 1; }
   while IFS= read -r line || [[ -n "$line" ]]; do
     [[ -n "$line" ]] || continue
-    [[ -f "$FLOWS_DIR/$line" ]] || { echo "No flow at maestro/flows/$line" >&2; exit 1; }
+    [[ -f "$FLOWS_DIR/$line" ]] || { echo "No flow at ${FLOWS_DIR#$ROOT/}/$line" >&2; exit 1; }
     FLOW_LIST+=("$FLOWS_DIR/$line")
   done <"$TAG"
   [[ ${#FLOW_LIST[@]} -gt 0 ]] || { echo "No flows in $TAG" >&2; exit 1; }
@@ -80,7 +80,7 @@ elif [[ "$TAG" == *.yaml ]]; then
   FLOW="$(cd "$(dirname "$TAG")" && pwd)/$(basename "$TAG")"
   TAG="$(basename "$FLOW" .yaml)"
 elif [[ "$TAG" =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]]; then
-  # Areas when every part names a folder in maestro/flows, a tag otherwise.
+  # Areas when every part names a folder in projects/medifinder/maestro/flows, a tag otherwise.
   AREA="$TAG"
   for area in ${TAG//,/ }; do
     [[ -d "$FLOWS_DIR/$area" ]] || AREA=""
@@ -271,7 +271,7 @@ selected_flows() {
   done
 }
 if [[ -z "$(selected_flows)" ]]; then
-  echo "Bu seçimde çalışacak flow yok ($ENV_NAME, $TAG): maestro/flows altında bu etikette ya da alanda test yok."
+  echo "Bu seçimde çalışacak flow yok ($ENV_NAME, $TAG): ${FLOWS_DIR#$ROOT/} altında bu etikette ya da alanda test yok."
   exit 0
 fi
 

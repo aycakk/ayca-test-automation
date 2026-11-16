@@ -7,7 +7,7 @@
 # The binary is not installed system-wide: build/tools/maestro-runner/ holds the
 # release unpacked from GitHub (checked against its SHA-256), with its device
 # drivers. Usage: scripts/maestro-runner.sh <maestro-runner arguments>, e.g.
-#   scripts/maestro-runner.sh --platform android --device emulator-5554 test maestro/flows/x.yaml
+#   scripts/maestro-runner.sh --platform android --device emulator-5554 test projects/medifinder/maestro/flows/x.yaml
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

@@ -12,7 +12,7 @@ Her paket App Store'a gönderilmeden önce bu liste doldurulur ve test raporuna 
 ## 2. Değişiklik analizi
 
 - [ ] Paket Paketler sayfasında test paketi olarak hazırlandı (`scripts/build-ios-sim.sh test <yeni-hash>`)
-- [ ] Test planında önceki paketle Claude'a taratıldı (`/test-plan <eski-hash> <yeni-hash>`): büyüklük, riskler, otomatik ve manuel senaryolar görüldü (`docs/test-plans/<eski>-<yeni>/`)
+- [ ] Test planında önceki paketle Claude'a taratıldı (`/test-plan <eski-hash> <yeni-hash>`): büyüklük, riskler, otomatik ve manuel senaryolar görüldü (`projects/medifinder/test-plans/<eski>-<yeni>/`)
 - [ ] Raporun yazdığı yeni senaryo taslakları gözden geçirildi; değişen metinlere dayanan senaryolar güncellendi
 - [ ] Raporun "Geliştiriciye sorular" bölümü soruldu, cevaplar rapora eklendi
 
@@ -22,7 +22,7 @@ Her paket App Store'a gönderilmeden önce bu liste doldurulur ve test raporuna 
 - [ ] Planın otomatik senaryoları yeşil (planda "Koşulmayanları çalıştır"; kalanlar yeniden denendi)
 - [ ] Büyüklüğe göre: Orta ise regresyon testleri yeşil (`scripts/run-ios-tests.sh test regression`), Büyük ise "Hepsini çalıştır" ile bütün gruplar çalıştırıldı
 - [ ] Bilinen hata testleri çalıştırıldı: `scripts/run-ios-tests.sh test known-bug`. Kalanlar hâlâ açık hatadır ve rapora yazılır; geçen varsa hata düzelmiştir, testin `known-bug` etiketi `regression` yapılır
-- [ ] Sürüm etki raporunun dokunduğu alanlar için manuel senaryolar (`docs/test-cases/`) uygulandı
+- [ ] Sürüm etki raporunun dokunduğu alanlar için manuel senaryolar (`projects/medifinder/test-cases/`) uygulandı
 - [ ] Canlı test paketi hazırlandı ve okuma testleri yeşil: Paketler'de aynı commit "Canlı test paketi" olarak, ardından Genel bakış'ta "Canlı kontrol" (Terminal'den: `scripts/build-ios-sim.sh prod <yeni-hash>`, `scripts/run-ios-tests.sh prod`)
 
 ## 4. Elle keşif testi

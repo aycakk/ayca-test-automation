@@ -54,7 +54,7 @@ test("MediFinder's definition keeps the values the panel had before projects", (
   assert.equal(roleNames(mf)['provider-admin'], 'kurum yöneticisi');
   assert.equal(mf.areas.length, 15);
   assert.equal(areaNames(mf).quote, 'Teklif ve Talebim');
-  assert.equal(projectDir('/r', mf, 'flows'), path.join('/r', 'maestro', 'flows'));
+  assert.equal(projectDir('/r', mf, 'flows'), path.join('/r', 'projects', 'medifinder', 'maestro', 'flows'));
   assert.equal(projectDir('/r', mf, 'reports'), path.join('/r', 'reports'));
 });
 
@@ -114,7 +114,7 @@ test('the libraries follow the project in use: plans, cases and the store apps',
   const { plansDir } = await import('../lib/plans.mjs');
   const { storeConfig } = await import('../lib/store.mjs');
   withEnv({ PROJECT: undefined }, null, root => {
-    assert.equal(plansDir(root), path.join(root, 'docs', 'test-plans'));
+    assert.equal(plansDir(root), path.join(root, 'projects', 'medifinder', 'test-plans'));
     const config = storeConfig(root);
     assert.equal(config.play.packageName, 'com.yeshan.medifinder');
     assert.equal(config.testflight.bundleId, 'com.medifinder.dev');

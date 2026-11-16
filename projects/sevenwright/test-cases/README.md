@@ -1,6 +1,6 @@
 # 7W — test senaryoları
 
-Linear SER task'larından türetilmiş regresyon case'leri. Kaynak: `~/sw/test_cases/sevenwright/` (her task bir YAML dosyası, `runs` altında koşu geçmişi). 16 Kasım 2026'da panelin biçimine çevrildi: kimlik `TC-SER-<task>-<sıra>`, adımlar ve beklenen sonuçlar numarayla eşleşir, son koşular ve kanıt yolları her case'in altında. Okuma kuralları panelin `docs/test-cases/README.md` dosyasındakiyle aynı.
+Linear SER task'larından türetilmiş regresyon case'leri. Kaynak: `~/sw/test_cases/sevenwright/` (her task bir YAML dosyası, `runs` altında koşu geçmişi). 16 Kasım 2026'da panelin biçimine çevrildi: kimlik `TC-SER-<task>-<sıra>`, adımlar ve beklenen sonuçlar numarayla eşleşir, son koşular ve kanıt yolları her case'in altında. Okuma kuralları panelin `projects/medifinder/test-cases/README.md` dosyasındakiyle aynı.
 
 ## Ortam
 

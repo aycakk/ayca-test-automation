@@ -1,6 +1,6 @@
 # DoctorCalendar mobil — test senaryoları
 
-Linear DOC tasklarının (Faz 1, DOC-800 altı ve açık QA işleri) yazılı senaryoları. Otomasyon (Maestro) için yazıldı: her senaryonun "Otomasyon:" satırında seçiciler (`id:` = React Native `testID`) ve açılış bağlantısı var. Senaryolar dc-mobile `dev` `e12b821` (12 Kasım 2026) kodundan çıkarıldı, Play 1.0.2 (21) Android emülatöründe 13 Kasım 2026'da koşuldu. Okuma kuralları, öncelikler (P0/P1/P2) ve otomasyon durumları MediFinder senaryolarıyla aynı: `docs/test-cases/README.md`.
+Linear DOC tasklarının (Faz 1, DOC-800 altı ve açık QA işleri) yazılı senaryoları. Otomasyon (Maestro) için yazıldı: her senaryonun "Otomasyon:" satırında seçiciler (`id:` = React Native `testID`) ve açılış bağlantısı var. Senaryolar dc-mobile `dev` `e12b821` (12 Kasım 2026) kodundan çıkarıldı, Play 1.0.2 (21) Android emülatöründe 13 Kasım 2026'da koşuldu. Okuma kuralları, öncelikler (P0/P1/P2) ve otomasyon durumları MediFinder senaryolarıyla aynı: `projects/medifinder/test-cases/README.md`.
 
 Senaryoların hepsi hâlâ "Durum: Taslak". Cihaz sonuçları aşağıdaki tabloda ve `~/dr calender/artifacts/android-2026-11-13/rapor.md` dosyasında. Taslak satırını kaldırmak ve metinleri cihaza göre düzeltmek ayrı bir iştir.
 

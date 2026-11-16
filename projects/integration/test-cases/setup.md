@@ -2,11 +2,11 @@
 
 Kimlik öneki: `TC-ENT-DC` (sıra, plan numarasıyla aynı: TC-ENT-DC-05 = E2E-DC-05). Kapsam: Ortam doğrulama, "Takvimim" ile DC'ye geçiş, DC'deki kurulumun MF'ye yansıması (plan Faz 0–1).
 
-Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`, 7 Kasım 2026) çevrildi; "MF" adımları MediFinder'da, "DC" adımları DoctorCalendar uygulamasında yapılır. Ortam, hesaplar, durma kuralları ve geliştiriciye sorular plandadır. Kayıt açan her adım (talep, onay, red, iptal, vardiya, hizmet) koşudan önce tester onayı ister; her talebin `RND-…` numarası plandaki sonuç tablosuna yazılır.
+Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`, 7 Kasım 2026) çevrildi; "MF" adımları MediFinder'da, "DC" adımları DoctorCalendar uygulamasında yapılır. Ortam, hesaplar, durma kuralları ve geliştiriciye sorular plandadır. Kayıt açan her adım (talep, onay, red, iptal, vardiya, hizmet) koşudan önce tester onayı ister; her talebin `RND-…` numarası plandaki sonuç tablosuna yazılır.
 
 ### TC-ENT-DC-00 · Ortam doğrulama (E2E-DC-00)
 
-- **Plan:** `E2E-DC-00`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-00`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P0 · **Rol:** hekim
 - **Amaç:** İki uygulamanın aynı ortamda (MF apiv3 ↔ dev DC) olduğunu kanıtlamak.
 - **Durma:** Hiçbir DC uygulaması dev'e bağlı değilse DC tarafı dev web paneliyle sürdürülür ve bu karar sonuç tablosuna yazılır ya da ekipten paket beklenir.
@@ -29,7 +29,7 @@ Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test
 
 ### TC-ENT-DC-01 · "Takvimim" ile DoctorCalendar'a ilk geçiş (E2E-DC-01)
 
-- **Plan:** `E2E-DC-01`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-01`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P1 · **Rol:** hekim; kurum yöneticisi
 - **İlgili:** TC-ROL-012 (1, 2, 5), TC-ROL-003, TC-LEAD-001
 - **Ön koşul ve test verisi:** Hekim hesabı MF'de, telefonda.
@@ -54,7 +54,7 @@ Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test
 
 ### TC-ENT-DC-02 · DC'de vardiya ve hizmet kurulumu, MF'de randevu kartı (E2E-DC-02)
 
-- **Plan:** `E2E-DC-02`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-02`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P0 · **Rol:** hasta; hekim
 - **İlgili:** TC-UZMAN-012 (1–4), 5 Kasım AC-1, F4, F5
 - **Ön koşul ve test verisi:** E2E-DC-01. Hasta hesabı telefonda MF'de.
@@ -80,7 +80,7 @@ Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test
 
 ### TC-ENT-DC-03 · DC'deki değişikliklerin MF'ye yansıması (E2E-DC-03)
 
-- **Plan:** `E2E-DC-03`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-03`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P1 · **Rol:** hasta; hekim
 - **İlgili:** TC-UZMAN-012, TC-UZMAN-013 (2)
 - **Ön koşul ve test verisi:** E2E-DC-02.

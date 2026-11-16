@@ -414,6 +414,9 @@ const isRunning = () => Boolean(state.server?.run?.active);
 // The app under test (projects/<id>/project.json): its name in the page's
 // texts, and the suites it offers (the server's project.actions).
 const appName = () => state.server?.project?.name ?? 'Uygulama';
+// One of the project's folders relative to the repo (flows, cases, plans, bugs), for hints.
+const PROJECT_PATH_DEFAULTS = { flows: 'projects/medifinder/maestro/flows', cases: 'projects/medifinder/test-cases', plans: 'projects/medifinder/test-plans', bugs: 'projects/medifinder/bug-reports' };
+const projectPath = key => state.server?.project?.paths?.[key] ?? PROJECT_PATH_DEFAULTS[key];
 // The platforms it has, and whether this Mac builds its packages ("Paketi hazırla").
 const projectHas = platform => !state.server?.project || state.server.project.platforms.includes(platform);
 const canBuild = () => !state.server?.project || state.server.project.actions.includes('build-test');
@@ -2117,8 +2120,8 @@ const renderAreas = () => {
     () => {
       const kinds = [
         { key: 'all', title: 'Tümü', count: view.counts.auto + view.counts.manual, tip: 'Otomatik ve manuel senaryolar birlikte' },
-        { key: 'auto', title: 'Otomatik', count: view.counts.auto, tip: 'Maestro testleri (maestro/flows): test cihazında kendiliğinden çalışır' },
-        { key: 'manual', title: 'Manuel', count: view.counts.manual, tip: 'Yazılı manuel senaryolar (docs/test-cases): adım adım cihazda denenir' },
+        { key: 'auto', title: 'Otomatik', count: view.counts.auto, tip: `Maestro testleri (${projectPath('flows')}): test cihazında kendiliğinden çalışır` },
+        { key: 'manual', title: 'Manuel', count: view.counts.manual, tip: `Yazılı manuel senaryolar (${projectPath('cases')}): adım adım cihazda denenir` },
       ];
       $('#kind-filter').replaceChildren(
         ...kinds.map(item =>
@@ -2157,7 +2160,7 @@ const renderAreas = () => {
       $('#case-filter').replaceChildren(
         el('span', { class: 'filter-label', title: 'Manuel senaryoların önceliği; seçilmezse hepsi' }, 'Öncelik'),
         ...PRIORITIES.map(level => caseChip(state.catalogPriorities, level, level, PRIORITY_TIPS[level], view.cases.filter(item => item.priority === level).length)),
-        el('span', { class: 'filter-label', title: 'Manuel senaryoların otomasyon durumu (docs/test-cases/README.md); seçilmezse hepsi' }, 'Otomasyon'),
+        el('span', { class: 'filter-label', title: `Manuel senaryoların otomasyon durumu (${projectPath('cases')}/README.md); seçilmezse hepsi` }, 'Otomasyon'),
         ...CASE_STATUS_FILTERS.map(filter => caseChip(state.catalogStatuses, filter.key, filter.title, filter.tip, view.cases.filter(filter.test).length)),
       );
 
@@ -2191,8 +2194,8 @@ const renderAreas = () => {
             el(
               'span',
               { class: 'area-meta' },
-              el('span', { title: 'Otomatik test sayısı (maestro/flows)' }, icon('steps'), flows.length),
-              el('span', { title: 'Manuel senaryo sayısı (docs/test-cases)' }, icon('doc'), area.manual),
+              el('span', { title: `Otomatik test sayısı (${projectPath('flows')})` }, icon('steps'), flows.length),
+              el('span', { title: `Manuel senaryo sayısı (${projectPath('cases')})` }, icon('doc'), area.manual),
             ),
           ),
           el(
@@ -3094,7 +3097,7 @@ const PRIORITY_TIPS = {
   P1: 'P1: önemli; değişen alanlarda koşulur',
   P2: 'P2: iyi olur; büyük sürümlerden önce',
 };
-// A written case's "Otomasyon:" line (docs/test-cases/README.md, "Otomasyon durumu").
+// A written case's "Otomasyon:" line (projects/medifinder/test-cases/README.md, "Otomasyon durumu").
 const AUTOMATION_LOOK = {
   Otomatik: { css: 'pass', tip: 'Bütün adımlarını otomatik testler kontrol ediyor; manuel koşmak gerekmez' },
   Kısmen: { css: 'info', tip: 'Bazı adımlarını otomatik bir test kontrol ediyor; kalanı manuel' },
@@ -3110,7 +3113,7 @@ const BLOCKER_LOOK = {
   'e-posta kodu': { label: 'E-posta kodu', tip: 'Bir adım e-postayla gelen bir kodu ya da bağlantıyı istiyor.' },
   'onay gerekli': { label: 'Onayın gerekli', tip: 'Test, kendi test hesaplarımızın dışında görünen veri yazar (teklif isteği, gönderi, ödeme). Otomatikleştirmeye sen karar verirsin.' },
 };
-// A plan's life (docs/test-plans/<id>/status.json, scripts/lib/plans.mjs).
+// A plan's life (projects/medifinder/test-plans/<id>/status.json, scripts/lib/plans.mjs).
 const PLAN_STATES = {
   requested: { label: "Claude'u bekliyor", status: 'none' },
   scanning: { label: 'Claude tarıyor', status: 'running' },
@@ -3575,7 +3578,7 @@ const absentCaseRow = (entry, item, reason) =>
   );
 
 const openPlanReport = record =>
-  showDialog(dialogHead('none', `Test planı: ${planName(record.status)}`, null, `docs/test-plans/${record.status.id}/report.md`), [
+  showDialog(dialogHead('none', `Test planı: ${planName(record.status)}`, null, `${projectPath('plans')}/${record.status.id}/report.md`), [
     renderMarkdown(record.report ?? 'Rapor yok.'),
   ]);
 
@@ -3799,7 +3802,7 @@ const renderPlan = () => {
           el(
             'section',
             { class: 'page card plan-history' },
-            el('div', { class: 'list-head' }, el('span', { title: 'Claude ile yapılan bütün test planları: docs/test-plans/' }, 'Test planları'), el('span', { class: 'group-count' }, state.plans.length)),
+            el('div', { class: 'list-head' }, el('span', { title: `Claude ile yapılan bütün test planları: ${projectPath('plans')}/` }, 'Test planları'), el('span', { class: 'group-count' }, state.plans.length)),
             state.plans.length
               ? state.plans.map(planListRow)
               : el('p', { class: 'empty' }, state.loaded ? 'Henüz test planı yok. İki paket seçip "Claude ile tara"ya bas.' : 'Yükleniyor…'),
@@ -4019,7 +4022,7 @@ const bugReport = ({ commit, env, report, test, moment, target }) => {
     `| Cihaz | ${deviceLine(target)}; uygulama dili Türkçe |`,
     `| Dil ve hesap | Türkçe; ${test.tags?.includes('signed-in') ? `${roleNames(accountRoles(test)) || 'hasta'} (test ${accountRoles(test).length > 1 ? 'hesapları' : 'hesabı'})` : 'misafir'} |`,
     '| Sıklık | Her seferinde / Bazen / Bir kez görüldü |',
-    `| İlgili test | ${test.file ? `\`maestro/flows/${test.file}\`` : '—'} |`,
+    `| İlgili test | ${test.file ? `\`${projectPath('flows')}/${test.file}\`` : '—'} |`,
     '| Linear | — |',
     '',
     '## Adımlar',

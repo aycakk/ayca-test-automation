@@ -1,6 +1,6 @@
 ---
 name: linear-bug
-description: Send MediFinder bug reports from docs/bug-reports/ to Linear as issues through the Linear connector (MCP, OAuth), after a duplicate check, and write each issue's key back into the report and the index. Use when the user asks to open, send or file a bug (BUG-0xx) in Linear, or answers yes to "Linear'a açayım mı?" after a new finding.
+description: Send MediFinder bug reports from projects/medifinder/bug-reports/ to Linear as issues through the Linear connector (MCP, OAuth), after a duplicate check, and write each issue's key back into the report and the index. Use when the user asks to open, send or file a bug (BUG-0xx) in Linear, or answers yes to "Linear'a açayım mı?" after a new finding.
 argument-hint: "<BUG-0xx> [BUG-0yy …]"
 ---
 
@@ -8,9 +8,9 @@ argument-hint: "<BUG-0xx> [BUG-0yy …]"
 
 ## Which project
 
-A report belongs to a project by its folder and prefix (`node scripts/lib/projects.mjs info <project>`: `paths.bugs`, `bugPrefix`, `linear`): MediFinder `docs/bug-reports/BUG-0xx` with the settings in `docs/linear.md`; Dr Calendar `BUG-DC-…` to the team with key `DOC`; 7W `BUG-SW-…` to `SER`; MF ↔ DC `BUG-ENT-…` to the team of the app the bug is in. A team key without settings yet (DOC, SER): find the team by its key, and ask the tester for the labels and the status before the first issue. The tester approves every issue before it is created.
+A report belongs to a project by its folder and prefix (`node scripts/lib/projects.mjs info <project>`: `paths.bugs`, `bugPrefix`, `linear`): MediFinder `projects/medifinder/bug-reports/BUG-0xx` with the settings in `docs/linear.md`; Dr Calendar `BUG-DC-…` to the team with key `DOC`; 7W `BUG-SW-…` to `SER`; MF ↔ DC `BUG-ENT-…` to the team of the app the bug is in. A team key without settings yet (DOC, SER): find the team by its key, and ask the tester for the labels and the status before the first issue. The tester approves every issue before it is created.
 
-The reports in `docs/bug-reports/` stay the source of truth. Linear gets a copy for the developers, and each side links to the other. Settings (workspace, team, labels, priority mapping, where security reports go) are in `docs/linear.md`.
+The reports in `projects/medifinder/bug-reports/` stay the source of truth. Linear gets a copy for the developers, and each side links to the other. Settings (workspace, team, labels, priority mapping, where security reports go) are in `docs/linear.md`.
 
 ## Before sending
 
@@ -25,7 +25,7 @@ The reports in `docs/bug-reports/` stay the source of truth. Linear gets a copy 
 2. Duplicate check: search the team's issues for the report's ID (`BUG-0xx`). If one exists, do not create another: link it (step 5) and say so.
 3. Create the issue:
    - Title: `BUG-0xx: <the report's title>`.
-   - Description: the report's markdown from the table through "Notlar", unchanged, then a last line `Kaynak: docs/bug-reports/<file> (ayca-test-automation)`.
+   - Description: the report's markdown from the table through "Notlar", unchanged, then a last line `Kaynak: projects/medifinder/bug-reports/<file> (ayca-test-automation)`.
    - Priority: from "Önem" with the mapping in the settings.
    - Labels: the bug label and the report's area label (the area of the test or screen, names as in `docs/areas.md`), when the team has them. Create a missing label only if the settings allow it.
    - State: the team's Triage when it has one (`list_issue_statuses`), otherwise leave it to the team's default.
@@ -33,7 +33,7 @@ The reports in `docs/bug-reports/` stay the source of truth. Linear gets a copy 
 4. Evidence: upload the report's screenshots, cropped as above, to the issue: `prepare_attachment_upload` (exact byte size), then at once `curl -X PUT --data-binary @file` with every header it returns, verbatim (the signed URL lasts 60 s), then `create_attachment_from_upload`. One file at a time. The description keeps the local paths as they are.
 5. Write back:
    - In the report's table, add or update `| Linear | [<KEY>](<url>) |` right after "İlgili test".
-   - In `docs/bug-reports/README.md`, set the row's Durum to `İletildi ([<KEY>](<url>))`.
+   - In `projects/medifinder/bug-reports/README.md`, set the row's Durum to `İletildi ([<KEY>](<url>))`.
    - When the settings mark the workspace as a trial ("deneme"), write `(deneme alanı; ekibe henüz gitmedi)` after the link in the report and leave the index's Durum as it is: the team has not received it.
 6. Tell the user in Turkish which issues were created or linked, with their links, and which screenshots went up or stayed local. Do not repeat names or e-mail addresses that the Linear tools return (creator, branch names).
 

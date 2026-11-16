@@ -55,9 +55,11 @@ test('a case takes its own version label, else the one in its file header', () =
 
 test('readCases reads every case file except the README', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cases-'));
-  fs.mkdirSync(path.join(root, 'docs', 'test-cases'), { recursive: true });
-  fs.writeFileSync(path.join(root, 'docs', 'test-cases', 'ornek.md'), FILE);
-  fs.writeFileSync(path.join(root, 'docs', 'test-cases', 'README.md'), '### TC-README-1 · yok sayılır\n');
+  // MediFinder's cases (projects/medifinder/project.json: paths.cases).
+  const dir = path.join(root, 'projects', 'medifinder', 'test-cases');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'ornek.md'), FILE);
+  fs.writeFileSync(path.join(dir, 'README.md'), '### TC-README-1 · yok sayılır\n');
   const cases = readCases(root);
   assert.deepEqual(cases.map(item => item.id), ['TC-ORNEK-001', 'TC-ORNEK-002']);
   assert.equal(cases[1].automation.status, 'Otomatik');

@@ -1,9 +1,9 @@
-// Written manual cases (docs/test-cases/<area>.md), shared by the dashboard
+// Written manual cases (projects/medifinder/test-cases/<area>.md), shared by the dashboard
 // (dashboard/server.mjs) and scripts/test-plan.mjs. Each case starts with
 // "### TC-<AREA>-<n> · <title>". Its "**Otomasyon:**" line starts with one of
 // AUTOMATION_STATES, names its blockers after "Engel:" with the BLOCKERS words
 // and its flows as `maestro/flows/<area>/<file>.yaml`
-// (docs/test-cases/README.md, "Otomasyon durumu"). A "**Sürüm:**" line
+// (projects/medifinder/test-cases/README.md, "Otomasyon durumu"). A "**Sürüm:**" line
 // (scripts/lib/since.mjs) in a case, or in the file's header for all its
 // cases, names the first app version whose behaviour the case describes.
 import fs from 'node:fs';

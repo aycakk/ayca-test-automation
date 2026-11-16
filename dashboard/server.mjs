@@ -147,8 +147,8 @@ const ALLOWED_ORIGINS = new Set([...ALLOWED_HOSTS].map(host => `http://${host}`)
 
 
 // Everything the dashboard can start. Requests name one of these (or a flow
-// file from maestro/flows, or written cases for Claude to automate:
-// scripts/automate.sh with case ids checked against docs/test-cases), never a command.
+// file from projects/medifinder/maestro/flows, or written cases for Claude to automate:
+// scripts/automate.sh with case ids checked against projects/medifinder/test-cases), never a command.
 const ACTIONS = {
   smoke: { label: 'Smoke testi', script: 'run-ios-tests.sh', args: ['test', 'smoke'], tag: 'smoke' },
   regression: { label: 'Regresyon testi', script: 'run-ios-tests.sh', args: ['test', 'regression'], tag: 'regression' },
@@ -1220,7 +1220,7 @@ const packageCommand = (command, env, id, platform = PLATFORM.key) => {
 
 // ── Test plans ───────────────────────────────────────────────────────────
 // Claude scans two packages of the library (/test-plan) and writes the plan
-// into docs/test-plans/<base8>-<target8>/ (scripts/lib/plans.mjs). The
+// into projects/medifinder/test-plans/<base8>-<target8>/ (scripts/lib/plans.mjs). The
 // dashboard asks for a plan, shows Claude's progress and the result, runs the
 // plan's flows on the package it tests and keeps the tester's manual results.
 
@@ -1716,7 +1716,7 @@ const caseRoles = line => {
   if (PROJECT.everyone && text.includes(PROJECT.everyone)) return CASE_ROLES.map(([role]) => role);
   return CASE_ROLES.filter(([, pattern]) => pattern.test(text)).map(([role]) => role);
 };
-// A case's "**Otomasyon:**" line in the vocabulary of docs/test-cases/README.md
+// A case's "**Otomasyon:**" line in the vocabulary of projects/medifinder/test-cases/README.md
 // ("Otomasyon durumu"): a status first, blockers after "Engel:". Lines older than
 // that vocabulary ("Elle. Engel: …") read as Engelli, or Yazılabilir without one.
 const CASE_TITLE = new RegExp(`^### ${CASE_ID_SOURCE}\\s*·\\s*(.*)$`, 'm');
@@ -1785,7 +1785,7 @@ const writtenCase = id => {
       const step = numbers && steps.find(item => item.n === Math.max(...numbers));
       (step ? step.expected : general).push(last);
     }
-    return { ...summary, area: area.key, areaName: area.name, file: `docs/test-cases/${area.cases}`, fields, steps, general, markdown: section };
+    return { ...summary, area: area.key, areaName: area.name, file: path.relative(ROOT, path.join(CASES_DIR, area.cases)), fields, steps, general, markdown: section };
   }
   throw new HttpError(404, 'Senaryo bulunamadı.');
 };
@@ -1877,7 +1877,7 @@ const requireClaude = () => {
 };
 
 // Each area with how many written manual cases it has. A folder in
-// maestro/flows that is not in AREAS (e.g. a tester's own tests) is an area too.
+// projects/medifinder/maestro/flows that is not in AREAS (e.g. a tester's own tests) is an area too.
 const listAreas = () => {
   let folders = [];
   try {
@@ -1895,7 +1895,7 @@ const areaCases = key => {
   const area = AREAS.find(item => item.key === key);
   const md = area?.cases ? readText(path.join(CASES_DIR, area.cases)) : null;
   if (!md) throw new HttpError(404, 'Bu alanın manuel senaryosu yok.');
-  return { area: area.key, name: area.name, file: `docs/test-cases/${area.cases}`, markdown: md, cases: manualCases(md) };
+  return { area: area.key, name: area.name, file: path.relative(ROOT, path.join(CASES_DIR, area.cases)), markdown: md, cases: manualCases(md) };
 };
 
 const listNightly = () => {
@@ -1997,6 +1997,8 @@ const projectView = () => ({
   shortName: PROJECT.shortName ?? PROJECT.name,
   platforms: Object.keys(PROJECT.platforms),
   actions: projectActions(PROJECT, Object.keys(ACTIONS)),
+  // Its folders relative to the repo, for the page's hints.
+  paths: Object.fromEntries(['flows', 'cases', 'plans', 'bugs'].map(key => [key, path.relative(ROOT, projectDir(ROOT, PROJECT, key))])),
   // The account roles, and whether flows and cases can be a guest's.
   roles: PROJECT.roles.map(({ key, name, tip }) => ({ key, name, tip: tip ?? null })),
   guest: PROJECT.guest ? { tip: PROJECT.guest.tip ?? null } : null,
@@ -2174,7 +2176,8 @@ const handle = async (req, res) => {
   if (route === '/api/doc') {
     const wanted = String(url.searchParams.get('path') ?? '');
     const parts = wanted.split('/');
-    if (!/^docs(\/[A-Za-z0-9._-]+)+\.md$/.test(wanted) || parts.some(part => part === '.' || part === '..')) throw new HttpError(400, 'Geçersiz belge.');
+    // docs/… or a project's own documents (projects/<id>/…).
+    if (!/^(docs|projects)(\/[A-Za-z0-9._-]+)+\.md$/.test(wanted) || parts.some(part => part === '.' || part === '..')) throw new HttpError(400, 'Geçersiz belge.');
     const markdown = readText(path.join(ROOT, ...parts));
     if (markdown === null) throw new HttpError(404, 'Belge bulunamadı.');
     return sendJson(res, 200, { path: wanted, markdown });

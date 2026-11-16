@@ -1,6 +1,6 @@
 # Linear'a hata gönderme
 
-Hata kayıtları `docs/bug-reports/` klasöründe kalır; Linear'a geliştiricilerin çalışacağı bir kopyası gider ve iki taraf birbirine bağlanır. Gönderme işini Claude, Linear bağlayıcısıyla (Linear'ın resmi MCP sunucusu, OAuth) yapar. Anahtar ya da şifre gerekmez, repoya da girmez.
+Hata kayıtları `projects/medifinder/bug-reports/` klasöründe kalır; Linear'a geliştiricilerin çalışacağı bir kopyası gider ve iki taraf birbirine bağlanır. Gönderme işini Claude, Linear bağlayıcısıyla (Linear'ın resmi MCP sunucusu, OAuth) yapar. Anahtar ya da şifre gerekmez, repoya da girmez.
 
 ## Nasıl kullanılır
 

@@ -2,11 +2,11 @@
 
 Kimlik öneki: `TC-ENT-DC` (sıra, plan numarasıyla aynı: TC-ENT-DC-05 = E2E-DC-05). Kapsam: Saat kilidi, talep gönderme, hekimin onayı, reddi, taşıması, durumlar, DC'de açılan randevu, online randevu (plan Faz 2).
 
-Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`, 7 Kasım 2026) çevrildi; "MF" adımları MediFinder'da, "DC" adımları DoctorCalendar uygulamasında yapılır. Ortam, hesaplar, durma kuralları ve geliştiriciye sorular plandadır. Kayıt açan her adım (talep, onay, red, iptal, vardiya, hizmet) koşudan önce tester onayı ister; her talebin `RND-…` numarası plandaki sonuç tablosuna yazılır.
+Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`, 7 Kasım 2026) çevrildi; "MF" adımları MediFinder'da, "DC" adımları DoctorCalendar uygulamasında yapılır. Ortam, hesaplar, durma kuralları ve geliştiriciye sorular plandadır. Kayıt açan her adım (talep, onay, red, iptal, vardiya, hizmet) koşudan önce tester onayı ister; her talebin `RND-…` numarası plandaki sonuç tablosuna yazılır.
 
 ### TC-ENT-DC-04 · Saat kilidi DC'de görünür mü (E2E-DC-04)
 
-- **Plan:** `E2E-DC-04`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-04`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P1 · **Rol:** hasta; hekim
 - **İlgili:** TC-UZMAN-014 (1–3)
 - **Ön koşul ve test verisi:** E2E-DC-02. Hasta telefonda, hekim DC'de.
@@ -35,7 +35,7 @@ Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test
 
 ### TC-ENT-DC-05 · Talep gönderme ve DC'ye düşmesi (E2E-DC-05)
 
-- **Plan:** `E2E-DC-05`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-05`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P0 · **Rol:** hasta; hekim
 - **İlgili:** TC-UZMAN-013, TC-PROFIL-013 (3), 5 Kasım AC-9, F3
 - **Ön koşul ve test verisi:** E2E-DC-02. Onay alındı (bölüm 3, kural 4).
@@ -62,7 +62,7 @@ Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test
 
 ### TC-ENT-DC-06 · Hekimin onayı MF'ye dönüyor (E2E-DC-06)
 
-- **Plan:** `E2E-DC-06`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-06`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P0 · **Rol:** hasta; hekim
 - **İlgili:** TC-PROFIL-013, 5 Kasım F2
 - **Ön koşul ve test verisi:** E2E-DC-05'in talebi.
@@ -88,7 +88,7 @@ Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test
 
 ### TC-ENT-DC-07 · Hekimin reddi ve iptali (E2E-DC-07)
 
-- **Plan:** `E2E-DC-07`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-07`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P1 · **Rol:** hasta; hekim
 - **İlgili:** TC-PROFIL-013, 5 Kasım AC-10, F16, F18
 - **Ön koşul ve test verisi:** Onay alındı. İki yeni talep (A, farklı saatler).
@@ -111,7 +111,7 @@ Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test
 
 ### TC-ENT-DC-08 · Hekimin randevuyu taşıması (E2E-DC-08)
 
-- **Plan:** `E2E-DC-08`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-08`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P1 · **Rol:** hasta; hekim
 - **İlgili:** TC-PROFIL-013, 5 Kasım AC-7
 - **Ön koşul ve test verisi:** E2E-DC-06'nın onaylı randevusu.
@@ -130,7 +130,7 @@ Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test
 
 ### TC-ENT-DC-09 · Randevu durumları: geldi, tamamlandı, gelinmedi (E2E-DC-09)
 
-- **Plan:** `E2E-DC-09`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-09`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P1 · **Rol:** hasta; hekim
 - **İlgili:** TC-PROFIL-013 (3)
 - **Ön koşul ve test verisi:** Bugün için iki onaylı randevu (E2E-DC-14 ya da, aynı gün alınamazsa, E2E-DC-10 ile DC'de açılmış).
@@ -151,7 +151,7 @@ Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test
 
 ### TC-ENT-DC-10 · DC'de açılan randevu MF'de (E2E-DC-10)
 
-- **Plan:** `E2E-DC-10`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-10`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P2 · **Rol:** hasta; hekim
 - **İlgili:** 5 Kasım AC-5, AC-8
 - **Ön koşul ve test verisi:** Onay alındı.
@@ -170,7 +170,7 @@ Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test
 
 ### TC-ENT-DC-11 · Online randevu ve "Görüşmeye katıl" (E2E-DC-11)
 
-- **Plan:** `E2E-DC-11`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-11`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P1 · **Rol:** hasta; hekim
 - **İlgili:** TC-UZMAN-013 (2), TC-PROFIL-013 (4), rapor 6.7
 - **Ön koşul ve test verisi:** B aktif, görüşme bağlantısı tanımlı. Onay alındı. Gerçek cihaz (telefon).

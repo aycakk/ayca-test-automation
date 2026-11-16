@@ -8,7 +8,7 @@ Panel birden fazla uygulamayı test eder; sol üstteki **Proje** seçicisi hangi
 
 | Proje | Ne | Senaryolar ve akışlar |
 |---|---|---|
-| MediFinder | Hasta, hekim ve kurum uygulaması | `docs/test-cases/`, `maestro/flows/` |
+| MediFinder | Hasta, hekim ve kurum uygulaması | `projects/medifinder/test-cases/`, `projects/medifinder/maestro/flows/` |
 | Dr Calendar | Hekimin takvim uygulaması; MediFinder'ın "Takvimim"iyle girilir | `projects/doctorcalendar/` |
 | 7W | Müşteri ve uzman uygulaması; tek sunucusu canlıdır | `projects/sevenwright/` |
 | MF ↔ DC | İki uygulama arasındaki randevu zinciri | `projects/integration/` |

@@ -5,9 +5,9 @@
 // the app instead. scripts/run-ios-tests.sh and scripts/language-tour.sh start
 // this helper for the length of a simulator run (ios_sim_start_clear_helper in
 // scripts/lib/platform.sh) and give the flows its address (SIM_CLEAR_URL);
-// their clean launch (maestro/subflows/launch-clean.yaml, the tour's
+// their clean launch (projects/medifinder/maestro/subflows/launch-clean.yaml, the tour's
 // maestro/language/welcome.yaml) asks it to clear the app
-// (maestro/scripts/clear-app-data.js) before launching it.
+// (projects/medifinder/maestro/scripts/clear-app-data.js) before launching it.
 //
 // A clear stops the app, empties its data container and its app group's
 // container back to the folders a new install has (AsyncStorage, the SDKs'

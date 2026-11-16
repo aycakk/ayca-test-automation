@@ -80,7 +80,7 @@ Uygulamalar klasöründeki **Test Paneli**'ni aç (Spotlight'ta "Test Paneli" ya
     - **TestFlight**: son build'ler (sürüm ve build numarası, yükleme ve bitiş tarihi, durum). İndirilemez: Apple TestFlight paketini indirmeye izin vermez; paket yalnız cihazdaki TestFlight uygulamasıyla kurulur ve simülatörde çalışmaz.
     - **OTA**: mağaza paketleri her açılışta "production" kanalından OTA güncellemesi arar; geliştiriciler o kanala güncelleme yayınlarsa uygulama derlendiği koddan farklı kod çalıştırır. Satırdaki "OTA: production" bunu söyler; derlenen paketlerde OTA kapalıdır.
     - **Bağlamak için**: Google Play'de Play Console yöneticisi bir servis hesabı açar ve Play Console › Kullanıcılar ve izinler'de ona MediFinder için izin verir; hesabın JSON anahtar dosyasının yolunu `.env`'de `PLAY_SERVICE_ACCOUNT_JSON`'a yaz. TestFlight'ta App Store Connect yöneticisi Kullanıcılar ve Erişim › Entegrasyonlar'da bir API anahtarı oluşturur; `.env`'e `ASC_ISSUER_ID`, `ASC_KEY_ID` ve `.p8` dosyasının yolunu `ASC_KEY_FILE`'a yaz. Anahtar dosyaları repo dışında kalır (ör. `~/.config/mf-qa/`); sonra kartın yenile düğmesine bas.
-- **Test planı**: iki paketin karşılaştırmasını Claude yapar; panel isteği kaydeder, ilerlemeyi ve sonucu gösterir. Her plan `docs/test-plans/<önceki>-<yeni>/` klasöründe kalır (biçimi `docs/test-plans/README.md`'de).
+- **Test planı**: iki paketin karşılaştırmasını Claude yapar; panel isteği kaydeder, ilerlemeyi ve sonucu gösterir. Her plan `projects/medifinder/test-plans/<önceki>-<yeni>/` klasöründe kalır (biçimi `projects/medifinder/test-plans/README.md`'de).
   - **İstemek**: "Önceki paket" ile "Test edilecek paket"i seç, **Claude ile tara**'ya bas. Panel planı açar ve `/test-plan <önceki> <yeni>` satırını verir; satırı Claude Code'a yapıştır. Aynı iki paket için plan zaten varsa panel uyarır: **Kaydı aç** onu yeni sekmede açar, yeniden taratmana gerek kalmaz. Bir plan beklerken ya da taranırken yenisi istenemez; Claude başlamadan "İptal" isteği geri alır.
   - **Tarama sürerken**: kartta "Claude tarıyor" ve Claude'un o anki adımı yazar (ör. "3/5 Otomatik senaryolar seçiliyor"); kenar çubuğunda da görünür. Claude 20 dakika yazmazsa kart "Claude bir süredir yazmadı" der; satırı yeniden yapıştırabilir ya da iptal edebilirsin.
   - **Plan**: özet, değişikliğin büyüklüğü, etkilenen alanlar, riskler ve düzeldiği söylenen hatalar; "Raporun tamamı" Claude'un Türkçe raporunu açar. Her planın kendi adresi vardır (`/?plan=<önceki>-<yeni>`).
@@ -101,7 +101,7 @@ Uygulamalar klasöründeki **Test Paneli**'ni aç (Spotlight'ta "Test Paneli" ya
   - **Rol**: Tümü, Misafir, Hasta, Hekim, Kurum yöneticisi, Kurum üyesi. Misafir, giriş yapmayan testlerdir; bir testin rolü `as-<rol>` etiketinden, bir manuel senaryonun rolü "Rol:" satırından gelir (iki rollü bir senaryo iki çipte de görünür). Bir rolün bütün testleri etiketiyle de çalışır: `scripts/run-ios-tests.sh test as-practitioner`.
   - **Öncelik** (P0, P1, P2) ve **Otomasyon** (Yazılabilir, Kısmen, Engelli, Manuel kalır, Otomatik): yalnız manuel senaryolarda vardır; biri seçiliyken otomatik testler listede görünmez. Örneğin "Yazılabilir" otomatik testi bugün yazılabilecek bütün senaryoları gösterir; + ile otomasyon sırasına eklenirler.
   - **Senaryo ara**: bir testin adından ya da dosya adından, bir manuel senaryonun numarasından (ör. TC-MESAJ-002) ya da başlığından bir parça yaz.
-- Listede otomatik satırlarda son sonuç ve çalıştırma düğmeleri, manuel satırlarda öncelik, otomasyon durumu ve + vardır. Testin adına tıklamak son çalıştırmasındaki ayrıntısını açar; manuel senaryoya tıklamak nasıl test edileceğini. Mavi ▶ testi test ortamında, turuncu düğme canlıda çalıştırır (turuncu düğme yalnızca veri yazmayan testlerde görünür); grup başlığındaki ▶ o alanın bütün otomatik testlerini çalıştırır, filtreler bunu etkilemez. `maestro/flows/` altına eklenen yeni test ve `docs/test-cases/` altına yazılan yeni senaryo burada kendiliğinden görünür.
+- Listede otomatik satırlarda son sonuç ve çalıştırma düğmeleri, manuel satırlarda öncelik, otomasyon durumu ve + vardır. Testin adına tıklamak son çalıştırmasındaki ayrıntısını açar; manuel senaryoya tıklamak nasıl test edileceğini. Mavi ▶ testi test ortamında, turuncu düğme canlıda çalıştırır (turuncu düğme yalnızca veri yazmayan testlerde görünür); grup başlığındaki ▶ o alanın bütün otomatik testlerini çalıştırır, filtreler bunu etkilemez. `projects/medifinder/maestro/flows/` altına eklenen yeni test ve `projects/medifinder/test-cases/` altına yazılan yeni senaryo burada kendiliğinden görünür.
 - **Gece turu**: her gece 03:00'te kendiliğinden çalışır ve Geçmiş'te bir satır olarak görünür. Kullanımdaki iki paketi test eder; kendisi paket derlemez.
 - **Test ayrıntısı** (bir çalıştırmanın içindeki teste ya da Senaryolar'da bir testin adına tıklayınca): testin adımları Türkçe, her adımın süresi ve durumu; ekran görüntüleri çekildikleri adımda, kaldığı adım hata anıyla. Uygulamanın ağ istekleri (başarısız olanlar saat, kod ve ait oldukları adımla; adres bulunabildiyse adresiyle), varsa çökme izi, okunur Maestro kaydı ve ham günlükler (simülatör günlüğü sıkıştırılmış iner). Kanıt olarak hepsi `reports/<çalıştırma>/artifacts/` altında durur; "Klasörü aç" o testin klasörünü açar.
 - **Sonuç penceresi**: önce kalan testler, hata anının ekran görüntüsüyle ve "Hata kaydını kopyala" düğmesiyle (şablonu o testin adımları, paketi ve kanıtıyla doldurur; önemi ve sıklığı sen seçersin); sonra geçenler. Bütün ekran görüntüleri ve tüm özet katlanmış durur. "Adım adım rapor" Maestro'nun ayrıntılı raporunu, "Klasörü aç" dosyaları (hata kaydına eklemek için) açar.
@@ -109,7 +109,7 @@ Uygulamalar klasöründeki **Test Paneli**'ni aç (Spotlight'ta "Test Paneli" ya
 - Test Paneli açık kaldıkça panel çalışır; Dock'taki simgesine tıklamak sayfayı yeniden açar. Uygulamayı kapatınca panel de kapanır; o sırada bir test çalışıyorsa önce sorar.
 - İlk açılışta macOS, uygulamanın Masaüstü klasörüne erişmesine izin isteyebilir; "İzin Ver" demek yeterli. Yeniden kurmak ya da kaldırmak için: `scripts/install-dashboard.sh` ya da `scripts/install-dashboard.sh remove`.
 
-Geliştiricilere iletilecek hatalar `docs/bug-reports/` klasöründe, her biri ayrı dosyada (dizin `README.md`; şablon `docs/templates/bug-report.md`). Otomasyonun henüz ulaşamadığı akışlar için yazılı manuel senaryolar `docs/test-cases/` klasöründe (nasıl okunacağı `README.md`'de); hangi ekranın nasıl test edildiği `docs/coverage.md` tablosunda.
+Geliştiricilere iletilecek hatalar `projects/medifinder/bug-reports/` klasöründe, her biri ayrı dosyada (dizin `README.md`; şablon `docs/templates/bug-report.md`). Otomasyonun henüz ulaşamadığı akışlar için yazılı manuel senaryolar `projects/medifinder/test-cases/` klasöründe (nasıl okunacağı `README.md`'de); hangi ekranın nasıl test edildiği `docs/coverage.md` tablosunda.
 
 ## Kurulu olanlar
 
@@ -159,7 +159,7 @@ scripts/run-ios-tests.sh test smoke
 - İlk kelime ortamdır (`test` ya da `prod`). İkincisi neyin çalışacağıdır:
   - bir test grubu (etiket): `smoke`, `regression`, `known-bug`, `deeplink`; `all` bilinen hata testleri dışındaki bütün testler,
   - bir ya da birkaç alan: `scripts/run-ios-tests.sh test community` o alanın, `scripts/run-ios-tests.sh test messaging,profile` iki alanın testlerini tek çalıştırmada koşar (bilinen hatalar hariç),
-  - ya da tek bir test dosyası: `scripts/run-ios-tests.sh test maestro/flows/community/deeplink-post.yaml`.
+  - ya da tek bir test dosyası: `scripts/run-ios-tests.sh test projects/medifinder/maestro/flows/community/deeplink-post.yaml`.
 - Giriş gerektiren her test, hangi rolün hesabıyla çalıştığını etiketle söyler (`as-patient`, `as-practitioner` …); iki hesapla çalışan mesaj testi ikisini de taşır. Rollerden birinin hesabı kayıtlı değilse çalıştırmalar o testi atlar; tek başına çalıştırılırsa hangi hesabın gerektiğini söyleyip durur.
 - `prod` ile her zaman yalnızca `prod-safe` etiketli, veri yazmayan testler çalışır (alan verilirse o alanınkiler; tek test verilirse o test ancak bu etiketi taşıyorsa). Canlıda mesaj, talep, gönderi ya da ödeme oluşturan test çalışmaz.
 - Her çalıştırmada simülatör yeniden başlatılır, ekranı Device Hub penceresinde öne gelir (Xcode 27; önceki Xcode'larda Simulator uygulamasında), uygulama silinip yeniden kurulur. Testler temiz bir başlangıçla, önceki çalıştırmadan kalan oturum, izin ya da sistem penceresi olmadan başlar.
@@ -190,11 +190,11 @@ Her çalıştırma `reports/<tarih>_<saat>-<ortam>-<etiket>/` klasörünü oluş
 
 ## Testler alanlara göre düzenli
 
-Her test, uygulamanın ilgili alanının klasöründe durur: `maestro/flows/<alan>/`. Testin grubu (smoke, regresyon, bilinen hata) klasörden değil etiketinden gelir; aynı test hem "Topluluk" alanında durur hem smoke grubunda çalışır. Alanların listesi, manuel senaryo dosyaları ve uygulama kodundaki karşılıkları `docs/areas.md`'de.
+Her test, uygulamanın ilgili alanının klasöründe durur: `projects/medifinder/maestro/flows/<alan>/`. Testin grubu (smoke, regresyon, bilinen hata) klasörden değil etiketinden gelir; aynı test hem "Topluluk" alanında durur hem smoke grubunda çalışır. Alanların listesi, manuel senaryo dosyaları ve uygulama kodundaki karşılıkları `docs/areas.md`'de.
 
 Yeni test yazarken önce alanını seç (klasör), sonra etiketlerini ekle. Bir alanın testleri `scripts/run-ios-tests.sh test <alan>` ile ya da panelde Senaryolar sayfasından birlikte çalışır.
 
-Her alanın testleri panelde Senaryolar sayfasında görünür; `maestro/flows/` altına eklenen yeni test orada kendiliğinden çıkar.
+Her alanın testleri panelde Senaryolar sayfasında görünür; `projects/medifinder/maestro/flows/` altına eklenen yeni test orada kendiliğinden çıkar.
 
 ## Sunucu hazırlık kontrolü
 
@@ -276,10 +276,10 @@ Yazılabilir bir senaryonun otomatik testini Claude yazar (`/automate-case`, Reh
 
 ## Test yazarken
 
-- Testler `maestro/flows/<grup>/` altında YAML dosyalarıdır. Dosya adı İngilizce, `name:` alanı Türkçedir.
-- Birden çok testte tekrar eden adımlar `maestro/subflows/` altındadır. Örneğin `allow-notifications.yaml`, ilk açılışta çıkan bildirim izni penceresini kapatır; `open-deeplink.yaml` bir bağlantıyı açar.
-- Test verisini sunucudan o an okuyan küçük JavaScript dosyaları `maestro/scripts/` altına konur (ör. bağlantı testleri için uygun bir gönderiyi seçen bir yardımcı). Sabit bir gönderi numarası yazmak yerine böyle seçmek, gönderi silinince testin boş yere kalmasını önler.
+- Testler `projects/medifinder/maestro/flows/<grup>/` altında YAML dosyalarıdır. Dosya adı İngilizce, `name:` alanı Türkçedir.
+- Birden çok testte tekrar eden adımlar `projects/medifinder/maestro/subflows/` altındadır. Örneğin `allow-notifications.yaml`, ilk açılışta çıkan bildirim izni penceresini kapatır; `open-deeplink.yaml` bir bağlantıyı açar.
+- Test verisini sunucudan o an okuyan küçük JavaScript dosyaları `projects/medifinder/maestro/scripts/` altına konur (ör. bağlantı testleri için uygun bir gönderiyi seçen bir yardımcı). Sabit bir gönderi numarası yazmak yerine böyle seçmek, gönderi silinince testin boş yere kalmasını önler.
 - Ekrandaki bir öğenin Maestro'da nasıl bulunacağını görmek için `scripts/maestro.sh studio` komutunu çalıştır. Tarayıcıda açılan ekranda öğeye tıklayınca ilgili komut gösterilir. Studio açıkken telefonda test çalışmaz: işin bitince kapat.
-- Yeni bir test üç kez arka arkaya geçmeli: `REPEAT=3 scripts/run-ios-tests.sh test maestro/flows/<alan>/<test>.yaml` cihazı bir kez hazırlar, testi üç kez koşar ve tek rapor yazar (`report-01.html`…, özetinde "Tekrar" satırı). Her tekrar uygulamayı yine temiz açar; üç ayrı koşudan hızlıdır, çünkü uygulama bir kez kurulur.
+- Yeni bir test üç kez arka arkaya geçmeli: `REPEAT=3 scripts/run-ios-tests.sh test projects/medifinder/maestro/flows/<alan>/<test>.yaml` cihazı bir kez hazırlar, testi üç kez koşar ve tek rapor yazar (`report-01.html`…, özetinde "Tekrar" satırı). Her tekrar uygulamayı yine temiz açar; üç ayrı koşudan hızlıdır, çünkü uygulama bir kez kurulur.
 - Testler iki platformda da çalışacak şekilde yazılır: `appId: ${APP_ID}`, yalnız bir platformda gereken adımlar `when: platform: Android` (ya da `iOS`) koşuluyla. Klavyeyi kapatmak için `hideKeyboard` değil `subflows/dismiss-keyboard.yaml` kullanılır: Android'de `hideKeyboard` geri tuşuna basar ve klavye zaten kapalıysa ekrandan çıkar.
 - Uygulamada henüz `testID` yok. Öğeler ekrandaki Türkçe yazılarla bulunuyor, bu yüzden simülatörün dili ve telefondaki uygulamanın dili Türkçe kalmalı (çalıştırma telefonda bunu kendisi ayarlar). Uygulamadaki bir yazı değişirse ilgili test de güncellenmeli.

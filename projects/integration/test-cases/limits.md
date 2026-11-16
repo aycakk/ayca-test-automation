@@ -2,11 +2,11 @@
 
 Kimlik öneki: `TC-ENT-DC` (sıra, plan numarasıyla aynı: TC-ENT-DC-05 = E2E-DC-05). Kapsam: Aynı saat için yarış, saat dilimi, aynı gün, misafirden talebe, kurum yöneticisi, web widget'ı (plan Faz 3).
 
-Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`, 7 Kasım 2026) çevrildi; "MF" adımları MediFinder'da, "DC" adımları DoctorCalendar uygulamasında yapılır. Ortam, hesaplar, durma kuralları ve geliştiriciye sorular plandadır. Kayıt açan her adım (talep, onay, red, iptal, vardiya, hizmet) koşudan önce tester onayı ister; her talebin `RND-…` numarası plandaki sonuç tablosuna yazılır.
+Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`, 7 Kasım 2026) çevrildi; "MF" adımları MediFinder'da, "DC" adımları DoctorCalendar uygulamasında yapılır. Ortam, hesaplar, durma kuralları ve geliştiriciye sorular plandadır. Kayıt açan her adım (talep, onay, red, iptal, vardiya, hizmet) koşudan önce tester onayı ister; her talebin `RND-…` numarası plandaki sonuç tablosuna yazılır.
 
 ### TC-ENT-DC-12 · Aynı saat için yarış (E2E-DC-12)
 
-- **Plan:** `E2E-DC-12`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-12`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P1 · **Rol:** hasta; hekim
 - **İlgili:** TC-UZMAN-014 (4)
 - **Ön koşul ve test verisi:** Emülatörde MF 1.6.7, aynı hasta hesabı. Onay alındı.
@@ -27,7 +27,7 @@ Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test
 
 ### TC-ENT-DC-13 · Saat dilimi (E2E-DC-13)
 
-- **Plan:** `E2E-DC-13`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-13`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P2 · **Rol:** hasta; hekim
 - **İlgili:** TC-UZMAN-013 (2), rapor 6.6
 - **Ön koşul ve test verisi:** Emülatör. Bitince saat dilimi geri alınır.
@@ -46,7 +46,7 @@ Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test
 
 ### TC-ENT-DC-14 · Aynı gün randevusu (E2E-DC-14)
 
-- **Plan:** `E2E-DC-14`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-14`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P1 · **Rol:** hasta; hekim
 - **İlgili:** 5 Kasım F1, AC-4
 - **Ön koşul ve test verisi:** Bugün için vardiya, şu andan sonra boş saat var.
@@ -65,7 +65,7 @@ Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test
 
 ### TC-ENT-DC-15 · Misafirden girişe ve talebe (E2E-DC-15)
 
-- **Plan:** `E2E-DC-15`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-15`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P1 · **Rol:** hasta; hekim; misafir
 - **İlgili:** TC-UZMAN-012 (7), 5 Kasım F8, rapor 6.6
 - **Ön koşul ve test verisi:** Emülatörde temiz başlangıç, misafir.
@@ -86,7 +86,7 @@ Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test
 
 ### TC-ENT-DC-16 · Kurum yöneticisinin "Takvimim"i (E2E-DC-16)
 
-- **Plan:** `E2E-DC-16`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-16`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P2 · **Rol:** hasta; kurum yöneticisi
 - **İlgili:** TC-ROL-012 (3–4), TC-UZMAN-015
 - **Ön koşul ve test verisi:** Kurum yöneticisi hesabı. (6 Kasım'da bu hesap girişte reddedildi; önce Hesaplar sayfasındaki kaydın düzeldiği denetlenir.)
@@ -105,7 +105,7 @@ Senaryolar MediFinder 1.6.7 ↔ DoctorCalendar uçtan uca planından (`docs/test
 
 ### TC-ENT-DC-17 · Web widget'ı ile mobil uygulama (isteğe bağlı) (E2E-DC-17)
 
-- **Plan:** `E2E-DC-17`, `docs/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
+- **Plan:** `E2E-DC-17`, `projects/medifinder/test-plans/9ad24e77-0942703b/e2e-doctorcalendar.md`
 - **Öncelik:** P2 · **Rol:** hasta; hekim
 - **İlgili:** 5 Kasım AC-8, AC-9
 - **Ön koşul ve test verisi:** Onay alındı. Tarayıcı.

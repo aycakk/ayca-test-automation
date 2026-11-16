@@ -18,7 +18,7 @@ Paket kütüphanesi (bu Mac'te, build/ klasöründe)
    │   Çalıştırma formu: cihaz · platform · paket · ortam · hesap
    ▼
 Cihaz: Android emülatörü, Android telefon ya da iOS simülatörü
-   │   Maestro, maestro/flows içindeki testleri sırayla koşar
+   │   Maestro, projects/medifinder/maestro/flows içindeki testleri sırayla koşar
    ▼
 Rapor (reports/ klasörü)  ──►  Test Paneli: Geçmiş, Senaryolar, Test planı
 ```
@@ -35,7 +35,7 @@ Panel dört projeyi test eder; kenar çubuğundaki **Proje** seçicisi hangisini
 
 | Proje | Ne | Nerede | Bilmen gereken |
 |---|---|---|---|
-| **MediFinder** | Hasta, hekim ve kurum uygulaması | `docs/test-cases/`, `maestro/flows/`, `reports/` | Panelin ilk projesi; bu rehberin geri kalanı onu anlatır. |
+| **MediFinder** | Hasta, hekim ve kurum uygulaması | `projects/medifinder/test-cases/`, `projects/medifinder/maestro/flows/`, `reports/` | Panelin ilk projesi; bu rehberin geri kalanı onu anlatır. |
 | **Dr Calendar** | Hekimin takvim uygulaması | `projects/doctorcalendar/`, `reports/doctorcalendar/` | Oturum yalnız MediFinder'daki hekimin "Takvimim"iyle açılır; uygulamanın verisi akışlar arasında silinmez. Play paketleri korumalı olduğu için cihazda kurulu uygulamayla koşulur. Emülatörü SW_QA_Redesign. |
 | **7W** | Müşteri ve uzman uygulaması | `projects/sevenwright/`, `reports/sevenwright/` | Tek sunucusu `apiv3.sevenwright.com` uygulamanın canlı ortamıdır: gruplarda yalnız veri yazmayan (prod-safe) akışlar koşar. Senaryolar sayfasının altında geliştiricinin akışları salt okunur listelenir. |
 | **MF ↔ DC** | İki uygulama arasındaki randevu zinciri | `projects/integration/`, `reports/integration/` | MediFinder'ın hesaplarını kullanır. MediFinder ve Dr Calendar'ın Genel bakış sayfasındaki "Bağlı projeler" kartından geçilir. |
@@ -89,13 +89,13 @@ Bir adımda seçilebilecek bir şey yoksa sonraki adımlar "Önce 3. adımda pak
 
 | Klasör ya da dosya | İçinde ne var | Ne zaman bakarsın |
 |---|---|---|
-| `maestro/flows/` | **Otomatik testler.** Her alt klasör uygulamanın bir alanıdır (ör. `auth` = giriş ve oturum); her `.yaml` dosyası bir testtir. | Bir testin ne yaptığını görmek için |
-| `maestro/subflows/` | Testlerin **ortak adımları**: misafir olarak girmek, hesapla giriş yapmak, klavyeyi kapatmak, konum penceresini kapatmak gibi. Testler bunları çağırır. | Birçok testi etkileyen bir adım değişince |
-| `maestro/scripts/` | Testlerin çağırdığı **küçük JavaScript yardımcıları**: ekrandan kopyalanan bir metni parçalamak gibi (ör. `account-location.js`, "Hesap bilgileri"ndeki konumu şehir ve ülke diye ayırır; sayfa başvurusu testi formda hesabın kendi konumunu seçebilsin diye) ya da test sunucusundan koşu anında veri okumak (ör. `account-profile.js`, kendi test hekimimizin kullanıcı adını, adını ve ilk hizmetini okur; konsültasyon testleri talebi yalnız bizim hekimimize göndersin diye). | Bir testin ekrandan okuduğu bir değer yanlış çıkınca |
-| `maestro/language/` | Dil kontrolünün adımları | Dil kontrolüyle ilgili bir sorun olunca |
-| `docs/test-cases/` | **Yazılı (manuel) senaryolar**, alan alan. Her senaryonun kimliği `TC-…` ile başlar: adımlar, beklenen sonuç, otomasyon durumu. | Elle test ederken ya da bir senaryonun neden otomatik olmadığını görmek için |
-| `docs/bug-reports/` | **Hata kayıtları** (`BUG-…`) | Bulunan bir hatanın ayrıntısı için |
-| `docs/test-plans/` | **Test planları**: iki paketin karşılaştırması | Yeni bir sürümü test ederken |
+| `projects/medifinder/maestro/flows/` | **Otomatik testler.** Her alt klasör uygulamanın bir alanıdır (ör. `auth` = giriş ve oturum); her `.yaml` dosyası bir testtir. | Bir testin ne yaptığını görmek için |
+| `projects/medifinder/maestro/subflows/` | Testlerin **ortak adımları**: misafir olarak girmek, hesapla giriş yapmak, klavyeyi kapatmak, konum penceresini kapatmak gibi. Testler bunları çağırır. | Birçok testi etkileyen bir adım değişince |
+| `projects/medifinder/maestro/scripts/` | Testlerin çağırdığı **küçük JavaScript yardımcıları**: ekrandan kopyalanan bir metni parçalamak gibi (ör. `account-location.js`, "Hesap bilgileri"ndeki konumu şehir ve ülke diye ayırır; sayfa başvurusu testi formda hesabın kendi konumunu seçebilsin diye) ya da test sunucusundan koşu anında veri okumak (ör. `account-profile.js`, kendi test hekimimizin kullanıcı adını, adını ve ilk hizmetini okur; konsültasyon testleri talebi yalnız bizim hekimimize göndersin diye). | Bir testin ekrandan okuduğu bir değer yanlış çıkınca |
+| `projects/medifinder/maestro/language/` | Dil kontrolünün adımları | Dil kontrolüyle ilgili bir sorun olunca |
+| `projects/medifinder/test-cases/` | **Yazılı (manuel) senaryolar**, alan alan. Her senaryonun kimliği `TC-…` ile başlar: adımlar, beklenen sonuç, otomasyon durumu. | Elle test ederken ya da bir senaryonun neden otomatik olmadığını görmek için |
+| `projects/medifinder/bug-reports/` | **Hata kayıtları** (`BUG-…`) | Bulunan bir hatanın ayrıntısı için |
+| `projects/medifinder/test-plans/` | **Test planları**: iki paketin karşılaştırması | Yeni bir sürümü test ederken |
 | `docs/templates/` | Hata kaydı, test raporu ve değişiklik raporu şablonları | Yeni bir kayıt yazarken |
 | `docs/` (diğerleri) | Kılavuzlar ve haritalar; aşağıda "Belgeler" bölümünde | Bir konuyu derinlemesine okumak için |
 | `scripts/` | **Komutlar (betikler)**: paket derleme, test koşma, cihaz hazırlama, panel. Panel de arka planda bunları çalıştırır. | Terminal'den bir şey yapmak için |
@@ -236,7 +236,7 @@ Modüller, birden çok yerin kullandığı kuralları tek bir yerde tutar. Panel
 
 ## Testler nasıl yazılır ve okunur
 
-Bir test, `maestro/flows/<alan>/` içinde bir `.yaml` dosyasıdır. İçinde sırayla adımlar vardır: "şu metne dokun", "şunu yaz", "şu metin görünüyor mu?". Adımlar ekrandaki **Türkçe metinlere** göre yazılır; bu yüzden emülatörün ve telefondaki uygulamanın dili Türkçedir.
+Bir test, `projects/medifinder/maestro/flows/<alan>/` içinde bir `.yaml` dosyasıdır. İçinde sırayla adımlar vardır: "şu metne dokun", "şunu yaz", "şu metin görünüyor mu?". Adımlar ekrandaki **Türkçe metinlere** göre yazılır; bu yüzden emülatörün ve telefondaki uygulamanın dili Türkçedir.
 
 Her testin başında **etiketleri** vardır; etiket testin ne zaman ve nerede koşacağını söyler:
 
@@ -250,7 +250,7 @@ Her testin başında **etiketleri** vardır; etiket testin ne zaman ve nerede ko
 | `android-only`, `ios-only` | Yalnız o platformda koşar |
 | `deeplink` | Uygulamayı bir bağlantıyla açar |
 
-Her otomatik testin bir **yazılı senaryosu** vardır (`docs/test-cases/`). Senaryodaki "Otomasyon:" satırı hangi testin onu kontrol ettiğini ya da neden henüz otomatik olmadığını söyler (ör. "Engel: test hesabı"). Panel bu satırı okur ve Senaryolar'da rozet olarak gösterir.
+Her otomatik testin bir **yazılı senaryosu** vardır (`projects/medifinder/test-cases/`). Senaryodaki "Otomasyon:" satırı hangi testin onu kontrol ettiğini ya da neden henüz otomatik olmadığını söyler (ör. "Engel: test hesabı"). Panel bu satırı okur ve Senaryolar'da rozet olarak gösterir.
 
 ## Ortamlar ve cihazlar
 
@@ -296,7 +296,7 @@ Ekip kimliği ve yardımcının kendi uygulama kimliği yerel `.env`'de (`IOS_TE
 
 - Uygulama silinmez, sıfırlanmaz, yeniden kurulmaz: testler onu telefonda bulduğu hâliyle kullanır. Karşılama ekranıyla başlayan testler (giriş ve kayıt ekranları, bildirim izni) bu yüzden iPhone'da koşmaz; form bunları "karşılama ekranıyla başlıyor" diye ayrıca söyler, simülatörde koşarlar.
 - Koşuyu maestro-runner yürütür. Her tekrarın raporu ayrı bir klasöre yazılır (`iphone-01/report.html`; adımlar ve ekran görüntüleri orada), koşunun `report.html`'i sonuçları listeler ve bunlara bağlantı verir; sonuçlar özetle ve Geçmiş'le aynı biçimde görünür; Geçmiş'te koşunun yanında "iPhone · cihazdaki" yazar.
-- **Bir testi iPhone'a almak:** önce iPhone'da üç kez arka arkaya geçmeli. Terminal'den: `IPHONE_TRY=1 PLATFORM=ios IOS_DEVICE=iphone REPEAT=3 scripts/run-ios-tests.sh test maestro/flows/<alan>/<test>.yaml`. Geçerse testin etiketlerine `iphone` eklenir; o andan itibaren formda iPhone'da seçilebilir.
+- **Bir testi iPhone'a almak:** önce iPhone'da üç kez arka arkaya geçmeli. Terminal'den: `IPHONE_TRY=1 PLATFORM=ios IOS_DEVICE=iphone REPEAT=3 scripts/run-ios-tests.sh test projects/medifinder/maestro/flows/<alan>/<test>.yaml`. Geçerse testin etiketlerine `iphone` eklenir; o andan itibaren formda iPhone'da seçilebilir.
 - **Sınırlar:** TestFlight sürümünde analitik, bildirimler ve OTA güncellemesi açıktır: koşular gerçek kullanıcı gibi sayılır, uygulamanın kodu derlendiği koddan farklı olabilir. Alttan açılan pencerelerin içi iOS'ta test aracına görünmez: testler yalnız pencerenin açıldığını kontrol eder, içini ekran görüntüsü gösterir.
 
 **iPhone'da geçen testler:** Senaryolar sayfasında testin satırında telefon simgesi görünür (üstüne gelince "iPhone'da da koşar"); bir alanın penceresinde kaç tane olduğu "iPhone'da da" diye yazar. Durumu `docs/STATUS.md`'de.
@@ -366,12 +366,12 @@ Uzun işlerde Claude adım adım ne yaptığını yazar; Test planı gibi işler
 |---|---|
 | **Ne zaman** | Senaryolar'da durumu "Yazılabilir" olan bir senaryo (ya da "Kısmen", kalanı yazılabilir) otomatik olsun istediğinde |
 | **Nasıl** | İki yol var. **Panelden:** senaryonun penceresinde "Claude ile otomatikleştir" ya da bir planın "Otomasyon sırası" kutusunda "Claude ile başlat"; Claude arka planda çalışır, sohbete yapıştırmak gerekmez. Bunun için bir kez Terminal'de `scripts/claude.sh auth login` ile Claude hesabına giriş yapılır. **Sohbetten:** `/automate-case TC-GIRIS-012`, birkaçı birden `/automate-case TC-GIRIS-012 TC-GIRIS-013`; "Otomasyon sırası" kutusu satırı hazır verir. İki yolda da her senaryonun adımı panelin en üstündeki kartta görünür. |
-| **Ne yapar** | Senaryoyu ve uygulamanın o ekranının kodunu okur. Testi `maestro/flows/<alan>/` içine yazar ve etiketlerini koyar. Testi tek koşuda üç kez arka arkaya geçene kadar emülatörde koşar ve gerekirse düzeltir (cihaz bir kez hazırlanır). Senaryonun "Otomasyon:" satırını "Otomatik" yapar, kapsam ve durum belgelerini günceller. |
+| **Ne yapar** | Senaryoyu ve uygulamanın o ekranının kodunu okur. Testi projenin akış klasörüne (MediFinder: `projects/medifinder/maestro/flows/<alan>/`) yazar ve etiketlerini koyar. Testi tek koşuda üç kez arka arkaya geçene kadar emülatörde koşar ve gerekirse düzeltir (cihaz bir kez hazırlanır). Senaryonun "Otomasyon:" satırını "Otomatik" yapar, kapsam ve durum belgelerini günceller. |
 | **Neye ihtiyaç duyar** | Kullanımdaki bir test paketi; giriş yapan senaryolar için Hesaplar'da o rolün test ortamı hesabı; açılabilen bir emülatör |
 | **Ne yapmaz** | E-postayla gelen kodu yazmaz (sana sorar); başkalarının görebileceği veriyi (teklif, gönderi, yorum, beğeni, ödeme) yazmadan önce izin ister; 112'yi aramaz, hesap silmez; şifre ve e-postayı test dosyalarına ya da sohbete yazmaz; commit atmaz. Panelden başlatıldığında soru soramaz: sorusunu karttaki listeye yazar ("Cevabını bekliyor"), o senaryoyu bırakıp sıradakine geçer |
 | **Süre** | Senaryoya göre birkaç dakikadan yarım saate |
 
-Uygulama yanlış davranırsa testi ona göre eğip bükmez: bir hata kaydı yazar (`docs/bug-reports/`) ve testi "bilinen hata" olarak tutmayı sorar.
+Uygulama yanlış davranırsa testi ona göre eğip bükmez: bir hata kaydı yazar (`projects/medifinder/bug-reports/`) ve testi "bilinen hata" olarak tutmayı sorar.
 
 ### /test-plan: iki paketi karşılaştırıp test planı çıkarır
 
@@ -380,7 +380,7 @@ Uygulama yanlış davranırsa testi ona göre eğip bükmez: bir hata kaydı yaz
 | **Ne zaman** | Yeni bir commit ya da sürüm geldiğinde: neyin değiştiğini ve neyin test edilmesi gerektiğini öğrenmek için |
 | **Nasıl** | Test planı sayfasında iki paketi seç ve "Claude ile tara"ya bas; sayfa `/test-plan <eski> <yeni>` satırını verir, kopyalayıp sohbete yapıştır. Doğrudan da yazabilirsin: `/test-plan 956a6bac d3c1e889` (iki paket de kütüphanede olmalı). |
 | **Ne yapar** | Beş adımda çalışır, her adım sayfada görünür: 1. değişiklikleri okur, 2. değişen ekranları ve riskleri çıkarır, 3. koşulacak otomatik testleri seçer, 4. denenecek manuel senaryoları seçer (kapsanmayan yeni davranış için taslak senaryo yazar), 5. Türkçe raporu yazar ve sunucu kontrolünü yapar. |
-| **Sonuç** | `docs/test-plans/<eski>-<yeni>/` klasörü ve planın sayfası: otomatik testler tek tuşla koşulur, manuel senaryolara sonuç (geçti, kaldı, atlandı) işaretlenir, rapor okunur |
+| **Sonuç** | `projects/medifinder/test-plans/<eski>-<yeni>/` klasörü ve planın sayfası: otomatik testler tek tuşla koşulur, manuel senaryolara sonuç (geçti, kaldı, atlandı) işaretlenir, rapor okunur |
 | **Süre** | Değişikliğin büyüklüğüne göre 10–60 dk |
 
 Tarama yarıda kalırsa Claude notlarını plan klasörüne yazar; yeniden başlatınca kaldığı yerden devam eder.
@@ -389,7 +389,7 @@ Tarama yarıda kalırsa Claude notlarını plan klasörüne yazar; yeniden başl
 
 | | |
 |---|---|
-| **Ne zaman** | `docs/bug-reports/` içindeki bir hata kaydını geliştiricilere iletmek istediğinde. Claude yeni bir hata bulunca "Linear'a açayım mı?" diye de sorar. |
+| **Ne zaman** | `projects/medifinder/bug-reports/` içindeki bir hata kaydını geliştiricilere iletmek istediğinde. Claude yeni bir hata bulunca "Linear'a açayım mı?" diye de sorar. |
 | **Nasıl** | `/linear-bug BUG-001`. Birkaçı birden: `/linear-bug BUG-001 BUG-002`. Ya da "BUG-001'i Linear'a aç". |
 | **Neye ihtiyaç duyar** | Claude'da Linear bağlayıcısının bağlı olması. İlk seferde Claude bağlanma kartını gösterir; bağlamayı sen yaparsın. Ayarlar (çalışma alanı, takım, öncelik eşlemesi) `docs/linear.md`'de. |
 | **Ne yapar** | Linear'da aynı numaralı bir iş var mı bakar; varsa yenisini açmaz, onu bağlar. Yoksa işi açar: başlık, açıklama, öncelik ve alan etiketi. Ekran görüntülerini, kişisel veriyi kırparak ekler. İşin numarasını kayda ve hata dizinine yazar. |

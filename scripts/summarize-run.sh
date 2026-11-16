@@ -22,6 +22,8 @@ area_names() {
     process.stdout.write(keys.map(key => names[key]).join(", "));
   ' "$1"
 }
+# The project's test plans folder, relative to the repo.
+plans_rel() { ROOT="$ROOT" node --input-type=module -e 'const { projectDir, projectOf } = await import(`${process.env.ROOT}/scripts/lib/projects.mjs`); const path = await import("node:path"); process.stdout.write(path.relative(process.env.ROOT, projectDir(process.env.ROOT, projectOf(process.env.ROOT), "plans")))'; }
 # The project's backends (projects/<id>/project.json).
 backend_of() { ROOT="$ROOT" node --input-type=module -e 'const { projectOf } = await import(`${process.env.ROOT}/scripts/lib/projects.mjs`); process.stdout.write(projectOf(process.env.ROOT).backends?.[process.argv[1]] ?? "?")' "$1"; }
 
@@ -85,7 +87,7 @@ translate() {
   if [[ "$TAG" == *.yaml ]]; then
     echo "| Test | \`$TAG\` |"
   elif [[ "$TAG" =~ ^plan-([0-9a-f]{8})-([0-9a-f]{8})$ ]]; then
-    echo "| Test planı | \`${BASH_REMATCH[1]}\` → \`${BASH_REMATCH[2]}\` (docs/test-plans/${TAG#plan-}/) |"
+    echo "| Test planı | \`${BASH_REMATCH[1]}\` → \`${BASH_REMATCH[2]}\` ($(plans_rel)/${TAG#plan-}/) |"
   elif names="$(area_names "$TAG")"; then
     echo "| Alanlar | $names |"
   else

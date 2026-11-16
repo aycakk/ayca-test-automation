@@ -7,8 +7,8 @@ import { DEFAULT_PROJECT, areaNames, projectById } from './projects.mjs';
 
 // MediFinder's areas, in the order the dashboard shows them (projects/
 // medifinder/project.json; a project's own are in its definition). An area's
-// automated flows live in maestro/flows/<key>/ and its written manual cases in
-// docs/test-cases/<cases>; docs/areas.md maps each to the app's code.
+// automated flows live in projects/medifinder/maestro/flows/<key>/ and its written manual cases in
+// projects/medifinder/test-cases/<cases>; docs/areas.md maps each to the app's code.
 export const AREAS = projectById(DEFAULT_PROJECT).areas;
 export const AREA_NAMES = areaNames(projectById(DEFAULT_PROJECT));
 

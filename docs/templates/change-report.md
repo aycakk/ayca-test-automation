@@ -63,7 +63,7 @@ Beklenen sonucu değişen metinlere dayanan senaryolar "Neden" sütununda "bekle
 | Kimlik | Başlık | Dosya |
 |---|---|---|
 
-Taslaklar `docs/test-cases/` içindeki alan dosyasına "Durum: Taslak" satırıyla yazıldı; ilk koşuda gözden geçirilir.
+Taslaklar `projects/medifinder/test-cases/` içindeki alan dosyasına "Durum: Taslak" satırıyla yazıldı; ilk koşuda gözden geçirilir.
 
 ### 6.6 Elle keşif testi
 

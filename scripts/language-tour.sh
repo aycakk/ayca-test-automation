@@ -104,7 +104,7 @@ PASS=0
 FAIL=0
 ROWS=""
 while IFS=$'\t' read -r lang locale apple signin guest home note; do
-  if "$ROOT/scripts/maestro.sh" --device "$UDID" test "$ROOT/maestro/language/welcome.yaml" \
+  if "$ROOT/scripts/maestro.sh" --device "$UDID" test "$MAESTRO_DIR/language/welcome.yaml" \
     -e APP_ID="$BUNDLE_ID" -e SIM_CLEAR_URL="$SIM_CLEAR_URL" \
     -e LANG_CODE="$apple" -e LOCALE="$locale" -e SIGNIN_TEXT="$signin" -e GUEST_TEXT="$guest" -e HOME_TAB_TEXT="$home" \
     --test-output-dir "$RUN_DIR/artifacts/$lang" >"$RUN_DIR/maestro-$lang.log" 2>&1; then

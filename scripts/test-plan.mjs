@@ -45,8 +45,12 @@ import { flowLabel, packageHas } from './lib/since.mjs';
 import { projectDir, projectOf } from './lib/projects.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// The project in use's flows (PROJECT; MediFinder: maestro/flows).
+// The project in use's flows (PROJECT; MediFinder: projects/medifinder/maestro/flows).
 const FLOWS_DIR = projectDir(ROOT, projectOf(ROOT), 'flows');
+// For messages: the project's folders relative to the repo.
+const FLOWS_REL = path.relative(ROOT, FLOWS_DIR);
+const CASES_REL = path.relative(ROOT, projectDir(ROOT, projectOf(ROOT), 'cases'));
+const PLANS_REL = path.relative(ROOT, projectDir(ROOT, projectOf(ROOT), 'plans'));
 const [command, ...args] = process.argv.slice(2);
 const fail = message => {
   console.error(message);
@@ -56,7 +60,7 @@ const usage = () => fail(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8')
 const planArg = () => {
   const id = args[0] ?? '';
   if (!PLAN_ID.test(id)) usage();
-  if (!readPlan(ROOT, id)) fail(`${id} adında bir test planı yok (docs/test-plans/).`);
+  if (!readPlan(ROOT, id)) fail(`${id} adında bir test planı yok (${PLANS_REL}/).`);
   return id;
 };
 
@@ -67,7 +71,7 @@ const flowFiles = (dir = FLOWS_DIR, prefix = '') =>
   );
 const caseIds = () => new Set(readCases(ROOT).map(item => item.id));
 
-// The shape the dashboard reads (docs/test-plans/README.md).
+// The shape the dashboard reads (projects/medifinder/test-plans/README.md).
 const problems = id => {
   const { plan, report } = readPlan(ROOT, id);
   const found = [];
@@ -78,13 +82,13 @@ const problems = id => {
   for (const key of ['areas', 'risks', 'automated', 'manual', 'fixes']) if (!Array.isArray(plan[key])) found.push(`${key} bir liste olmalı`);
   const flows = new Set(flowFiles());
   for (const item of plan.automated ?? []) {
-    if (!flows.has(item.flow)) found.push(`automated: ${item.flow} maestro/flows altında yok`);
+    if (!flows.has(item.flow)) found.push(`automated: ${item.flow} ${FLOWS_REL} altında yok`);
     if (!item.why) found.push(`automated: ${item.flow} için why boş`);
   }
   const cases = caseIds();
   const seen = new Set();
   for (const item of plan.manual ?? []) {
-    if (!cases.has(item.id)) found.push(`manual: ${item.id} docs/test-cases içinde yok`);
+    if (!cases.has(item.id)) found.push(`manual: ${item.id} ${CASES_REL} içinde yok`);
     if (seen.has(item.id)) found.push(`manual: ${item.id} iki kez var`);
     seen.add(item.id);
     if (!['P0', 'P1', 'P2'].includes(item.priority)) found.push(`manual: ${item.id} önceliği P0, P1 ya da P2 olmalı`);
@@ -94,7 +98,7 @@ const problems = id => {
   if (plan.setAside !== undefined && !Array.isArray(plan.setAside)) found.push('setAside bir liste olmalı');
   const picked = new Set((plan.automated ?? []).map(item => item.flow));
   for (const item of Array.isArray(plan.setAside) ? plan.setAside : []) {
-    if (!flows.has(item.flow)) found.push(`setAside: ${item.flow} maestro/flows altında yok`);
+    if (!flows.has(item.flow)) found.push(`setAside: ${item.flow} ${FLOWS_REL} altında yok`);
     if (!item.why) found.push(`setAside: ${item.flow} için why boş`);
     if (picked.has(item.flow)) found.push(`setAside: ${item.flow} automated listesinde de var`);
   }
@@ -115,7 +119,7 @@ switch (command) {
     const base = side(args[0]);
     const target = side(args[1]);
     const id = planId(base.id, target.id);
-    if (readPlan(ROOT, id)) fail(`${id} zaten var: docs/test-plans/${id}/`);
+    if (readPlan(ROOT, id)) fail(`${id} zaten var: ${PLANS_REL}/${id}/`);
     const active = listPlans(ROOT).find(item => isActive(item.status));
     if (active) fail(`Bir test planı sürüyor: ${active.status.id}`);
     setStatus(ROOT, id, { id, state: 'requested', base, target, requestedAt: new Date().toISOString(), by: 'claude' });
@@ -211,7 +215,7 @@ switch (command) {
     const file = path.join(planDir(ROOT, id), 'plan.json');
     const plan = readJson(file);
     if (!plan) fail(`${id} henüz taranmadı: plan.json yok.`);
-    if (!flowFiles().includes(flow)) fail(`${flow || '<alan/test.yaml>'} maestro/flows altında yok.`);
+    if (!flowFiles().includes(flow)) fail(`${flow || '<alan/test.yaml>'} ${FLOWS_REL} altında yok.`);
     const rest = (plan.setAside ?? []).filter(item => item.flow !== flow);
     if (args[2] === '--undo') {
       plan.setAside = rest;

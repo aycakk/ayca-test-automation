@@ -2,7 +2,7 @@
 // command Claude uses while scanning (scripts/test-plan.mjs).
 //
 // A plan compares two packages from the library and lives in
-// docs/test-plans/<base8>-<target8>/:
+// projects/medifinder/test-plans/<base8>-<target8>/:
 //   status.json          the request and its progress: state (requested,
 //                        scanning, ready, failed), the two packages, times, step
 //   plan.json            Claude's scan: summary, areas, risks, the automated
@@ -11,7 +11,7 @@
 //   report.md            the Turkish report behind it
 //   runs.json            every run of the plan's flows, with each test's result
 //   manual-results.json  the tester's results for the manual cases, newest last
-// docs/test-plans/README.md describes the fields.
+// projects/medifinder/test-plans/README.md describes the fields.
 import fs from 'node:fs';
 import path from 'node:path';
 import { platformOf } from './platform.mjs';
@@ -22,7 +22,7 @@ export const PLAN_STATES = ['requested', 'scanning', 'ready', 'failed'];
 // A scan that has not written a step for this long is shown as stalled.
 export const STALE_MS = 20 * 60 * 1000;
 
-// The project in use's plans (MediFinder: docs/test-plans; scripts/lib/projects.mjs).
+// The project in use's plans (MediFinder: projects/medifinder/test-plans; scripts/lib/projects.mjs).
 export const plansDir = root => projectDir(root, projectOf(root), 'plans');
 export const planDir = (root, id) => {
   if (!PLAN_ID.test(id)) throw new Error(`Geçersiz plan: ${id}`);
