@@ -16,6 +16,8 @@ Kimlik öneki: `TC-ARAMA`. Keşfet sekmesi (kategoriler, popüler aramalar, ülk
 | TC-ARAMA-008 | Son aramalar: misafirde cihazda, hastada hesapta | P2 | yazılabilir |
 | TC-ARAMA-009 | Sonuçlarda "Kullanıcılar" ve "Gönderiler" sekmeleri, boş sonuç | P1 | yazılabilir |
 | TC-ARAMA-010 | Uzman sonuçlarında filtre çipleri, sıralama ve "Filtreleri temizle" | P2 | yazılabilir |
+| TC-ARAMA-011 | Ana sayfa aramasından Keşfet odağına, yazarken öneriler ve tüm sonuçlar | P0 | yazılabilir |
+| TC-ARAMA-012 | Yeni sonuç ekranı: sekmeler, "Filtrele", "Sırala", "Doğrulanmış" ve boş sonuç | P1 | yazılabilir |
 
 **Ortak ön koşullar**
 - Test ortamı (apiv3): kullanımdaki test paketi. Emülatör `MF_QA_Pixel` (Türkçe, konum İstanbul).
@@ -243,3 +245,53 @@ Kimlik öneki: `TC-ARAMA`. Keşfet sekmesi (kategoriler, popüler aramalar, ülk
 - 4: Çip kalkar; sonuçlar hizmet filtresi olmadan yeniden gelir, sıralama korunur.
 - 5: Bütün filtre çipleri kalkar ve sıralama yeniden "En ilgili" olur.
 - 6: "Kuruluşlar"ın kendi filtre çubuğu görünür; "Uzmanlar"daki seçimler buraya taşınmaz (doğrulanmalı).
+
+### TC-ARAMA-011 · Ana sayfa aramasından Keşfet odağına, yazarken öneriler ve tüm sonuçlar
+
+- **Durum:** Taslak (1.6.7 (256), `a93674e7`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.7 (45) ve sonrası (`a20f0b63`): arama yeniden yazıldı; ayrı arama odağı ekranı kalktı, ana sayfa araması Keşfet sekmesinde açılıyor.
+- **Öncelik:** P0 · **Rol:** Misafir, Hasta · **İlgili risk:** #11
+- **Ön koşul ve test verisi:** Misafir ana sayfası. Arama sözcükleri "d" (tek harf), "diş", "qqqzzz" (sonuçsuz).
+- **Teknik:** Durum geçişi: boşta → odak → yazıyor → sonuç → geri. Sınır değer: 1 ve 2 karakter.
+- **Otomasyon:** Yazılabilir: misafir; yalnız okur (arama popüler aramaları beslediği için canlıda koşmaz).
+
+**Adımlar**
+1. Ana Sayfa'daki arama kutusuna dokun.
+2. Hiçbir şey yazmadan ekrana bak (son aramalar, "Türe göre ara", "Konuma göre ara", "Popüler aramalar").
+3. "d" yaz, sonra "diş" yaz.
+4. "“diş” için tüm sonuçları gör" düğmesine dokun.
+5. Geri oku ile bir kez, sonra bir kez daha geri dön; Android'de aynısını sistem geri tuşuyla dene.
+6. Yeniden aramayı aç ve "qqqzzz" yaz.
+
+**Beklenen sonuç**
+- 1: Alt sekme çubuğu görünür kalarak "Keşfet" sekmesi seçilir, arama kutusu odaklanmış ve klavye açık gelir. Kutunun ipucu "Doktor, klinik ya da tedavi ara".
+- 2: Son arama yoksa "Son aramalar" bölümü hiç görünmez (eski "Henüz son arama yok." metni yok).
+- 3: Tek harfte öneri listesi gelmez; "diş" ile en çok 4 katalog önerisi ("Aramaya ekle" ile), "{{n}} doktor · {{m}} kurum" satırı, "Doktorlar" ve "Kurumlar" bölümleri ve altta yapışık "“diş” için tüm sonuçları gör" düğmesi çıkar.
+- 4: Sonuç ekranı "Tümü" sekmesinde açılır; üstte "Tümü", "Doktorlar · N", "Kurumlar · N" sekmeleri.
+- 5: İlk geri sonuçtan Keşfet'e, ikinci geri Ana Sayfa'ya götürür; uygulama kapanmaz, boş ekran kalmaz.
+- 6: "“qqqzzz” için öneri bulunamadı" ve "Bunu mu demek istediniz?" ile popüler arama çipleri görünür.
+
+### TC-ARAMA-012 · Yeni sonuç ekranı: sekmeler, "Filtrele", "Sırala", "Doğrulanmış" ve boş sonuç
+
+- **Durum:** Taslak (1.6.7 (256), `a93674e7`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.7 (45) ve sonrası (`a20f0b63`): sonuç ekranı yeniden yazıldı; "Kullanıcılar" ve "Gönderiler" sekmeleri kalktı.
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #11
+- **Ön koşul ve test verisi:** TC-ARAMA-011 adım 4 ile "diş" sonuçları açık.
+- **Teknik:** Denklik sınıfları: sekmeler; filtre var/yok; sonuç var/yok.
+- **Otomasyon:** Yazılabilir: misafir; yalnız okur. Filtre ve sıralama pencereleri alttan açılır, içerikleri erişilebilirlik düzeltmesi isteyebilir (doğrulanmalı).
+
+**Adımlar**
+1. "Doktorlar · N" sekmesine geç; liste/ızgara düğmesine dokun.
+2. "Kurumlar · N" sekmesine geç; tür çiplerine bak.
+3. "Filtrele"ye dokun; "Mesafe", "Yalnızca doğrulanmış", "Puanı 4,5 ve üzeri" seçeneklerine ve alttaki "N sonucu göster" sayısına bak; "Yalnızca doğrulanmış"ı açıp uygula.
+4. Sıralama etiketine dokun; seçenekleri oku, "En yüksek puan"ı seçip "Uygula".
+5. Etkin filtre etiketindeki "Kaldır"a, sonra "Temizle"ye dokun.
+6. Sonuç vermeyecek bir filtre birleşimi seç.
+
+**Beklenen sonuç**
+- 1: Görünüm liste ile ızgara arasında değişir; kartlar kaybolmaz.
+- 2: Hastane, klinik, laboratuvar, eczane çipleri (test sunucusunda varsa veteriner kliniği de); sonucu 0 olan tür seçilemez.
+- 3: Sayı seçime göre canlı değişir; uygulayınca "Doğrulanmış" çipi seçili görünür ve liste yenilenir.
+- 4: Seçenekler "Önerilen", "En yakın", "En yüksek puan", "En çok değerlendirilen" ("En yeni" ve "En çok önerilen" yok). Kartlar puana göre sıralanır.
+- 5: Filtreler kalkar, liste ilk hâline döner.
+- 6: "Bu filtrelerle sonuç bulunamadı", "Filtreleri kaldır" ve "Asistana sor" görünür. Filtresiz sonuçsuz aramada "Sonuç bulunamadı" (sonunda nokta yok).

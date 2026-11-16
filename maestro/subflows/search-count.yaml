@@ -1,17 +1,39 @@
 # Searches QUERY from the home search bar and stores the result count of the
 # results screen ("163 sonuç") in output.count. Start on the home screen.
-# The count is read after the search finishes: the live suggestions update
-# while typing and can still show the count of a shorter, earlier query.
+# Since 1.6.7 (45) (a20f0b63) the home search bar opens the Keşfet tab focused
+# and the live suggestions follow the typing after a short delay; pressing
+# Enter right after typing searched the query without its last letter ("di"
+# for "dis", seen on the phone 2026-11-13). So the flow waits for the sticky
+# button that names the whole query, "“dis” için tüm sonuçları gör", and taps
+# it (or, where it is hidden, presses Enter once the suggestions caught up).
+# The count is read after the search finishes.
 appId: ${APP_ID}
 ---
 - tapOn: "Doktor, klinik ya da tedavi ara"
-- inputText: ${QUERY}
-- pressKey: Enter
 - extendedWaitUntil:
-    notVisible: "Sonuçlar yükleniyor.*"
-    timeout: 20000
+    visible: "Türe göre ara|Konuma göre ara"
+    timeout: 10000
+- inputText: ${QUERY}
+- extendedWaitUntil:
+    visible: ".${QUERY}. için tüm sonuçları gör"
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      visible: ".${QUERY}. için tüm sonuçları gör"
+    commands:
+      - tapOn: ".${QUERY}. için tüm sonuçları gör"
+# On the emulator the button sits under the tab bar (BUG-014) and Maestro may
+# not see it: by now the suggestions have caught up, so Enter takes the whole
+# query.
+- runFlow:
+    when:
+      notVisible: "[0-9.,]+ sonuç"
+    commands:
+      - pressKey: Enter
 - extendedWaitUntil:
     visible: "[0-9.,]+ sonuç"
-    timeout: 15000
+    timeout: 20000
+- assertVisible: "${QUERY}"
 - copyTextFrom: "[0-9.,]+ sonuç"
 - evalScript: ${output.count = parseInt(maestro.copiedText.match(/([0-9.,]+) sonuç/)[1].replace(/[.,]/g, ''), 10)}

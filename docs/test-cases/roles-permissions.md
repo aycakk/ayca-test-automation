@@ -18,6 +18,7 @@ Kimlik öneki: `TC-ROL`. Misafir korumaları, rol × işlem kuralları, kimlik d
 | TC-ROL-010 | Ekip daveti uçtan uca: yönetici davet eder, hekim kabul eder, yönetici çıkarır | P1 | engelli: onay gerekli |
 | TC-ROL-011 | Ekip davet bağlantısı: geçersiz bağlantı, misafir ve oturumlu kullanıcı | P2 | yazılabilir (1–3) |
 | TC-ROL-012 | İşletmem > "Takvimim": DoctorCalendar paneline geçiş | P1 | yazılabilir |
+| TC-ROL-013 | Hekim ve klinik Sen panosunda "Randevular" bölümü ve "Randevular" ekranı | P1 | engelli: test verisi |
 
 **Ortak ön koşullar**
 - Test ortamı (apiv3): kullanımdaki test paketi. Emülatör `MF_QA_Pixel` (Türkçe).
@@ -323,3 +324,28 @@ Kimlik öneki: `TC-ROL`. Misafir korumaları, rol × işlem kuralları, kimlik d
 - 3: Kurum yöneticisinde DoctorCalendar hesabına giriş sayfası açılır.
 - 4: Engelli takvimde sunucunun nedeni ya da "Takviminiz şu an açılamıyor."; hesabı olmayan yöneticide "Henüz bir DoctorCalendar hesabınız yok."; sunucu hatasında "DoctorCalendar'a şu an ulaşılamıyor. Lütfen tekrar deneyin."; bağlantı açılamazsa "DoctorCalendar açılamadı.". Uygulamadan çıkılmaz.
 - 5: Yalnız bir geçiş olur (istek sürerken ikinci dokunuş yok sayılır).
+
+### TC-ROL-013 · Hekim ve klinik Sen panosunda "Randevular" bölümü ve "Randevular" ekranı
+
+- **Durum:** Taslak (1.6.7 (256), `a93674e7`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.7 (43) ve sonrası (`453cb782`): Sen panosuna DoctorCalendar dolu saatlerini gösteren bölüm ve aylık "Randevular" ekranı geldi. TC-ROL-003'teki bölüm listesi ve `roles/you-business-patient-practitioner.yaml`'ın "Randevular" görünmez kontrolü bu yüzden güncellenmeli.
+- **Öncelik:** P1 · **Rol:** Hekim, Kurum yöneticisi · **İlgili risk:** #13
+- **Ön koşul ve test verisi:** DoctorCalendar takvimi bağlı ve önümüzdeki 30 günde dolu saati olan hekim hesabı; takvimi olmayan bir hekim; doktorları takvimli bir klinik.
+- **Teknik:** Denklik sınıfları: takvim yok / takvim var dolu saat yok / dolu saat var; hekim / klinik.
+- **Otomasyon:** Engelli. Engel: test verisi (DoctorCalendar takvimi dolu saati olan hekim ve klinik).
+
+**Adımlar**
+1. Takvimli hekimle giriş yap, Sen sekmesinde "Son leadler"in üstündeki "Randevular" bölümüne bak.
+2. Bir karta, sonra geri dönüp "Tümünü gör"e dokun.
+3. "Randevular" ekranında takvimdeki noktalı ve soluk günlere, seçili günün özetine bak; başka bir güne ve sonraki aya geç.
+4. Başlıktaki "Takvimim"e dokun.
+5. Takvimi olmayan hekimle Sen sekmesine bak.
+6. Klinik kimliğiyle Sen sekmesine bak.
+
+**Beklenen sonuç**
+- 1: En çok 3 kart, her biri "Dolu saat", tarih ve saat aralığıyla (kurumun saat dilimine göre); hasta ya da hizmet bilgisi yok.
+- 2: "Randevular" ekranı açılır; bugün seçilidir.
+- 3: Nokta dolu saatli günde, soluk gün kapalı günde. Özet "{{boş}} boş · {{dolu}} dolu saat"; geçmiş gün "{{dolu}} dolu saat"; kapalı gün "Kapalı". Dolu saat yoksa "Dolu saat yok" / "Bu günde dolu saat bulunmuyor.".
+- 4: DoctorCalendar açılır (TC-ROL-012 ile aynı).
+- 5: "Yaklaşan dolu saat yok", "DoctorCalendar takviminizde dolan saatler burada görünür." ve "Takvimim" düğmesi; hata satırı değil (doğrulanmalı).
+- 6: Kart başlıkları doktor adlarıdır.

@@ -1,0 +1,388 @@
+[
+  {
+    "id": "2026-11-13_0017-test-plan-0942703b-a93674e7-emu",
+    "at": "2026-11-13T00:17:00",
+    "env": "test",
+    "package": "a93674e7",
+    "version": "1.6.7 (254)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "Misafirin topluluk akışı sekmeleri, sıralama ve kaydırma doğru çalışıyor",
+        "status": "fail"
+      },
+      {
+        "name": "Misafir gönderi ayrıntısını, yorum sıralamasını, hekim yanıtlarını ve bulunamayan gönderiyi görüyor",
+        "status": "fail"
+      },
+      {
+        "name": "Misafirde gönderi \"⋯\" menüsü giriş penceresini açıyor, engelleme ve şikayet yok",
+        "status": "fail"
+      },
+      {
+        "name": "Misafirde topluluk yazma işlemleri giriş penceresini açıyor, hiçbir şey yazılmıyor",
+        "status": "fail"
+      },
+      {
+        "name": "Soru formunun karakter sınırları, paylaş düğmesinin koşulları ve anonim paylaşım onayı",
+        "status": "fail"
+      },
+      {
+        "name": "Acil durum penceresi konum izni yokken 112 gösteriyor, izin verilince en yakın satırları geliyor",
+        "status": "fail"
+      },
+      {
+        "name": "Konum izni olan hastada acil durum penceresi en yakın hastane ve eczane satırlarını gösteriyor",
+        "status": "fail"
+      },
+      {
+        "name": "Kurum yöneticisi İşletmem > Mesajlar'da sohbetleri arıyor, eşleşmeyen arama \"Sonuç bulunamadı\" diyor, sohbet kurum adına açılıyor ve gelen kutusunda da görünüyor",
+        "status": "fail"
+      },
+      {
+        "name": "Yeni sohbette kişi aranıyor, eşleşmeyen arama \"Kullanıcı bulunamadı\" diyor, boşluk aramıyor, hekim seçilince sohbet açılıyor ve geri gelen kutusuna dönüyor",
+        "status": "fail"
+      },
+      {
+        "name": "Misafirde hekim profilinde konsültasyon formu açılıyor, diğer işlemler giriş penceresini açıyor",
+        "status": "fail"
+      },
+      {
+        "name": "Misafir hekim ve kurum profilini açıyor, üst kart, sekmeler, yenileme ve değerlendirme bölümü görünüyor",
+        "status": "fail"
+      },
+      {
+        "name": "Hasta profilden konsültasyon formunu açıyor, hizmet listesi profilinkiyle sınırlı, gönderilmeden dönülüyor, \"Teklif al\" hizmeti seçili açıyor",
+        "status": "fail"
+      },
+      {
+        "name": "Destek talepleri listesi, Tümü/Açık/Çözüldü filtreleri ve yeni talep formunun alanları; konu ve mesaj dolmadan gönderilemez",
+        "status": "fail"
+      },
+      {
+        "name": "Hasta değerlendirme formunda puansız gönderemiyor, tek puan yetiyor, yorum 2000 karakterde kesiliyor, kapatınca form boşalıyor",
+        "status": "fail"
+      },
+      {
+        "name": "Hastanın Sen panosu üst bölümü, bölümlerin Tümünü gör bağlantıları ve Sağlığım menüsü",
+        "status": "fail"
+      },
+      {
+        "name": "Kurum yöneticisinin kurumsal profilde Ayarlar'ı İşletme bölümlerini gösteriyor; İşletme bilgileri satırları ve Hesabı sil ekranı",
+        "status": "fail"
+      },
+      {
+        "name": "Ayarlar'ın bölümleri hastada ve hekimde farklı; Hesap bilgileri, engellenenler, bağlı hesaplar, Uygulama ayarları ve Profesyonel bilgiler satırları",
+        "status": "fail"
+      },
+      {
+        "name": "Teklif formunun iletişim adımı misafirde ve girişli hastada alanları doğruluyor",
+        "status": "fail"
+      },
+      {
+        "name": "Teklif formunun taslağı kapatıp açınca ve yeniden başlatınca sürüyor, yasal bağlantılar açılıyor, çıkışta siliniyor",
+        "status": "fail"
+      },
+      {
+        "name": "Misafirde ana sayfa kartı ve aynı kurumun profilindeki düğme aynı konsültasyon formunu açıyor, giriş penceresi açılmıyor",
+        "status": "fail"
+      },
+      {
+        "name": "Hasta profilden konsültasyon talebi gönderiyor, düğme pasifleşiyor, talep Konsültasyonlar'da görünüyor ve iptal ediliyor",
+        "status": "fail"
+      },
+      {
+        "name": "Teklif özetinde seçilen yerler ülkeye göre gruplanıyor",
+        "status": "fail"
+      },
+      {
+        "name": "Kimlik değiştirme - hesap menüsünden ve Sen sekmesinden bireysel ↔ kurumsal profil",
+        "status": "fail"
+      },
+      {
+        "name": "Sayfa başvurusunda hizmet önerileri kategoriye göre, hizmet listesi uzmanlığa göre gruplu",
+        "status": "fail"
+      },
+      {
+        "name": "Rol × yüzey - hastada ve hekimde Sen panosu ve İşletmem satırları",
+        "status": "fail"
+      },
+      {
+        "name": "Rol × yüzey - kurum yöneticisinde Sen panosu ve İşletmem satırları",
+        "status": "fail"
+      },
+      {
+        "name": "Hasta ilaç ekliyor, düzenliyor, siliyor ve çıkış yapıyor",
+        "status": "pass"
+      },
+      {
+        "name": "Misafir olarak devam et ana sekmeleri hesapsız açıyor",
+        "status": "pass"
+      },
+      {
+        "name": "Şifremi Unuttum yazılan e-postayı gösteriyor, geri dönünce form korunuyor",
+        "status": "pass"
+      },
+      {
+        "name": "Kimlik yazmadan Şifremi Unuttum yol gösteriyor, bir şey göndermiyor",
+        "status": "pass"
+      },
+      {
+        "name": "Misafirin giriş penceresi geri tuşuyla kapanıyor, uygulama açık kalıyor",
+        "status": "pass"
+      },
+      {
+        "name": "Kayıtta boş e-posta reddediliyor",
+        "status": "pass"
+      },
+      {
+        "name": "Kayıtta geçersiz e-posta biçimi reddediliyor, kod penceresi açılmıyor",
+        "status": "pass"
+      },
+      {
+        "name": "Kayıtlı e-postayla Kayıt Ol giriş yapmaya yönlendiriyor, kod istemiyor",
+        "status": "pass"
+      },
+      {
+        "name": "Kayıt Ol sekmesi yalnız e-postayla hesap oluşturma formunu gösteriyor",
+        "status": "pass"
+      },
+      {
+        "name": "Kayıtta kullanıcı adı kabul edilmiyor, yalnız e-posta",
+        "status": "pass"
+      },
+      {
+        "name": "Giriş ekranından geri tuşu karşılama ekranına dönüyor",
+        "status": "pass"
+      },
+      {
+        "name": "E-posta ve şifreyle giriş ana sekmeleri hesapla açıyor",
+        "status": "pass"
+      },
+      {
+        "name": "Boş formla Giriş Yap, kimlik zorunlu uyarısı veriyor",
+        "status": "pass"
+      },
+      {
+        "name": "Geçerli e-posta, boş şifreyle şifre zorunlu uyarısı veriyor",
+        "status": "pass"
+      },
+      {
+        "name": "Kimlik uyarısı yazmaya başlayınca kayboluyor",
+        "status": "pass"
+      },
+      {
+        "name": "Geçersiz e-posta biçimi girişte reddediliyor",
+        "status": "pass"
+      },
+      {
+        "name": "Şifre göster ve gizle düğmesi şifreyi açıp kapatıyor",
+        "status": "pass"
+      },
+      {
+        "name": "Giriş ekranı Giriş Yap sekmesiyle açılıyor, alanlar ve düğmeler yerinde",
+        "status": "pass"
+      },
+      {
+        "name": "Oturum, uygulama kapatılıp açılınca korunuyor",
+        "status": "pass"
+      },
+      {
+        "name": "Sekme değişince e-posta kalıyor, şifre ve uyarı siliniyor",
+        "status": "pass"
+      },
+      {
+        "name": "Geçersiz karakterli kullanıcı adı girişte reddediliyor",
+        "status": "pass"
+      },
+      {
+        "name": "Üç karakterden kısa kullanıcı adı girişte reddediliyor",
+        "status": "pass"
+      },
+      {
+        "name": "Yalnız boşluktan oluşan şifre boş sayılıyor",
+        "status": "pass"
+      },
+      {
+        "name": "Yanlış şifreyle giriş reddediliyor, giriş ekranında kalınıyor",
+        "status": "pass"
+      },
+      {
+        "name": "Hastanın gönderi türü seçimi ve standart gönderi formu sınırları, onayı ve iptali",
+        "status": "pass"
+      },
+      {
+        "name": "Soru formunda Daha fazla tüm hizmetleri ayrı ekranda açıyor, arama ve seçim çalışıyor",
+        "status": "pass"
+      },
+      {
+        "name": "Misafirin ana sayfası ilk görünümde tüm bölümleri sırayla gösteriyor",
+        "status": "pass"
+      },
+      {
+        "name": "Misafirde Hızlı erişimdeki Mesajlar giriş penceresini açıyor",
+        "status": "pass"
+      },
+      {
+        "name": "Yakınımdakiler konum izni reddedilince Ayarlar penceresi açılıyor",
+        "status": "pass"
+      },
+      {
+        "name": "Hastanın ana sayfası kimlik çipi ve bildirim ziliyle açılıyor, kısayollar hesaba gidiyor",
+        "status": "pass"
+      },
+      {
+        "name": "Kapalı uygulamada açılan gönderi bağlantısı karşılamada bekliyor, misafir olunca gönderi, sonra yorum ve hekim bağlantıları açılıyor",
+        "status": "pass"
+      },
+      {
+        "name": "Hastanın Konsültasyonlar listesi sayılı çiplerle açılıyor, çipler listeyi süzüyor, aşağı çekince yenileniyor",
+        "status": "pass"
+      },
+      {
+        "name": "Teklif formunda adımlar, Devam kilitleri ve En az bir yer seç uyarısı",
+        "status": "pass"
+      }
+    ]
+  },
+  {
+    "id": "2026-11-13_0130-test-plan-0942703b-a93674e7-rerun",
+    "at": "2026-11-13T01:30:00",
+    "env": "test",
+    "package": "a93674e7",
+    "version": "1.6.7 (254)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "Soru formunun karakter sınırları, paylaş düğmesinin koşulları ve anonim paylaşım onayı",
+        "status": "fail"
+      },
+      {
+        "name": "Yeni sohbette kişi aranıyor, eşleşmeyen arama \"Kullanıcı bulunamadı\" diyor, boşluk aramıyor, hekim seçilince sohbet açılıyor ve geri gelen kutusuna dönüyor",
+        "status": "fail"
+      },
+      {
+        "name": "Teklif özetinde seçilen yerler ülkeye göre gruplanıyor",
+        "status": "fail"
+      },
+      {
+        "name": "Kimlik değiştirme - hesap menüsünden ve Sen sekmesinden bireysel ↔ kurumsal profil",
+        "status": "fail"
+      },
+      {
+        "name": "Sayfa başvurusunda hizmet önerileri kategoriye göre, hizmet listesi uzmanlığa göre gruplu",
+        "status": "fail"
+      },
+      {
+        "name": "Rol × yüzey - hastada ve hekimde Sen panosu ve İşletmem satırları",
+        "status": "fail"
+      }
+    ]
+  },
+  {
+    "id": "2026-11-13_0940-test-plan-0942703b-a93674e7-phone",
+    "at": "2026-11-13T09:40:00",
+    "env": "test",
+    "package": null,
+    "version": "1.6.7 (256)",
+    "by": "claude",
+    "results": [
+      {
+        "name": "Konum izni olan hastada acil durum penceresi en yakın hastane ve eczane satırlarını gösteriyor",
+        "status": "fail"
+      },
+      {
+        "name": "Rol × yüzey - hastada ve hekimde Sen panosu ve İşletmem satırları",
+        "status": "fail"
+      },
+      {
+        "name": "Rol × yüzey - kurum yöneticisinde Sen panosu ve İşletmem satırları",
+        "status": "fail"
+      },
+      {
+        "name": "Sayfa başvurusunda hizmet önerileri kategoriye göre, hizmet listesi uzmanlığa göre gruplu",
+        "status": "fail"
+      },
+      {
+        "name": "Kimlik değiştirme - hesap menüsünden ve Sen sekmesinden bireysel ↔ kurumsal profil",
+        "status": "fail"
+      },
+      {
+        "name": "Ayarlar'ın bölümleri hastada ve hekimde farklı; Hesap bilgileri, engellenenler, bağlı hesaplar, Uygulama ayarları ve Profesyonel bilgiler satırları",
+        "status": "fail"
+      },
+      {
+        "name": "Kurum yöneticisinin kurumsal profilde Ayarlar'ı İşletme bölümlerini gösteriyor; İşletme bilgileri satırları ve Hesabı sil ekranı",
+        "status": "fail"
+      },
+      {
+        "name": "Hastanın Sen panosu üst bölümü, bölümlerin Tümünü gör bağlantıları ve Sağlığım menüsü",
+        "status": "fail"
+      },
+      {
+        "name": "Misafir hekim ve kurum profilini açıyor, üst kart, sekmeler, yenileme ve değerlendirme bölümü görünüyor",
+        "status": "fail"
+      },
+      {
+        "name": "Hasta profilden konsültasyon formunu açıyor, hizmet listesi profilinkiyle sınırlı, gönderilmeden dönülüyor, \"Teklif al\" hizmeti seçili açıyor",
+        "status": "fail"
+      },
+      {
+        "name": "Teklif formunun iletişim adımı misafirde ve girişli hastada alanları doğruluyor",
+        "status": "fail"
+      },
+      {
+        "name": "Teklif özetinde seçilen yerler ülkeye göre gruplanıyor",
+        "status": "fail"
+      },
+      {
+        "name": "Misafirin topluluk akışı sekmeleri, sıralama ve kaydırma doğru çalışıyor",
+        "status": "fail"
+      },
+      {
+        "name": "Misafirin ana sayfası ilk görünümde tüm bölümleri sırayla gösteriyor",
+        "status": "pass"
+      },
+      {
+        "name": "Yakınımdakiler konum izni reddedilince Ayarlar penceresi açılıyor",
+        "status": "pass"
+      },
+      {
+        "name": "Hastanın ana sayfası kimlik çipi ve bildirim ziliyle açılıyor, kısayollar hesaba gidiyor",
+        "status": "pass"
+      },
+      {
+        "name": "Misafirde Hızlı erişimdeki Mesajlar giriş penceresini açıyor",
+        "status": "pass"
+      },
+      {
+        "name": "Acil durum penceresi konum izni yokken 112 gösteriyor, izin verilince en yakın satırları geliyor",
+        "status": "pass"
+      },
+      {
+        "name": "Hasta profilden konsültasyon talebi gönderiyor, düğme pasifleşiyor, talep Konsültasyonlar'da görünüyor ve iptal ediliyor",
+        "status": "pass"
+      },
+      {
+        "name": "Soru formunda Daha fazla tüm hizmetleri ayrı ekranda açıyor, arama ve seçim çalışıyor",
+        "status": "pass"
+      },
+      {
+        "name": "Misafir olarak devam et ana sekmeleri hesapsız açıyor",
+        "status": "pass"
+      },
+      {
+        "name": "Giriş ekranı Giriş Yap sekmesiyle açılıyor, alanlar ve düğmeler yerinde",
+        "status": "pass"
+      },
+      {
+        "name": "Kayıt Ol sekmesi yalnız e-postayla hesap oluşturma formunu gösteriyor",
+        "status": "pass"
+      },
+      {
+        "name": "Kapalı uygulamada açılan gönderi bağlantısı karşılamada bekliyor, misafir olunca gönderi, sonra yorum ve hekim bağlantıları açılıyor",
+        "status": "pass"
+      }
+    ]
+  }
+]

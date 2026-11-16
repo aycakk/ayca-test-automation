@@ -20,6 +20,9 @@ Kimlik öneki: `TC-PROFIL`. Sen panosu (hasta), Ayarlar menüsü ve bölümleri,
 | TC-PROFIL-012 | Hesap silme: engeli olmayan tek kullanımlık hesap silinir ve oturum kapanır | P1 | engelli: test hesabı, e-posta kodu |
 | TC-PROFIL-013 | Randevularım: yaklaşan ve geçmiş randevular, durum ve "Görüşmeye katıl" | P1 | engelli: test verisi |
 | TC-PROFIL-014 | Ana uzmanlık değişikliği onaya düşer ve talep geri çekilir | P1 | engelli: onay gerekli |
+| TC-PROFIL-015 | Randevularım: takvimde güne dokununca liste o güne süzülür | P1 | engelli: test verisi |
+| TC-PROFIL-016 | Ayarlar: "Yorum daveti" günü (1–365) kaydedilir ve boş bırakılınca varsayılan | P1 | yazılabilir |
+| TC-PROFIL-017 | "Bağlı işletme": bir kliniği ana lokasyon yapma ve geri alma | P1 | engelli: test verisi |
 
 **Ortak ön koşullar**
 - Test ortamı (apiv3): `scripts/build-android.sh test` ile derlenen paket. Emülatör `MF_QA_Pixel` (Türkçe, konum İstanbul).
@@ -329,7 +332,7 @@ Kimlik öneki: `TC-PROFIL`. Sen panosu (hasta), Ayarlar menüsü ve bölümleri,
 - **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #13
 - **Ön koşul ve test verisi:** Hasta hesabı. Randevusu olmayan bir hesap ve TC-UZMAN-013 ile talep göndermiş (ya da geçmiş randevusu olan) bir hesap (test verisi). Online randevu için toplantı bağlantısı olan yaklaşan bir randevu.
 - **Teknik:** Denklik sınıfları: randevu yok / yalnız yaklaşan / yalnız geçmiş / ikisi; durumlar: bekliyor, onaylandı, tamamlandı, iptal, gelinmedi.
-- **Otomasyon:** Engelli. Engel: test verisi (randevusu olan hesap). Boş hesaptaki 1–2'yi `maestro/flows/profile/patient-you-dashboard-health.yaml` denetliyordu; akış bu pakette ayrıldı (beklediği "Randevularım" başlığı artık çizilmiyor), güncellenince yeniden kapsar.
+- **Otomasyon:** Engelli. Engel: test verisi (randevusu olan hesap). `maestro/flows/profile/patient-you-dashboard-health.yaml` 13 Kasım 2026'da güncellendi: ekranın açıldığını ve listenin boş kartını ya da "Yaklaşan"/"Geçmiş" bölümlerini denetler; durum rozetleri ve "Görüşmeye katıl" elle kalır.
 
 **Adımlar**
 1. Randevusu olmayan hesapla Sen > "Randevular" bölümüne bak; "Tümünü gör"e dokun.
@@ -367,3 +370,74 @@ Kimlik öneki: `TC-PROFIL`. Sen panosu (hasta), Ayarlar menüsü ve bölümleri,
 - 3: Üstte "Değişiklik onay bekliyor" bandı: "Ana uzmanlığınızı {{name}} olarak değiştirme talebiniz inceleniyor."; onayda düşecek alt uzmanlıklar varsa "Onaylanırsa şu alt uzmanlıklar kaldırılacak: {{names}}"; "Talebi geri çek" düğmesi.
 - 4: Kaydet düğmesi açık talep varken pasiftir.
 - 5: Düğmede yükleniyor göstergesi, sonra "Talep geri çekildi" bildirimi; bant kaybolur, kaydet yeniden kullanılabilir. Geri çekme başarısız olursa sunucunun mesajı ya da genel hata metni düzenleyicide görünür.
+
+### TC-PROFIL-015 · Randevularım: takvimde güne dokununca liste o güne süzülür
+
+- **Durum:** Taslak (1.6.7 (256), `a93674e7`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.7 (43) ve sonrası (`453cb782`): Randevularım takvimindeki günler dokunulabilir oldu (MF-5779).
+- **Öncelik:** P1 · **Rol:** Hasta · **İlgili risk:** #13
+- **Ön koşul ve test verisi:** En az iki farklı günde randevusu olan hasta hesabı (TC-UZMAN-013 ile oluşturulabilir).
+- **Teknik:** Durum geçişi: süzgeç yok → gün seçili → aynı güne dokunma / "Tümünü göster".
+- **Otomasyon:** Engelli. Engel: test verisi (randevusu olan hasta hesabı).
+
+**Adımlar**
+1. Sen > Randevularım'ı aç; takvimde randevulu bir güne dokun.
+2. Aynı güne yeniden dokun.
+3. Randevusu olmayan bir güne dokun.
+4. "Tümünü göster"e dokun.
+5. Önceki ayın soluk görünen bir gününe dokun.
+
+**Beklenen sonuç**
+- 1: Liste yalnız o günün randevularını saat sırasıyla gösterir (Yaklaşan/Geçmiş başlıkları yok); üstte tarih ve "Tümünü göster". Seçili gün çerçeveli.
+- 2: Süzgeç kalkar.
+- 3: "Bu günde randevu yok" ve "Seçtiğin günde randevun bulunmuyor.".
+- 4: Yaklaşan ve Geçmiş bölümleri geri gelir.
+- 5: O güne süzülür. Bugün randevu varsa "bugün" yazısı ve nokta yan yana görünür.
+
+### TC-PROFIL-016 · Ayarlar: "Yorum daveti" günü (1–365) kaydedilir ve boş bırakılınca varsayılan
+
+- **Durum:** Taslak (1.6.7 (256), `a93674e7`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.7 (46) ve sonrası (`a93674e7`): yorum davetinin estetik tedaviden kaç gün sonra gideceği ayarı geldi (MF-5843).
+- **Öncelik:** P1 · **Rol:** Hekim, Kurum yöneticisi · **İlgili risk:** #9
+- **Ön koşul ve test verisi:** Hekim hesabı; ikinci koşu kurum sayfası kimliğiyle. Hasta hesabı (satır görünmemeli).
+- **Teknik:** Sınır değer: 0, 1, 365, 366, boş.
+- **Otomasyon:** Yazılabilir: hekim hesabıyla; kendi ayarını değiştirir, sonunda boşa döndürür.
+
+**Adımlar**
+1. Hekimle Sen > Ayarlar > "Profesyonel bilgiler"e gir; "İletişim bilgileri"nin altındaki "Yorum daveti"ne dokun.
+2. "0" yaz, sonra "366" yaz.
+3. "45" yaz, "Devam et"e dokun; satırı yeniden aç.
+4. Alanı temizle, "Devam et"; yeniden aç.
+5. Kurum kimliğinde Ayarlar > "İşletme detayları" altında aynı satıra bak.
+6. Hasta hesabında Ayarlar'a bak.
+
+**Beklenen sonuç**
+- 1: "Estetik tedaviden sonra kaç gün" alanı, ipucu "30", yalnız rakam klavyesi; açıklama "Yorum daveti, estetik tedaviden bu kadar gün sonra gider. Boş bırakırsan varsayılan (30 gün) uygulanır…".
+- 2: "1 ile 365 arasında bir tam sayı gir."; kaydedilmez. Dörtüncü rakam yazılmaz.
+- 3: Kaydedilir; yeniden açınca 45.
+- 4: Boş kaydedilir; ipucu yine 30.
+- 5: Satır "İletişim bilgileri" ile "Sık Sorulan Sorular" arasında.
+- 6: Satır yok.
+
+### TC-PROFIL-017 · "Bağlı işletme": bir kliniği ana lokasyon yapma ve geri alma
+
+- **Durum:** Taslak (1.6.7 (256), `a93674e7`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.7 (46) ve sonrası (`a93674e7`): hekim bağlı kliniklerinden birini ana lokasyon seçebiliyor (MF-5820).
+- **Öncelik:** P1 · **Rol:** Hekim · **İlgili risk:** #9
+- **Ön koşul ve test verisi:** En az iki etkin bağlı kliniği olan hekim hesabı.
+- **Teknik:** Durum geçişi: ana yok → A ana → B ana → ana yok.
+- **Otomasyon:** Engelli. Engel: test verisi (iki etkin bağlı kliniği olan hekim).
+
+**Adımlar**
+1. Sen > Ayarlar > "Bağlı işletme"yi aç; ipucunu oku.
+2. Bir kliniğin "Ana lokasyon yap" düğmesine dokun.
+3. Diğer klinikte "Ana lokasyon yap".
+4. Herkese açık profilinde şehir bilgisine bak.
+5. "Ana lokasyon olmaktan çıkar".
+
+**Beklenen sonuç**
+- 1: "Profilinde ve Google'da görünen şehir ana lokasyonundan gelir. Seçmezsen kendi adresin kullanılır."
+- 2: Klinikte "Ana lokasyon" rozeti çıkar, en üste geçer; onay sorulmaz.
+- 3: Rozet yeni kliniğe geçer, eskisinden kalkar.
+- 4: Şehir ana lokasyonun şehridir.
+- 5: Rozet kalkar; profil şehri hekimin kendi adresine döner. Etkin olmayan bağda düğme yoktur.

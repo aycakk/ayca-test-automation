@@ -1,0 +1,26 @@
+{
+  "id": "0942703b-a93674e7",
+  "state": "ready",
+  "base": {
+    "env": "test",
+    "id": "0942703b",
+    "full": "0942703b0aab0fbad470102bd3fc87486fd0379f",
+    "version": "1.6.7 (250)",
+    "commitDate": "2026-11-06 17:28"
+  },
+  "target": {
+    "env": "test",
+    "id": "a93674e7",
+    "full": "a93674e7b82edec93eeb734828f72871f25e7169",
+    "version": "1.6.7 (254)",
+    "commitDate": "2026-11-11 14:45"
+  },
+  "requestedAt": "2026-11-12T21:07:16.433Z",
+  "by": "claude",
+  "updatedAt": "2026-11-12T21:22:16.992Z",
+  "startedAt": "2026-11-12T21:07:16.468Z",
+  "step": null,
+  "error": null,
+  "finishedAt": "2026-11-12T21:22:16.991Z",
+  "scannedAt": "2026-11-12T21:22:16.991Z"
+}

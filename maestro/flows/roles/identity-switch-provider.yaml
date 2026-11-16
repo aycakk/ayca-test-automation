@@ -1,5 +1,6 @@
 appId: ${APP_ID}
 name: Kimlik değiştirme - hesap menüsünden ve Sen sekmesinden bireysel ↔ kurumsal profil
+# since: 1.6.7 (45) a20f0b63
 # TC-ROL-005 (probe)
 tags:
   - regression
@@ -35,34 +36,51 @@ tags:
 - assertVisible: ".*Çıkış yap.*"
 # TC-ROL-005 2
 - tapOn: "Profil değiştir"
+# A managed identity's row reads "<initials>, <name>, <category>" (an
+# identity with a picture has no initials). With many identities "Profil
+# ekle" is below the fold (checked on the phone, 2026-11-13), so the flow
+# waits for a row instead.
 - extendedWaitUntil:
-    visible: "Profil ekle"
+    visible: "[A-ZÇĞİÖŞÜ]{1,2}, .+, .+"
     timeout: 5000
 - takeScreenshot: profil-degistir
+# The row must start with the avatar's initials: since 1.6.7 (45) the home
+# search box behind the sheet ("Doktor, klinik ya da tedavi ara") and the
+# quote card also read "<text>, <text>" and used to match first.
 - copyTextFrom:
-    text: ".+, (?!Doğrulama bekleniyor$)[^@,]+"
-    below: "${output.main}, ${MAESTRO_PRACTITIONER_EMAIL}"
+    text: "[A-ZÇĞİÖŞÜ]{1,2}, .+, (?!Doğrulama bekleniyor$)[^@,]+"
+    below: "Profil değiştir"
     index: 0
     label: "İlk kurum satırının adını oku"
 - runScript:
     file: ../../scripts/identity-row-name.js
     env:
       NAME: clinic
-- assertVisible: "${output.clinic}, .*"
+- assertVisible: ".*${output.clinic}, .*"
 - scrollUntilVisible:
     element: "Aynı hesaba bağlı profiller arasında geçiş yapabilirsin.*"
     direction: DOWN
     timeout: 10000
 - takeScreenshot: profil-degistir-alt
+# Back up to the row: on a short screen it scrolled away with the list
+- scrollUntilVisible:
+    element:
+      text: "${output.clinic}"
+      below: "Profil değiştir"
+    direction: UP
+    timeout: 10000
 # TC-ROL-005 3
 - tapOn:
     text: "${output.clinic}"
     below: "Profil ekle|Profil değiştir"
     label: "Kurum satırına dokun"
+# The "Kurumsal profile geçiliyor…" / "Teklifler ve mesajlar yükleniyor" step
+# can pass too fast to see (on the phone, 2026-11-13): optional; the switch is
+# checked by the identity chip below.
 - extendedWaitUntil:
     visible: "Kurumsal profile geçiliyor…"
-    timeout: 5000
-- assertVisible: "Teklifler ve mesajlar yükleniyor"
+    timeout: 3000
+    optional: true
 - extendedWaitUntil:
     notVisible: "Teklifler ve mesajlar yükleniyor"
     timeout: 10000

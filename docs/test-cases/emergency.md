@@ -22,6 +22,7 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `9ad24e77`),
 | TC-ACIL-006 | En yakın hastane araması başarısız olunca | P2 | elle kalır |
 | TC-ACIL-007 | Pencereyi kapatma yolları ve yeniden açınca taze konum | P2 | yazılabilir |
 | TC-ACIL-008 | iOS simülatöründe arama düğmesi: "Çağrı açılamadı" | P2 | elle kalır |
+| TC-ACIL-009 | Acil penceresindeki "En yakın eczaneler/hastaneler" sonuçları yakına göre ve acil filtresiyle açılır | P0 | yazılabilir |
 
 **Ortak ön koşullar**
 - Test ortamı (apiv3): kullanımdaki test paketi. Emülatör `MF_QA_Pixel` (Türkçe, konum İstanbul).
@@ -192,3 +193,22 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `9ad24e77`),
 **Beklenen sonuç**
 - 1: Arama başlamaz; "Çağrı açılamadı" başlıklı ve "Telefon çeviricisini açıp yerel acil tıbbi numarayı elle arayın." metinli uyarı çıkar.
 - 2: Uyarı kapanır; acil durum penceresi açık kalır (doğrulanmalı).
+
+### TC-ACIL-009 · Acil penceresindeki "En yakın eczaneler/hastaneler" sonuçları yakına göre ve acil filtresiyle açılır
+
+- **Durum:** Taslak (1.6.7 (256), `a93674e7`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.7 (45) ve sonrası (`a20f0b63`): sonuç ekranı yeniden yazıldı; kodda sıralama, konum ve acil servis parametreleri yeni ekrana taşınmıyor (olası hata).
+- **Öncelik:** P0 · **Rol:** Misafir · **İlgili risk:** #11
+- **Ön koşul ve test verisi:** Konum izni verilmiş, cihaz İstanbul'da (emülatör). Acil penceresi ana sayfadan açılır.
+- **Teknik:** Hata tahmini: yeniden yazımda kaybolan rota parametreleri.
+- **Otomasyon:** Yazılabilir: misafir; `maestro/flows/emergency/patient-nearest-facilities.yaml` ilk adımları kapsıyor, sıralama etiketi kontrolü eklenmeli.
+
+**Adımlar**
+1. Ana sayfada acil düğmesine dokun; "En yakın eczaneler" satırına dokun.
+2. Sonuç ekranındaki sıralama etiketine, konum çipine ve ilk kartların mesafesine bak.
+3. Geri dön; "En yakın hastaneler" ile aynısını yap.
+
+**Beklenen sonuç**
+- 1–2: Sonuçlar "En yakın" sıralamasıyla ve yalnız acil hizmeti olan kurumlarla açılır; ilk kartlar en yakın olanlardır, konum çipi bulunduğun yeri gösterir.
+- Olası hata: kod okumasına göre sıralama "Önerilen" olarak açılıyor ve acil servis filtresi uygulanmıyor. Böyle görünürse hata kaydı açılır (ekran görüntüsüyle).
+- 3: Hastaneler için de aynısı.

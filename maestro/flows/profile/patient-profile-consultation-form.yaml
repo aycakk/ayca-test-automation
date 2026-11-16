@@ -1,5 +1,6 @@
 appId: ${APP_ID}
 name: Hasta profilden konsültasyon formunu açıyor, hizmet listesi profilinkiyle sınırlı, gönderilmeden dönülüyor, "Teklif al" hizmeti seçili açıyor
+# since: 1.6.7 (45) a20f0b63
 # TC-UZMAN-004 steps 1-4. The patient opens the first practitioner of the
 # "dis" search (ProfileDetailScreenContent) and taps "Ücretsiz konsültasyon
 # talep et": the consultation form (GeneralConsultation, "Talep Gönder") opens
@@ -33,12 +34,7 @@ tags:
     file: ../../subflows/search-count.yaml
     env:
       QUERY: dis
-- assertVisible:
-    text: "Uzmanlar"
-    selected: true
-- tapOn:
-    text: ".+, .+, .+"
-    below: "[0-9.,]+ sonuç"
+- runFlow: ../../subflows/open-first-result.yaml
 - extendedWaitUntil:
     visible: "Ücretsiz konsültasyon talep et"
     timeout: 20000
@@ -60,12 +56,25 @@ tags:
 - extendedWaitUntil:
     visible: "Bitti"
     timeout: 5000
-- assertVisible: "Diğer"
 - assertVisible:
     text: ".+"
     below: "Ara"
-    above: "Diğer"
 - takeScreenshot: hizmet-listesi
+# A long list runs past the sheet: "Diğer", its last row, can sit under the
+# navigation bar, so scroll the list down to it and back up to the search box.
+- scrollUntilVisible:
+    element: "Diğer"
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    text: ".+"
+    above: "Diğer"
+    below: "Bitti"
+- takeScreenshot: hizmet-listesi-son
+- scrollUntilVisible:
+    element: "Ara"
+    direction: UP
+    timeout: 20000
 - tapOn: "Ara"
 - inputText: "anjiyo"
 - extendedWaitUntil:

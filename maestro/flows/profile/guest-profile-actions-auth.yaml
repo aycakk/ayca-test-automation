@@ -1,6 +1,6 @@
 appId: ${APP_ID}
 name: Misafirde hekim profilinde konsültasyon formu açılıyor, diğer işlemler giriş penceresini açıyor
-# since: 1.6.6 (40) e1302fb3
+# since: 1.6.7 (45) a20f0b63
 # TC-UZMAN-002. A guest on the first practitioner of the "dis" search
 # (ProfileDetailScreenContent): "Ücretsiz konsültasyon talep et" opens the
 # consultation form ("Talep Gönder"), as the home cards do (MF-5397, since
@@ -27,12 +27,7 @@ tags:
     file: ../../subflows/search-count.yaml
     env:
       QUERY: dis
-- assertVisible:
-    text: "Uzmanlar"
-    selected: true
-- tapOn:
-    text: ".+, .+, .+"
-    below: "[0-9.,]+ sonuç"
+- runFlow: ../../subflows/open-first-result.yaml
 - extendedWaitUntil:
     visible: "Ücretsiz konsültasyon talep et"
     timeout: 20000

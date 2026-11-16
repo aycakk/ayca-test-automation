@@ -1,0 +1,54 @@
+# Opens the first profile of the results screen's "Doktorlar" (KIND=doktor,
+# the default) or "Kurumlar" (KIND=kurum) tab. Start on the results screen
+# (subflows/search-count.yaml). Since 1.6.7 (45) (a20f0b63) the results open
+# in "Tümü" with the tabs "Doktorlar · N" and "Kurumlar · N", and a result
+# card is a button labelled with the name only, so no text tells a card from
+# the rest. Selectors tried on 2026-11-13 failed: `text: ".+"` below the count
+# line tapped something that opened nothing, and a card holding a rating
+# ("5,0") is not always there (the "dis" doctors have none). So the first
+# card is tapped by its place in the list view, under the count line: about
+# 31-42% down on the Doktorlar tab and 36-45% on Kurumlar (below the type
+# chips), on the phone (1080x2340) and the emulator (1080x2400). The caller
+# checks that a profile opened.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      true: ${typeof KIND !== 'undefined' && KIND === 'kurum'}
+    commands:
+      - tapOn: "Kurumlar · [0-9.,]+"
+      - extendedWaitUntil:
+          visible:
+            text: "Kurumlar · [0-9.,]+"
+            selected: true
+          timeout: 10000
+      - extendedWaitUntil:
+          visible: "[0-9.,]+ kurum"
+          timeout: 20000
+      - extendedWaitUntil:
+          visible: "Eczane"
+          timeout: 10000
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - tapOn:
+          point: "50%,41%"
+- runFlow:
+    when:
+      true: ${typeof KIND === 'undefined' || KIND !== 'kurum'}
+    commands:
+      - tapOn: "Doktorlar · [0-9.,]+"
+      - extendedWaitUntil:
+          visible:
+            text: "Doktorlar · [0-9.,]+"
+            selected: true
+          timeout: 10000
+      - extendedWaitUntil:
+          visible: "[0-9.,]+ doktor"
+          timeout: 20000
+      - assertVisible:
+          text: "Liste görünümü"
+          selected: true
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - tapOn:
+          point: "50%,37%"

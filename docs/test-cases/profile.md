@@ -23,6 +23,7 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `9ad24e77`),
 | TC-UZMAN-013 | Randevu talebi uçtan uca: hizmet, tarih ve saat, onay, sonuç | P1 | engelli: test verisi, onay gerekli |
 | TC-UZMAN-014 | Randevu: kilit süresi, geri dönüş, dolu saat ve doğrulanmamış telefon | P1 | engelli: test verisi, test hesabı |
 | TC-UZMAN-015 | Klinik profilinde randevu: hekim seçimi | P2 | engelli: test verisi |
+| TC-UZMAN-016 | Profil randevu kartında aylık takvim: gün seçip "Randevu al" ile o güne açılır | P1 | engelli: test verisi |
 
 **Ortak ön koşullar**
 - Test ortamı (apiv3): kullanımdaki test paketi. Emülatör `MF_QA_Pixel` (Türkçe, konum İstanbul).
@@ -362,3 +363,30 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `9ad24e77`),
 - 1: Kart başlığı "Randevu için hekim seç", altında "Hizmeti ve tarihi sonraki adımlarda seçersin". Her satırda hekimin fotoğrafı ve adı; boş saati olmayan hekim soluk, altında "Şu an randevu alınamıyor", seçilemez. Hekim yoksa "Şu an randevu alan hekim yok.".
 - 2: Hekim seçilmeden "Randevu al" pasiftir. Pencere "Hizmet seçimi" adımında açılır; başlık altında hekimin adı ve kliniğin adı.
 - 3: Akış TC-UZMAN-013 gibidir; onay adımında "Kurum" satırı kliniğin adını gösterir.
+
+### TC-UZMAN-016 · Profil randevu kartında aylık takvim: gün seçip "Randevu al" ile o güne açılır
+
+- **Durum:** Taslak (1.6.7 (256), `a93674e7`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.7 (43) ve sonrası (`453cb782`): profil randevu kartına aylık takvim geldi. TC-UZMAN-012'deki "Tarihi bir sonraki adımda seçersin" ifadesi ve TC-UZMAN-015'in açılış adımı gözden geçirilmeli.
+- **Öncelik:** P1 · **Rol:** Hasta, Misafir · **İlgili risk:** #13
+- **Ön koşul ve test verisi:** Randevu alınabilen (DoctorCalendar takvimli) hekim ve klinik profili; hasta hesabı.
+- **Teknik:** Denklik sınıfları: hizmet seçili / değil; uygun gün / soluk gün; misafir / hasta.
+- **Otomasyon:** Engelli. Engel: test verisi (randevu alınabilen hekim ve klinik profili).
+
+**Adımlar**
+1. Hekim profilinde randevu kartındaki takvime bak; ipucunu oku.
+2. Hizmet seçmeden noktalı bir güne dokun; sonra soluk bir güne dokun.
+3. "Randevu al"a dokun.
+4. Pencereyi kapatıp hizmeti değiştir.
+5. Uygun günü olmayan bir aya geç.
+6. Misafirken gün seçip "Randevu al", giriş yap.
+7. Klinik profilinde doktor seç, takvimden gün seç, "Randevu al".
+
+**Beklenen sonuç**
+- 1: "Randevu alınabilen günler işaretli. Bir gün seç, sonra Randevu al'a dokun."
+- 2: Noktalı gün seçilir ve ilk hizmet kendiliğinden seçilir; soluk güne dokunmak bir şey yapmaz.
+- 3: Pencere "Adım 2 / 3" tarih ve saat adımında, seçilen gün seçili açılır.
+- 4: Gün seçimi temizlenir.
+- 5: "Bu ay uygun gün yok."
+- 6: Girişten sonra pencere aynı günle açılır.
+- 7: Pencere saat adımında o günle açılır; gün seçmeden "Randevu al" hizmet adımında açılır.

@@ -4,6 +4,8 @@ Updated 2026-11-05, on the Android Mac (branch `main`).
 
 ## Where things stand
 
+- 2026-11-13 (night): plan `0942703b-a93674e7` (MF 1.6.7 (256) Play = `a93674e7`) scanned and run; DC 1.0.2 (21) diffed from the APKs (`docs/test-plans/dc-1.0.2-21/`) and tested by hand on the phone. New bug drafts BUG-019 (emergency "nearest" results open unsorted, nationwide) and BUG-020 (practitioner dashboard "Randevular" load error). Device blockers found: the Artemis test helper's accessibility service on the phone opens the notification shade every time Maestro starts, so phone runs fail at launch until it is turned off; `MF_QA_Pixel` crashes at boot while another emulator (SW_QA_Redesign) runs, and on that Play-image emulator Google's "Location Accuracy" dialog interrupts flows; Play-protected DC builds refuse to open when sideloaded on an emulator. Report: `reports/manual/2026-11-13-test-raporu/` (local).
+
 The project was built on another Mac for the iOS Simulator (`docs/sistem-analizi.md` describes how it works). On this Mac its owner keeps the structure and writes new cases, without the first Mac's flows, cases, bug reports and plans (they are in the git history). The history holds only the owner's commits (`Ayça Kayacalı`), on `main`; nothing is pushed (no remote).
 
 - Platform layer: `PLATFORM`, `ANDROID_SERIAL` and `APP_REPO` in the gitignored `.env` (`scripts/lib/platform.sh`, `scripts/lib/platform.mjs`). The iOS path is unchanged when `PLATFORM=ios`.

@@ -38,13 +38,14 @@ tags:
 - assertVisible: "Doğrudan bağlan"
 - assertNotVisible: "Konum İznini Ver"
 # TC-ACIL-003 2. The rows end their search: under each, either the nearest
-# place's "<category> · N.N km" or, with no fix, "Yakında ara". The emulator
+# place's "<category> · N.N km" (just "N.N km" when the server sends no
+# category, as the test backend did on 2026-11-13) or, with no fix, "Yakında ara". The emulator
 # gives no fresh fix at the accuracy the app asks for (no network location;
 # its GPS answers only fine requests), so there they stay "Yakında ara" and
 # the names and distances are checked by hand on a phone. When a distance
 # does come, its form is checked here.
 - extendedWaitUntil:
-    visible: ".+ · [0-9]+\\.[0-9] km|Yakında ara"
+    visible: "(.+ · )?[0-9]+\\.[0-9] km|Yakında ara"
     timeout: 30000
 - extendedWaitUntil:
     notVisible: "En yakın aranıyor…"
@@ -61,10 +62,10 @@ tags:
           below: "En Yakın Hastane"
 - runFlow:
     when:
-      visible: ".+ · [0-9]+\\.[0-9] km"
+      visible: "(.+ · )?[0-9]+\\.[0-9] km"
     commands:
       - assertVisible:
-          text: ".+ · [0-9]+\\.[0-9] km"
+          text: "(.+ · )?[0-9]+\\.[0-9] km"
           below: "Doğrudan bağlan"
 - assertVisible: "112 Acil Çağrı"
 - assertNotVisible: "Konum İznini Ver"

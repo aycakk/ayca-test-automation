@@ -29,6 +29,7 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `d3c1e889`),
 | TC-ANASAYFA-019 | Yakınımdakiler: Ayarlar'dan izin verip uygulamaya dönünce konum alınır | P1 | elle kalır |
 | TC-ANASAYFA-020 | Yakınımdakiler: cihazın konumu kapalıyken "Konumun alınamadı" penceresi | P1 | elle kalır |
 | TC-ANASAYFA-021 | Yakınımdakiler: sekme sırası sonuca göre ve "Size en yakın" modu | P1 | yazılabilir |
+| TC-ANASAYFA-022 | Yakınımdakiler: ilk çip "Tümü" seçili gelir, türler karışık ve yakına göre | P1 | yazılabilir |
 
 **Ortak ön koşullar**
 - Test ortamı (apiv3): kullanımdaki test paketi. Emülatör `MF_QA_Pixel` (Türkçe, konum İstanbul), iOS simülatörü "MF QA iPhone 17" ya da uygulama dili Türkçe olan telefon.
@@ -407,3 +408,24 @@ Tırnak içindeki metinler Türkçe arayüzden (`src/i18n/tr.json`, `d3c1e889`),
 - 2: Dolu sekme ikiden azsa başlık "Size en yakın" olur; yarıçap kalkar, kartlar en yakından sıralanır (uzaklık yazmaz; doğrulanmalı). İki ya da daha çok sekme doluysa boş sekmeler sona geçer ve ilk dolu sekme seçili gelir.
 - 3: Dokunulan sekme seçili kalır; sıra yeniden hesaplansa da seçim değişmez.
 - 4: Başlık "Yakınımdakiler", varsayılan sıra, liste puana göre (TC-ANASAYFA-008, 018).
+
+### TC-ANASAYFA-022 · Yakınımdakiler: ilk çip "Tümü" seçili gelir, türler karışık ve yakına göre
+
+- **Durum:** Taslak (1.6.7 (256), `a93674e7`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.7 (43) ve sonrası (`453cb782`): "Yakınımdakiler"e tüm türleri birleştiren "Tümü" çipi geldi (MF-5653). TC-ANASAYFA-008, -009 ve -021'in beklenen sonuçları bu yüzden güncellenmeli.
+- **Öncelik:** P1 · **Rol:** Misafir · **İlgili risk:** #10
+- **Ön koşul ve test verisi:** Konum izni verilmiş, cihaz İstanbul'da (emülatör). İkinci koşu: konum izni yok.
+- **Teknik:** Denklik sınıfları: konum var/yok; çip seçimi.
+- **Otomasyon:** Yazılabilir: misafir; yalnız okur.
+
+**Adımlar**
+1. Ana sayfada "Yakınımdakiler" bölümüne kaydır; çiplerin sırasına bak.
+2. "Tümü" seçiliyken kartlara bak (tür, mesafe).
+3. Başka bir çipe, sonra yeniden "Tümü"ye dokun.
+4. Konum izni olmadan uygulamayı temiz başlatıp aynı bölüme bak.
+
+**Beklenen sonuç**
+- 1: İlk çip "Tümü" ve seçili gelir; alt kategori satırı yoktur.
+- 2: Hastane, eczane, klinik ve doktor kartları karışık, en yakından uzağa sıralı; eczane kartında "Ara" düğmesi.
+- 3: Seçim korunur; "Tümü"ye dönünce aynı liste gelir, başka sekmeye atlamaz.
+- 4: Konumsuzken kartlar puana göre sıralanır (doğrulanmalı).

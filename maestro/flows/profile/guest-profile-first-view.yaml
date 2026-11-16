@@ -1,5 +1,6 @@
 appId: ${APP_ID}
 name: Misafir hekim ve kurum profilini açıyor, üst kart, sekmeler, yenileme ve değerlendirme bölümü görünüyor
+# since: 1.6.7 (45) a20f0b63
 # TC-UZMAN-001. A guest opens the first practitioner and the first
 # organization of the "dis" search (ProfileDetailScreenContent): the top card
 # (ProfileInfoSection) with the counts ("<n> değerlendirme", "Girdi",
@@ -12,8 +13,9 @@ name: Misafir hekim ve kurum profilini açıyor, üst kart, sekmeler, yenileme v
 # dene"); the overview's reviews block at the bottom with "Değerlendirme yaz";
 # a pull to refresh keeps the profile.
 # Profiles come from the server and change: the flow expects no name. The
-# search opens in Uzmanlar from the home search bar (BUG-008), which is the
-# tab this case starts from. The top bar's back, bookmark and "⋯" icons have
+# results open in "Tümü"; the flow takes the first card of "Doktorlar", then
+# of "Kurumlar" (subflows/open-first-result.yaml; the tabs were "Uzmanlar"
+# and "Kuruluşlar" before 1.6.7 (45)). The top bar's back, bookmark and "⋯" icons have
 # no labels, and the skeleton before the profile and a tab bar that loses
 # "Makaleler" a moment later are too quick to assert: screenshots. "dis"
 # instead of "diş": Maestro types only ASCII on Android, and the server finds
@@ -29,13 +31,8 @@ tags:
     file: ../../subflows/search-count.yaml
     env:
       QUERY: dis
-# TC-UZMAN-001 1. The first card of Uzmanlar opens the practitioner's profile
-- assertVisible:
-    text: "Uzmanlar"
-    selected: true
-- tapOn:
-    text: ".+, .+, .+"
-    below: "[0-9.,]+ sonuç"
+# TC-UZMAN-001 1. The first card of Doktorlar opens the practitioner's profile
+- runFlow: ../../subflows/open-first-result.yaml
 - extendedWaitUntil:
     visible: "Ücretsiz konsültasyon talep et"
     timeout: 20000
@@ -57,25 +54,15 @@ tags:
     file: ../../subflows/profile-tabs.yaml
     env:
       KIND: hekim
-# TC-UZMAN-001 5. Back to the results; the first card of Kuruluşlar
+# TC-UZMAN-001 5. Back to the results; the first card of Kurumlar
 - back
 - extendedWaitUntil:
-    visible: "Kuruluşlar"
+    visible: "Kurumlar · [0-9.,]+"
     timeout: 10000
-- tapOn: "Kuruluşlar"
-- extendedWaitUntil:
-    visible:
-      text: "Kuruluşlar"
-      selected: true
-    timeout: 10000
-- extendedWaitUntil:
-    visible:
-      text: ".+, .+, .+"
-      below: "[0-9.,]+ sonuç"
-    timeout: 20000
-- tapOn:
-    text: ".+, .+, .+"
-    below: "[0-9.,]+ sonuç"
+- runFlow:
+    file: ../../subflows/open-first-result.yaml
+    env:
+      KIND: kurum
 - extendedWaitUntil:
     visible: "İletişim"
     timeout: 20000

@@ -1,0 +1,1346 @@
+{
+  "summary": "Bu paket aramayı baştan yeniliyor (Keşfet içinde arama, \"Doktorlar\"/\"Kurumlar\" sekmeleri, yeni filtre, sıralama ve harita) ve temayı Figma tasarımına çekiyor; hekim ve klinik Sen panosuna DoctorCalendar dolu saatlerini gösteren \"Randevular\" bölümü ve ekranı, Randevularım'a gün süzgeci, profil randevu kartına aylık takvim, \"Yakınımdakiler\"e \"Tümü\" çipi, özel liste talebine ödeme, ayarlara \"Yorum daveti\" ve \"Ana lokasyon\" geldi. En büyük riskler: yeni uçların bir kısmı canlı sunucuda yok ve acil penceresindeki \"En yakın\" sonuçlarının sıralama/acil filtresini kaybetmesi (olası hata).",
+  "size": "Büyük",
+  "sizeReason": "Gezinme (arama odağı rotaları silindi), 11 alan ve 195 görsel/tema dosyası değişti; native tarafta yalnız sürüm numaraları, runtimeVersion 1.6.7 aynı.",
+  "areas": [
+    {
+      "key": "search",
+      "files": 133,
+      "note": "Arama baştan yazıldı: SearchFocus, SearchScreenV3, SearchExploreScreenV4 silindi; SearchExploreScreen ve SearchResultsScreen geldi (a20f0b63); olanak sayıları ve veteriner kliniği türü (a93674e7)."
+    },
+    {
+      "key": "home",
+      "files": 14,
+      "note": "Ana sayfa araması Keşfet'e gidiyor (a20f0b63); \"Yakınımdakiler\"de \"Tümü\" çipi (453cb782)."
+    },
+    {
+      "key": "roles",
+      "files": 7,
+      "note": "Hekim ve klinik panosunda \"Randevular\" bölümü ve \"Randevular\" ekranı (453cb782); \"Hizmetlerini seç\" kartı (a20f0b63)."
+    },
+    {
+      "key": "profile",
+      "files": 10,
+      "note": "Profil randevu kartında aylık takvim (453cb782); onay adımında telefon maskesi taşındı (ef343491)."
+    },
+    {
+      "key": "account",
+      "files": 11,
+      "note": "Randevularım gün süzgeci (453cb782); \"Yorum daveti\" ve \"Ana lokasyon\" ayarları (a93674e7)."
+    },
+    {
+      "key": "list-sales",
+      "files": 13,
+      "note": "Özel liste talebi paket ve ödemeyle açılıyor, \"Ödeme bekleniyor\" ve \"Ödenmedi\" durumları (ef343491)."
+    },
+    {
+      "key": "auth",
+      "files": 12,
+      "note": "Giriş ekranı ülke penceresi klavye standardı (a20f0b63)."
+    },
+    {
+      "key": "onboarding",
+      "files": 16,
+      "note": "Tanıtım görselleri ve tema (a20f0b63)."
+    }
+  ],
+  "risks": [
+    "YAYIN ENGELİ: canlı sunucuda (api) olmayan ama bu kodun çağırdığı uçlar: /practitioner/me/locations/{id}/main/ (Ana lokasyon), /list-sales/custom-list-quote/ (özel liste paket fiyatı), /provider/{id}/booking/doctors/ (klinik panosu Randevular), /service-picker/ ve /service-picker/card/ (\"Hizmetlerini seç\" kartı), /service/starter/, /practitioner/booking/appointments/ (önceki plandan beri). Testte (apiv3) hepsi var.",
+    "DOĞRULANDI (BUG-019): Acil Yardım'da en yakın eczaneye/hastaneye dokununca sonuçlar \"Önerilen\" sırayla ve bütün ülkeden açılıyor (telefon, Play 256); en yakın kurum listede yok. Kod: resultsParams.ts routeToResultsState sıralamayı hep 'recommended' yapıyor, konumu ve acil süzgecini okumuyor.",
+    "BUG-020 (doğrulanmalı): takvimi olmayan hekimin Sen panosunda yeni \"Randevular\" bölümü \"Yüklenemedi\" gösteriyor; beklenen boş durum ve \"Takvimim\" çıkmıyor.",
+    "Arama baştan yazıldı: \"Kullanıcılar\" ve \"Gönderiler\" araması, \"Son ziyaretler\" ve arama odağı ekranı kalktı; bunlar bilinçli mi sorulmalı. 3 arama akışı bu pakette koşamaz, 4 profil akışı eski sekme adları yüzünden güncellenmeli.",
+    "Hekim panosuna \"Randevular\" bölümü geldi; roles/you-business-patient-practitioner.yaml tam tersini (görünmemeli) kontrol ediyor.",
+    "runtimeVersion 1.6.7 değişmedi: bu JS değişiklikleri 1.6.7 yüklü cihazlara OTA ile ulaşabilir; canlıda olmayan uçlarla OTA çıkılırsa yayın engelleri kullanıcıya hemen yansır.",
+    "Geliştirme sunucusunda (apiv3) \"Bu haftanın trend hizmetleri\", \"Yakında şu an açık\", \"Müsaitlik\" ve \"Konuşulan dil\" sahte (mock) veriyle ve kırmızı işaretle görünür; bunlar hata değil, canlıda gizlidir."
+  ],
+  "automated": [
+    {
+      "flow": "account/medication-add-edit-delete.yaml",
+      "why": "Ortak alttan açılan pencere ve tema değişti (a20f0b63, SelectionBottomSheet ve tema); ilaç formu bozulmamalı.",
+      "priority": "P2"
+    },
+    {
+      "flow": "auth/continue-as-guest.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/forgot-password-back-keeps-form.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/forgot-password-without-identifier.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/guest-auth-sheet-back.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/register-empty-email.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/register-invalid-email.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/register-registered-email.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/register-tab.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/register-username-rejected.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/signin-back-to-welcome.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/signin-email-password.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/signin-empty-identifier.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/signin-empty-password.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/signin-error-clears-on-typing.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/signin-invalid-email.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/signin-password-visibility.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/signin-screen.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/signin-session-kept.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/signin-tab-switch-keeps-email.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/signin-username-invalid-chars.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/signin-username-too-short.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/signin-whitespace-password.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "auth/signin-wrong-password.yaml",
+      "why": "Giriş ekranındaki ülke penceresi klavyeyle %95 açılıyor ve klavye açıkken kapatılamıyor (a20f0b63, WelcomeScreen); kayıt formunun hizmet penceresi ortak SelectionBottomSheet'e taşındı. Tema ve renkler değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "community/guest-feed-tabs-sort.yaml",
+      "why": "Soru formunun hizmet kataloğu ve gönderi formu yeni klavye standardına geçti (a20f0b63, ServiceCatalogSheet, ComposeFormSheet).",
+      "priority": "P1"
+    },
+    {
+      "flow": "community/guest-post-detail-comments.yaml",
+      "why": "Soru formunun hizmet kataloğu ve gönderi formu yeni klavye standardına geçti (a20f0b63, ServiceCatalogSheet, ComposeFormSheet).",
+      "priority": "P1"
+    },
+    {
+      "flow": "community/guest-post-options-auth.yaml",
+      "why": "Soru formunun hizmet kataloğu ve gönderi formu yeni klavye standardına geçti (a20f0b63, ServiceCatalogSheet, ComposeFormSheet).",
+      "priority": "P1"
+    },
+    {
+      "flow": "community/guest-write-actions-auth.yaml",
+      "why": "Soru formunun hizmet kataloğu ve gönderi formu yeni klavye standardına geçti (a20f0b63, ServiceCatalogSheet, ComposeFormSheet).",
+      "priority": "P1"
+    },
+    {
+      "flow": "community/post-type-standard-form.yaml",
+      "why": "Soru formunun hizmet kataloğu ve gönderi formu yeni klavye standardına geçti (a20f0b63, ServiceCatalogSheet, ComposeFormSheet).",
+      "priority": "P1"
+    },
+    {
+      "flow": "community/question-form-limits.yaml",
+      "why": "Soru formunun hizmet kataloğu ve gönderi formu yeni klavye standardına geçti (a20f0b63, ServiceCatalogSheet, ComposeFormSheet).",
+      "priority": "P1"
+    },
+    {
+      "flow": "community/question-service-catalog.yaml",
+      "why": "Soru formunun hizmet kataloğu ve gönderi formu yeni klavye standardına geçti (a20f0b63, ServiceCatalogSheet, ComposeFormSheet).",
+      "priority": "P1"
+    },
+    {
+      "flow": "emergency/emergency-number-by-country.yaml",
+      "why": "Acil penceresinden açılan sonuç ekranı yeniden yazıldı; kodda \"En yakın\" sıralaması ve acil filtresi taşınmıyor (a20f0b63, resultsParams.ts, olası hata).",
+      "priority": "P0"
+    },
+    {
+      "flow": "emergency/patient-nearest-facilities.yaml",
+      "why": "Acil \"En yakın\" satırları yeni sonuç ekranına gidiyor; kodda sıralama ve acil filtresi taşınmıyor (a20f0b63, resultsParams.ts, olası hata).",
+      "priority": "P0"
+    },
+    {
+      "flow": "home/guest-home-first-view.yaml",
+      "why": "\"Yakınımdakiler\"e varsayılan \"Tümü\" çipi geldi (453cb782) ve ana sayfa araması Keşfet'e gidiyor (a20f0b63).",
+      "priority": "P0"
+    },
+    {
+      "flow": "home/guest-messages-shortcut-auth.yaml",
+      "why": "Ana sayfa araması artık Keşfet sekmesine gidiyor (a20f0b63) ve \"Yakınımdakiler\"e varsayılan \"Tümü\" çipi geldi (453cb782, MF-5653).",
+      "priority": "P1"
+    },
+    {
+      "flow": "home/nearby-location-denied.yaml",
+      "why": "Ana sayfa araması artık Keşfet sekmesine gidiyor (a20f0b63) ve \"Yakınımdakiler\"e varsayılan \"Tümü\" çipi geldi (453cb782, MF-5653).",
+      "priority": "P1"
+    },
+    {
+      "flow": "home/patient-home-top.yaml",
+      "why": "Ana sayfa araması artık Keşfet sekmesine gidiyor (a20f0b63) ve \"Yakınımdakiler\"e varsayılan \"Tümü\" çipi geldi (453cb782, MF-5653).",
+      "priority": "P1"
+    },
+    {
+      "flow": "messaging/business-messages-search.yaml",
+      "why": "Tema ve ortak bileşenler değişti (a20f0b63); arama kutuları ve listeler bozulmamalı.",
+      "priority": "P2"
+    },
+    {
+      "flow": "messaging/new-chat-user-search.yaml",
+      "why": "Tema ve ortak bileşenler değişti (a20f0b63); arama kutuları ve listeler bozulmamalı.",
+      "priority": "P2"
+    },
+    {
+      "flow": "notifications/cold-start-post-link-queue.yaml",
+      "why": "Bildirimle gezinmeden önce açık pencereler kapatılıyor (a20f0b63, dismissAllSheets) ve bazı bildirim yönlendirmeleri değişti.",
+      "priority": "P1"
+    },
+    {
+      "flow": "onboarding/startup-language-device.yaml",
+      "why": "Tanıtım ekranlarındaki arama görselleri yeniden düzenlendi (a20f0b63).",
+      "priority": "P2"
+    },
+    {
+      "flow": "profile/guest-profile-actions-auth.yaml",
+      "why": "Aramadan \"Uzmanlar\" sekmesini bekliyor; sekme artık \"Doktorlar\" (a20f0b63). Akış güncellenmeli.",
+      "priority": "P1"
+    },
+    {
+      "flow": "profile/guest-profile-first-view.yaml",
+      "why": "Akış aramadan \"Uzmanlar\" ve \"Kuruluşlar\" sekmelerine giriyor; yeni sonuç ekranında bunlar \"Doktorlar\" ve \"Kurumlar\" (a20f0b63). Büyük olasılıkla düşer; akış güncellenmeli.",
+      "priority": "P1"
+    },
+    {
+      "flow": "profile/patient-profile-consultation-form.yaml",
+      "why": "Aramadan \"Uzmanlar\" sekmesini bekliyor; sekme artık \"Doktorlar\" (a20f0b63). Akış güncellenmeli.",
+      "priority": "P1"
+    },
+    {
+      "flow": "profile/patient-support-tickets-form.yaml",
+      "why": "Profil ve ayarlar: yeni \"Yorum daveti\" satırı (a93674e7), Randevularım gün süzgeci (453cb782), aramadan profile giriş yolu değişti (a20f0b63).",
+      "priority": "P1"
+    },
+    {
+      "flow": "profile/patient-write-review-form.yaml",
+      "why": "Profile aramadan (subflows/search-count.yaml) giriyor; arama yeniden yazıldı (a20f0b63).",
+      "priority": "P1"
+    },
+    {
+      "flow": "profile/patient-you-dashboard-health.yaml",
+      "why": "Randevularım takvimi ortak MonthCalendar'a taşındı ve gün süzgeci geldi (453cb782); akış önceki planda \"Randevularım\" başlığı yüzünden düşüyordu.",
+      "priority": "P1"
+    },
+    {
+      "flow": "profile/settings-sections-business.yaml",
+      "why": "Profil ve ayarlar: yeni \"Yorum daveti\" satırı (a93674e7), Randevularım gün süzgeci (453cb782), aramadan profile giriş yolu değişti (a20f0b63).",
+      "priority": "P1"
+    },
+    {
+      "flow": "profile/settings-sections-person.yaml",
+      "why": "\"Profesyonel bilgiler\"e yeni \"Yorum daveti\" satırı geldi (a93674e7); \"Konuşulan diller\" aşağı kayıyor.",
+      "priority": "P1"
+    },
+    {
+      "flow": "quote/contact-step-validation.yaml",
+      "why": "Teklif formunun ülke ve uyruk pencereleri ortak SelectionBottomSheet'e taşındı: klavyeyle %95, klavye açıkken sürükleyerek kapanmıyor (a20f0b63).",
+      "priority": "P1"
+    },
+    {
+      "flow": "quote/draft-resume-legal-signout.yaml",
+      "why": "Teklif formunun ülke ve uyruk pencereleri ortak SelectionBottomSheet'e taşındı: klavyeyle %95, klavye açıkken sürükleyerek kapanmıyor (a20f0b63).",
+      "priority": "P1"
+    },
+    {
+      "flow": "quote/guest-consultation-entry-points.yaml",
+      "why": "Teklif formunun ülke ve uyruk pencereleri ortak SelectionBottomSheet'e taşındı: klavyeyle %95, klavye açıkken sürükleyerek kapanmıyor (a20f0b63).",
+      "priority": "P1"
+    },
+    {
+      "flow": "quote/patient-consultation-submit-cancel.yaml",
+      "why": "Teklif formunun ülke ve uyruk pencereleri ortak SelectionBottomSheet'e taşındı: klavyeyle %95, klavye açıkken sürükleyerek kapanmıyor (a20f0b63).",
+      "priority": "P1"
+    },
+    {
+      "flow": "quote/patient-consultations-filters.yaml",
+      "why": "Teklif formunun ülke ve uyruk pencereleri ortak SelectionBottomSheet'e taşındı: klavyeyle %95, klavye açıkken sürükleyerek kapanmıyor (a20f0b63).",
+      "priority": "P1"
+    },
+    {
+      "flow": "quote/places-summary-by-country.yaml",
+      "why": "Teklif formunun ülke ve uyruk pencereleri ortak SelectionBottomSheet'e taşındı: klavyeyle %95, klavye açıkken sürükleyerek kapanmıyor (a20f0b63).",
+      "priority": "P1"
+    },
+    {
+      "flow": "quote/step-navigation-locks.yaml",
+      "why": "Teklif formunun ülke ve uyruk pencereleri ortak SelectionBottomSheet'e taşındı: klavyeyle %95, klavye açıkken sürükleyerek kapanmıyor (a20f0b63).",
+      "priority": "P1"
+    },
+    {
+      "flow": "roles/identity-switch-provider.yaml",
+      "why": "Sen panosuna \"Randevular\" bölümü (453cb782) ve \"Hizmetlerini seç\" kartı (a20f0b63) geldi; başvuru hizmet arama penceresi ortak bileşene taşındı.",
+      "priority": "P1"
+    },
+    {
+      "flow": "roles/page-application-services.yaml",
+      "why": "Sen panosuna \"Randevular\" bölümü (453cb782) ve \"Hizmetlerini seç\" kartı (a20f0b63) geldi; başvuru hizmet arama penceresi ortak bileşene taşındı.",
+      "priority": "P1"
+    },
+    {
+      "flow": "roles/you-business-patient-practitioner.yaml",
+      "why": "Akış hekim panosunda \"Randevular\" görünmemeli diyor; 453cb782 hekim panosuna \"Randevular\" bölümünü ekledi. Büyük olasılıkla düşer; akış ve TC-ROL-003 güncellenmeli.",
+      "priority": "P0"
+    },
+    {
+      "flow": "roles/you-business-provider-admin.yaml",
+      "why": "Kurum panosuna \"Randevular\" bölümü ve \"Hizmetlerini seç\" kartı geldi (453cb782, a20f0b63); kaydırma konumları değişti.",
+      "priority": "P1"
+    }
+  ],
+  "manual": [
+    {
+      "id": "TC-ACIL-009",
+      "why": "Yeni davranış için koddan yazılan taslak.",
+      "priority": "P0",
+      "new": true
+    },
+    {
+      "id": "TC-ARAMA-011",
+      "why": "Yeni davranış için koddan yazılan taslak.",
+      "priority": "P0",
+      "new": true
+    },
+    {
+      "id": "TC-LEAD-005",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P0",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-006",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P0",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-008",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P0",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-008",
+      "why": "Listesiz satışın ödeme başarı alt yazısı değişti (ef343491); beklenen sonuç güncellenmeli.",
+      "priority": "P0",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-002",
+      "why": "Büyük pakette her P0/P1 koşulur; liste satışı ödeme akışı değişti (ef343491).",
+      "priority": "P0",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-006",
+      "why": "Büyük pakette her P0/P1 koşulur; liste satışı ödeme akışı değişti (ef343491).",
+      "priority": "P0",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-022",
+      "why": "Yeni davranış için koddan yazılan taslak.",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-ARAMA-012",
+      "why": "Yeni davranış için koddan yazılan taslak.",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-LISTE-012",
+      "why": "Yeni davranış için koddan yazılan taslak.",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-PROFIL-015",
+      "why": "Yeni davranış için koddan yazılan taslak.",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-PROFIL-016",
+      "why": "Yeni davranış için koddan yazılan taslak.",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-PROFIL-017",
+      "why": "Yeni davranış için koddan yazılan taslak.",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-ROL-013",
+      "why": "Yeni davranış için koddan yazılan taslak.",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-UZMAN-016",
+      "why": "Yeni davranış için koddan yazılan taslak.",
+      "priority": "P1",
+      "new": true
+    },
+    {
+      "id": "TC-ACIL-001",
+      "why": "Acil penceresinden açılan sonuç ekranı yeniden yazıldı (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ACIL-002",
+      "why": "Acil penceresinden açılan sonuç ekranı yeniden yazıldı (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ACIL-003",
+      "why": "Acil penceresinden açılan sonuç ekranı yeniden yazıldı (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ACILIS-002",
+      "why": "Büyük pakette her P0/P1 koşulur; tanıtım ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-001",
+      "why": "Ana sayfa araması ve \"Yakınımdakiler\" değişti (a20f0b63, 453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-002",
+      "why": "Ana sayfa bölümlerinden sonuç ekranına geçiş yeni ekrana gidiyor, sekme adları değişti (a20f0b63); beklenen sonuç güncellenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-004",
+      "why": "Ana sayfa araması ve \"Yakınımdakiler\" değişti (a20f0b63, 453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-006",
+      "why": "Ana sayfa araması ve \"Yakınımdakiler\" değişti (a20f0b63, 453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-007",
+      "why": "Ana sayfa araması ve \"Yakınımdakiler\" değişti (a20f0b63, 453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-008",
+      "why": "\"Yakınımdakiler\"de ilk çip artık \"Tümü\" ve seçili (453cb782); beklenen sonuç güncellenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-016",
+      "why": "Ana sayfa araması ve \"Yakınımdakiler\" değişti (a20f0b63, 453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-018",
+      "why": "Ana sayfa araması ve \"Yakınımdakiler\" değişti (a20f0b63, 453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-019",
+      "why": "Ana sayfa araması ve \"Yakınımdakiler\" değişti (a20f0b63, 453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-020",
+      "why": "Ana sayfa araması ve \"Yakınımdakiler\" değişti (a20f0b63, 453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-021",
+      "why": "Sekme sırası artık \"Tümü\" ile başlıyor ve seçim ilk dolu sekmeye atlamıyor (453cb782); beklenen sonuç güncellenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-001",
+      "why": "Arama yeniden yazıldı (a20f0b63): sekmeler artık \"Tümü\", \"Doktorlar · N\", \"Kurumlar · N\"; beklenen sonuç güncellenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-002",
+      "why": "Filtre pencereleri yeni sonuç ekranında (\"Filtrele\", \"Tüm hizmetler\"); ortak pencere TouchableOpacity'ye geçti, kaydırma koruması yeniden denenmeli (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-004",
+      "why": "Sıralama penceresi yeniden yazıldı; \"En yakın\" konum iznini \"Uygula\"da istiyor (a20f0b63); beklenen sonuç güncellenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-005",
+      "why": "Keşfet baştan değişti: \"Son ziyaretler\", \"Ülke\", \"Diş Hekimi\", \"Diyetisyen\", \"Psikolog\", \"Hemşire\" kalktı (a20f0b63); beklenen sonuç güncellenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-007",
+      "why": "Ayrı arama odağı ekranı silindi; öneriler Keşfet içinde (a20f0b63); beklenen sonuç güncellenmeli. BUG-008 artık geçersiz olabilir.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-009",
+      "why": "\"Kullanıcılar\" ve \"Gönderiler\" sekmeleri kaldırıldı (a20f0b63); senaryo bu pakette uygulanamaz, Atlandı işaretlenip yeniden yazılmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-BILDIRIM-001",
+      "why": "Bildirimle gezinmeden önce pencereler kapanıyor, bazı yönlendirmeler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-BILDIRIM-004",
+      "why": "Bildirimle gezinmeden önce pencereler kapanıyor, bazı yönlendirmeler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-BILDIRIM-005",
+      "why": "Bildirimle gezinmeden önce pencereler kapanıyor, bazı yönlendirmeler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-BILDIRIM-006",
+      "why": "Bildirimle gezinmeden önce pencereler kapanıyor, bazı yönlendirmeler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-BILDIRIM-007",
+      "why": "Bildirimle gezinmeden önce pencereler kapanıyor, bazı yönlendirmeler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-BILDIRIM-009",
+      "why": "Bildirimle gezinmeden önce pencereler kapanıyor, bazı yönlendirmeler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-BILDIRIM-010",
+      "why": "Arama ekranı çevrimdışıyken yeni hata durumu \"Bağlantı kurulamadı\" (a20f0b63); beklenen sonuç güncellenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-BILDIRIM-012",
+      "why": "Bildirimle gezinmeden önce pencereler kapanıyor, bazı yönlendirmeler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-001",
+      "why": "Giriş ekranının ülke penceresi ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-003",
+      "why": "Giriş ekranının ülke penceresi ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-004",
+      "why": "Giriş ekranının ülke penceresi ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-005",
+      "why": "Giriş ekranının ülke penceresi ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-006",
+      "why": "Giriş ekranının ülke penceresi ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-008",
+      "why": "Giriş ekranının ülke penceresi ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-012",
+      "why": "Giriş ekranının ülke penceresi ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-013",
+      "why": "Giriş ekranının ülke penceresi ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-014",
+      "why": "Giriş ekranının ülke penceresi ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-101",
+      "why": "Giriş ekranının ülke penceresi ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-102",
+      "why": "Giriş ekranının ülke penceresi ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-103",
+      "why": "Giriş ekranının ülke penceresi ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-105",
+      "why": "Giriş ekranının ülke penceresi ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-106",
+      "why": "Giriş ekranının ülke penceresi ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-108",
+      "why": "Giriş ekranının ülke penceresi ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-110",
+      "why": "Giriş ekranının ülke penceresi ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-GIRIS-114",
+      "why": "Giriş ekranının ülke penceresi ve tema değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-001",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-002",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-003",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-004",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-007",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-009",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-010",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-011",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LEAD-012",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-001",
+      "why": "Özel liste talebi ödemeli oldu, yeni durumlar geldi (ef343491).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-002",
+      "why": "Özel liste talebi ödemeli oldu, yeni durumlar geldi (ef343491).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-003",
+      "why": "Özel liste talebi ödemeli oldu, yeni durumlar geldi (ef343491).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-005",
+      "why": "Özel liste talebi ödemeli oldu, yeni durumlar geldi (ef343491).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-006",
+      "why": "Özel liste talebi ödemeli oldu, yeni durumlar geldi (ef343491).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-007",
+      "why": "Özel liste talebi ödemeli oldu, yeni durumlar geldi (ef343491).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-009",
+      "why": "Özel liste talebi ödemeli oldu, yeni durumlar geldi (ef343491).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-010",
+      "why": "Listesiz satışta otomatik yenileme, yükseltme ve paket değiştirme gizli (ef343491); beklenen sonuç güncellenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-MESAJ-001",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-MESAJ-002",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-MESAJ-003",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-MESAJ-004",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-MESAJ-005",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-MESAJ-010",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-MESAJ-011",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-MESAJ-012",
+      "why": "Büyük pakette her P0/P1 koşulur; tema ve ortak bileşenler değişti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-001",
+      "why": "Büyük pakette her P0/P1 koşulur; liste satışı ödeme akışı değişti (ef343491).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-003",
+      "why": "Büyük pakette her P0/P1 koşulur; liste satışı ödeme akışı değişti (ef343491).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-004",
+      "why": "Büyük pakette her P0/P1 koşulur; liste satışı ödeme akışı değişti (ef343491).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-005",
+      "why": "Büyük pakette her P0/P1 koşulur; liste satışı ödeme akışı değişti (ef343491).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-007",
+      "why": "Büyük pakette her P0/P1 koşulur; liste satışı ödeme akışı değişti (ef343491).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-008",
+      "why": "Büyük pakette her P0/P1 koşulur; liste satışı ödeme akışı değişti (ef343491).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-011",
+      "why": "Büyük pakette her P0/P1 koşulur; liste satışı ödeme akışı değişti (ef343491).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ODEME-013",
+      "why": "Büyük pakette her P0/P1 koşulur; liste satışı ödeme akışı değişti (ef343491).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-001",
+      "why": "Ayarlara \"Yorum daveti\" ve \"Ana lokasyon\" geldi, Randevularım değişti (a93674e7, 453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-002",
+      "why": "Ayarlara \"Yorum daveti\" ve \"Ana lokasyon\" geldi, Randevularım değişti (a93674e7, 453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-003",
+      "why": "Ayarlara \"Yorum daveti\" ve \"Ana lokasyon\" geldi, Randevularım değişti (a93674e7, 453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-004",
+      "why": "Sen > Sağlık bölümünde Randevularım takvimi değişti (453cb782); 6. adım beklenen sonuç güncellenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-005",
+      "why": "\"Profesyonel bilgiler\"e ve \"İşletme detayları\"na \"Yorum daveti\" satırı geldi (a93674e7); beklenen sonuç güncellenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-006",
+      "why": "Ayarlara \"Yorum daveti\" ve \"Ana lokasyon\" geldi, Randevularım değişti (a93674e7, 453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-007",
+      "why": "Ayarlara \"Yorum daveti\" ve \"Ana lokasyon\" geldi, Randevularım değişti (a93674e7, 453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-010",
+      "why": "Ayarlara \"Yorum daveti\" ve \"Ana lokasyon\" geldi, Randevularım değişti (a93674e7, 453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-011",
+      "why": "Ayarlara \"Yorum daveti\" ve \"Ana lokasyon\" geldi, Randevularım değişti (a93674e7, 453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-012",
+      "why": "Ayarlara \"Yorum daveti\" ve \"Ana lokasyon\" geldi, Randevularım değişti (a93674e7, 453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-013",
+      "why": "Randevularım takvimine gün süzgeci geldi (453cb782); yeni taslak TC-PROFIL-015 ile birlikte koşulmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-PROFIL-014",
+      "why": "Ayarlara \"Yorum daveti\" ve \"Ana lokasyon\" geldi, Randevularım değişti (a93674e7, 453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-001",
+      "why": "Sen panosu ve başvuru hizmet penceresi değişti (453cb782, a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-002",
+      "why": "Sen panosu ve başvuru hizmet penceresi değişti (453cb782, a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-003",
+      "why": "Hekim panosuna \"Randevular\" bölümü, kurum panosuna \"Hizmetlerini seç\" kartı geldi (453cb782, a20f0b63); bölüm tablosu beklenen sonuç güncellenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-004",
+      "why": "Sen panosu ve başvuru hizmet penceresi değişti (453cb782, a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-005",
+      "why": "Sen panosu ve başvuru hizmet penceresi değişti (453cb782, a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-006",
+      "why": "Sen panosu ve başvuru hizmet penceresi değişti (453cb782, a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-007",
+      "why": "Sen panosu ve başvuru hizmet penceresi değişti (453cb782, a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-009",
+      "why": "Sen panosu ve başvuru hizmet penceresi değişti (453cb782, a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-010",
+      "why": "Sen panosu ve başvuru hizmet penceresi değişti (453cb782, a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ROL-012",
+      "why": "\"Takvimim\" kancası iki yeni yerden de açılıyor: panodaki boş \"Randevular\" kartı ve \"Randevular\" ekranının başlığı (453cb782).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-001",
+      "why": "Teklif formunun seçim pencereleri ortak bileşene ve klavye standardına taşındı (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-003",
+      "why": "Teklif formunun seçim pencereleri ortak bileşene ve klavye standardına taşındı (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-004",
+      "why": "Teklif formunun seçim pencereleri ortak bileşene ve klavye standardına taşındı (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-006",
+      "why": "Teklif formunun seçim pencereleri ortak bileşene ve klavye standardına taşındı (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-007",
+      "why": "Teklif formunun seçim pencereleri ortak bileşene ve klavye standardına taşındı (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-008",
+      "why": "Teklif formunun seçim pencereleri ortak bileşene ve klavye standardına taşındı (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-009",
+      "why": "Teklif formunun seçim pencereleri ortak bileşene ve klavye standardına taşındı (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-011",
+      "why": "Teklif formunun seçim pencereleri ortak bileşene ve klavye standardına taşındı (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-013",
+      "why": "Teklif formunun seçim pencereleri ortak bileşene ve klavye standardına taşındı (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-014",
+      "why": "Teklif formunun seçim pencereleri ortak bileşene ve klavye standardına taşındı (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TEKLIF-015",
+      "why": "Teklif formunun seçim pencereleri ortak bileşene ve klavye standardına taşındı (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TOPLULUK-001",
+      "why": "Topluluk formlarının pencereleri yeni klavye standardına geçti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TOPLULUK-002",
+      "why": "Topluluk formlarının pencereleri yeni klavye standardına geçti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TOPLULUK-003",
+      "why": "Topluluk formlarının pencereleri yeni klavye standardına geçti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TOPLULUK-004",
+      "why": "Topluluk formlarının pencereleri yeni klavye standardına geçti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TOPLULUK-005",
+      "why": "Topluluk formlarının pencereleri yeni klavye standardına geçti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TOPLULUK-007",
+      "why": "Topluluk formlarının pencereleri yeni klavye standardına geçti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TOPLULUK-008",
+      "why": "Topluluk formlarının pencereleri yeni klavye standardına geçti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-TOPLULUK-009",
+      "why": "Topluluk formlarının pencereleri yeni klavye standardına geçti (a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-UZMAN-001",
+      "why": "Profile aramadan \"Uzmanlar\"/\"Kuruluşlar\" sekmeleriyle giriliyordu; artık \"Doktorlar\"/\"Kurumlar\" (a20f0b63); beklenen sonuç güncellenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-UZMAN-002",
+      "why": "Aramadan giriş yolu değişti (a20f0b63); beklenen sonuç güncellenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-UZMAN-004",
+      "why": "Aramadan giriş yolu değişti (a20f0b63); beklenen sonuç güncellenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-UZMAN-007",
+      "why": "Profil randevu kartına takvim geldi ve aramadan profile giriş değişti (453cb782, a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-UZMAN-008",
+      "why": "Profil randevu kartına takvim geldi ve aramadan profile giriş değişti (453cb782, a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-UZMAN-012",
+      "why": "Randevu kartına aylık takvim geldi; \"Tarihi bir sonraki adımda seçersin\" artık tam doğru değil (453cb782); beklenen sonuç güncellenmeli.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-UZMAN-013",
+      "why": "Randevu onay adımındaki telefon maskesi yeni kütüphaneye taşındı (ef343491); TR numarada çıktı aynı kalmalı.",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-UZMAN-014",
+      "why": "Profil randevu kartına takvim geldi ve aramadan profile giriş değişti (453cb782, a20f0b63).",
+      "priority": "P1",
+      "new": false
+    },
+    {
+      "id": "TC-ACIL-004",
+      "why": "Sonuç ekranı yeniden yazıldı; \"En yakın\" sıralaması taşınmıyor olabilir (a20f0b63, olası hata); beklenen sonuç güncellenmeli.",
+      "priority": "P2",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-003",
+      "why": "Sonuç sekme adları \"Doktorlar\"/\"Kurumlar\" oldu (a20f0b63); beklenen sonuç güncellenmeli.",
+      "priority": "P2",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-009",
+      "why": "Ön koşul \"Hastaneler seçili\" artık varsayılan değil, \"Tümü\" seçili (453cb782); beklenen sonuç güncellenmeli.",
+      "priority": "P2",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-010",
+      "why": "Eczane kartındaki \"Ara\" düğmesi artık \"Tümü\" listesinde de çıkıyor (453cb782).",
+      "priority": "P2",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-012",
+      "why": "Bölümden sonuçlara geçişte sekme adları değişti (a20f0b63); beklenen sonuç güncellenmeli.",
+      "priority": "P2",
+      "new": false
+    },
+    {
+      "id": "TC-ANASAYFA-013",
+      "why": "Bölümden sonuçlara geçişte sekme adları değişti (a20f0b63); beklenen sonuç güncellenmeli.",
+      "priority": "P2",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-003",
+      "why": "Ülke çipi kalktı, konum penceresi geldi (a20f0b63); beklenen sonuç güncellenmeli.",
+      "priority": "P2",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-006",
+      "why": "Keşfet kategorileri ve rotaları değişti (a20f0b63); beklenen sonuç güncellenmeli.",
+      "priority": "P2",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-008",
+      "why": "Son aramalar Keşfet odağında çip ve \"Kaldır\"/\"Temizle\" ile; boşken bölüm hiç görünmüyor (a20f0b63); beklenen sonuç güncellenmeli.",
+      "priority": "P2",
+      "new": false
+    },
+    {
+      "id": "TC-ARAMA-010",
+      "why": "Filtre çipleri ve sıralama seçenekleri değişti, \"Filtreleri temizle\" yok (a20f0b63); beklenen sonuç güncellenmeli.",
+      "priority": "P2",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-004",
+      "why": "Ödenmiş ama listesi hazır olmayan satışta satır alt yazısı \"Liste hazırlanıyor\" (ef343491); beklenen sonuç güncellenmeli.",
+      "priority": "P2",
+      "new": false
+    },
+    {
+      "id": "TC-LISTE-011",
+      "why": "Özel liste talebi artık ödemeyle açılıyor: \"Talep gönder\" yerine \"Devam et ve öde\", \"Talep gönderildi.\" yok (ef343491); senaryo baştan yazılmalı, yerine taslak TC-LISTE-012.",
+      "priority": "P2",
+      "new": false
+    },
+    {
+      "id": "TC-UZMAN-015",
+      "why": "Klinik profilinde doktor seçince takvim çıkıyor; gün seçilmezse pencere yine hizmet adımında açılmalı (453cb782).",
+      "priority": "P2",
+      "new": false
+    }
+  ],
+  "fixes": [
+    {
+      "bug": "BUG-008",
+      "check": "Ana sayfa araması artık Keşfet odağında açılıyor ve sonuçlar \"Tümü\" sekmesinde geliyor; hata kapanabilir mi bak (TC-ARAMA-011)."
+    },
+    {
+      "bug": "BUG-009",
+      "check": "Arama odağı ekranı silindi; hatanın yeni ekranda sürüp sürmediğine bak."
+    },
+    {
+      "bug": "BUG-014",
+      "check": "Keşfet aramasında \"tüm sonuçları gör\" ve \"Harita\" düğmeleri sekme çubuğunun altında kalıyor muydu; 256'da yeniden bak."
+    },
+    {
+      "bug": "BUG-015",
+      "check": "Doktorlar ızgarasında tek kalan son kart geniş mi; 256'da yeniden bak."
+    },
+    {
+      "bug": "BUG-016",
+      "check": "Tür çipiyle sonuç sıfırlanınca \"Filtreleri kaldır\" çıkıyor mu; 256'da yeniden bak."
+    },
+    {
+      "bug": "BUG-017",
+      "check": "\"kardyoloji\" gibi yanlış yazımda \"Bunu mu demek istediniz?\" çıkıyor mu; 256'da yeniden bak."
+    },
+    {
+      "bug": "BUG-018",
+      "check": "Doktor kartlarında kaydet (yer imi) ikonu var mı; 256'da yeniden bak."
+    }
+  ],
+  "setAside": [
+    {
+      "flow": "search/explore-first-view.yaml",
+      "why": "Arama baştan yazıldı (a20f0b63): akışın kullandığı ekran ve metinler (eski Keşfet bölümleri, arama odağı, Kullanıcılar/Gönderiler sekmeleri) bu pakette yok; akış yeni ekrana göre yeniden yazılmalı."
+    },
+    {
+      "flow": "search/search-focus-preview.yaml",
+      "why": "Arama baştan yazıldı (a20f0b63): akışın kullandığı ekran ve metinler (eski Keşfet bölümleri, arama odağı, Kullanıcılar/Gönderiler sekmeleri) bu pakette yok; akış yeni ekrana göre yeniden yazılmalı."
+    },
+    {
+      "flow": "search/results-users-posts-empty.yaml",
+      "why": "Arama baştan yazıldı (a20f0b63): akışın kullandığı ekran ve metinler (eski Keşfet bölümleri, arama odağı, Kullanıcılar/Gönderiler sekmeleri) bu pakette yok; akış yeni ekrana göre yeniden yazılmalı."
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 appId: ${APP_ID}
 name: Hasta değerlendirme formunda puansız gönderemiyor, tek puan yetiyor, yorum 2000 karakterde kesiliyor, kapatınca form boşalıyor
+# since: 1.6.7 (45) a20f0b63
 # TC-UZMAN-007. The patient opens the first practitioner of the "dis" search
 # and the profile's "Değerlendirme yaz" (WriteReviewButton): WriteReviewScreen
 # opens with the profile's name and type, the four categories (Tedavi,
@@ -32,9 +33,7 @@ tags:
     file: ../../subflows/search-count.yaml
     env:
       QUERY: dis
-- tapOn:
-    text: ".+, .+, .+"
-    below: "[0-9.,]+ sonuç"
+- runFlow: ../../subflows/open-first-result.yaml
 - extendedWaitUntil:
     visible: "Ücretsiz konsültasyon talep et"
     timeout: 20000

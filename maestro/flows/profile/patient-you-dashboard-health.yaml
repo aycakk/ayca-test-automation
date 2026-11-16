@@ -1,5 +1,6 @@
 appId: ${APP_ID}
 name: Hastanın Sen panosu üst bölümü, bölümlerin Tümünü gör bağlantıları ve Sağlığım menüsü
+# since: 1.6.7 (42) 0942703b
 # TC-PROFIL-004. The patient's Sen tab (UserYouScreen): the header with the
 # account's name and handle (YouHeader) and the "Ana" tag, "Sağlığım" and
 # "Gönderilerim" tiles, "Profil önizlemesini gör"; none of the business
@@ -122,7 +123,11 @@ tags:
     timeout: 10000
 - assertVisible: "İlaçlarım"
 - back
-# TC-PROFIL-004 4, 6. "Randevular" → the month calendar and "Randevularım", always empty
+# TC-PROFIL-004 4, 6. "Randevular" → the month calendar and the list. Since
+# 1.6.7 (42) (0942703b) the list comes from the server ("Randevularım" is no
+# longer drawn) and the test patient may hold booked or cancelled
+# appointments, so either the empty card or the "Yaklaşan"/"Geçmiş" sections
+# are accepted; the day filter (TC-PROFIL-015) stays manual.
 - scrollUntilVisible:
     element: "Randevular"
     direction: DOWN
@@ -131,16 +136,16 @@ tags:
     text: "Tümünü gör"
     below: "Randevular"
 - extendedWaitUntil:
-    visible: "Randevularım"
+    visible: "bugün"
     timeout: 10000
 - assertVisible: "Randevular"
-- assertVisible: "bugün"
 - assertVisible: "Pzt"
 - assertVisible: "Paz"
-- assertVisible:
-    text: "Yaklaşan randevu yok"
-    label: "Randevularım boş kartının başlığı"
-- assertVisible: "Randevu aldığında burada listelenecek."
+- assertNotVisible: "Randevularım"
+- scrollUntilVisible:
+    element: "Yaklaşan randevu yok|Yaklaşan|Geçmiş"
+    direction: DOWN
+    timeout: 10000
 - assertNotVisible: "Randevu al"
 - takeScreenshot: randevular
 - back
@@ -179,7 +184,7 @@ tags:
     timeout: 10000
 - tapOn: "Randevular"
 - extendedWaitUntil:
-    visible: "Randevularım"
+    visible: "bugün"
     timeout: 10000
 - back
 - extendedWaitUntil:

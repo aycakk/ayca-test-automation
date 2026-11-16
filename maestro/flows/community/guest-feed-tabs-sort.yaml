@@ -1,15 +1,16 @@
 appId: ${APP_ID}
 name: Misafirin topluluk akışı sekmeleri, sıralama ve kaydırma doğru çalışıyor
+# since: 1.6.7 (42) 0942703b
 # TC-TOPLULUK-002. A guest opens Topluluk: the header ("Topluluk", the "+",
 # "Akış" / "Reels"), the category tabs and the cards; scrolling down hides
 # the header and the tab bar while the category tabs stay; each category tab
 # shows only its own type; the sort tab, tapped while active, opens "Akışını
-# seç" and "En yeni" renames it; the Topluluk tab, tapped again, scrolls the
+# seç" and "Popüler" renames it; the Topluluk tab, tapped again, scrolls the
 # list back to the top. Only reads. A card is one element whose label starts
 # with its type ("Soru, …", "Deneyim, …", "Gönderi, …"); a before-after card
 # starts with its media ("1/2, …") and holds an image labelled "Öncesi". The
-# sort tab of a guest reads "Popüler gönderiler" when the server falls back
-# to popular (it did on the test backend), else "Sana özel". Android only:
+# feed opens sorted "En yeni" (MF-5654: "Sana özel" is switched off for now,
+# so the sheet offers "En yeni" and "Popüler" only). Android only:
 # "Akışını seç" is a bottom sheet, whose content iOS hides from Maestro.
 # Tapping the Topluluk tab again with the list at the top changes nothing
 # (checked 2026-11-06). Whether a tab keeps its scroll position stays manual.
@@ -31,7 +32,10 @@ tags:
 - assertVisible:
     text: "Topluluk"
     above: "Akış"
-- assertVisible: "Sana özel|Popüler gönderiler"
+- assertVisible:
+    text: "En yeni"
+    leftOf: "Soru-Cevap"
+- assertNotVisible: "Sana özel|Popüler gönderiler"
 - assertVisible: "Soru-Cevap"
 - assertVisible: "Deneyimler"
 - assertVisible: "Öncesi & Sonrası"
@@ -86,36 +90,74 @@ tags:
     timeout: 15000
 - assertNotVisible: "(Gönderi|Soru|Deneyim), .*"
 - takeScreenshot: topluluk-oncesi-sonrasi
-# TC-TOPLULUK-002 3. Back to the leftmost tab: no sheet, the feed again
-- tapOn: "Sana özel|Popüler gönderiler"
+# TC-TOPLULUK-002 3. Back to the leftmost tab: no sheet, the feed again.
+# "Öncesi & Sonrası" scrolls the tab row, and the short "En yeni" leaves the
+# screen (a tap there left the app, 2026-11-13): swipe the row back first.
+- swipe:
+    from: "Deneyimler"
+    direction: RIGHT
 - extendedWaitUntil:
-    visible: "(Gönderi|Soru|Deneyim|[0-9]+/[0-9]+), .*"
+    visible:
+      text: "En yeni"
+      leftOf: "Soru-Cevap"
+    timeout: 5000
+- tapOn:
+    text: "En yeni"
+    leftOf: "Soru-Cevap"
+# The list may keep the scroll position of the tab before it, with only the
+# middle of a tall media card on screen: "N yorum" (on every card) also counts.
+- extendedWaitUntil:
+    visible: "(Gönderi|Soru|Deneyim|[0-9]+/[0-9]+), .*|[0-9]+ yorum"
     timeout: 15000
 - assertNotVisible: "Akışını seç"
 # TC-TOPLULUK-002 4. The active sort tab again: "Akışını seç"
-- tapOn: "Sana özel|Popüler gönderiler"
+- tapOn:
+    text: "En yeni"
+    leftOf: "Soru-Cevap"
 - extendedWaitUntil:
     visible: "Akışını seç"
     timeout: 5000
 - assertVisible:
-    text: "Sana özel"
+    text: "En yeni"
     below: "Akışını seç"
 - assertVisible:
     text: "Popüler"
     below: "Akışını seç"
-- assertVisible:
-    text: "En yeni"
+- assertNotVisible:
+    text: "Sana özel"
     below: "Akışını seç"
 - takeScreenshot: akisini-sec
-- tapOn: "En yeni"
-# TC-TOPLULUK-002 4: the sheet closes, the tab is "En yeni", the list reloads
+- tapOn:
+    text: "Popüler"
+    below: "Akışını seç"
+# TC-TOPLULUK-002 4: the sheet closes, the tab is "Popüler", the list reloads
+- extendedWaitUntil:
+    notVisible: "Akışını seç"
+    timeout: 5000
+- assertVisible:
+    text: "Popüler"
+    leftOf: "Soru-Cevap"
+- assertNotVisible:
+    text: "En yeni"
+    leftOf: "Soru-Cevap"
+# Back to "En yeni" for the cards below: the popular list also holds cards of
+# other kinds (request cards, "Genel talep", seen 2026-11-13) whose labels the
+# card pattern does not cover.
+- tapOn:
+    text: "Popüler"
+    leftOf: "Soru-Cevap"
+- extendedWaitUntil:
+    visible: "Akışını seç"
+    timeout: 5000
+- tapOn:
+    text: "En yeni"
+    below: "Akışını seç"
 - extendedWaitUntil:
     notVisible: "Akışını seç"
     timeout: 5000
 - assertVisible:
     text: "En yeni"
     leftOf: "Soru-Cevap"
-- assertNotVisible: "Sana özel|Popüler gönderiler"
 - extendedWaitUntil:
     visible: "(Gönderi|Soru|Deneyim|[0-9]+/[0-9]+), .*"
     timeout: 15000
@@ -155,5 +197,7 @@ tags:
 - assertVisible:
     text: "Topluluk"
     above: "Akış"
-- assertVisible: "En yeni"
+- assertVisible:
+    text: "En yeni"
+    leftOf: "Soru-Cevap"
 - takeScreenshot: topluluk-basa-dondu

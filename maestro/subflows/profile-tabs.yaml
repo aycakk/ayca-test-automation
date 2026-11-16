@@ -81,7 +81,10 @@ appId: ${APP_ID}
     direction: DOWN
     timeout: 60000
     visibilityPercentage: 50
-- assertVisible: "Hasta değerlendirmeleri"
+# With many reviews the block is taller than the screen and its eyebrow
+# ("Hasta değerlendirmeleri") is above it by now: the trust note under the
+# reviews or the empty title also show the block is there.
+- assertVisible: "Hasta değerlendirmeleri|Güveniniz bizim için önemli.*|Bu profil MediFinder.da yeni!"
 - assertNotVisible: "Bir şeyler ters gitti"
 - takeScreenshot: ${KIND}-degerlendirmeler
 - repeat:

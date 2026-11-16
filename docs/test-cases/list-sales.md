@@ -17,6 +17,7 @@ Kimlik öneki: `TC-LISTE`. Katalog, sıra ve paket seçimi, satın alma formu, 1
 | TC-LISTE-009 | 15 dakikalık rezervasyon: devam et, bırak, süre dolumu ve başka hesabın aynı sırası | P1 | engelli: test verisi, onay gerekli, erişilebilirlik düzeltmesi |
 | TC-LISTE-010 | Aktif satışta otomatik yenileme, paket değişikliği ve hemen yükseltme | P1 | engelli: test verisi, onay gerekli, erişilebilirlik düzeltmesi |
 | TC-LISTE-011 | Firmaya özel liste talebi gönderme ve talep durumu | P2 | engelli: onay gerekli, erişilebilirlik düzeltmesi |
+| TC-LISTE-012 | Firmaya özel liste talebi: paket seçimi ve ödemeyle açılır, ödeme bırakılınca "Ödeme bekleniyor" | P1 | engelli: onay gerekli |
 
 **Ortak ön koşullar**
 - Test ortamı (apiv3): kullanımdaki test paketi. Emülatör `MF_QA_Pixel` (Türkçe).
@@ -277,3 +278,28 @@ Kimlik öneki: `TC-LISTE`. Katalog, sıra ve paket seçimi, satın alma formu, 1
 - 4: Başlık "Liste talebi"; durum "Yeni" ve "Talebinizi aldık."; "Talep tarihi".
 - 5: Durum "Liste hazır" ve "Listeniz hazır. Paket seçip ödeyin."; "{{n}}. sıra size ayrıldı" ve "Sırayı korumak için {{tarih}} tarihine kadar paket seçip ödeyin." Fiyat yoksa "Fiyatlar henüz hazır değil."
 - 6: Sınır aşılınca "Çok fazla istek. Lütfen biraz bekleyip tekrar deneyin."
+
+### TC-LISTE-012 · Firmaya özel liste talebi: paket seçimi ve ödemeyle açılır, ödeme bırakılınca "Ödeme bekleniyor"
+
+- **Durum:** Taslak (1.6.7 (256), `a93674e7`): koddan yazıldı, ilk koşuda gözden geçirilecek.
+- **Sürüm:** 1.6.7 (44) ve sonrası (`ef343491`): özel liste talebi artık ödemeyle açılıyor (MF-5669). TC-LISTE-011 bu yüzden baştan yazılmalı; TC-LISTE-004, -008 ve -010 güncellenmeli.
+- **Öncelik:** P1 · **Rol:** Kurum yöneticisi, Hekim · **İlgili risk:** #5
+- **Ön koşul ve test verisi:** Test sunucusunda kurum yöneticisi hesabı. Stripe test kartı 4242 4242 4242 4242.
+- **Teknik:** Durum geçişi: yeni → ödeme bekleniyor → yeni (ödendi) / ödenmedi.
+- **Otomasyon:** Engelli. Engel: onay gerekli (Stripe test ödemesi ve yönetici paneli işlemi).
+
+**Adımlar**
+1. Liste kataloğunun sonundaki "Firmaya özel liste iste"ye dokun.
+2. Hiçbir şey seçmeden "Devam et ve öde"ye dokun.
+3. Kategori, ülke ve sıra seç; "Paket" bölümüne bak; sırayı değiştir.
+4. Paket seç, "Devam et ve öde"; ödeme sayfasını X ile kapat.
+5. "Bekleyen ödemeler"den ödemeyi tamamla.
+6. "Liste sıralamalarım"daki satıra ve ayrıntısına bak.
+
+**Beklenen sonuç**
+- 1: Seçimden önce "Fiyatları görmek için kategori, ülke ve sıra seçin."; ipucu "Ödeme talep açılırken alınır. Talep reddedilirse ücret iade edilir.".
+- 2: Dört alanda "Zorunlu alan." ve "Lütfen işaretli alanları kontrol edin.".
+- 3: Paket kartları fiyatlarıyla gelir; satılamayan paket soluk; sıra değişince fiyatlar yenilenir, geçersiz seçim temizlenir. Paket yoksa "Bu sıra için satılabilir paket yok.".
+- 4: "Liste talebi" ekranında "Ödeme bekleniyor" ve kapanış tarihi; "Bekleyen ödemeler" düğmesi.
+- 5: Durum birkaç saniye içinde kendiliğinden değişir; ipucu "Ekibimiz listenizi hazırlıyor.".
+- 6: Satır alt yazısı "Liste hazırlanıyor"; ayrıntıda "Listeniz hazırlanıyor · N. sıra"; otomatik yenileme ve yükseltme yok.

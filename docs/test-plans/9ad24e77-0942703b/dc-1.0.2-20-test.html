@@ -1,0 +1,171 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DC 1.0.2 (20) Testi</title><style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#14171c;--mut:#5d6672;--line:#e3e6ea;--ok:#0f7a3f;--okbg:#e3f5ea;--pt:#8a5a00;--ptbg:#fff1d6;--bad:#b42318;--badbg:#fde8e6;--na:#5d6672;--nabg:#eceef1;--acc:#2a6fdb;--code:#f0f2f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111418;--card:#1a1e24;--fg:#e8eaed;--mut:#9aa3ad;--line:#2b3138;--ok:#5fd28f;--okbg:#173524;--pt:#f0c060;--ptbg:#3a2e12;--bad:#ff8a80;--badbg:#3d1d1a;--na:#9aa3ad;--nabg:#262b31;--acc:#7aa7ff;--code:#22272e}}
+:root[data-theme=dark]{--bg:#111418;--card:#1a1e24;--fg:#e8eaed;--mut:#9aa3ad;--line:#2b3138;--ok:#5fd28f;--okbg:#173524;--pt:#f0c060;--ptbg:#3a2e12;--bad:#ff8a80;--badbg:#3d1d1a;--na:#9aa3ad;--nabg:#262b31;--acc:#7aa7ff;--code:#22272e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 64px}h1{font-size:24px;margin:0 0 4px}h2.sec{font-size:19px;margin:32px 0 10px}.mut{color:var(--mut)}
+.kpis{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:120px}.kpi b{display:block;font-size:22px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line)}td,th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--mut)}
+.tw{overflow-x:auto}a{color:var(--acc)}.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 10px;white-space:nowrap}.ok{background:var(--okbg);color:var(--ok)}.part{background:var(--ptbg);color:var(--pt)}.bad{background:var(--badbg);color:var(--bad)}.na{background:var(--nabg);color:var(--na)}
+section.issue{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:20px 0}section.issue h2{font-size:18px;margin:6px 0 10px}section.issue ul,section.issue ol{padding-left:20px;margin:8px 0}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}figure{margin:0}figure img{width:100%;border:1px solid var(--line);border-radius:8px;cursor:zoom-in}figcaption{font-size:12px;color:var(--mut);margin-top:4px}
+pre{background:var(--code);padding:12px;border-radius:8px;white-space:pre-wrap;font-size:13px;overflow-x:auto}code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:13px}
+.note{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--pt);border-radius:8px;padding:10px 14px;margin:12px 0}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;padding:16px}#lb img{max-width:100%;max-height:100%}
+</style></head><body><main>
+
+<h1>DoctorCalendar 1.0.2 (20) · test raporu · 11–12 Kasım 2026</h1>
+<div class="mut">DC Android 1.0.2 build 18 → 20 güncellemesiyle gelen yeni özelliklerin ilk koşusu ve MediFinder ↔ DoctorCalendar randevu iptali uçtan uca testi. dev ortamı (apiv3). Bulgular henüz Linear'a açılmadı; her biri temiz şekilde yeniden üretilip onaylandıktan sonra açılacak.</div>
+
+<div class="kpis">
+<div class="kpi"><b>6</b>Bulgu adayı</div>
+<div class="kpi"><b>13</b>Geçti</div>
+<div class="kpi"><b>4</b>Sınanamadı</div>
+<div class="kpi"><b>3</b>Ekibe soru</div>
+</div>
+
+<h2 class="sec">Ortam</h2>
+<div class="tw"><table>
+<tr><th>Rol</th><th>Cihaz</th><th>Uygulama</th><th>Hesap</th></tr>
+<tr><td>Hekim</td><td>emulator-5556 (MF_QA_Play, Android 16)</td><td>DC 1.0.2 (20), Play internal test</td><td>Ayça Ka · Göz Hastalıkları (bağlam "Ayca Pazartesi Test")</td></tr>
+<tr><td>Hasta</td><td>Samsung Galaxy A17 (R5GL65T2LKF, Android 16)</td><td>MF 1.6.7 (256), Play</td><td>Ayca Ka (@ayca-kahasta), kurgusal ABD numarası doğrulanmış</td></tr>
+<tr><td>DC giriş kodu</td><td>emulator-5554 (MF_QA_Pixel)</td><td>MF 1.6.7 (254)</td><td>Ayça Ka; İşletmem › Takvimim tek kullanımlık kodu</td></tr>
+</table></div>
+<p class="mut">DC girişi: Takvimim kodu <code>www.doctorcalendar.com/auth/mf</code> bağlantısıyla DC'ye soğuk başlatmada verildi (test ortamında Takvimim'in açtığı <code>dev.doctorcalendar.com</code> Vercel girişine takılıyor). Paket farkı: <a href="dc-1.0.2-20-diff.md">dc-1.0.2-20-diff.md</a>.</p>
+
+<h2 class="sec">Bulgu adayları</h2>
+
+<section class="issue" id="b1"><span class="pill bad">Bulgu adayı · yüksek</span> <span class="pill na">Ekibe soru</span>
+<h2>"İptal et, haber verme" seçilse de hastaya iptal bildirimi ve push gidiyor</h2>
+<div class="mut">DC 1.0.2 (20) emulator-5556 · MF 1.6.7 (256) telefon · 12 Kasım 2026 · iki kez görüldü</div>
+<ol>
+<li>Hasta MF'den Ayça Ka'ya Muayene talebi gönderir, MF arka plana alınır.</li>
+<li>DC'de randevu onaylanır, "Randevuyu iptal et" › <b>"İptal et, haber verme"</b> seçilir.</li>
+<li>DC: "Randevu iptal edildi · Hastaya mesaj gönderilmedi."</li>
+</ol>
+<p><b>Beklenen:</b> hasta iptalden haberdar edilmez (ya da en azından seçeneğin neyi kapsadığı açık yazar).<br>
+<b>Gerçekleşen:</b> hastanın telefonuna ~7 sn sonra <b>"Randevunuz iptal edildi · Uzm. Dr. Ayça Katest · 15.11.2026 11:30"</b> push'u geldi; MF Gelen Kutusu › Bildirimler'de de aynı kayıt var. 10:30 randevusunda da uygulama içi bildirim düştü. "Haber ver" seçeneğiyle aradaki fark hasta tarafında görünmüyor.</p>
+<p class="mut">Soru: seçenek yalnız SMS/e-postayı mı kapsıyor? Öyleyse pencere metni bunu söylemeli; değilse push ve MF bildirimi de durmalı.</p>
+<pre>Telefon bildirimleri (dumpsys notification, MF):
+11:03:27  Randevunuz onaylandı   · Uzm. Dr. Ayça Katest · 15.11.2026 11:30
+11:03:34  Randevunuz iptal edildi · Uzm. Dr. Ayça Katest · 15.11.2026 11:30   ← "haber verme" ile iptal</pre>
+<div class="shots">
+<figure><img loading="lazy" src="dc-1.0.2-20-test/iptal-penceresi.jpg" alt="İptal penceresi"><figcaption>Yeni iptal penceresi: üç seçenek</figcaption></figure>
+<figure><img loading="lazy" src="dc-1.0.2-20-test/iptal-haber-verme.jpg" alt="Hastaya mesaj gönderilmedi"><figcaption>DC: "Hastaya mesaj gönderilmedi."</figcaption></figure>
+<figure><img loading="lazy" src="dc-1.0.2-20-test/hasta-bildirimler.jpg" alt="Hasta bildirimleri"><figcaption>Hasta: 10:30 için de "Randevunuz iptal edildi"</figcaption></figure>
+</div></section>
+
+<section class="issue" id="b2"><span class="pill bad">Bulgu adayı · yüksek</span> <span class="pill na">Yeniden üretilemedi</span>
+<h2>Profil birleştirmede boş DC değeri önerilen değer olarak seçili geliyor</h2>
+<div class="mut">DC 1.0.2 (20) · Ayarlar › Medifinder › Profil birleştirme · 11 Kasım 2026</div>
+<ol>
+<li>DC › Ayarlar › Medifinder: "DoctorCalendar ve MediFinder profilinizde 1 alan farklı" › "Farkları gör".</li>
+<li>Alan "Diller": "DoctorCalendar:" yanında değer yok; "MediFinder: Fransızca, Arapça, Portekizce…" (14 dil).</li>
+</ol>
+<p><b>Beklenen:</b> dolu değer (MF'deki 14 dil) önerilir; boş değer "(boş)" diye gösterilir.<br>
+<b>Gerçekleşen:</b> önerilen ve seçili gelen değer DC'nin <b>boş</b> değeri. "Birleştir"e basılırsa MF'deki dil listesinin silinmesi beklenir (basılmadı). MF değeri satırı üçüncü satırda kesiliyor.</p>
+<p class="mut">Profil ve kanallar ekranından profil kaydedilince fark kalmadı ve kart kayboldu; bu hesapta yeniden üretilemiyor. Dilleri boş bir DC hesabıyla yeniden denenmeli.</p>
+<div class="shots">
+<figure><img loading="lazy" src="dc-1.0.2-20-test/birlestirme-bos-oneri.jpg" alt="Birleştirme ekranı"><figcaption>Boş "DoctorCalendar:" seçili</figcaption></figure>
+<figure><img loading="lazy" src="dc-1.0.2-20-test/mf-bagli.jpg" alt="Medifinder bağlı"><figcaption>"Bağlı" ve "1 alan farklı"</figcaption></figure>
+</div></section>
+
+<section class="issue" id="b3"><span class="pill part">Bulgu adayı · orta</span>
+<h2>Değerlendirmeler: özette 1 yorum var, listede ve dağılımda yok</h2>
+<div class="mut">DC 1.0.2 (20) · Ayarlar › Medifinder › Değerlendirmeler · 11 Kasım 2026</div>
+<p><b>Gerçekleşen:</b> özet "4.5 · 1 Değerlendirme" (beş yıldızın beşi dolu), 5–1 dağılımının hepsi 0, varsayılan "4.0+ puan" filtresiyle liste "Henüz değerlendirme yok". "4.0+ puan" filtresine dokununca menü açılmıyor. MF API: <code>rating.overall 4.5</code>, <code>review_count 1</code>.<br>
+<b>Beklenen:</b> 4.5 puanlı yorum listede ve dağılımda görünür; filtre seçilebilir. Yorum görünmediği için yeni "Bildir" akışı sınanamadı.</p>
+<div class="shots"><figure><img loading="lazy" src="dc-1.0.2-20-test/degerlendirmeler.jpg" alt="Değerlendirmeler"><figcaption>4.5 · 1 değerlendirme, liste boş</figcaption></figure></div>
+</section>
+
+<section class="issue" id="b4"><span class="pill part">Bulgu adayı · orta</span>
+<h2>Hekim adı DC'de ve hastaya giden metinlerde "Uzm. Dr. Ayça Katest"</h2>
+<div class="mut">DC randevu formu, randevu ayrıntısı · MF hasta Randevular, bildirimler, push</div>
+<p>MF profilinde, DC ana sayfada ve Ayarlar'da ad "Ayça Ka". DC randevu formundaki Doktor alanı, müsaitlik API'sindeki <code>display_name</code>, hastanın Randevular kartı, uygulama içi bildirimler ve push metinleri "Uzm. Dr. Ayça Katest". Hasta, profilde gördüğünden farklı bir ad görüyor. Yeni sürümde ad "MediFinder'da belgeyle doğrulanır" deniyor; DC'deki eski ad eşitlenmemiş görünüyor.</p>
+<div class="shots">
+<figure><img loading="lazy" src="dc-1.0.2-20-test/randevu-formu-katest.jpg" alt="Randevu formu"><figcaption>DC formu: "Uzm. Dr. Ayça Katest"</figcaption></figure>
+<figure><img loading="lazy" src="dc-1.0.2-20-test/hasta-liste-onaylandi.jpg" alt="Hasta Randevular"><figcaption>Hasta: aynı ad, başlık "Consultation"</figcaption></figure>
+</div></section>
+
+<section class="issue" id="b5"><span class="pill part">Bulgu adayı · orta</span> <span class="pill na">Soru 13 ile aynı</span>
+<h2>Hastanın Randevular listesi iptal edilen randevuyu eski durumla gösteriyor</h2>
+<div class="mut">MF 1.6.7 (256) telefon · Sen › Randevular · 12 Kasım 2026</div>
+<ul>
+<li>10:00 randevusu DC'de 10:45:59'da iptal edildi; 10:48'de "Tümünü gör" dahil "Onaylandı" görünüyordu, ~6 dk sonra listeden düştü.</li>
+<li>10:30 randevusu onaylanıp iptal edildiği hâlde 10:51'de <b>"Yanıt bekliyor"</b> görünüyordu.</li>
+<li>Aynı anda Bildirimler'de doğru sıra vardı ("onaylandı" → "iptal edildi"); müsaitlik API'sinde iki saat de boşalmıştı. Sorun MF listesinin önbelleği.</li>
+</ul>
+<div class="shots">
+<figure><img loading="lazy" src="dc-1.0.2-20-test/hasta-liste-onaylandi.jpg" alt="Onaylandı"><figcaption>İptalden 3 dk sonra "Onaylandı"</figcaption></figure>
+<figure><img loading="lazy" src="dc-1.0.2-20-test/hasta-liste-yanit-bekliyor.jpg" alt="Yanıt bekliyor"><figcaption>İptal edilmiş 10:30: "Yanıt bekliyor"</figcaption></figure>
+</div></section>
+
+<section class="issue" id="b6"><span class="pill part">Bulgu adayı · düşük</span>
+<h2>Metin ve tutarlılık sorunları</h2>
+<ul>
+<li><b>Hasta randevu başlıkları İngilizce:</b> "Consultation" (Muayene), "Follow-up" (Kontrol). Hizmet API'si (<code>/practitioner/ayca-ka/booking/services/</code>) adları İngilizce döndürüyor; profil kartında Türkçe.</li>
+<li><b>Push grup özeti İngilizce:</b> "MediFinder · 11 new messages".</li>
+<li><b>DC yerel uyarılarında düğme İngilizce:</b> "Profil kaydedildi · OK", "Randevu iptal edildi · OK".</li>
+<li><b>En erken randevu uyarısı:</b> randevu formunda saat seçilmeden kırmızı "Hastalar en erken 2 s sonrasına randevu alabilir; panelden bu kuralın dışında randevu veriyorsunuz." çıkıyor; "2 s" kısaltması belirsiz (saat/saniye).</li>
+<li><b>Konum:</b> MF aramasında Ayça Ka "Bamyan, Afganistan", profilde ve randevu kartında "İzmir, Türkiye".</li>
+<li><b>DC:</b> menüde "Medifinder" (ekran içinde "MediFinder"); "Randevular" sekmesinin başlığı "Hastalar"; Ayarlar araması bölüm adlarını bulmuyor ("Klinik" › "Ayar bulunamadı"); boş kanalla "Ekle" uyarısız hiçbir şey yapmıyor; durum geçmişinde iki iptal aynı yazıyor (hastaya haber verilip verilmediği yok); yeni talep listeye gün değiştirilmeden gelmedi.</li>
+</ul>
+<div class="shots">
+<figure><img loading="lazy" src="dc-1.0.2-20-test/randevu-formu-uyari.jpg" alt="En erken uyarı"><figcaption>"2 s" uyarısı, saat seçilmeden</figcaption></figure>
+<figure><img loading="lazy" src="dc-1.0.2-20-test/profil-kaydedildi.jpg" alt="OK düğmesi"><figcaption>"Profil kaydedildi · OK"</figcaption></figure>
+<figure><img loading="lazy" src="dc-1.0.2-20-test/ayar-arama.jpg" alt="Ayar arama"><figcaption>"Klinik" araması boş</figcaption></figure>
+</div></section>
+
+<h2 class="sec">Geçenler</h2>
+<div class="tw"><table>
+<tr><th>Kontrol</th><th>Sonuç</th><th>Not</th></tr>
+<tr><td>DC 18 → 20 güncellemesi (telefon ve MF_QA_Play, Play)</td><td><span class="pill ok">Geçti</span></td><td>base.apk SHA-256 iki cihazda aynı</td></tr>
+<tr><td>Takvimim koduyla DC girişi</td><td><span class="pill ok">Geçti</span></td><td>"Merhaba, Ayça Ka"; yeni "MediFinder · Bugün gelen" kartı</td></tr>
+<tr><td>Ayarlar › Medifinder bağ durumu</td><td><span class="pill ok">Geçti</span></td><td>"Bağlı"</td></tr>
+<tr><td>Biyografi DC → MF eşitlemesi</td><td><span class="pill ok">Geçti</span></td><td>Yazılan metin ve silinmesi MF API'sine anında geçti</td></tr>
+<tr><td>Fotoğraf ve diller MF'den geliyor</td><td><span class="pill ok">Geçti</span></td><td>14 dil, API ile aynı</td></tr>
+<tr><td>Kanal ekleme ve silme</td><td><span class="pill ok">Geçti</span></td><td>12 kanal türü; silmede onay penceresi</td></tr>
+<tr><td>Randevu formunda "Başlık (isteğe bağlı)"</td><td><span class="pill ok">Geçti</span></td><td>Kaydedilmedi</td></tr>
+<tr><td>MF talebi DC'de: kaynak, talep no, hasta e-postası</td><td><span class="pill ok">Geçti</span></td><td>5 Kasım F3 eksikleri giderilmiş</td></tr>
+<tr><td>İptal penceresinde haber ver / verme seçimi</td><td><span class="pill ok">Geçti</span></td><td>Seçime göre doğru DC mesajı</td></tr>
+<tr><td>İptal edilen saat yeniden açılıyor</td><td><span class="pill ok">Geçti</span></td><td>Dört randevu, API'de dördü de boş</td></tr>
+<tr><td>İptal edilen randevu günlük sayaca girmiyor</td><td><span class="pill ok">Geçti</span></td><td>F18 düzelmiş görünüyor</td></tr>
+<tr><td>Onay push'u (MF arka planda)</td><td><span class="pill ok">Geçti</span></td><td>~4 sn; MF öndeyken sistem bildirimi gösterilmiyor, uygulama içine düşüyor</td></tr>
+<tr><td>"Haber ver" ile iptal push'u</td><td><span class="pill ok">Geçti</span></td><td>Anında</td></tr>
+</table></div>
+<div class="shots">
+<figure><img loading="lazy" src="dc-1.0.2-20-test/dc-ana-sayfa.jpg" alt="DC ana sayfa"><figcaption>DC 20 ana sayfa</figcaption></figure>
+<figure><img loading="lazy" src="dc-1.0.2-20-test/kanal-eklendi.jpg" alt="Kanal eklendi"><figcaption>Web sitesi kanalı eklendi</figcaption></figure>
+<figure><img loading="lazy" src="dc-1.0.2-20-test/hasta-talep-iletildi.jpg" alt="Talep iletildi"><figcaption>MF: talep iletildi</figcaption></figure>
+<figure><img loading="lazy" src="dc-1.0.2-20-test/dc-talep-ayrinti.jpg" alt="DC talep ayrıntısı"><figcaption>DC: kaynak ve talep no</figcaption></figure>
+<figure><img loading="lazy" src="dc-1.0.2-20-test/iptal-haber-ver.jpg" alt="Hastaya haber verildi"><figcaption>"Hastaya iptal mesajı gönderildi."</figcaption></figure>
+</div>
+
+<h2 class="sec">Sınanamayanlar</h2>
+<div class="tw"><table>
+<tr><th>Özellik</th><th>Neden</th></tr>
+<tr><td>Klinik bağlama, sahiplik devri, üyeye takvim açma</td><td>Bu bağlamda Roller/Ekip ekranı yok; DC'de kurum yöneticisi ya da sahibi hesap gerekiyor</td></tr>
+<tr><td>Ekip daveti (<code>/invite/…</code>)</td><td>Yönetici hesabı gerekiyor. Manifest yalnız <code>/auth/mf</code> yolunu sahipleniyor; https davet bağlantısı uygulamayı açmayabilir</td></tr>
+<tr><td>Yorum bildirme</td><td>Yorum listede görünmüyor (bulgu 3)</td></tr>
+<tr><td>Takipler kartı, doktor notu, katılımcılar, "Yalnızca ben"</td><td>Bu turda bakılmadı; katılımcı ve gizli seçenekleri tek üyeli bağlamda görünmüyor</td></tr>
+</table></div>
+
+<h2 class="sec">Ekibe sorular</h2>
+<ol>
+<li>"İptal et, haber verme" neyi kapsıyor: SMS/e-posta mı, push ve MF bildirimi de mi? (bulgu 1)</li>
+<li>Klinik seçicide yalnız "Ayca Pazartesi Test" var; hekimin kendi takvimi seçenek değil. 8 Kasım'da DC "Ayça Ka · Göz Hastalıkları" olarak açılıyordu. Beklenen bu mu?</li>
+<li>Hasta Randevular listesi iptalden sonra 5–6 dk eski durumu gösteriyor (9 Kasım'daki soru 13); push ya da bildirim gelince liste yenilenmeli mi?</li>
+</ol>
+
+<div class="note"><b>Not:</b> emulator-5554'e adb ile kurulan DC 20 Play lisans kontrolüne takılıyor ("Something went wrong… Google Play"); o imajda Google hesabı yok. DC testleri MF_QA_Play'de koşuldu.
+<div class="shots"><figure><img loading="lazy" src="dc-1.0.2-20-test/lisans-hatasi-5554.jpg" alt="Lisans hatası"><figcaption>emulator-5554 lisans hatası</figcaption></figure>
+<figure><img loading="lazy" src="dc-1.0.2-20-test/klinik-sec.jpg" alt="Klinik seç"><figcaption>Klinik seçicide tek seçenek</figcaption></figure></div></div>
+
+<h2 class="sec">Temizlik</h2>
+<p>15 Kasım 10:00, 10:30, 11:00, 11:30 test randevuları iptal edildi, saatler API'de yeniden boş. Test biyografisi ve test kanalı silindi; randevu formu kaydedilmedi; profil birleştirmesi yapılmadı. Telefonda MF hasta hesabıyla açık.</p>
+
+</main>
+<div id="lb" onclick="this.style.display='none'"><img alt=""></div>
+<script>document.querySelectorAll('figure img').forEach(function(m){m.onclick=function(){var l=document.getElementById('lb');l.querySelector('img').src=m.src;l.style.display='flex'}})</script>
+</body></html>
