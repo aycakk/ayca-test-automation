@@ -10,6 +10,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { caseLabel } from './since.mjs';
 
+// A case id: TC-<AREA>-<n> (MediFinder) or with more parts, TC-DC-AYAR-001
+// (a project's prefix first). CASE_ID_SOURCE is for patterns built around it.
+export const CASE_ID_SOURCE = 'TC-[A-Z]+(?:-[A-Z]+)*-\\d+';
+export const CASE_ID = new RegExp(`^${CASE_ID_SOURCE}$`);
+const HEADING_ID = new RegExp(`^### (${CASE_ID_SOURCE})`);
+export const caseIdOf = section => section.match(HEADING_ID)?.[1] ?? null;
+
 export const AUTOMATION_STATES = ['Otomatik', 'Kısmen', 'Yazılabilir', 'Engelli', 'Elle kalır'];
 export const BLOCKERS = ['erişilebilirlik düzeltmesi', 'gerçek cihaz', 'test hesabı', 'test verisi', 'e-posta kodu', 'onay gerekli'];
 
@@ -48,7 +55,7 @@ export const readCases = root => {
       const md = fs.readFileSync(path.join(dir, file), 'utf8');
       const fallback = fileLabel(md);
       return caseSections(md).map(section => ({
-        id: section.match(/^### (TC-[A-Z]+-\d+)/)?.[1] ?? null,
+        id: caseIdOf(section),
         file,
         section,
         automation: automationOf(section.match(/\*\*Otomasyon:\*\*(.*)/)?.[1] ?? ''),

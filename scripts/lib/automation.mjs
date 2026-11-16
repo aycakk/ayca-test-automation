@@ -18,8 +18,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readJson, writeJson } from './plans.mjs';
 import { statusOf, summaryResult } from './runs.mjs';
+import { CASE_ID } from './cases.mjs';
 
-export const CASE_ID = /^TC-[A-Z]+-\d+$/;
+export { CASE_ID };
 // queued: not started; working: on a step; automated: the flow passes (or
 // covers part of the case: note says what stays manual); waiting: needs the
 // tester's answer (note); skipped: not writable after all (note); failed: no

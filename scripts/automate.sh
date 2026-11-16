@@ -18,7 +18,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 [[ $# -gt 0 ]] || { sed -n '14p' "$0" >&2; exit 1; }
 for id in "$@"; do
-  [[ "$id" =~ ^TC-[A-Z]+-[0-9]+$ ]] || { echo "Geçersiz senaryo kimliği: $id" >&2; exit 1; }
+  [[ "$id" =~ ^TC-[A-Z]+(-[A-Z]+)*-[0-9]+$ ]] || { echo "Geçersiz senaryo kimliği: $id" >&2; exit 1; }
 done
 
 CLAUDE="$ROOT/scripts/claude.sh"

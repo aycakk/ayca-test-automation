@@ -19,6 +19,8 @@ const withFakes = run => {
   try {
     fs.mkdirSync(path.join(root, 'scripts', 'lib'), { recursive: true });
     fs.copyFileSync(path.join(SCRIPTS, 'lib', 'platform.sh'), path.join(root, 'scripts', 'lib', 'platform.sh'));
+    // platform.sh reads the app's definition next to it (projects/<id>/project.json).
+    fs.cpSync(path.join(SCRIPTS, '..', 'projects'), path.join(root, 'projects'), { recursive: true });
     fs.mkdirSync(bin);
     const fake = (name, body) => fs.writeFileSync(path.join(bin, name), `#!/bin/bash\necho "${name} $*" >>"${calls}"\n${body}\n`, { mode: 0o755 });
     fake('curl', 'exit "${CURL_EXIT:-0}"');

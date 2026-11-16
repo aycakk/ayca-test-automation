@@ -32,7 +32,7 @@ import {
 } from './lib/app.mjs';
 import { flowLabel } from './lib/since.mjs';
 import { flowTexts, caseTexts, hasText } from './lib/texts.mjs';
-import { readCases } from './lib/cases.mjs';
+import { CASE_ID, readCases } from './lib/cases.mjs';
 import { inUsePackage, libraryPackages } from './lib/plans.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -134,7 +134,7 @@ switch (command) {
     const what = args[0];
     if (!what) usage();
     const at = reference();
-    if (/^TC-[A-Z]+-\d+$/.test(what)) {
+    if (CASE_ID.test(what)) {
       const item = readCases(ROOT).find(entry => entry.id === what) ?? fail(`${what} docs/test-cases içinde yok.`);
       const quoted = caseTexts(item.section);
       const texts = newerTexts(quoted, baseline(), at);

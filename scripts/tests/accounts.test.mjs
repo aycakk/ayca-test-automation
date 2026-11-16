@@ -113,3 +113,31 @@ test('exportLines survive the shell with any password, and the CLI exports a run
     assert.ok(first.id);
   });
 });
+
+// A second app with roles of its own; its accounts share the file with MediFinder's.
+const OTHER = { id: 'diger', name: 'Diğer', roles: [{ key: 'expert', name: 'uzman', match: 'uzman' }, { key: 'customer', name: 'müşteri', match: 'müşteri' }] };
+
+test("each project sees only its own accounts, and a write to one never drops another's", () => {
+  withStore(file => {
+    const patient = saveAccount(file, { env: 'test', role: 'patient', email: 'hasta@example.com', password: '1' });
+    const expert = saveAccount(file, { env: 'test', role: 'expert', email: 'uzman@example.com', password: '2' }, OTHER);
+    assert.deepEqual(readAccounts(file).map(item => item.id), [patient.id]);
+    assert.deepEqual(readAccounts(file, OTHER).map(item => item.id), [expert.id]);
+    assert.equal(readAccounts(file, OTHER)[0].project, 'diger');
+    // An account written before projects has none: it is MediFinder's.
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    delete raw.accounts[0].project;
+    fs.writeFileSync(file, JSON.stringify(raw));
+    assert.deepEqual(readAccounts(file).map(item => item.id), [patient.id]);
+    // Roles are the project's; the same e-mail in another project is another account.
+    assert.throws(() => saveAccount(file, { env: 'test', role: 'patient', email: 'x@example.com', password: '3' }, OTHER), /Rol uzman ya da müşteri olmalı/);
+    saveAccount(file, { env: 'test', role: 'expert', email: 'hasta@example.com', password: '4' }, OTHER);
+    // One project's id is unknown to the other's changes.
+    assert.throws(() => removeAccount(file, expert.id), /bulunamadı/);
+    assert.throws(() => makeDefault(file, patient.id, OTHER), /bulunamadı/);
+    removeAccount(file, patient.id);
+    assert.equal(readAccounts(file).length, 0);
+    assert.equal(readAccounts(file, OTHER).length, 2);
+    assert.deepEqual(Object.keys(pickAccounts(readAccounts(file, OTHER), 'test', parseChoice(`expert=${expert.id},patient=${patient.id}`, OTHER), OTHER)), ['expert']);
+  });
+});

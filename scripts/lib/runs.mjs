@@ -3,27 +3,14 @@
 // reports/<date>_<time>-[<env>-]<kind>, the kinds' Turkish names, the app's
 // areas, and the result line of summary.md.
 
-// The app's areas, in the order the dashboard shows them. An area's automated
-// flows live in maestro/flows/<key>/ and its written manual cases in
+import { DEFAULT_PROJECT, areaNames, projectById } from './projects.mjs';
+
+// MediFinder's areas, in the order the dashboard shows them (projects/
+// medifinder/project.json; a project's own are in its definition). An area's
+// automated flows live in maestro/flows/<key>/ and its written manual cases in
 // docs/test-cases/<cases>; docs/areas.md maps each to the app's code.
-export const AREAS = [
-  { key: 'onboarding', name: 'Açılış', icon: 'phone', cases: 'onboarding.md' },
-  { key: 'auth', name: 'Giriş ve oturum', icon: 'key', cases: 'auth-session.md' },
-  { key: 'home', name: 'Ana sayfa', icon: 'home', cases: 'home.md' },
-  { key: 'search', name: 'Arama ve keşif', icon: 'search', cases: 'search.md' },
-  { key: 'profile', name: 'Uzman profili', icon: 'idCard', cases: 'profile.md' },
-  { key: 'community', name: 'Topluluk', icon: 'users', cases: 'community.md' },
-  { key: 'quote', name: 'Teklif ve Talebim', icon: 'quote', cases: 'my-request-quote.md' },
-  { key: 'messaging', name: 'Mesajlar', icon: 'mail', cases: 'messaging.md' },
-  { key: 'notifications', name: 'Bildirim ve bağlantılar', icon: 'bell', cases: 'notifications-deeplinks.md' },
-  { key: 'payments', name: 'Ödeme ve abonelik', icon: 'card', cases: 'payments-subscription.md' },
-  { key: 'list-sales', name: 'Liste satışı', icon: 'listSales', cases: 'list-sales.md' },
-  { key: 'leads', name: 'Lead havuzu', icon: 'leads', cases: 'lead-pool.md' },
-  { key: 'roles', name: 'Roller ve ekip', icon: 'team', cases: 'roles-permissions.md' },
-  { key: 'account', name: 'Hesap ve ayarlar', icon: 'settings', cases: 'profile-settings.md' },
-  { key: 'emergency', name: 'Acil durum', icon: 'emergency', cases: 'emergency.md' },
-];
-export const AREA_NAMES = Object.fromEntries(AREAS.map(area => [area.key, area.name]));
+export const AREAS = projectById(DEFAULT_PROJECT).areas;
+export const AREA_NAMES = areaNames(projectById(DEFAULT_PROJECT));
 
 // Report folder suffixes (reports/<date>_<time>-[<env>-]<kind>) and their names.
 export const KIND_LABELS = {

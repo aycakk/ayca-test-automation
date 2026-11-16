@@ -27,7 +27,7 @@ import {
   planFlowEntries,
   automatedCases,
 } from '../scripts/lib/plans.mjs';
-import { automationOf, caseSections, fileLabel, sectionLabel } from '../scripts/lib/cases.mjs';
+import { CASE_ID, CASE_ID_SOURCE, automationOf, caseIdOf, caseSections, fileLabel, sectionLabel } from '../scripts/lib/cases.mjs';
 import { flowLabel, packageHas, missingReason } from '../scripts/lib/since.mjs';
 import { envValue, platformOf, platformInfo, INSTALLED_ID } from '../scripts/lib/platform.mjs';
 import { StoreError, playDownload, playMissing, playReleases, storeConfig, testflightBuilds, testflightMissing } from '../scripts/lib/store.mjs';
@@ -36,23 +36,31 @@ import { automationView } from '../scripts/lib/automation.mjs';
 import { KIND_LABELS as CRASH_LABELS, androidEvents, readCrashes, readSystemCrashes } from '../scripts/lib/crashes.mjs';
 import { reruns } from '../scripts/lib/rerun.mjs';
 import { findTestDir, readSteps, walkFiles } from '../scripts/lib/steps.mjs';
-import { AREAS, AREA_NAMES, KIND_LABELS, RUN_ID, statusOf, summaryResult } from '../scripts/lib/runs.mjs';
+import { KIND_LABELS, RUN_ID, statusOf, summaryResult } from '../scripts/lib/runs.mjs';
+import { areaNames, caseRolePatterns, projectDir, projectOf, roleKeys, roleNames } from '../scripts/lib/projects.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// iOS simulator or Android phone, from .env (scripts/lib/platform.mjs); read
-// once: after changing PLATFORM, restart the dashboard (scripts/dashboard.sh restart).
-const PLATFORM = platformOf(ROOT);
+// The app under test (PROJECT in .env, default medifinder; its definition is
+// projects/<id>/project.json, scripts/lib/projects.mjs) and the iOS simulator
+// or Android phone, from .env (scripts/lib/platform.mjs); read once: after
+// changing either, restart the dashboard (scripts/dashboard.sh restart).
+const PROJECT = projectOf(ROOT);
+const PLATFORM = platformOf(ROOT, PROJECT);
 const PORT = Number(process.env.PANEL_PORT) || 4747;
 const PUBLIC_DIR = path.join(ROOT, 'dashboard', 'public');
-const REPORTS_DIR = path.join(ROOT, 'reports');
+const REPORTS_DIR = projectDir(ROOT, PROJECT, 'reports');
 const NIGHTLY_DIR = path.join(REPORTS_DIR, 'nightly');
-const FLOWS_DIR = path.join(ROOT, 'maestro', 'flows');
+const FLOWS_DIR = projectDir(ROOT, PROJECT, 'flows');
 const PANEL_DIR = path.join(ROOT, 'build', 'panel');
 // Per port, so a second dashboard (another port) never adopts this one's run.
 const CURRENT_FILE = path.join(PANEL_DIR, PORT === 4747 ? 'current.json' : `current-${PORT}.json`);
 const LOCKS = { simulator: '.simulator.lock', build: '.build.lock', nightly: '.nightly.lock' };
-const ROLES = ['patient', 'practitioner', 'provider-admin', 'provider-member'];
-const ROLE_NAMES = { patient: 'hasta', practitioner: 'hekim', 'provider-admin': 'kurum yöneticisi', 'provider-member': 'kurum üyesi' };
+// The project's account roles and areas (an area's flows in FLOWS_DIR/<key>/,
+// its written cases in CASES_DIR/<cases>).
+const ROLES = roleKeys(PROJECT);
+const ROLE_NAMES = roleNames(PROJECT);
+const AREAS = PROJECT.areas;
+const AREA_NAMES = areaNames(PROJECT);
 // The scripts need Homebrew's tools and a UTF-8 locale; the launcher app starts us with neither.
 const CHILD_ENV = {
   ...process.env,
@@ -85,7 +93,7 @@ const ACTIONS = {
   'build-prod': { label: 'Canlı test paketi', script: BUILD_SCRIPT, args: ['prod'], takesCommit: true, needsCommit: true },
 };
 
-const CASES_DIR = path.join(ROOT, 'docs', 'test-cases');
+const CASES_DIR = projectDir(ROOT, PROJECT, 'cases');
 
 const NIGHTLY_ID = /^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})$/;
 
@@ -134,8 +142,9 @@ const stamp = () => {
 // itself or through another subflow (sign-in, sign-up, the form errors). The
 // iPhone's TestFlight app cannot be reset, so its welcome screen never comes
 // back: such a flow cannot run there.
-const WELCOME_SUBFLOW = path.join(ROOT, 'maestro', 'subflows', 'open-welcome.yaml');
+const WELCOME_SUBFLOW = PROJECT.welcomeSubflow ? path.join(ROOT, ...PROJECT.welcomeSubflow.split('/')) : null;
 const startsAtWelcome = (file, seen = new Set()) => {
+  if (!WELCOME_SUBFLOW) return false;
   if (file === WELCOME_SUBFLOW) return true;
   if (seen.has(file)) return false;
   seen.add(file);
@@ -246,7 +255,7 @@ const isActive = () => {
 const requirePhone = () => {
   if (PLATFORM.key !== 'android') throw new HttpError(400, "Telefonda çalıştırma yalnız Android'de var.");
   if (!phoneValue.connected) throw new HttpError(409, 'Telefon bağlı değil: kabloyu ve USB hata ayıklamayı kontrol et.');
-  if (!phoneValue.installed) throw new HttpError(409, phoneValue.checking ? 'Telefondaki uygulama okunuyor; birkaç saniye sonra yeniden dene.' : 'Telefonda MediFinder kurulu değil.');
+  if (!phoneValue.installed) throw new HttpError(409, phoneValue.checking ? 'Telefondaki uygulama okunuyor; birkaç saniye sonra yeniden dene.' : `Telefonda ${PROJECT.name} kurulu değil.`);
 };
 
 // ── Run targets ──────────────────────────────────────────────────────────
@@ -276,8 +285,8 @@ const resolveTarget = target => {
   if (source === 'installed') {
     if (!app?.installed) {
       throw new HttpError(409, device === 'physical'
-        ? 'Telefonda MediFinder kurulu değil ya da henüz okunmadı.'
-        : 'Emülatördeki uygulama okunamadı: emülatör kapalı ya da üzerinde MediFinder yok.');
+        ? `Telefonda ${PROJECT.name} kurulu değil ya da henüz okunmadı.`
+        : `Emülatördeki uygulama okunamadı: emülatör kapalı ya da üzerinde ${PROJECT.name} yok.`);
     }
     return { platform: 'android', device, source, serial, env: app.env === 'test' ? 'test' : 'prod', arg: 'installed', childEnv: { ANDROID_SERIAL: serial } };
   }
@@ -652,7 +661,7 @@ const readInfo = (dir, file = 'build-info.txt') => {
 // package carries its platform, and the run form can install either (an APK on
 // an Android device, a simulator app on the iOS simulator). PLATFORM stays the
 // platform of the nightly run, the test plans and requests without a target.
-const LIBRARIES = Object.fromEntries(['android', 'ios'].map(key => [key, platformInfo(ROOT, key)]));
+const LIBRARIES = Object.fromEntries(['android', 'ios'].filter(key => PROJECT.platforms[key]).map(key => [key, platformInfo(ROOT, key, PROJECT)]));
 const PACKAGE_ENVS = ['test', 'prod'];
 const PACKAGE_ID = /^([0-9a-f]{8}|play-\d+)$/;
 const platformKey = value => (value === 'ios' || value === 'android' ? value : PLATFORM.key);
@@ -860,10 +869,14 @@ const copyFromPhone = () => {
 // (xcrun simctl), the Android emulator MF_QA_Pixel (adb), a physical iPhone
 // paired with this Mac (xcrun devicectl, with the MediFinder build installed
 // on it once it is connected) and the physical Android phone (phoneValue).
-const IOS_SIM_NAME = 'MF QA iPhone 17';
-const IOS_BUNDLE_ID = 'com.medifinder.dev';
+const IOS_SIM_NAME = PROJECT.platforms.ios?.simulator ?? null;
+const IOS_BUNDLE_ID = PROJECT.platforms.ios?.appId ?? null;
+// The app's process in the simulator's log ("MediFinder[1234]: …").
+const IOS_PROCESS = PROJECT.platforms.ios?.processName ?? PROJECT.name;
+const IOS_LOG_PREFIX = new RegExp(`^.*?(${IOS_PROCESS.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\[\\d+\\]|ReportCrash\\[\\d+\\]|osanalyticshelper\\[\\d+\\]): `);
 const EMULATOR_SERIAL = String(PLATFORM.serial ?? '').startsWith('emulator-') ? PLATFORM.serial : 'emulator-5554';
-const EMULATOR_AVD = path.join(os.homedir(), '.android', 'avd', 'MF_QA_Pixel.avd');
+const EMULATOR_AVD_NAME = PROJECT.platforms.android?.avd ?? 'MF_QA_Pixel';
+const EMULATOR_AVD = path.join(os.homedir(), '.android', 'avd', `${EMULATOR_AVD_NAME}.avd`);
 const ANDROID_SDK = process.env.ANDROID_HOME || '/opt/homebrew/share/android-commandlinetools';
 // The emulator's Android version, also while it is off: its system image's
 // build.prop (the image the AVD's config.ini names), e.g. "Android 16".
@@ -923,7 +936,7 @@ const pollEmulator = () =>
       done();
       emulatorValue = {
         serial: EMULATOR_SERIAL,
-        avd: 'MF_QA_Pixel',
+        avd: EMULATOR_AVD_NAME,
         exists: fs.existsSync(EMULATOR_AVD),
         os: emulatorOs(),
         connected: !error && String(stdout).trim() === 'device',
@@ -1030,7 +1043,7 @@ const iphoneMissing = phone => {
   if (!phone.connected) return 'iPhone bağlı değil: kabloyla bağla ve kilidini aç';
   if (phone.locked) return 'iPhone kilitli: kilidini aç ve açık tut (Ayarlar › Ekran ve Parlaklık › Otomatik Kilit › Asla)';
   if (phone.developerMode === 'disabled') return "iPhone'da Geliştirici Modu kapalı: Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu";
-  if (!phone.app) return "iPhone'da MediFinder yok: TestFlight'tan kur";
+  if (!phone.app) return `iPhone'da ${PROJECT.name} yok: TestFlight'tan kur`;
   if (!fs.existsSync(RUNNER_BIN)) return 'maestro-runner kurulu değil (docs/how-to-run.md, "maestro-runner")';
   if (!envValue(ROOT, 'IOS_TEAM_ID') || !envValue(ROOT, 'IOS_AGENT_BUNDLE_ID')) {
     return ".env'de IOS_TEAM_ID ya da IOS_AGENT_BUNDLE_ID yok: Rehber'in \"Fiziksel iPhone'da otomatik test\" bölümü";
@@ -1467,8 +1480,8 @@ const appActivity = (testDir, steps) => {
   const crashes = [];
   const urlByTask = new Map();
   for (const line of text.split('\n')) {
-    const crashLine = /ReportCrash|osanalyticshelper/.test(line) && line.includes('MediFinder');
-    if (!line.includes(' MediFinder[') && !crashLine) continue;
+    const crashLine = /ReportCrash|osanalyticshelper/.test(line) && line.includes(IOS_PROCESS);
+    if (!line.includes(` ${IOS_PROCESS}[`) && !crashLine) continue;
     const task = line.match(/Task <([0-9A-F-]{36})>/)?.[1];
     const url = line.match(/https?:\/\/[^\s,>"']+/)?.[0];
     if (task && url && !urlByTask.has(task)) urlByTask.set(task, url.replace(/[?#].*$/, ''));
@@ -1482,7 +1495,7 @@ const appActivity = (testDir, steps) => {
       }
     } else if (crashLine || /Unhandled JS Exception|RCTFatal|Terminating app|SIGABRT|EXC_BAD_ACCESS|fatal error/i.test(line)) {
       const time = logTime(line);
-      crashes.push({ time, step: stepAt(time), text: line.replace(/^.*?(MediFinder\[\d+\]|ReportCrash\[\d+\]|osanalyticshelper\[\d+\]): /, '').slice(0, 300) });
+      crashes.push({ time, step: stepAt(time), text: line.replace(IOS_LOG_PREFIX, '').slice(0, 300) });
     }
   }
   const activity = {
@@ -1588,28 +1601,22 @@ const runDetail = id => {
 
 // The roles a written case is run as, read from its free-text "**Rol:**" line
 // ("Hasta (gönderen); hekim (alan)", "Oturumsuz → hasta", "Herkes").
-const CASE_ROLES = [
-  ['guest', /misafir|oturumsuz/],
-  ['patient', /hasta|başvuru sahibi/],
-  ['practitioner', /hekim/],
-  ['provider-admin', /kurum yöneticisi|kurum hesab/],
-  ['provider-member', /kurum üyesi/],
-];
+const CASE_ROLES = caseRolePatterns(PROJECT);
 const caseRoles = line => {
   const text = line.toLocaleLowerCase('tr');
-  if (text.includes('herkes')) return CASE_ROLES.map(([role]) => role);
+  if (PROJECT.everyone && text.includes(PROJECT.everyone)) return CASE_ROLES.map(([role]) => role);
   return CASE_ROLES.filter(([, pattern]) => pattern.test(text)).map(([role]) => role);
 };
 // A case's "**Otomasyon:**" line in the vocabulary of docs/test-cases/README.md
 // ("Otomasyon durumu"): a status first, blockers after "Engel:". Lines older than
 // that vocabulary ("Elle. Engel: …") read as Engelli, or Yazılabilir without one.
-const CASE_ID = /^TC-[A-Z]+-\d+$/;
+const CASE_TITLE = new RegExp(`^### ${CASE_ID_SOURCE}\\s*·\\s*(.*)$`, 'm');
 // The cases of a case file (scripts/lib/cases.mjs reads their "Otomasyon:" and "Sürüm:" lines).
 const manualCases = md => {
   const fallback = fileLabel(md);
   return caseSections(md).map(part => ({
-    id: part.match(/^### (TC-[A-Z]+-\d+)/)?.[1] ?? null,
-    title: part.match(/^### TC-[A-Z]+-\d+\s*·\s*(.*)$/m)?.[1]?.trim() ?? '',
+    id: caseIdOf(part),
+    title: part.match(CASE_TITLE)?.[1]?.trim() ?? '',
     priority: part.match(/\*\*Öncelik:\*\*\s*(P\d)/)?.[1] ?? null,
     roles: caseRoles(part.match(/\*\*Rol:\*\*([^·\n]*)/)?.[1] ?? ''),
     automation: automationOf(part.match(/\*\*Otomasyon:\*\*(.*)/)?.[1] ?? ''),

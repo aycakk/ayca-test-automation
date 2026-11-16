@@ -19,6 +19,8 @@ const withLibrary = (packages, inUse, run) => {
   try {
     fs.mkdirSync(path.join(root, 'scripts', 'lib'), { recursive: true });
     for (const file of ['packages.sh', 'lib/packages.sh', 'lib/platform.sh']) fs.copyFileSync(path.join(SCRIPTS, file), path.join(root, 'scripts', file));
+    // platform.sh reads the app's definition next to it (projects/<id>/project.json).
+    fs.cpSync(path.join(SCRIPTS, '..', 'projects'), path.join(root, 'projects'), { recursive: true });
     for (const [id, [commitDate, builtAt]] of Object.entries(packages)) {
       fs.mkdirSync(path.join(library, id), { recursive: true });
       fs.writeFileSync(path.join(library, id, 'build-info.txt'), `version=1.6.5 (${id})\ncommit_date=${commitDate}\nbuilt_at=${builtAt}\n`);

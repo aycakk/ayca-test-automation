@@ -1,0 +1,63 @@
+{
+  "id": "medifinder",
+  "name": "MediFinder",
+  "shortName": "MF",
+  "repo": { "envKey": "APP_REPO", "default": "~/Desktop/Projects/mf-mobile" },
+  "paths": {
+    "flows": "maestro/flows",
+    "subflows": "maestro/subflows",
+    "cases": "docs/test-cases",
+    "bugs": "docs/bug-reports",
+    "plans": "docs/test-plans",
+    "reports": "reports"
+  },
+  "welcomeSubflow": "maestro/subflows/open-welcome.yaml",
+  "backends": { "test": "apiv3.medifinder.com", "prod": "api.medifinder.com" },
+  "platforms": {
+    "ios": {
+      "appId": "com.medifinder.dev",
+      "processName": "MediFinder",
+      "packagesDir": "build/packages",
+      "inUseDir": "build/ios-sim",
+      "packageFile": "MediFinder.app",
+      "device": "Simülatör",
+      "deviceName": "Simülatör \"MF QA iPhone 17\" (iOS 26.3)",
+      "simulator": "MF QA iPhone 17"
+    },
+    "android": {
+      "appId": "com.yeshan.medifinder",
+      "packagesDir": "build/packages-android",
+      "inUseDir": "build/android",
+      "packageFile": "MediFinder.apk",
+      "device": "Telefon",
+      "deviceName": "Android telefon",
+      "avd": "MF_QA_Pixel",
+      "appLocale": "tr-TR"
+    }
+  },
+  "roles": [
+    { "key": "patient", "name": "hasta", "match": "hasta|başvuru sahibi" },
+    { "key": "practitioner", "name": "hekim", "match": "hekim" },
+    { "key": "provider-admin", "name": "kurum yöneticisi", "match": "kurum yöneticisi|kurum hesab" },
+    { "key": "provider-member", "name": "kurum üyesi", "match": "kurum üyesi" }
+  ],
+  "guest": { "match": "misafir|oturumsuz" },
+  "everyone": "herkes",
+  "areas": [
+    { "key": "onboarding", "name": "Açılış", "icon": "phone", "cases": "onboarding.md" },
+    { "key": "auth", "name": "Giriş ve oturum", "icon": "key", "cases": "auth-session.md" },
+    { "key": "home", "name": "Ana sayfa", "icon": "home", "cases": "home.md" },
+    { "key": "search", "name": "Arama ve keşif", "icon": "search", "cases": "search.md" },
+    { "key": "profile", "name": "Uzman profili", "icon": "idCard", "cases": "profile.md" },
+    { "key": "community", "name": "Topluluk", "icon": "users", "cases": "community.md" },
+    { "key": "quote", "name": "Teklif ve Talebim", "icon": "quote", "cases": "my-request-quote.md" },
+    { "key": "messaging", "name": "Mesajlar", "icon": "mail", "cases": "messaging.md" },
+    { "key": "notifications", "name": "Bildirim ve bağlantılar", "icon": "bell", "cases": "notifications-deeplinks.md" },
+    { "key": "payments", "name": "Ödeme ve abonelik", "icon": "card", "cases": "payments-subscription.md" },
+    { "key": "list-sales", "name": "Liste satışı", "icon": "listSales", "cases": "list-sales.md" },
+    { "key": "leads", "name": "Lead havuzu", "icon": "leads", "cases": "lead-pool.md" },
+    { "key": "roles", "name": "Roller ve ekip", "icon": "team", "cases": "roles-permissions.md" },
+    { "key": "account", "name": "Hesap ve ayarlar", "icon": "settings", "cases": "profile-settings.md" },
+    { "key": "emergency", "name": "Acil durum", "icon": "emergency", "cases": "emergency.md" }
+  ]
+}

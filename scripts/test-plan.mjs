@@ -38,7 +38,7 @@ import {
   recordRun,
   planFlowEntries,
 } from './lib/plans.mjs';
-import { readCases } from './lib/cases.mjs';
+import { CASE_ID, readCases } from './lib/cases.mjs';
 import { appRepo, translations, isAncestor } from './lib/app.mjs';
 import { flowTexts, caseTexts, missingTexts } from './lib/texts.mjs';
 import { flowLabel, packageHas } from './lib/since.mjs';
@@ -254,7 +254,7 @@ switch (command) {
   }
   case 'plans-with': {
     const caseId = args[0] ?? '';
-    if (!/^TC-[A-Z]+-\d+$/.test(caseId)) usage();
+    if (!CASE_ID.test(caseId)) usage();
     for (const item of listPlans(ROOT)) {
       if (item.status.state === 'ready' && item.plan?.manual?.some(entry => entry.id === caseId)) {
         console.log(`${item.status.id}\t${item.status.target.env}:${item.status.target.id}\t${item.status.target.version ?? ''}`);

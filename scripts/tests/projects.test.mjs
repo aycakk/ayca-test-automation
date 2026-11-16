@@ -1,0 +1,99 @@
+// node --test scripts/tests/
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  DEFAULT_PROJECT,
+  ProjectError,
+  areaNames,
+  caseRolePatterns,
+  projectById,
+  projectDir,
+  projectOf,
+  projects,
+  repoOf,
+  roleKeys,
+  roleNames,
+  validateProject,
+} from '../lib/projects.mjs';
+import { CASE_ID, caseIdOf } from '../lib/cases.mjs';
+
+const withEnv = (vars, envFile, run) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'projects-'));
+  if (envFile !== null) fs.writeFileSync(path.join(root, '.env'), envFile);
+  const saved = Object.fromEntries(Object.keys(vars).map(key => [key, process.env[key]]));
+  for (const [key, value] of Object.entries(vars)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+  try {
+    run(root);
+  } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    fs.rmSync(root, { recursive: true });
+  }
+};
+
+test('every definition in projects/ is valid, MediFinder first', () => {
+  const list = projects();
+  assert.equal(list[0].id, DEFAULT_PROJECT);
+  for (const project of list) assert.equal(validateProject(project, project.id), project);
+});
+
+test("MediFinder's definition keeps the values the panel had before projects", () => {
+  const mf = projectById('medifinder');
+  assert.equal(mf.platforms.android.appId, 'com.yeshan.medifinder');
+  assert.equal(mf.platforms.ios.appId, 'com.medifinder.dev');
+  assert.deepEqual(mf.backends, { test: 'apiv3.medifinder.com', prod: 'api.medifinder.com' });
+  assert.deepEqual(roleKeys(mf), ['patient', 'practitioner', 'provider-admin', 'provider-member']);
+  assert.equal(roleNames(mf)['provider-admin'], 'kurum yöneticisi');
+  assert.equal(mf.areas.length, 15);
+  assert.equal(areaNames(mf).quote, 'Teklif ve Talebim');
+  assert.equal(projectDir('/r', mf, 'flows'), path.join('/r', 'maestro', 'flows'));
+  assert.equal(projectDir('/r', mf, 'reports'), path.join('/r', 'reports'));
+});
+
+test('the project in use comes from PROJECT, else .env, else MediFinder; an unknown one is refused', () => {
+  withEnv({ PROJECT: undefined }, null, root => assert.equal(projectOf(root).id, 'medifinder'));
+  withEnv({ PROJECT: undefined }, 'PROJECT="medifinder"\n', root => assert.equal(projectOf(root).id, 'medifinder'));
+  withEnv({ PROJECT: 'yok-boyle' }, null, root => assert.throws(() => projectOf(root), ProjectError));
+  withEnv({ PROJECT: undefined }, 'PROJECT=yok-boyle\n', root => assert.throws(() => projectOf(root), /Bilinmeyen proje/));
+});
+
+test("a written case's role line maps to roles, guest first", () => {
+  const patterns = caseRolePatterns(projectById('medifinder'));
+  assert.deepEqual(patterns.map(([role]) => role), ['guest', 'patient', 'practitioner', 'provider-admin', 'provider-member']);
+  const roles = text => patterns.filter(([, re]) => re.test(text)).map(([role]) => role);
+  assert.deepEqual(roles('oturumsuz → hasta'), ['guest', 'patient']);
+  assert.deepEqual(roles('kurum hesabı; hekim (alan)'), ['practitioner', 'provider-admin']);
+});
+
+test('the source repo: its variable from the environment or .env, else the default, ~ expanded', () => {
+  const mf = projectById('medifinder');
+  withEnv({ APP_REPO: undefined }, null, root => assert.equal(repoOf(root, mf), path.join(os.homedir(), 'Desktop', 'Projects', 'mf-mobile')));
+  withEnv({ APP_REPO: undefined }, 'APP_REPO=~/kod/mf\n', root => assert.equal(repoOf(root, mf), path.join(os.homedir(), 'kod', 'mf')));
+  withEnv({ APP_REPO: '/x/mf' }, 'APP_REPO=~/kod/mf\n', root => assert.equal(repoOf(root, mf), '/x/mf'));
+});
+
+test('validateProject names what a definition lacks', () => {
+  const good = JSON.parse(JSON.stringify(projectById('medifinder')));
+  assert.throws(() => validateProject({ ...good, id: 'baska' }, 'medifinder'), /klasör adıyla/);
+  assert.throws(() => validateProject({ ...good, paths: { ...good.paths, cases: undefined } }, 'medifinder'), /paths\.cases/);
+  assert.throws(() => validateProject({ ...good, platforms: { web: { appId: 'x' } } }, 'medifinder'), /ios ya da android/);
+  assert.throws(() => validateProject({ ...good, platforms: { android: {} } }, 'medifinder'), /appId/);
+  assert.throws(() => validateProject({ ...good, roles: [{ key: 'patient', name: 'hasta' }] }, 'medifinder'), /roles/);
+  assert.throws(() => validateProject({ ...good, areas: [{ key: 'Büyük', name: 'x' }] }, 'medifinder'), /areas/);
+});
+
+test('case ids may carry a project prefix (TC-DC-AYAR-001) besides TC-<AREA>-<n>', () => {
+  for (const id of ['TC-GIRIS-001', 'TC-DC-AYAR-001', 'TC-DC-GERICAGIRMA-12']) assert.ok(CASE_ID.test(id), id);
+  for (const id of ['TC-X', 'tc-giris-1', 'TC-A-1-2', 'TC--1', 'TC-GIRIS-001 ']) assert.ok(!CASE_ID.test(id), id);
+  assert.equal(caseIdOf('### TC-DC-AYAR-001 · Ayarlar › Hesap'), 'TC-DC-AYAR-001');
+  assert.equal(caseIdOf('### TC-HOME-004 · Ana sayfa'), 'TC-HOME-004');
+  assert.equal(caseIdOf('### Başlık'), null);
+});

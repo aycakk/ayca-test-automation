@@ -1,0 +1,99 @@
+// The apps this panel tests. Each has a definition in
+// projects/<id>/project.json: its app ids per platform, backends, roles,
+// areas and where its flows, cases, bug reports, plans and reports live
+// (paths relative to the project root). The shell scripts read the same file
+// with plutil (scripts/lib/platform.sh).
+//
+// The project in use: PROJECT in the environment, else in .env, else
+// medifinder. The definitions belong to the code, so they are read from this
+// checkout whatever root a caller passes for its data.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { envValue } from './env.mjs';
+
+const CODE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+export const PROJECTS_DIR = path.join(CODE_ROOT, 'projects');
+export const DEFAULT_PROJECT = 'medifinder';
+
+const ID = /^[a-z0-9-]+$/;
+const PATH_KEYS = ['flows', 'subflows', 'cases', 'bugs', 'plans', 'reports'];
+
+export class ProjectError extends Error {}
+
+// What a definition must hold for the panel and the scripts to use it.
+export const validateProject = (project, dir) => {
+  const fail = why => {
+    throw new ProjectError(`projects/${dir}/project.json: ${why}`);
+  };
+  if (project?.id !== dir) fail(`id "${project?.id}" klasör adıyla ("${dir}") aynı olmalı`);
+  if (!project.name) fail('name yok');
+  for (const key of PATH_KEYS) if (typeof project.paths?.[key] !== 'string') fail(`paths.${key} yok`);
+  if (!project.platforms || !Object.keys(project.platforms).length) fail('platforms yok');
+  for (const [key, platform] of Object.entries(project.platforms)) {
+    if (!['ios', 'android'].includes(key)) fail(`platform ios ya da android olmalı, "${key}" değil`);
+    if (!platform.appId) fail(`platforms.${key}.appId yok`);
+  }
+  if (!Array.isArray(project.roles) || project.roles.some(role => !ID.test(role.key ?? '') || !role.name || !role.match)) fail('roles: her rolün key, name ve match alanı olmalı');
+  if (!Array.isArray(project.areas) || project.areas.some(area => !ID.test(area.key ?? '') || !area.name)) fail('areas: her alanın key ve name alanı olmalı');
+  return project;
+};
+
+let cache = null;
+
+// projects(): every definition, the default first, then by name.
+export const projects = () => {
+  if (cache) return cache;
+  let dirs = [];
+  try {
+    dirs = fs.readdirSync(PROJECTS_DIR, { withFileTypes: true }).filter(entry => entry.isDirectory() && ID.test(entry.name)).map(entry => entry.name);
+  } catch {
+    dirs = [];
+  }
+  const list = dirs
+    .filter(dir => fs.existsSync(path.join(PROJECTS_DIR, dir, 'project.json')))
+    .map(dir => {
+      let data;
+      try {
+        data = JSON.parse(fs.readFileSync(path.join(PROJECTS_DIR, dir, 'project.json'), 'utf8'));
+      } catch {
+        throw new ProjectError(`projects/${dir}/project.json okunamadı ya da bozuk`);
+      }
+      return Object.freeze(validateProject(data, dir));
+    })
+    .sort((a, b) => (a.id === DEFAULT_PROJECT ? -1 : b.id === DEFAULT_PROJECT ? 1 : a.name.localeCompare(b.name, 'tr')));
+  if (!list.some(project => project.id === DEFAULT_PROJECT)) throw new ProjectError(`projects/${DEFAULT_PROJECT}/project.json yok`);
+  cache = list;
+  return list;
+};
+
+export const projectById = id => {
+  const project = projects().find(item => item.id === id);
+  if (!project) throw new ProjectError(`Bilinmeyen proje: "${id}"`);
+  return project;
+};
+
+// projectOf(root): the project in use (PROJECT in the environment or .env).
+export const projectOf = root => projectById(process.env.PROJECT || envValue(root, 'PROJECT') || DEFAULT_PROJECT);
+
+// projectDir(root, project, key): one of the project's folders (paths.<key>) under root.
+export const projectDir = (root, project, key) => path.join(root, ...project.paths[key].split('/'));
+
+// The source repo of the app on this Mac: its env key (APP_REPO for
+// MediFinder) from the environment or .env, else the definition's default.
+export const repoOf = (root, project) => {
+  const value = process.env[project.repo?.envKey] || envValue(root, project.repo?.envKey ?? '') || project.repo?.default || '';
+  return value ? value.replace(/^~(?=\/|$)/, os.homedir()) : null;
+};
+
+// Roles: the ones a test account can have, their Turkish names, and how a
+// written case's "**Rol:**" line names them (guest first; "everyone" means all).
+export const roleKeys = project => project.roles.map(role => role.key);
+export const roleNames = project => Object.fromEntries(project.roles.map(role => [role.key, role.name]));
+export const caseRolePatterns = project => [
+  ...(project.guest ? [['guest', new RegExp(project.guest.match)]] : []),
+  ...project.roles.map(role => [role.key, new RegExp(role.match)]),
+];
+
+export const areaNames = project => Object.fromEntries(project.areas.map(area => [area.key, area.name]));

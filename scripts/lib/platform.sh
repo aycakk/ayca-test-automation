@@ -13,11 +13,28 @@ env_value() {
   sed -n "s/^$1=//p" "$ROOT/.env" | tail -1 | sed -E "s/^['\"](.*)['\"]\$/\1/"
 }
 
-# The app under test (mf-mobile) on this Mac: APP_REPO from the environment or
-# .env; the default is where the project's first Mac kept it.
-APP_REPO="${APP_REPO:-$(env_value APP_REPO)}"
+# The app under test: PROJECT from the environment or .env (default
+# medifinder) names its definition, projects/<id>/project.json, which
+# scripts/lib/projects.mjs reads for the dashboard and the Node tools.
+PROJECT="${PROJECT:-$(env_value PROJECT)}"
+PROJECT="${PROJECT:-medifinder}"
+# The definitions belong to the code: read from this checkout, whatever ROOT
+# a caller sets for its data (as scripts/lib/projects.mjs does).
+PROJECT_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/projects/$PROJECT/project.json"
+[[ -f "$PROJECT_FILE" ]] || { echo "Bilinmeyen proje \"$PROJECT\": $PROJECT_FILE yok." >&2; exit 1; }
+
+# project_value <key.path>: a value of the definition (plutil reads JSON);
+# empty when it has none.
+project_value() { plutil -extract "$1" raw -o - "$PROJECT_FILE" 2>/dev/null || true; }
+PROJECT_NAME="$(project_value name)"
+
+# The app's source on this Mac (mf-mobile for MediFinder): the variable the
+# definition names (APP_REPO for MediFinder) from the environment or .env,
+# else the definition's default. The scripts read it as APP_REPO.
+REPO_KEY="$(project_value repo.envKey)"
+APP_REPO="${REPO_KEY:+${!REPO_KEY:-$(env_value "$REPO_KEY")}}"
+APP_REPO="${APP_REPO:-$(project_value repo.default)}"
 APP_REPO="${APP_REPO/#\~/$HOME}"
-APP_REPO="${APP_REPO:-$HOME/Desktop/Projects/mf-mobile}"
 
 PLATFORM="${PLATFORM:-$(env_value PLATFORM)}"
 PLATFORM="${PLATFORM:-ios}"
@@ -26,31 +43,27 @@ PLATFORM="${PLATFORM:-ios}"
 DEVICE_LOCK="$ROOT/build/.simulator.lock"
 
 case "$PLATFORM" in
-  ios)
-    PLATFORM_NAME="iOS"
-    APP_ID="com.medifinder.dev"
-    # The package library (scripts/lib/packages.sh) and the links to the
-    # packages in use: build/ios-sim/<env> → build/packages/<env>/<id>.
-    PACKAGES_DIR="$ROOT/build/packages"
-    IN_USE_DIR="$ROOT/build/ios-sim"
-    PACKAGE_FILE="MediFinder.app"
-    ;;
+  ios) PLATFORM_NAME="iOS" ;;
   android)
     PLATFORM_NAME="Android"
-    APP_ID="com.yeshan.medifinder"
-    PACKAGES_DIR="$ROOT/build/packages-android"
-    IN_USE_DIR="$ROOT/build/android"
-    PACKAGE_FILE="MediFinder.apk"
     ANDROID_SERIAL="${ANDROID_SERIAL:-$(env_value ANDROID_SERIAL)}"
-    # The app's own language: the flows match its Turkish texts, while the
-    # phone keeps its system language.
-    APP_LOCALE="tr-TR"
     ;;
   *)
     echo "PLATFORM must be ios or android, not \"$PLATFORM\"." >&2
     exit 1
     ;;
 esac
+# The app on this platform, from the definition (platforms.<platform>): its id,
+# the package library (scripts/lib/packages.sh) and the links to the packages
+# in use (e.g. build/ios-sim/<env> → build/packages/<env>/<id>), the package's
+# file name and, on Android, the app's own language: the flows match its
+# texts, while the phone keeps its system language.
+APP_ID="$(project_value "platforms.$PLATFORM.appId")"
+[[ -n "$APP_ID" ]] || { echo "$PROJECT için $PLATFORM_NAME tanımlı değil ($PROJECT_FILE)." >&2; exit 1; }
+PACKAGES_DIR="$ROOT/$(project_value "platforms.$PLATFORM.packagesDir")"
+IN_USE_DIR="$ROOT/$(project_value "platforms.$PLATFORM.inUseDir")"
+PACKAGE_FILE="$(project_value "platforms.$PLATFORM.packageFile")"
+APP_LOCALE="$(project_value "platforms.$PLATFORM.appLocale")"
 
 # ── Android ──────────────────────────────────────────────────────────────
 
@@ -179,13 +192,16 @@ apk_api_url() {
   "$aapt" dump resources "$1" 2>/dev/null | grep -A1 -E 'string/API_URL\b' | grep -oE '"https?://[^"]+"' | tr -d '"' | sed -n 1p
 }
 
-# backend_env <url>: apiv3 is the test backend; api, or an address that cannot
-# be read, counts as prod, so a run never writes data on a backend it cannot name.
+# backend_env <url>: a host with the test backend's first label (apiv3 for
+# MediFinder, backends.test in the definition) is the test backend; any other,
+# or an address that cannot be read, counts as prod, so a run never writes
+# data on a backend it cannot name.
 backend_env() {
-  case "$(printf '%s' "$1" | sed -E 's#^https?://([^/:]+).*#\1#')" in
-    apiv3.*) echo test ;;
-    *) echo prod ;;
-  esac
+  local host test_label
+  host="$(printf '%s' "$1" | sed -E 's#^https?://([^/:]+).*#\1#')"
+  test_label="$(project_value backends.test)"
+  test_label="${test_label%%.*}"
+  if [[ -n "$test_label" && "$host" == "$test_label".* ]]; then echo test; else echo prod; fi
 }
 
 # apk_ota <apk>: the expo-updates channel the build asks for an OTA update on
@@ -348,7 +364,7 @@ iphone_app_info() {
     console.log(["env=test", `version=${app.version ?? app.bundleShortVersion ?? "?"} (${app.bundleVersion ?? "?"})`, "source=TestFlight", `device=${process.argv[3]}`, `serial=${process.argv[2]}`].join("\n"));
   ' "$apps" "$2" "$3" >"$1/build-info.txt"; then
     rm -f "$apps"
-    echo "iPhone'da MediFinder kurulu değil: TestFlight'tan kur." >&2
+    echo "iPhone'da $PROJECT_NAME kurulu değil: TestFlight'tan kur." >&2
     return 1
   fi
   rm -f "$apps"
@@ -358,7 +374,7 @@ iphone_app_info() {
 
 # backend_host <env>: the backend the packages of that environment talk to
 # (the app's .env and .env.prod).
-backend_host() { if [[ "$1" == prod ]]; then echo api.medifinder.com; else echo apiv3.medifinder.com; fi; }
+backend_host() { if [[ "$1" == prod ]]; then project_value backends.prod; else project_value backends.test; fi; }
 
 # check_backend <env>: whether this Mac reaches the environment's backend
 # (any HTTP answer counts; tried twice, 10 s each), and why not when it does
