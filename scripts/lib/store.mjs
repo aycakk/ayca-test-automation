@@ -19,6 +19,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { envValue } from './platform.mjs';
+import { projectOf } from './projects.mjs';
 
 export const PLAY_PACKAGE = 'com.yeshan.medifinder';
 export const PLAY_TRACK = 'internal';
@@ -35,23 +36,27 @@ export class StoreError extends Error {}
 
 const homePath = value => (value ? value.replace(/^~(?=\/|$)/, os.homedir()) : null);
 
-// storeConfig(root): the stores' settings from <root>/.env.
-export const storeConfig = root => ({
-  play: { keyFile: homePath(envValue(root, 'PLAY_SERVICE_ACCOUNT_JSON')), packageName: PLAY_PACKAGE, track: PLAY_TRACK },
+// storeConfig(root, project): the stores' settings from <root>/.env, for the
+// project's apps (default: the project in use; MediFinder's are PLAY_PACKAGE
+// and IOS_BUNDLE_ID). A project without that platform has no app id there.
+export const storeConfig = (root, project = projectOf(root)) => ({
+  play: { keyFile: homePath(envValue(root, 'PLAY_SERVICE_ACCOUNT_JSON')), packageName: project.platforms.android?.appId ?? null, track: PLAY_TRACK },
   testflight: {
     issuerId: envValue(root, 'ASC_ISSUER_ID') || null,
     keyId: envValue(root, 'ASC_KEY_ID') || null,
     keyFile: homePath(envValue(root, 'ASC_KEY_FILE')),
-    bundleId: IOS_BUNDLE_ID,
+    bundleId: project.platforms.ios?.appId ?? null,
   },
 });
 
 // What a store still needs, in the page's words; null when it is ready.
 export const playMissing = config => {
+  if (config.packageName === null) return 'bu projenin Android uygulaması tanımlı değil';
   if (!config.keyFile) return ".env'de PLAY_SERVICE_ACCOUNT_JSON boş";
   return fs.existsSync(config.keyFile) ? null : 'PLAY_SERVICE_ACCOUNT_JSON dosyası bulunamadı';
 };
 export const testflightMissing = config => {
+  if (config.bundleId === null) return 'bu projenin iOS uygulaması tanımlı değil';
   const empty = Object.entries({ ASC_ISSUER_ID: config.issuerId, ASC_KEY_ID: config.keyId, ASC_KEY_FILE: config.keyFile })
     .filter(([, value]) => !value)
     .map(([key]) => key);

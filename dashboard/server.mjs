@@ -15,6 +15,7 @@ import zlib from 'node:zlib';
 import {
   PLAN_ID,
   planDir,
+  plansDir,
   planId,
   readPlan,
   readStatus,
@@ -29,7 +30,7 @@ import {
 } from '../scripts/lib/plans.mjs';
 import { CASE_ID, CASE_ID_SOURCE, automationOf, caseIdOf, caseSections, fileLabel, sectionLabel } from '../scripts/lib/cases.mjs';
 import { flowLabel, packageHas, missingReason } from '../scripts/lib/since.mjs';
-import { envValue, platformOf, platformInfo, INSTALLED_ID } from '../scripts/lib/platform.mjs';
+import { envValue, platformInfo, INSTALLED_ID } from '../scripts/lib/platform.mjs';
 import { StoreError, playDownload, playMissing, playReleases, storeConfig, testflightBuilds, testflightMissing } from '../scripts/lib/store.mjs';
 import { AccountError, accountsFile, makeDefault, publicAccount, readAccounts, removeAccount, saveAccount } from '../scripts/lib/accounts.mjs';
 import { automationView } from '../scripts/lib/automation.mjs';
@@ -37,30 +38,103 @@ import { KIND_LABELS as CRASH_LABELS, androidEvents, readCrashes, readSystemCras
 import { reruns } from '../scripts/lib/rerun.mjs';
 import { findTestDir, readSteps, walkFiles } from '../scripts/lib/steps.mjs';
 import { KIND_LABELS, RUN_ID, statusOf, summaryResult } from '../scripts/lib/runs.mjs';
-import { areaNames, caseRolePatterns, projectDir, projectOf, roleKeys, roleNames } from '../scripts/lib/projects.mjs';
+import { ProjectError, areaNames, caseRolePatterns, projectActions, projectById, projectDir, projectOf, projects, roleKeys, roleNames } from '../scripts/lib/projects.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// The app under test (PROJECT in .env, default medifinder; its definition is
-// projects/<id>/project.json, scripts/lib/projects.mjs) and the iOS simulator
-// or Android phone, from .env (scripts/lib/platform.mjs); read once: after
-// changing either, restart the dashboard (scripts/dashboard.sh restart).
-const PROJECT = projectOf(ROOT);
-const PLATFORM = platformOf(ROOT, PROJECT);
 const PORT = Number(process.env.PANEL_PORT) || 4747;
 const PUBLIC_DIR = path.join(ROOT, 'dashboard', 'public');
-const REPORTS_DIR = projectDir(ROOT, PROJECT, 'reports');
-const NIGHTLY_DIR = path.join(REPORTS_DIR, 'nightly');
-const FLOWS_DIR = projectDir(ROOT, PROJECT, 'flows');
 const PANEL_DIR = path.join(ROOT, 'build', 'panel');
+
+// ── The project in use ───────────────────────────────────────────────────
+// The app under test: its definition (projects/<id>/project.json,
+// scripts/lib/projects.mjs) gives the folders, roles, areas, app ids and
+// devices below. The sidebar's choice is kept in build/panel/project.json
+// (per port); without one, PROJECT in .env, else medifinder. It is also
+// process.env.PROJECT, so the shared libraries (plans, cases, Claude's
+// progress, the stores) and every script the dashboard starts follow it.
+// The iOS simulator or Android phone comes from .env (PLATFORM); a project
+// without that platform uses its own first one.
+const PROJECT_FILE = path.join(PANEL_DIR, PORT === 4747 ? 'project.json' : `project-${PORT}.json`);
+const savedProject = () => {
+  try {
+    return projectById(JSON.parse(fs.readFileSync(PROJECT_FILE, 'utf8')).id);
+  } catch {
+    return projectOf(ROOT);
+  }
+};
+const platformFor = project => {
+  const wanted = process.env.PLATFORM || envValue(ROOT, 'PLATFORM') || 'ios';
+  return platformInfo(ROOT, project.platforms[wanted] ? wanted : Object.keys(project.platforms)[0], project);
+};
+const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Everything that depends on the project, recomputed when the sidebar switches.
+const deriveProject = project => {
+  const platform = platformFor(project);
+  const { ios, android } = project.platforms;
+  const reports = projectDir(ROOT, project, 'reports');
+  const iosProcess = ios?.processName ?? project.name;
+  return {
+    PROJECT: project,
+    PLATFORM: platform,
+    REPORTS_DIR: reports,
+    NIGHTLY_DIR: path.join(reports, 'nightly'),
+    FLOWS_DIR: projectDir(ROOT, project, 'flows'),
+    CASES_DIR: projectDir(ROOT, project, 'cases'),
+    QUEUE_FILE: path.join(projectDir(ROOT, project, 'state'), 'automation-queue.json'),
+    // The account roles and areas (an area's flows in FLOWS_DIR/<key>/, its
+    // written cases in CASES_DIR/<cases>), and how a case's "Rol:" line names roles.
+    ROLES: roleKeys(project),
+    ROLE_NAMES: roleNames(project),
+    AREAS: project.areas,
+    AREA_NAMES: areaNames(project),
+    CASE_ROLES: caseRolePatterns(project),
+    // A flow that runs this subflow starts at the welcome screen (startsAtWelcome).
+    WELCOME_SUBFLOW: project.welcomeSubflow ? path.join(ROOT, ...project.welcomeSubflow.split('/')) : null,
+    // Its package libraries, one per platform it has (see "Package library").
+    LIBRARIES: Object.fromEntries(['android', 'ios'].filter(key => project.platforms[key]).map(key => [key, platformInfo(ROOT, key, project)])),
+    BUILD_SCRIPT: BUILD_SCRIPTS[platform.key],
+    // The test devices (see "The four kinds of test device").
+    IOS_SIM_NAME: ios?.simulator ?? null,
+    IOS_BUNDLE_ID: ios?.appId ?? null,
+    // The app's process in the simulator's log ("MediFinder[1234]: …").
+    IOS_PROCESS: iosProcess,
+    IOS_LOG_PREFIX: new RegExp(`^.*?(${escapeRegExp(iosProcess)}\\[\\d+\\]|ReportCrash\\[\\d+\\]|osanalyticshelper\\[\\d+\\]): `),
+    EMULATOR_SERIAL: String(platform.serial ?? '').startsWith('emulator-') ? platform.serial : 'emulator-5554',
+    EMULATOR_AVD_NAME: android?.avd ?? null,
+    EMULATOR_AVD: android?.avd ? path.join(os.homedir(), '.android', 'avd', `${android.avd}.avd`) : null,
+  };
+};
+// The package build of each platform; "Paketi hazırla" picks one (default: PLATFORM's).
+const BUILD_SCRIPTS = { android: 'build-android.sh', ios: 'build-ios-sim.sh' };
+const startProject = savedProject();
+process.env.PROJECT = startProject.id;
+let {
+  PROJECT,
+  PLATFORM,
+  REPORTS_DIR,
+  NIGHTLY_DIR,
+  FLOWS_DIR,
+  CASES_DIR,
+  QUEUE_FILE,
+  ROLES,
+  ROLE_NAMES,
+  AREAS,
+  AREA_NAMES,
+  CASE_ROLES,
+  WELCOME_SUBFLOW,
+  LIBRARIES,
+  BUILD_SCRIPT,
+  IOS_SIM_NAME,
+  IOS_BUNDLE_ID,
+  IOS_PROCESS,
+  IOS_LOG_PREFIX,
+  EMULATOR_SERIAL,
+  EMULATOR_AVD_NAME,
+  EMULATOR_AVD,
+} = deriveProject(startProject);
 // Per port, so a second dashboard (another port) never adopts this one's run.
 const CURRENT_FILE = path.join(PANEL_DIR, PORT === 4747 ? 'current.json' : `current-${PORT}.json`);
 const LOCKS = { simulator: '.simulator.lock', build: '.build.lock', nightly: '.nightly.lock' };
-// The project's account roles and areas (an area's flows in FLOWS_DIR/<key>/,
-// its written cases in CASES_DIR/<cases>).
-const ROLES = roleKeys(PROJECT);
-const ROLE_NAMES = roleNames(PROJECT);
-const AREAS = PROJECT.areas;
-const AREA_NAMES = areaNames(PROJECT);
 // The scripts need Homebrew's tools and a UTF-8 locale; the launcher app starts us with neither.
 const CHILD_ENV = {
   ...process.env,
@@ -71,9 +145,6 @@ const CHILD_ENV = {
 const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 const ALLOWED_ORIGINS = new Set([...ALLOWED_HOSTS].map(host => `http://${host}`));
 
-// The package build of each platform; "Paketi hazırla" picks one (default: PLATFORM's).
-const BUILD_SCRIPTS = { android: 'build-android.sh', ios: 'build-ios-sim.sh' };
-const BUILD_SCRIPT = BUILD_SCRIPTS[PLATFORM.key];
 
 // Everything the dashboard can start. Requests name one of these (or a flow
 // file from maestro/flows, or written cases for Claude to automate:
@@ -93,7 +164,6 @@ const ACTIONS = {
   'build-prod': { label: 'Canlı test paketi', script: BUILD_SCRIPT, args: ['prod'], takesCommit: true, needsCommit: true },
 };
 
-const CASES_DIR = projectDir(ROOT, PROJECT, 'cases');
 
 const NIGHTLY_ID = /^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})$/;
 
@@ -142,7 +212,6 @@ const stamp = () => {
 // itself or through another subflow (sign-in, sign-up, the form errors). The
 // iPhone's TestFlight app cannot be reset, so its welcome screen never comes
 // back: such a flow cannot run there.
-const WELCOME_SUBFLOW = PROJECT.welcomeSubflow ? path.join(ROOT, ...PROJECT.welcomeSubflow.split('/')) : null;
 const startsAtWelcome = (file, seen = new Set()) => {
   if (!WELCOME_SUBFLOW) return false;
   if (file === WELCOME_SUBFLOW) return true;
@@ -225,6 +294,9 @@ const logPathOf = run => {
   return logs[0]?.file ?? run.log;
 };
 
+// A run's reports folder: its project's (runs from before projects are MediFinder's).
+const reportsOf = run => (run.project && run.project !== PROJECT.id ? projectDir(ROOT, projectById(run.project), 'reports') : REPORTS_DIR);
+
 const finish = (exitCode, signal = null) => {
   current.finishedAt = Date.now();
   current.exitCode = exitCode;
@@ -237,7 +309,7 @@ const finish = (exitCode, signal = null) => {
   // A test plan keeps every run of its flows with each test's result.
   if (current.planId && current.reportId) {
     try {
-      recordRun(ROOT, current.planId, path.join(REPORTS_DIR, current.reportId), 'panel');
+      recordRun(ROOT, current.planId, path.join(reportsOf(current), current.reportId), 'panel');
     } catch (error) {
       console.error(error);
     }
@@ -447,8 +519,8 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
       total: ids.length,
     };
   } else {
-    const known = ACTIONS[action];
-    if (!known) throw new HttpError(400, 'Bilinmeyen işlem.');
+    const known = projectActions(PROJECT, Object.keys(ACTIONS)).includes(action) ? ACTIONS[action] : null;
+    if (!known) throw new HttpError(400, ACTIONS[action] ? `${PROJECT.name} için bu işlem yok.` : 'Bilinmeyen işlem.');
     spec = { ...known, args: [...known.args] };
     // A package build for one platform's library: its own script (PLATFORM by default).
     const buildPlatform = known.takesCommit ? platformKey(platform) : null;
@@ -464,7 +536,7 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
       if (known.needsCommit) spec.label = `${LIBRARIES[buildPlatform].name} ${known.label.toLocaleLowerCase('tr')} ${commit.slice(0, 8)}`;
     }
     if (action === 'language-tour') {
-      if (!iosSimValue.xcode || !iosSimValue.exists) throw new HttpError(409, 'Dil kontrolü iOS simülatöründe koşar: önce Xcode ve "MF QA iPhone 17" gerekir (scripts/ios-simulator.sh).');
+      if (!iosSimValue.xcode || !iosSimValue.exists) throw new HttpError(409, `Dil kontrolü iOS simülatöründe koşar: önce Xcode ve "${IOS_SIM_NAME}" gerekir (scripts/ios-simulator.sh).`);
       if (!buildInfo('test', 'ios')) throw new HttpError(409, "Dil kontrolü kullanımdaki iOS test paketiyle koşar: Paketler'den iOS için hazırla.");
     }
     if (known.tag) {
@@ -511,6 +583,7 @@ const startRun = ({ action, env, file, commit, area: areaKey, plan: planKey, mod
   fs.closeSync(fd);
   current = {
     id,
+    project: PROJECT.id,
     key: action,
     label: spec.label,
     env,
@@ -601,6 +674,8 @@ const phaseOf = (run, text, active) => {
 const runView = () => {
   if (!current) return null;
   const active = isActive();
+  // Another project's finished run is not this project's latest.
+  if (!active && (current.project ?? 'medifinder') !== PROJECT.id) return null;
   const text = stripAnsi(readTail(logPathOf(current), 1 << 20));
   const lines = text.split('\n').map(line => line.trimEnd()).filter(Boolean);
   // Claude's cases count instead of Maestro's tests: automated, not, waiting.
@@ -661,7 +736,6 @@ const readInfo = (dir, file = 'build-info.txt') => {
 // package carries its platform, and the run form can install either (an APK on
 // an Android device, a simulator app on the iOS simulator). PLATFORM stays the
 // platform of the nightly run, the test plans and requests without a target.
-const LIBRARIES = Object.fromEntries(['android', 'ios'].filter(key => PROJECT.platforms[key]).map(key => [key, platformInfo(ROOT, key, PROJECT)]));
 const PACKAGE_ENVS = ['test', 'prod'];
 const PACKAGE_ID = /^([0-9a-f]{8}|play-\d+)$/;
 const platformKey = value => (value === 'ios' || value === 'android' ? value : PLATFORM.key);
@@ -715,7 +789,7 @@ const listPackages = () =>
         const dir = path.join(library.packagesDir, env, id);
         const info = readInfo(dir);
         if (!info || !fs.existsSync(path.join(dir, library.packageFile))) return [];
-        return [{ ...describePackage(env, id, info, platform), size: folderSize(dir, `${platform}/${env}/${id}/${info.built_at}`) }];
+        return [{ ...describePackage(env, id, info, platform), size: folderSize(dir, `${PROJECT.id}/${platform}/${env}/${id}/${info.built_at}`) }];
       });
     }).sort((a, b) => (b.commitDate ?? '').localeCompare(a.commitDate ?? '') || (b.builtAt ?? '').localeCompare(a.builtAt ?? '')),
   );
@@ -724,6 +798,7 @@ const findPackage = (env, id, platform = PLATFORM.key) => listPackages().find(pk
 
 // The package in use for an environment, for the sidebar and the run cards.
 const buildInfo = (env, platform = PLATFORM.key) => {
+  if (!LIBRARIES[platform]) return null;
   const info = readInfo(path.join(LIBRARIES[platform].inUseDir, env));
   if (!info) return null;
   const id = inUseId(env, platform) ?? (info.commit_full || info.commit || '').slice(0, 8);
@@ -742,10 +817,14 @@ const buildInfo = (env, platform = PLATFORM.key) => {
 // page request. The phone's facts come from scripts/packages.sh phone, which
 // reads the backend of a newly installed build from its APK.
 const deviceFallbackName = () => (String(PLATFORM.serial ?? '').startsWith('emulator-') ? 'Android emülatörü' : PLATFORM.deviceName);
-let deviceValue = PLATFORM.key === 'android'
-  ? { platform: 'android', name: deviceFallbackName(), serial: PLATFORM.serial, state: 'yok', connected: false }
-  : { platform: PLATFORM.key, name: PLATFORM.deviceName, connected: true };
+const firstDeviceValue = () =>
+  PLATFORM.key === 'android'
+    ? { platform: 'android', name: deviceFallbackName(), serial: PLATFORM.serial, state: 'yok', connected: false }
+    : { platform: PLATFORM.key, name: PLATFORM.deviceName, connected: true };
+let deviceValue = firstDeviceValue();
 let phoneValue = { connected: false, checking: true };
+// Bumped by a project switch, so a device answer about the old project's app is dropped.
+let projectGeneration = 0;
 let devicePolling = false;
 let phonePolling = false;
 const pollDevice = () => {
@@ -765,8 +844,11 @@ const pollPhone = () => {
   // Not while a run works the device: the run reads the phone's app itself.
   if (PLATFORM.key !== 'android' || phonePolling || isActive()) return;
   phonePolling = true;
+  const generation = projectGeneration;
   execFile('/bin/bash', [path.join(ROOT, 'scripts', 'packages.sh'), 'phone'], { cwd: ROOT, env: CHILD_ENV, timeout: 180000 }, (error, stdout) => {
     phonePolling = false;
+    // The answer is about another project's app: the switch asks again.
+    if (generation !== projectGeneration) return;
     try {
       phoneValue = JSON.parse(String(stdout).trim().split('\n').at(-1));
     } catch {
@@ -774,14 +856,14 @@ const pollPhone = () => {
     }
   });
 };
-if (PLATFORM.key === 'android') {
-  setTimeout(() => {
-    pollDevice();
-    pollPhone();
-  }, 0);
-  setInterval(pollDevice, 8000).unref();
-  setInterval(pollPhone, 20000).unref();
-}
+// Scheduled whatever the platform: each poller asks only on Android, and a
+// project switch may change the platform.
+setTimeout(() => {
+  pollDevice();
+  pollPhone();
+}, 0);
+setInterval(pollDevice, 8000).unref();
+setInterval(pollPhone, 20000).unref();
 const deviceState = () => deviceValue;
 
 // ── Store packages ───────────────────────────────────────────────────────
@@ -804,14 +886,20 @@ const readStore = async (entry, missing, rows, field) => {
   if (missing) return Object.assign(entry, { [field]: null, error: null });
   if (entry.checking) return;
   entry.checking = true;
+  const generation = projectGeneration;
   try {
-    entry[field] = await rows();
+    const value = await rows();
+    if (generation !== projectGeneration) return;
+    entry[field] = value;
     entry.error = null;
   } catch (error) {
+    if (generation !== projectGeneration) return;
     entry.error = error instanceof StoreError ? error.message : 'Okunamadı.';
   } finally {
-    entry.checking = false;
-    entry.checkedAt = new Date().toISOString();
+    if (generation === projectGeneration) {
+      entry.checking = false;
+      entry.checkedAt = new Date().toISOString();
+    }
   }
 };
 const pollStore = () => {
@@ -869,14 +957,6 @@ const copyFromPhone = () => {
 // (xcrun simctl), the Android emulator MF_QA_Pixel (adb), a physical iPhone
 // paired with this Mac (xcrun devicectl, with the MediFinder build installed
 // on it once it is connected) and the physical Android phone (phoneValue).
-const IOS_SIM_NAME = PROJECT.platforms.ios?.simulator ?? null;
-const IOS_BUNDLE_ID = PROJECT.platforms.ios?.appId ?? null;
-// The app's process in the simulator's log ("MediFinder[1234]: …").
-const IOS_PROCESS = PROJECT.platforms.ios?.processName ?? PROJECT.name;
-const IOS_LOG_PREFIX = new RegExp(`^.*?(${IOS_PROCESS.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\[\\d+\\]|ReportCrash\\[\\d+\\]|osanalyticshelper\\[\\d+\\]): `);
-const EMULATOR_SERIAL = String(PLATFORM.serial ?? '').startsWith('emulator-') ? PLATFORM.serial : 'emulator-5554';
-const EMULATOR_AVD_NAME = PROJECT.platforms.android?.avd ?? 'MF_QA_Pixel';
-const EMULATOR_AVD = path.join(os.homedir(), '.android', 'avd', `${EMULATOR_AVD_NAME}.avd`);
 const ANDROID_SDK = process.env.ANDROID_HOME || '/opt/homebrew/share/android-commandlinetools';
 // The emulator's Android version, also while it is off: its system image's
 // build.prop (the image the AVD's config.ini names), e.g. "Android 16".
@@ -913,7 +993,7 @@ const pollIosSim = () =>
   pollOnce('ios-sim', done =>
     execFile('xcrun', ['simctl', 'list', 'devices', '-j'], { env: CHILD_ENV, timeout: 20000, maxBuffer: 16 << 20 }, (error, stdout) => {
       done();
-      const iosPackage = readInfo(path.join(ROOT, 'build', 'ios-sim', 'test'));
+      const iosPackage = LIBRARIES.ios ? readInfo(path.join(LIBRARIES.ios.inUseDir, 'test')) : null;
       const pkg = iosPackage ? { version: iosPackage.version ?? null, id: (iosPackage.commit_full || iosPackage.commit || '').slice(0, 8) } : null;
       if (error) {
         iosSimValue = { xcode: false, package: pkg };
@@ -937,7 +1017,7 @@ const pollEmulator = () =>
       emulatorValue = {
         serial: EMULATOR_SERIAL,
         avd: EMULATOR_AVD_NAME,
-        exists: fs.existsSync(EMULATOR_AVD),
+        exists: Boolean(EMULATOR_AVD) && fs.existsSync(EMULATOR_AVD),
         os: emulatorOs(),
         connected: !error && String(stdout).trim() === 'device',
         default: PLATFORM.key === 'android' && PLATFORM.serial === EMULATOR_SERIAL,
@@ -986,8 +1066,15 @@ const pollIphone = () =>
         return;
       }
       iphoneId = phone.identifier;
+      if (!IOS_BUNDLE_ID) {
+        done();
+        iphoneValue = { ...base, app: null, locked: iphoneValue.locked ?? null };
+        return;
+      }
+      const generation = projectGeneration;
       execFile('xcrun', ['devicectl', 'device', 'info', 'apps', '--device', phone.identifier, '--bundle-id', IOS_BUNDLE_ID, '--json-output', appsFile], { env: CHILD_ENV, timeout: 30000 }, () => {
         done();
+        if (generation !== projectGeneration) return;
         const app = readJsonFile(appsFile)?.result?.apps?.[0] ?? null;
         iphoneValue = { ...base, app: app ? { version: app.version ?? app.bundleShortVersion ?? null, build: app.bundleVersion ?? null } : null, locked: iphoneValue.locked ?? null };
       });
@@ -1017,16 +1104,18 @@ const pollIphoneLock = () => {
 let emulatorApp = null;
 const pollEmulatorApp = () => {
   if (PLATFORM.key !== 'android' || !emulatorValue.connected || isActive()) return;
-  pollOnce('emulator-app', done =>
+  pollOnce('emulator-app', done => {
+    const generation = projectGeneration;
     execFile('/bin/bash', [path.join(ROOT, 'scripts', 'packages.sh'), 'device', EMULATOR_SERIAL], { cwd: ROOT, env: CHILD_ENV, timeout: 180000 }, (error, stdout) => {
       done();
+      if (generation !== projectGeneration) return;
       try {
         emulatorApp = JSON.parse(String(stdout).trim().split('\n').at(-1));
       } catch {
         emulatorApp = null;
       }
-    }),
-  );
+    });
+  });
 };
 
 // What the iPhone run (run-ios-tests.sh with IOS_DEVICE=iphone) needs, in the
@@ -1193,7 +1282,7 @@ const planRow = record => {
 const activePlan = () => {
   let ids = [];
   try {
-    ids = fs.readdirSync(path.join(ROOT, 'docs', 'test-plans')).filter(id => PLAN_ID.test(id));
+    ids = fs.readdirSync(plansDir(ROOT)).filter(id => PLAN_ID.test(id));
   } catch {}
   const status = ids
     .map(id => readStatus(ROOT, id))
@@ -1271,7 +1360,7 @@ let accountsCache = { at: 0, list: [], error: null };
 const loadAccounts = () => {
   if (Date.now() - accountsCache.at < 5000) return accountsCache;
   try {
-    accountsCache = { at: Date.now(), list: readAccounts(ACCOUNTS_FILE).map(publicAccount), error: null };
+    accountsCache = { at: Date.now(), list: readAccounts(ACCOUNTS_FILE, PROJECT).map(publicAccount), error: null };
   } catch (error) {
     accountsCache = { at: Date.now(), list: [], error: error instanceof AccountError ? error.message : 'Hesap dosyası okunamadı.' };
   }
@@ -1318,7 +1407,7 @@ const missingRoles = (flow, env) => {
   if (!flow.tags.includes('signed-in')) return [];
   const saved = new Set(savedAccounts().filter(account => account.env === env).map(account => account.role));
   const roles = accountRoles(flow);
-  if (!roles.length) return saved.size ? [] : ['patient'];
+  if (!roles.length) return saved.size ? [] : [ROLES[0]];
   return roles.filter(role => !saved.has(role));
 };
 const accountReady = (flow, env) => missingRoles(flow, env).length === 0;
@@ -1601,7 +1690,6 @@ const runDetail = id => {
 
 // The roles a written case is run as, read from its free-text "**Rol:**" line
 // ("Hasta (gönderen); hekim (alan)", "Oturumsuz → hasta", "Herkes").
-const CASE_ROLES = caseRolePatterns(PROJECT);
 const caseRoles = line => {
   const text = line.toLocaleLowerCase('tr');
   if (PROJECT.everyone && text.includes(PROJECT.everyone)) return CASE_ROLES.map(([role]) => role);
@@ -1686,7 +1774,6 @@ const writtenCase = id => {
 // "/automate-case <ids>" for Claude Code (.claude/skills/automate-case/), which
 // writes the flows and removes the ids it handled. A case that is no longer
 // writable (now automated, or found blocked) drops out of the queue by itself.
-const QUEUE_FILE = path.join(ROOT, 'build', 'automation-queue.json');
 
 const readQueue = () => {
   try {
@@ -1878,6 +1965,80 @@ const PAGE_HEADERS = {
 
 // The page's own files as they are on disk now: an open page that loaded older
 // ones reloads itself (app.js), so a dashboard update needs no ⌘R.
+// ── Switching the project ────────────────────────────────────────────────
+// The sidebar's choice. Not while something writes into the project in use:
+// a run from the dashboard (its reports, its plan), Claude automating cases
+// or scanning a plan. Everything the project decides is derived again, and
+// what was read about its apps (phone, emulator, iPhone, stores) is asked anew.
+const projectView = () => ({
+  id: PROJECT.id,
+  name: PROJECT.name,
+  shortName: PROJECT.shortName ?? PROJECT.name,
+  platforms: Object.keys(PROJECT.platforms),
+  actions: projectActions(PROJECT, Object.keys(ACTIONS)),
+  // The account roles, and whether flows and cases can be a guest's.
+  roles: PROJECT.roles.map(({ key, name, tip }) => ({ key, name, tip: tip ?? null })),
+  guest: PROJECT.guest ? { tip: PROJECT.guest.tip ?? null } : null,
+});
+const switchProject = id => {
+  let next;
+  try {
+    next = projectById(id);
+  } catch (error) {
+    throw new HttpError(400, error instanceof ProjectError ? error.message : 'Bilinmeyen proje.');
+  }
+  if (next.id === PROJECT.id) return projectView();
+  if (isActive()) throw new HttpError(409, 'Bir çalıştırma sürüyor; bitince proje değiştir.');
+  if (automationView(ROOT)?.active) throw new HttpError(409, 'Claude şu an senaryo otomatikleştiriyor; bitince proje değiştir.');
+  const plan = activePlan();
+  if (plan?.state === 'scanning' && !plan.stale) throw new HttpError(409, 'Claude şu an bir test planı tarıyor; bitince proje değiştir.');
+  ({
+    PROJECT,
+    PLATFORM,
+    REPORTS_DIR,
+    NIGHTLY_DIR,
+    FLOWS_DIR,
+    CASES_DIR,
+    QUEUE_FILE,
+    ROLES,
+    ROLE_NAMES,
+    AREAS,
+    AREA_NAMES,
+    CASE_ROLES,
+    WELCOME_SUBFLOW,
+    LIBRARIES,
+    BUILD_SCRIPT,
+    IOS_SIM_NAME,
+    IOS_BUNDLE_ID,
+    IOS_PROCESS,
+    IOS_LOG_PREFIX,
+    EMULATOR_SERIAL,
+    EMULATOR_AVD_NAME,
+    EMULATOR_AVD,
+  } = deriveProject(next));
+  process.env.PROJECT = next.id;
+  CHILD_ENV.PROJECT = next.id;
+  fs.mkdirSync(PANEL_DIR, { recursive: true });
+  fs.writeFileSync(PROJECT_FILE, `${JSON.stringify({ id: next.id }, null, 2)}\n`);
+  projectGeneration += 1;
+  accountsCache.at = 0;
+  deviceValue = firstDeviceValue();
+  phoneValue = { connected: false, checking: true };
+  emulatorApp = null;
+  iosSimValue = { checking: true };
+  iphoneValue = { checking: true };
+  for (const entry of [storeValue.play, storeValue.testflight]) Object.assign(entry, { checking: false, releases: null, builds: null, error: null, checkedAt: null });
+  setTimeout(() => {
+    pollDevice();
+    pollPhone();
+    pollIosSim();
+    pollEmulator();
+    pollIphone();
+    pollStore();
+  }, 0);
+  return projectView();
+};
+
 const assetsVersion = () =>
   ['index.html', 'app.js', 'style.css']
     .map(file => {
@@ -1908,9 +2069,10 @@ const handle = async (req, res) => {
       packageCommand(route.endsWith('use') ? 'use' : 'remove', String(body.env ?? ''), String(body.id ?? ''), platformKey(body.platform));
       return sendJson(res, 200, { packages: listPackages() });
     }
-    if (route === '/api/accounts/save') return sendJson(res, 200, changeAccounts(() => saveAccount(ACCOUNTS_FILE, body ?? {})));
-    if (route === '/api/accounts/remove') return sendJson(res, 200, changeAccounts(() => removeAccount(ACCOUNTS_FILE, String(body?.id ?? ''))));
-    if (route === '/api/accounts/default') return sendJson(res, 200, changeAccounts(() => makeDefault(ACCOUNTS_FILE, String(body?.id ?? ''))));
+    if (route === '/api/accounts/save') return sendJson(res, 200, changeAccounts(() => saveAccount(ACCOUNTS_FILE, body ?? {}, PROJECT)));
+    if (route === '/api/accounts/remove') return sendJson(res, 200, changeAccounts(() => removeAccount(ACCOUNTS_FILE, String(body?.id ?? ''), PROJECT)));
+    if (route === '/api/accounts/default') return sendJson(res, 200, changeAccounts(() => makeDefault(ACCOUNTS_FILE, String(body?.id ?? ''), PROJECT)));
+    if (route === '/api/project') return sendJson(res, 200, { project: switchProject(String(body?.id ?? '')) });
     if (route === '/api/packages/from-phone') {
       copyFromPhone();
       return sendJson(res, 200, { store: storeValue });
@@ -1956,6 +2118,8 @@ const handle = async (req, res) => {
 
   if (route === '/api/state') {
     return sendJson(res, 200, {
+      project: projectView(),
+      projects: projects().map(item => ({ id: item.id, name: item.name, shortName: item.shortName ?? item.name })),
       run: runView(),
       busy: busyLocks(),
       builds: { test: buildInfo('test'), prod: buildInfo('prod') },

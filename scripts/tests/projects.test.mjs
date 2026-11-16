@@ -97,3 +97,28 @@ test('case ids may carry a project prefix (TC-DC-AYAR-001) besides TC-<AREA>-<n>
   assert.equal(caseIdOf('### TC-HOME-004 · Ana sayfa'), 'TC-HOME-004');
   assert.equal(caseIdOf('### Başlık'), null);
 });
+
+test('a project offers the suites it names, all when it names none; state lives in its own folder', async () => {
+  const { projectActions } = await import('../lib/projects.mjs');
+  const mf = projectById('medifinder');
+  const all = ['smoke', 'regression', 'nightly', 'yeni'];
+  assert.deepEqual(projectActions(mf, all), ['smoke', 'regression', 'nightly']);
+  assert.deepEqual(projectActions({ ...mf, actions: undefined }, all), all);
+  assert.equal(projectDir('/r', mf, 'state'), path.join('/r', 'build'));
+  const bare = { ...mf, id: 'deneme', paths: { ...mf.paths, state: undefined } };
+  assert.equal(projectDir('/r', bare, 'state'), path.join('/r', 'build', 'projects', 'deneme'));
+  assert.throws(() => projectDir('/r', { ...mf, paths: {} }, 'flows'), /paths\.flows/);
+});
+
+test('the libraries follow the project in use: plans, cases and the store apps', async () => {
+  const { plansDir } = await import('../lib/plans.mjs');
+  const { storeConfig } = await import('../lib/store.mjs');
+  withEnv({ PROJECT: undefined }, null, root => {
+    assert.equal(plansDir(root), path.join(root, 'docs', 'test-plans'));
+    const config = storeConfig(root);
+    assert.equal(config.play.packageName, 'com.yeshan.medifinder');
+    assert.equal(config.testflight.bundleId, 'com.medifinder.dev');
+    const androidOnly = { ...projectById('medifinder'), platforms: { android: { appId: 'com.example.app' } } };
+    assert.equal(storeConfig(root, androidOnly).testflight.bundleId, null);
+  });
+});

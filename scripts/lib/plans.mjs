@@ -15,13 +15,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { platformOf } from './platform.mjs';
+import { projectDir, projectOf } from './projects.mjs';
 
 export const PLAN_ID = /^[0-9a-f]{8}-[0-9a-f]{8}$/;
 export const PLAN_STATES = ['requested', 'scanning', 'ready', 'failed'];
 // A scan that has not written a step for this long is shown as stalled.
 export const STALE_MS = 20 * 60 * 1000;
 
-export const plansDir = root => path.join(root, 'docs', 'test-plans');
+// The project in use's plans (MediFinder: docs/test-plans; scripts/lib/projects.mjs).
+export const plansDir = root => projectDir(root, projectOf(root), 'plans');
 export const planDir = (root, id) => {
   if (!PLAN_ID.test(id)) throw new Error(`Geçersiz plan: ${id}`);
   return path.join(plansDir(root), id);

@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url';
 import { readCrashes } from './crashes.mjs';
 import { parseTests, readStatus } from './plans.mjs';
 import { reruns } from './rerun.mjs';
-import { AREA_NAMES, KIND_LABELS, RUN_ID, statusOf, summaryResult } from './runs.mjs';
+import { KIND_LABELS, RUN_ID, statusOf, summaryResult } from './runs.mjs';
+import { areaNames, projectOf } from './projects.mjs';
 import { failedIn, readSteps, testDirs } from './steps.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -74,13 +75,14 @@ const deviceText = (target, kind) => {
     return `${target.platform === 'android' ? 'Android emülatörü' : 'iOS simülatörü'} "${target.model}"${target.os ? `, ${target.os}` : ''}`;
   }
   // The language tour runs on the iOS test simulator and writes no target.txt.
-  return kind === 'language-tour' ? 'iOS simülatörü "MF QA iPhone 17"' : null;
+  return kind === 'language-tour' ? `iOS simülatörü "${projectOf(ROOT).platforms.ios?.simulator ?? ''}"` : null;
 };
 
 const runTitle = (kind, tests) => {
   if (KIND_LABELS[kind]) return KIND_LABELS[kind];
   const areas = kind.split(',');
-  if (areas.every(key => AREA_NAMES[key])) return areas.length === 1 ? AREA_NAMES[kind] : `Alanlar: ${areas.map(key => AREA_NAMES[key]).join(', ')}`;
+  const areaName = areaNames(projectOf(ROOT));
+  if (areas.every(key => areaName[key])) return areas.length === 1 ? areaName[kind] : `Alanlar: ${areas.map(key => areaName[key]).join(', ')}`;
   const plan = kind.match(/^plan-([0-9a-f]{8}-[0-9a-f]{8})$/)?.[1];
   const status = plan ? readStatus(ROOT, plan) : null;
   if (status) return `Test planı: ${status.base.version ?? status.base.id} → ${status.target.version ?? status.target.id}`;

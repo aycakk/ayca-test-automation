@@ -130,6 +130,9 @@ test('a store without its keys says what is missing', () => {
   assert.equal(playMissing({ keyFile: path.join(tmp, 'yok.json') }), 'PLAY_SERVICE_ACCOUNT_JSON dosyası bulunamadı');
   assert.equal(testflightMissing({ issuerId: 'i', keyId: null, keyFile: null }), ".env'de ASC_KEY_ID, ASC_KEY_FILE boş");
   assert.equal(testflightMissing({ issuerId: 'i', keyId: 'k', keyFile: p8 }), null);
+  // A project without that platform's app.
+  assert.equal(playMissing({ keyFile: null, packageName: null }), 'bu projenin Android uygulaması tanımlı değil');
+  assert.equal(testflightMissing({ issuerId: 'i', keyId: 'k', keyFile: p8, bundleId: null }), 'bu projenin iOS uygulaması tanımlı değil');
 });
 
 // A stand-in for Google's and Apple's servers: the requests the client makes, in order.

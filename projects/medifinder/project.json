@@ -9,8 +9,10 @@
     "cases": "docs/test-cases",
     "bugs": "docs/bug-reports",
     "plans": "docs/test-plans",
-    "reports": "reports"
+    "reports": "reports",
+    "state": "build"
   },
+  "actions": ["smoke", "regression", "known-bug", "signed-in", "prod", "language-tour", "api-readiness", "nightly", "build-test", "build-prod"],
   "welcomeSubflow": "maestro/subflows/open-welcome.yaml",
   "backends": { "test": "apiv3.medifinder.com", "prod": "api.medifinder.com" },
   "platforms": {
@@ -36,12 +38,12 @@
     }
   },
   "roles": [
-    { "key": "patient", "name": "hasta", "match": "hasta|başvuru sahibi" },
-    { "key": "practitioner", "name": "hekim", "match": "hekim" },
-    { "key": "provider-admin", "name": "kurum yöneticisi", "match": "kurum yöneticisi|kurum hesab" },
-    { "key": "provider-member", "name": "kurum üyesi", "match": "kurum üyesi" }
+    { "key": "patient", "name": "hasta", "match": "hasta|başvuru sahibi", "tip": "Hasta hesabıyla, başvuru yapan hasta dahil" },
+    { "key": "practitioner", "name": "hekim", "match": "hekim", "tip": "Onaylı hekim hesabıyla" },
+    { "key": "provider-admin", "name": "kurum yöneticisi", "match": "kurum yöneticisi|kurum hesab", "tip": "Kliniği yöneten hesapla" },
+    { "key": "provider-member", "name": "kurum üyesi", "match": "kurum üyesi", "tip": "Bir kliniğin ekibindeki hekimle" }
   ],
-  "guest": { "match": "misafir|oturumsuz" },
+  "guest": { "match": "misafir|oturumsuz", "tip": "Giriş yapmadan: misafir ve oturumsuz kullanıcı" },
   "everyone": "herkes",
   "areas": [
     { "key": "onboarding", "name": "Açılış", "icon": "phone", "cases": "onboarding.md" },

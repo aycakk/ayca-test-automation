@@ -1,4 +1,5 @@
-// MediFinder test dashboard, page side. Everything comes from
+// The test dashboard, page side (the app under test is the project the
+// sidebar picks: state.server.project). Everything comes from
 // dashboard/server.mjs; this file only draws it and sends button presses.
 'use strict';
 
@@ -105,17 +106,19 @@ const TAG_NAMES = {
   'as-provider-admin': 'Kurum yöneticisi hesabı',
   'as-provider-member': 'Kurum üyesi hesabı',
 };
-// The roles of the test accounts (scripts/accounts.sh), as a signed-in flow names them in its as-<role> tag.
-const ROLE_NAMES = { patient: 'hasta', practitioner: 'hekim', 'provider-admin': 'kurum yöneticisi', 'provider-member': 'kurum üyesi' };
+// The roles of the test accounts (scripts/accounts.sh), as a signed-in flow
+// names them in its as-<role> tag: the project's (state.server.project.roles);
+// MediFinder's until the server answers.
+const DEFAULT_ROLE_NAMES = { patient: 'hasta', practitioner: 'hekim', 'provider-admin': 'kurum yöneticisi', 'provider-member': 'kurum üyesi' };
+const projectRoles = () => state.server?.project?.roles ?? Object.entries(DEFAULT_ROLE_NAMES).map(([key, name]) => ({ key, name, tip: null }));
+const roleNameMap = () => Object.fromEntries(projectRoles().map(role => [role.key, role.name]));
+const capitalize = text => text.replace(/^./, letter => letter.toLocaleUpperCase('tr'));
 // The role filter of the scenarios page. A guest flow is one that does not sign
 // in; a written case's roles come from its "Rol:" line (the server reads them).
-const ROLE_FILTERS = [
+const roleFilters = () => [
   { key: 'all', title: 'Tümü', tip: 'Bütün roller' },
-  { key: 'guest', title: 'Misafir', tip: 'Giriş yapmadan: misafir ve oturumsuz kullanıcı' },
-  { key: 'patient', title: 'Hasta', tip: 'Hasta hesabıyla, başvuru yapan hasta dahil' },
-  { key: 'practitioner', title: 'Hekim', tip: 'Onaylı hekim hesabıyla' },
-  { key: 'provider-admin', title: 'Kurum yöneticisi', tip: 'Kliniği yöneten hesapla' },
-  { key: 'provider-member', title: 'Kurum üyesi', tip: 'Bir kliniğin ekibindeki hekimle' },
+  ...(state.server?.project && !state.server.project.guest ? [] : [{ key: 'guest', title: 'Misafir', tip: state.server?.project?.guest?.tip ?? 'Giriş yapmadan: misafir ve oturumsuz kullanıcı' }]),
+  ...projectRoles().map(role => ({ key: role.key, title: capitalize(role.name), tip: role.tip ?? `${capitalize(role.name)} hesabıyla` })),
 ];
 const forRole = (flow, role) => role === 'all' || (role === 'guest' ? !flow.tags.includes('signed-in') : flow.tags.includes(`as-${role}`));
 const caseForRole = (item, role) => role === 'all' || item.roles.includes(role);
@@ -178,7 +181,8 @@ const state = {
   loaded: false,
   tab: TABS.some(tab => tab.key === storage.get('tab')) ? storage.get('tab') : 'overview',
   historyLimit: 12,
-  role: ROLE_FILTERS.some(item => item.key === storage.get('role')) ? storage.get('role') : 'all',
+  // Checked against the project's roles when the page draws (renderAreas).
+  role: storage.get('role') || 'all',
   kind: ['all', 'auto', 'manual'].includes(storage.get('kind')) ? storage.get('kind') : 'all',
   catalogPriorities: new Set((storage.get('catalogPriorities') ?? '').split(',').filter(level => /^P[0-2]$/.test(level))),
   catalogStatuses: new Set((storage.get('catalogStatuses') ?? '').split(',').filter(key => ['writable', 'Kısmen', 'Engelli', 'Elle kalır', 'Otomatik'].includes(key))),
@@ -404,14 +408,58 @@ const testStatus = flow => {
 };
 
 const isRunning = () => Boolean(state.server?.run?.active);
+
+// ── Project ─────────────────────────────────────────────────────────────────
+// The app under test (projects/<id>/project.json): its name in the page's
+// texts, and the suites it offers (the server's project.actions).
+const appName = () => state.server?.project?.name ?? 'Uygulama';
+// The platforms it has, and whether this Mac builds its packages ("Paketi hazırla").
+const projectHas = platform => !state.server?.project || state.server.project.platforms.includes(platform);
+const canBuild = () => !state.server?.project || state.server.project.actions.includes('build-test');
+const projectSuites = () => SUITES.filter(suite => !state.server?.project || state.server.project.actions.includes(suite.key));
+
+// The sidebar's project choice, when there is more than one. Not while a run
+// works: the server refuses, and the page says why.
+const switchProject = async id => {
+  try {
+    await api('/api/project', { id });
+    location.reload();
+  } catch (error) {
+    window.alert(error.message);
+    renderProjectSwitch(true);
+  }
+};
+const renderProjectSwitch = (force = false) => {
+  const box = $('#project-switch');
+  const list = state.server?.projects ?? [];
+  const current = state.server?.project?.id;
+  if (!box) return;
+  box.hidden = list.length < 2;
+  redraw('project-switch', [force ? Date.now() : 0, current, list.map(item => item.id).join(','), isRunning()], () =>
+    box.replaceChildren(
+      el('span', { class: 'package-label' }, 'Proje'),
+      el(
+        'select',
+        {
+          'aria-label': 'Test edilen uygulama',
+          title: isRunning() ? 'Bir çalıştırma sürüyor; bitince proje değiştir' : 'Paneldeki her sayfa seçili uygulamayı gösterir',
+          disabled: isRunning(),
+          onchange: event => switchProject(event.target.value),
+        },
+        list.map(item => el('option', { value: item.id, selected: item.id === current }, item.name)),
+      ),
+    ),
+  );
+};
 // The test accounts of the Hesaplar page, without passwords: per backend (test,
 // prod) and role, the first of each its default.
 const accountsOf = (env, role) => (state.server?.accounts ?? []).filter(account => account.env === env && (!role || account.role === role));
 const hasAccount = (env = 'test') => accountsOf(env).length > 0;
 const accountRoles = flow => flow.tags?.filter(tag => tag.startsWith('as-')).map(tag => tag.slice(3)) ?? [];
-const roleNames = roles => roles.map(role => ROLE_NAMES[role] ?? role).join(' ve ');
+const roleNames = roles => roles.map(role => roleNameMap()[role] ?? role).join(' ve ');
 // The roles a signed-in flow signs in as; one without an as-<role> tag, as a patient.
-const signInRoles = flow => (flow.tags.includes('signed-in') ? (accountRoles(flow).length ? accountRoles(flow) : ['patient']) : []);
+// A signed-in flow without an as-<role> tag signs in as the project's first role (MediFinder: patient).
+const signInRoles = flow => (flow.tags.includes('signed-in') ? (accountRoles(flow).length ? accountRoles(flow) : [projectRoles()[0]?.key ?? 'patient']) : []);
 const ENV_PLACES = { test: 'test ortamında', prod: 'canlı ortamda' };
 // Whether a flow can run on a backend: guest flows always, signed-in ones once
 // that backend has an account of each of their roles (any account, for one
@@ -419,7 +467,7 @@ const ENV_PLACES = { test: 'test ortamında', prod: 'canlı ortamda' };
 const missingRoles = (flow, env = 'test') => {
   if (!flow.tags.includes('signed-in')) return [];
   const roles = accountRoles(flow);
-  if (!roles.length) return hasAccount(env) ? [] : ['patient'];
+  if (!roles.length) return hasAccount(env) ? [] : [projectRoles()[0]?.key ?? 'patient'];
   return roles.filter(role => !accountsOf(env, role).length);
 };
 const accountReady = (flow, env = 'test') => missingRoles(flow, env).length === 0;
@@ -623,7 +671,7 @@ const phoneTip = () => {
   const info = phone();
   if (!isAndroid()) return null;
   if (!info?.connected) return 'Telefon bağlı değil: kabloyu ve USB hata ayıklamayı kontrol et.';
-  if (!info.installed) return info.checking ? 'Telefondaki uygulama okunuyor…' : 'Telefonda MediFinder kurulu değil.';
+  if (!info.installed) return info.checking ? 'Telefondaki uygulama okunuyor…' : `Telefonda ${appName()} kurulu değil.`;
   return `Telefondaki uygulama: ${info.version ?? 'sürüm ?'} (${info.source ?? 'kurulu'}), ${phoneBackend()}.`;
 };
 
@@ -731,7 +779,7 @@ const iphoneLeftOut = (flows, single) => {
     .join(', ');
 };
 
-// The MediFinder on the iPhone as "1.6.6 (40)".
+// The app on the iPhone as "1.6.6 (40)".
 const iphoneAppText = app => (app ? `${app.version ?? '?'}${app.build ? ` (${app.build})` : ''}` : null);
 // The app on the chosen device: the Android phone's, the emulator's while it is
 // on, or the iPhone's (from TestFlight, which talks to the test backend).
@@ -776,13 +824,13 @@ const runOptions = (choice, scope) => {
         ? 'Xcode yok: iOS simülatörü için Xcode gerekir'
         : 'iOS simülatörü yok: scripts/ios-simulator.sh ile oluştur';
   const installedWhy = onIphone
-    ? "iPhone'da MediFinder yok: TestFlight'tan kur"
+    ? `iPhone'da ${appName()} yok: TestFlight'tan kur`
     : choice.device === 'physical'
       ? phoneInfo.connected
-        ? 'Telefonda MediFinder yok ya da henüz okunuyor'
+        ? `Telefonda ${appName()} yok ya da henüz okunuyor`
         : 'Telefon bağlı değil'
       : emu.connected
-        ? 'Emülatörde MediFinder yok ya da henüz okunuyor'
+        ? `Emülatörde ${appName()} yok ya da henüz okunuyor`
         : 'Emülatör kapalı: üzerindeki uygulama okunamaz';
   const appServer = appEnv === 'test' ? 'test' : 'canlı';
   const appEnvWhy = onIphone
@@ -955,7 +1003,7 @@ const openRunForm = scope => {
       if (env === 'prod') note(`Canlı sunucuda yalnız veri yazmayan testler koşar${flows.unsafe ? `: ${flows.unsafe} test atlanır` : ''}.`);
       if (flows.noAccount && count) note(`${flows.noAccount} test için ${ENV_PLACES[env]} ${roleNames(flows.missing)} hesabı yok: atlanır.`, 'warn');
       if (flows.otherPlatform) note(ios ? `${flows.otherPlatform} test Android'e özel: iOS'ta koşmaz.` : `${flows.otherPlatform} test iOS'a özel: Android'de koşmaz.`);
-      if (onPhone && choice.source === 'installed') note('Her test uygulamanın verisini siler: telefondaki MediFinder oturumu kapanır.', 'warn');
+      if (onPhone && choice.source === 'installed') note(`Her test uygulamanın verisini siler: telefondaki ${appName()} oturumu kapanır.`, 'warn');
       if (flows.notOnIphone && count) note(`${iphoneLeftOut(flows)}: atlanır.`);
       if (onIphone) note("iPhone'daki uygulama silinmez, sıfırlanmaz: testler onun o anki durumundan başlar. Misafir testleri için uygulamada oturum kapalı olmalı.");
     }
@@ -974,7 +1022,7 @@ const openRunForm = scope => {
           el(
             'span',
             {},
-            "Anladım: telefondaki MediFinder kaldırılır (Play Store sürümü ve verisi dahil, oturum kapanır) ve bu paket kurulur. Play sürümüne dönmek için onu Play'den yeniden kurarım.",
+            `Anladım: telefondaki ${appName()} kaldırılır (Play Store sürümü ve verisi dahil, oturum kapanır) ve bu paket kurulur. Play sürümüne dönmek için onu Play'den yeniden kurarım.`,
           ),
         )
       : null;
@@ -1134,7 +1182,7 @@ const deviceGroup = (title, rows) => el('div', { class: 'dev-group' }, el('div',
 const DEVICE_LEGEND = [
   ['on', 'Yeşil', 'Cihaz açık ya da bağlı: test başlatılabilir.'],
   ['off', 'Gri', 'Cihaz kapalı ya da bağlı değil. Emülatör ilk koşuda kendiliğinden açılır; telefon ve iPhone kabloyla bağlanıp kilidi açılınca yeşile döner.'],
-  ['warn', 'Sarı', "Kurulum eksik ya da cihaz meşgul: ör. simülatör ya da emülatör oluşturulmamış, Xcode yok, telefonda ya da iPhone'da MediFinder kurulu değil, iPhone kilitli ya da cihazı başka bir Maestro (Maestro Studio, bir MCP sunucusu) kullanıyor. Satırın üstüne gelince ne yapılacağı yazar."],
+  ['warn', 'Sarı', "Kurulum eksik ya da cihaz meşgul: ör. simülatör ya da emülatör oluşturulmamış, Xcode yok, telefonda ya da iPhone'da uygulama kurulu değil, iPhone kilitli ya da cihazı başka bir Maestro (Maestro Studio, bir MCP sunucusu) kullanıyor. Satırın üstüne gelince ne yapılacağı yazar."],
   ['prod', 'Turuncu', 'Telefondaki uygulama canlı sunucuya bağlı: telefonda yalnız veri yazmayan testler çalışır.'],
 ];
 const showDeviceLegend = () =>
@@ -1213,7 +1261,7 @@ const deviceRows = server => {
     onclick: isAndroid() ? () => showTab('packages') : null,
   });
 
-  const iphoneApp = iphoneAppText(iphone.app) ?? 'MediFinder yok';
+  const iphoneApp = iphoneAppText(iphone.app) ?? `${appName()} yok`;
   const iphoneRow = deviceRow({
     platform: 'iOS',
     status: iphone.checking ? 'off' : !iphone.xcode ? 'warn' : !iphone.connected ? 'off' : iphone.ready ? 'on' : 'warn',
@@ -1228,7 +1276,7 @@ const deviceRows = server => {
     tip: [
       iphone.paired ? `${iphone.name ?? 'iPhone'} · ${iphone.model ?? ''} · iOS ${iphone.os ?? '?'}${iphone.developerMode ? ` · Geliştirici Modu ${iphone.developerMode === 'enabled' ? 'açık' : 'kapalı'}` : ''}` : 'Bu Mac\'le eşleşmiş iPhone yok.',
       iphone.paired && !iphone.connected && iphone.lastSeen ? `Son bağlantı: ${shortDate(iphone.lastSeen)}. Kabloyla bağlayıp kilidini açınca bağlı görünür.` : null,
-      iphone.connected ? (iphone.app ? `Üzerindeki MediFinder: ${iphoneApp} (TestFlight, test sunucusu).` : 'Üzerinde MediFinder kurulu değil.') : null,
+      iphone.connected ? (iphone.app ? `Üzerindeki ${appName()}: ${iphoneApp} (TestFlight, test sunucusu).` : `Üzerinde ${appName()} kurulu değil.`) : null,
       iphone.ready
         ? "Çalıştırma formunda Fiziksel › iOS burada koşar: TestFlight'taki uygulamayla, yalnız iPhone'da denenmiş (iphone etiketli) testler."
         : iphone.connected && iphone.why
@@ -1247,7 +1295,7 @@ const deviceRows = server => {
     line: phoneInfo.checking && !phoneInfo.connected
       ? checking
       : [phoneInfo.connected ? 'Bağlı' : 'Bağlı değil', phoneInfo.connected && phoneInfo.maestroBusy ? "başka bir Maestro'da" : null, phoneOs].filter(Boolean).join(' · '),
-    app: !phoneInfo.connected ? null : !phoneInfo.installed ? 'MediFinder yok' : `${phoneInfo.version ?? '?'} · ${phoneEnv() === 'test' ? 'test sunucusu' : 'canlı sunucu'}`,
+    app: !phoneInfo.connected ? null : !phoneInfo.installed ? `${appName()} yok` : `${phoneInfo.version ?? '?'} · ${phoneEnv() === 'test' ? 'test sunucusu' : 'canlı sunucu'}`,
     tip: isAndroid()
       ? `${phoneModel} (${phoneInfo.serial ?? 'seri numarası yok'}).\n${phoneInfo.maestroBusy ? `${MAESTRO_BUSY}.\n` : ''}${phoneTip()}\nÇalıştırma formunda Fiziksel › Android burada koşar.`
       : 'Fiziksel Android telefon (USB hata ayıklama açık).',
@@ -1271,8 +1319,9 @@ const deviceRows = server => {
         icon('about'),
       ),
     ),
-    deviceGroup('Simülatör', [iosSimRow, emuRow]),
-    deviceGroup('Fiziksel', [iphoneRow, phoneRow]),
+    // Only the platforms the project has.
+    deviceGroup('Simülatör', [projectHas('ios') && iosSimRow, projectHas('android') && emuRow].filter(Boolean)),
+    deviceGroup('Fiziksel', [projectHas('ios') && iphoneRow, projectHas('android') && phoneRow].filter(Boolean)),
   );
 };
 
@@ -1282,7 +1331,8 @@ const renderTop = () => {
   const busy = server.busy.simulator || server.busy.nightly || server.busy.build;
   const plan = server.plan;
   const platformName = $('#platform-name');
-  if (platformName) platformName.textContent = `MediFinder ${isAndroid() ? 'Android' : 'iOS'}`;
+  if (platformName) platformName.textContent = `${appName()} ${isAndroid() ? 'Android' : 'iOS'}`;
+  renderProjectSwitch();
   redraw('top', [isRunning(), busy, JSON.stringify(server.devices ?? null), JSON.stringify(server.builds), plan?.id, plan?.state, plan?.stale, plan?.step], () => {
     // Only while something runs: a test from the panel, or a nightly run, a
     // Terminal run or a build, which show nowhere else.
@@ -1320,7 +1370,7 @@ const renderLive = () => {
   const stale = run && !run.active && Date.now() - run.finishedAt > 60 * 60 * 1000;
   if (!run || stale || state.dismissed === run.id) {
     box.hidden = true;
-    document.title = 'MediFinder Test Paneli';
+    document.title = `${appName()} Test Paneli`;
     return;
   }
   box.hidden = false;
@@ -1416,7 +1466,7 @@ const renderLive = () => {
       consoleBox,
     ].filter(Boolean),
   );
-  document.title = run.active ? `▶ ${run.label}${run.total ? ` ${done}/${run.total}` : ''} · Test Paneli` : 'MediFinder Test Paneli';
+  document.title = run.active ? `▶ ${run.label}${run.total ? ` ${done}/${run.total}` : ''} · Test Paneli` : `${appName()} Test Paneli`;
 };
 
 // ── Claude automating cases ───────────────────────────────────────────────
@@ -1636,11 +1686,12 @@ const suiteTile = (suite, last, runningKey) => {
 
 const renderTiles = () => {
   const runningKey = isRunning() ? state.server.run.key : null;
-  const latest = SUITES.map(latestFor);
+  const suites = projectSuites();
+  const latest = suites.map(latestFor);
   redraw('tiles', [latest, runningKey, hasAccount(), Boolean(state.server), inUseText('test'), inUseText('prod'), inUseText('test', 'ios'), Math.floor(Date.now() / 60000)], () => {
-    const all = SUITES.find(suite => suite.key === 'nightly');
-    const allLast = latest[SUITES.indexOf(all)];
-    const runAll = el(
+    const all = suites.find(suite => suite.key === 'nightly');
+    const allLast = all ? latest[suites.indexOf(all)] : null;
+    const runAll = all && el(
       'div',
       { class: 'run-all' },
       allLast
@@ -1664,8 +1715,19 @@ const renderTiles = () => {
         `Hepsini çalıştır · ~${all.minutes} dk`,
       ),
     );
+    const groups = SUITE_GROUPS.filter(group => suites.some(suite => suite.group === group.key));
+    if (!groups.length) {
+      $('#tiles').replaceChildren(
+        el(
+          'p',
+          { class: 'empty' },
+          `${appName()} için henüz test grubu yok. Yazılı senaryolar ve otomatik testler Senaryolar sayfasında görünür.`,
+        ),
+      );
+      return;
+    }
     $('#tiles').replaceChildren(
-      ...SUITE_GROUPS.map(group =>
+      ...groups.map(group =>
         el(
           'div',
           { class: 'suite-group' },
@@ -1673,7 +1735,7 @@ const renderTiles = () => {
           el(
             'div',
             { class: 'suite-tiles' },
-            SUITES.filter(suite => suite.group === group.key).map(suite => suiteTile(suite, latest[SUITES.indexOf(suite)], runningKey)),
+            suites.filter(suite => suite.group === group.key).map(suite => suiteTile(suite, latest[suites.indexOf(suite)], runningKey)),
           ),
         ),
       ),
@@ -1977,6 +2039,8 @@ const scenarioList = view => {
 // Filters on top; below, one card per area (the latest result of each of its
 // automated tests as a dot, its counts, a run button), or the filtered list.
 const renderAreas = () => {
+  // A role kept from another project's page.
+  if (!roleFilters().some(item => item.key === state.role)) state.role = 'all';
   const view = catalog();
   redraw(
     'areas',
@@ -1997,7 +2061,7 @@ const renderAreas = () => {
         ),
       );
       $('#role-filter').replaceChildren(
-        ...ROLE_FILTERS.map(item => {
+        ...roleFilters().map(item => {
           const auto = state.flows.filter(flow => forRole(flow, item.key)).length;
           const manual = state.cases.filter(entry => caseForRole(entry, item.key)).length;
           return el(
@@ -2340,7 +2404,7 @@ const showStoreInfo = () =>
             'li',
             {},
             el('strong', {}, 'Google Play: '),
-            "Play Console yöneticisi bir servis hesabı açar ve Play Console › Kullanıcılar ve izinler'de bu hesaba MediFinder için izin verir. Hesabın JSON anahtar dosyasını bu Mac'te repo dışında bir yere koy (ör. ~/.config/mf-qa/) ve yolunu .env'de PLAY_SERVICE_ACCOUNT_JSON'a yaz.",
+            `Play Console yöneticisi bir servis hesabı açar ve Play Console › Kullanıcılar ve izinler'de bu hesaba ${appName()} için izin verir. Hesabın JSON anahtar dosyasını bu Mac'te repo dışında bir yere koy (ör. ~/.config/mf-qa/) ve yolunu .env'de PLAY_SERVICE_ACCOUNT_JSON'a yaz.`,
           ),
           el(
             'li',
@@ -2600,7 +2664,7 @@ const renderPackages = () => {
     const platforms = el(
       'div',
       { class: 'seg', role: 'group', 'aria-label': 'Platform' },
-      Object.entries(PLATFORM_NAMES).map(([key, name]) =>
+      Object.entries(PLATFORM_NAMES).filter(([key]) => projectHas(key)).map(([key, name]) =>
         el(
           'button',
           {
@@ -2654,7 +2718,7 @@ const renderPackages = () => {
         list.length ? list.map(packageRow) : pending || installed ? null : el('p', { class: 'empty' }, state.loaded ? 'Henüz paket yok.' : 'Yükleniyor…'),
       );
     };
-    const libraries = [primaryPlatform(), ...Object.keys(PLATFORM_NAMES).filter(key => key !== primaryPlatform())].map(platform =>
+    const libraries = [primaryPlatform(), ...Object.keys(PLATFORM_NAMES).filter(key => key !== primaryPlatform() && projectHas(key))].map(platform =>
       el(
         'section',
         { class: 'pkg-platform', 'aria-label': `${PLATFORM_NAMES[platform]} paketleri` },
@@ -2673,8 +2737,9 @@ const renderPackages = () => {
           el('span', { class: 'row-icon' }, icon('package')),
           el('div', { class: 'package-title' }, el('strong', {}, 'Paketi hazırla'), el('span', { class: 'package-sub' }, "Commit'i yaz, platformu ve ortamı seç: paket o commit'ten derlenir.")),
         ),
-        el('div', { class: 'pkg-form' }, input, platforms, envs, button),
-        note,
+        ...(canBuild()
+          ? [el('div', { class: 'pkg-form' }, input, platforms, envs, button), note]
+          : [el('p', { class: 'package-warn info' }, icon('about'), `${appName()} için bu Mac'te paket derleme henüz kurulmadı: paketler kütüphaneye elle ya da telefondan alınır.`)]),
       ),
       ...libraries,
       packagesHead('Mağaza paketleri', "Geliştiricilerin Google Play'e ve TestFlight'a yüklediği paketler", 'Mağaza paketleri nedir?', showStoreInfo),
@@ -2690,8 +2755,8 @@ const renderPackages = () => {
 // The accounts signed-in tests use, per backend and role (scripts/lib/accounts.mjs
 // keeps them outside the repo). The page never gets a password back: a saved
 // one shows as the time it was set, and changes only by typing a new one.
-const ACCOUNT_ROLES = Object.keys(ROLE_NAMES);
-const roleTitle = role => (ROLE_NAMES[role] ?? role).replace(/^./, letter => letter.toLocaleUpperCase('tr'));
+const projectAccountRoles = () => projectRoles().map(role => role.key);
+const roleTitle = role => capitalize(roleNameMap()[role] ?? role);
 const ENV_TITLES = { test: 'Test ortamı', prod: 'Canlı ortam' };
 const accountName = account => `${account.email}${account.label ? ` · ${account.label}` : ''}`;
 
@@ -2729,7 +2794,7 @@ const showAccountsInfo = () =>
 // The form of an account, in the window: a new one on a backend, or a saved
 // one to change (its backend and role stay; a new password only if typed).
 const openAccountForm = (env, account = null) => {
-  const values = { role: account?.role ?? 'patient', email: account?.email ?? '', username: account?.username ?? '', label: account?.label ?? '', password: '' };
+  const values = { role: account?.role ?? projectRoles()[0]?.key, email: account?.email ?? '', username: account?.username ?? '', label: account?.label ?? '', password: '' };
   const error = el('p', { class: 'package-warn', hidden: true });
   const input = (key, attrs) =>
     el('input', {
@@ -2755,7 +2820,7 @@ const openAccountForm = (env, account = null) => {
   const roles = el(
     'div',
     { class: 'seg', role: 'group', 'aria-label': 'Rol' },
-    ACCOUNT_ROLES.map(role =>
+    projectAccountRoles().map(role =>
       el(
         'button',
         {
@@ -2829,7 +2894,7 @@ const accountRow = (account, isDefault) =>
         class: 'icon-btn',
         'aria-label': `${account.email} hesabını sil`,
         title: 'Hesabı ve şifresini siler',
-        onclick: () => accountAction('/api/accounts/remove', { id: account.id }, `${ENV_TITLES[account.env]} · ${ROLE_NAMES[account.role]} hesabı ${account.email} silinsin mi?`),
+        onclick: () => accountAction('/api/accounts/remove', { id: account.id }, `${ENV_TITLES[account.env]} · ${roleNameMap()[account.role] ?? account.role} hesabı ${account.email} silinsin mi?`),
       },
       icon('trash'),
     ),
@@ -2851,7 +2916,7 @@ const renderAccounts = () => {
           el('span', { class: 'group-count' }, list.length),
           el('button', { type: 'button', class: 'btn small acc-add', onclick: () => openAccountForm(env) }, icon('plus'), 'Hesap ekle'),
         ),
-        ACCOUNT_ROLES.map(role => {
+        projectAccountRoles().map(role => {
           const own = list.filter(account => account.role === role);
           return el(
             'div',
@@ -4490,6 +4555,12 @@ const refreshState = async () => {
     return;
   }
   state.assets ??= assets;
+  const projectId = state.server?.project?.id;
+  if (projectId && state.projectId && projectId !== state.projectId && !$('#detail').open) {
+    location.reload();
+    return;
+  }
+  state.projectId ??= projectId;
   const active = isRunning();
   if (state.wasActive && !active) await loadLists();
   state.wasActive = active;

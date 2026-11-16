@@ -19,6 +19,7 @@ import path from 'node:path';
 import { readJson, writeJson } from './plans.mjs';
 import { statusOf, summaryResult } from './runs.mjs';
 import { CASE_ID } from './cases.mjs';
+import { projectDir, projectOf } from './projects.mjs';
 
 export { CASE_ID };
 // queued: not started; working: on a step; automated: the flow passes (or
@@ -32,7 +33,8 @@ export const FINAL_STATES = new Set(['automated', 'waiting', 'skipped', 'failed'
 // chat closed in the middle, or a crashed run.
 export const STALE_MS = 45 * 60 * 1000;
 
-export const progressFile = root => path.join(root, 'build', 'automation-progress.json');
+// In the project in use's state folder (MediFinder: build/).
+export const progressFile = root => path.join(projectDir(root, projectOf(root), 'state'), 'automation-progress.json');
 
 export const readProgress = root => readJson(progressFile(root), null);
 

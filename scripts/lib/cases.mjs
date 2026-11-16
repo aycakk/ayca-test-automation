@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { caseLabel } from './since.mjs';
+import { projectDir, projectOf } from './projects.mjs';
 
 // A case id: TC-<AREA>-<n> (MediFinder) or with more parts, TC-DC-AYAR-001
 // (a project's prefix first). CASE_ID_SOURCE is for patterns built around it.
@@ -47,7 +48,7 @@ export const sectionLabel = (section, fallback) => caseLabel(section) ?? fallbac
 
 // Every case of every case file, for scripts: id, file, its section, automation and version label.
 export const readCases = root => {
-  const dir = path.join(root, 'docs', 'test-cases');
+  const dir = projectDir(root, projectOf(root), 'cases');
   return fs
     .readdirSync(dir)
     .filter(file => file.endsWith('.md') && file !== 'README.md')

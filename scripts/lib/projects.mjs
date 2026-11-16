@@ -78,7 +78,15 @@ export const projectById = id => {
 export const projectOf = root => projectById(process.env.PROJECT || envValue(root, 'PROJECT') || DEFAULT_PROJECT);
 
 // projectDir(root, project, key): one of the project's folders (paths.<key>) under root.
-export const projectDir = (root, project, key) => path.join(root, ...project.paths[key].split('/'));
+// "state" (the automation queue and Claude's progress) defaults to build/projects/<id>.
+export const projectDir = (root, project, key) =>
+  path.join(root, ...(project.paths[key] ?? (key === 'state' ? `build/projects/${project.id}` : null) ?? fail(key)).split('/'));
+const fail = key => {
+  throw new ProjectError(`paths.${key} tanımlı değil`);
+};
+
+// The dashboard's suites and actions the project offers (all when it names none).
+export const projectActions = (project, all) => (Array.isArray(project.actions) ? all.filter(key => project.actions.includes(key)) : all);
 
 // The source repo of the app on this Mac: its env key (APP_REPO for
 // MediFinder) from the environment or .env, else the definition's default.
