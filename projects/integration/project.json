@@ -1,0 +1,46 @@
+{
+  "id": "integration",
+  "name": "MF ↔ DC",
+  "shortName": "ENT",
+  "repo": { "envKey": "APP_REPO", "default": "~/Desktop/Projects/mf-mobile" },
+  "paths": {
+    "flows": "projects/integration/maestro/flows",
+    "subflows": "projects/integration/maestro/subflows",
+    "cases": "projects/integration/test-cases",
+    "bugs": "projects/integration/bug-reports",
+    "plans": "projects/integration/test-plans",
+    "reports": "reports/integration"
+  },
+  "actions": ["smoke", "signed-in"],
+  "accountsFrom": "medifinder",
+  "related": ["medifinder", "doctorcalendar"],
+  "backends": { "test": "apiv3.medifinder.com", "prod": "api.medifinder.com" },
+  "keepAppData": true,
+  "platforms": {
+    "android": {
+      "appId": "com.yeshan.medifinder",
+      "packagesDir": "build/packages-android",
+      "inUseDir": "build/android",
+      "packageFile": "MediFinder.apk",
+      "device": "Telefon",
+      "deviceName": "Android telefon",
+      "avd": "MF_QA_Play",
+      "serial": "emulator-5556",
+      "prepareEmulator": false,
+      "appLocale": "tr-TR"
+    }
+  },
+  "roles": [
+    { "key": "patient", "name": "hasta", "match": "hasta", "tip": "MediFinder'da randevu talep eden hasta" },
+    { "key": "practitioner", "name": "hekim", "match": "hekim", "tip": "MediFinder'daki hekim; Dr Calendar'a \"Takvimim\" ile girer" },
+    { "key": "provider-admin", "name": "kurum yöneticisi", "match": "kurum yöneticisi", "tip": "Kliniği yöneten hesap; \"Takvimim\" ilk satır" },
+    { "key": "provider-member", "name": "kurum üyesi", "match": "kurum üyesi", "tip": "Bir kliniğin ekibindeki hekim" }
+  ],
+  "guest": { "match": "misafir|oturumsuz", "tip": "Giriş yapmadan: misafirden girişe ve talebe" },
+  "everyone": "herkes",
+  "areas": [
+    { "key": "setup", "name": "Hazırlık ve hekim kurulumu", "icon": "settings", "cases": "setup.md" },
+    { "key": "requests", "name": "Talep MF → DC → MF", "icon": "clipboard", "cases": "requests.md" },
+    { "key": "limits", "name": "Sınırlar", "icon": "shield", "cases": "limits.md" }
+  ]
+}

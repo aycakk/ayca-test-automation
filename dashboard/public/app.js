@@ -1687,11 +1687,45 @@ const suiteTile = (suite, last, runningKey) => {
   );
 };
 
+// The projects this one is tested together with (project.related), e.g. the
+// MF ↔ DC tests from MediFinder's and Dr Calendar's overview: one click switches.
+const relatedGroup = () => {
+  const related = state.server?.project?.related ?? [];
+  if (!related.length) return null;
+  return el(
+    'div',
+    { class: 'suite-group' },
+    el('div', { class: 'suite-head' }, el('span', { class: 'package-label', title: 'Bu uygulamayla birlikte test edilen projeler' }, 'Bağlı projeler')),
+    el(
+      'div',
+      { class: 'suite-tiles' },
+      related.map(item =>
+        el(
+          'article',
+          { class: 'tile none' },
+          el(
+            'button',
+            {
+              type: 'button',
+              class: 'tile-main',
+              title: isRunning() ? 'Bir çalıştırma sürüyor; bitince proje değiştir' : `${item.name} projesine geç: senaryoları, akışları ve koşuları`,
+              disabled: isRunning(),
+              onclick: () => switchProject(item.id),
+            },
+            el('span', { class: 'tile-icon' }, icon('layers')),
+            el('span', { class: 'tile-head' }, el('span', { class: 'tile-title' }, item.name), el('span', { class: 'tile-desc' }, 'Projeye geç')),
+          ),
+        ),
+      ),
+    ),
+  );
+};
+
 const renderTiles = () => {
   const runningKey = isRunning() ? state.server.run.key : null;
   const suites = projectSuites();
   const latest = suites.map(latestFor);
-  redraw('tiles', [latest, runningKey, hasAccount(), Boolean(state.server), inUseText('test'), inUseText('prod'), inUseText('test', 'ios'), Math.floor(Date.now() / 60000)], () => {
+  redraw('tiles', [latest, runningKey, hasAccount(), Boolean(state.server), state.server?.project?.id, inUseText('test'), inUseText('prod'), inUseText('test', 'ios'), Math.floor(Date.now() / 60000)], () => {
     const all = suites.find(suite => suite.key === 'nightly');
     const allLast = all ? latest[suites.indexOf(all)] : null;
     const runAll = all && el(
@@ -1726,10 +1760,12 @@ const renderTiles = () => {
           { class: 'empty' },
           `${appName()} için henüz test grubu yok. Yazılı senaryolar ve otomatik testler Senaryolar sayfasında görünür.`,
         ),
+        ...[relatedGroup()].filter(Boolean),
       );
       return;
     }
     $('#tiles').replaceChildren(
+      ...[relatedGroup()].filter(Boolean),
       ...groups.map(group =>
         el(
           'div',
@@ -2176,7 +2212,8 @@ const renderAreas = () => {
       box.replaceChildren(
         el('p', { class: 'note' }, icon('about'), 'Her nokta bir otomatik test, rengi son sonucu. Bir filtre ya da arama seçince senaryolar alanlara göre liste olarak çıkar.'),
         el('div', { class: 'tiles areas' }, cards),
-        externalSection(),
+        // replaceChildren would write a missing section as the text "null".
+        ...[externalSection()].filter(Boolean),
       );
     },
   );
@@ -2965,6 +3002,9 @@ const renderAccounts = () => {
       ...[
         packagesHead('Test hesapları', "Giriş gerektiren testler bu hesaplarla giriş yapar · bu Mac'te, repo dışında saklanır", 'Hesaplar nerede saklanır?', showAccountsInfo),
         meta.error ? el('p', { class: 'package-warn' }, icon('warn'), meta.error) : null,
+        state.server?.project?.accountsFrom
+          ? el('p', { class: 'package-warn info' }, icon('about'), `${appName()} testleri ${state.server.project.accountsFrom} hesaplarını kullanır: burada eklenen ya da değiştirilen hesap ${state.server.project.accountsFrom} sayfasında da görünür.`)
+          : null,
         envGroup('test'),
         envGroup('prod'),
       ].filter(Boolean),

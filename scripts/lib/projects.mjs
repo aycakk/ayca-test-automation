@@ -37,6 +37,8 @@ export const validateProject = (project, dir) => {
   }
   if (!Array.isArray(project.roles) || project.roles.some(role => !ID.test(role.key ?? '') || !role.name || !role.match)) fail('roles: her rolün key, name ve match alanı olmalı');
   if (!Array.isArray(project.areas) || project.areas.some(area => !ID.test(area.key ?? '') || !area.name)) fail('areas: her alanın key ve name alanı olmalı');
+  if (project.accountsFrom !== undefined && !ID.test(project.accountsFrom)) fail('accountsFrom bir proje kimliği olmalı');
+  if (project.related !== undefined && (!Array.isArray(project.related) || project.related.some(id => !ID.test(id)))) fail('related proje kimliklerinin listesi olmalı');
   return project;
 };
 
@@ -103,5 +105,12 @@ export const caseRolePatterns = project => [
   ...(project.guest ? [['guest', new RegExp(project.guest.match)]] : []),
   ...project.roles.map(role => [role.key, new RegExp(role.match)]),
 ];
+
+// The project whose test accounts a project uses (accountsFrom; e.g. the MF ↔ DC
+// tests sign in with MediFinder's accounts), else its own.
+export const accountsProject = project => (project.accountsFrom ? projectById(project.accountsFrom) : project);
+
+// The other projects a project points to (related), those that exist.
+export const relatedProjects = project => (project.related ?? []).flatMap(id => projects().filter(item => item.id === id));
 
 export const areaNames = project => Object.fromEntries(project.areas.map(area => [area.key, area.name]));

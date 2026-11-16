@@ -38,7 +38,7 @@ import { KIND_LABELS as CRASH_LABELS, androidEvents, readCrashes, readSystemCras
 import { reruns } from '../scripts/lib/rerun.mjs';
 import { findTestDir, readSteps, walkFiles } from '../scripts/lib/steps.mjs';
 import { KIND_LABELS, RUN_ID, statusOf, summaryResult } from '../scripts/lib/runs.mjs';
-import { ProjectError, areaNames, caseRolePatterns, projectActions, projectById, projectDir, projectOf, projects, roleKeys, roleNames } from '../scripts/lib/projects.mjs';
+import { ProjectError, accountsProject, areaNames, caseRolePatterns, projectActions, projectById, projectDir, projectOf, projects, relatedProjects, roleKeys, roleNames } from '../scripts/lib/projects.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PANEL_PORT) || 4747;
@@ -1381,7 +1381,7 @@ let accountsCache = { at: 0, list: [], error: null };
 const loadAccounts = () => {
   if (Date.now() - accountsCache.at < 5000) return accountsCache;
   try {
-    accountsCache = { at: Date.now(), list: readAccounts(ACCOUNTS_FILE, PROJECT).map(publicAccount), error: null };
+    accountsCache = { at: Date.now(), list: readAccounts(ACCOUNTS_FILE, accountsProject(PROJECT)).map(publicAccount), error: null };
   } catch (error) {
     accountsCache = { at: Date.now(), list: [], error: error instanceof AccountError ? error.message : 'Hesap dosyası okunamadı.' };
   }
@@ -2002,6 +2002,10 @@ const projectView = () => ({
   guest: PROJECT.guest ? { tip: PROJECT.guest.tip ?? null } : null,
   // The app's data stays between flows (no clearing): its session too.
   keepAppData: PROJECT.keepAppData === true,
+  // Another project's accounts (accountsFrom), named on the Hesaplar page.
+  accountsFrom: PROJECT.accountsFrom ? accountsProject(PROJECT).name : null,
+  // The projects this one points to, for the overview's cards.
+  related: relatedProjects(PROJECT).map(item => ({ id: item.id, name: item.name })),
 });
 const switchProject = id => {
   let next;
@@ -2092,9 +2096,9 @@ const handle = async (req, res) => {
       packageCommand(route.endsWith('use') ? 'use' : 'remove', String(body.env ?? ''), String(body.id ?? ''), platformKey(body.platform));
       return sendJson(res, 200, { packages: listPackages() });
     }
-    if (route === '/api/accounts/save') return sendJson(res, 200, changeAccounts(() => saveAccount(ACCOUNTS_FILE, body ?? {}, PROJECT)));
-    if (route === '/api/accounts/remove') return sendJson(res, 200, changeAccounts(() => removeAccount(ACCOUNTS_FILE, String(body?.id ?? ''), PROJECT)));
-    if (route === '/api/accounts/default') return sendJson(res, 200, changeAccounts(() => makeDefault(ACCOUNTS_FILE, String(body?.id ?? ''), PROJECT)));
+    if (route === '/api/accounts/save') return sendJson(res, 200, changeAccounts(() => saveAccount(ACCOUNTS_FILE, body ?? {}, accountsProject(PROJECT))));
+    if (route === '/api/accounts/remove') return sendJson(res, 200, changeAccounts(() => removeAccount(ACCOUNTS_FILE, String(body?.id ?? ''), accountsProject(PROJECT))));
+    if (route === '/api/accounts/default') return sendJson(res, 200, changeAccounts(() => makeDefault(ACCOUNTS_FILE, String(body?.id ?? ''), accountsProject(PROJECT))));
     if (route === '/api/project') return sendJson(res, 200, { project: switchProject(String(body?.id ?? '')) });
     if (route === '/api/packages/from-phone') {
       copyFromPhone();

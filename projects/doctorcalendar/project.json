@@ -11,6 +11,7 @@
     "plans": "projects/doctorcalendar/test-plans",
     "reports": "reports/doctorcalendar"
   },
+  "related": ["integration"],
   "actions": ["smoke", "regression", "signed-in", "known-bug"],
   "backends": { "test": "apiv3.doctorcalendar.com" },
   "backendFrom": "bundle",

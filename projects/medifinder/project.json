@@ -12,6 +12,7 @@
     "reports": "reports",
     "state": "build"
   },
+  "related": ["integration"],
   "actions": ["smoke", "regression", "known-bug", "signed-in", "prod", "language-tour", "api-readiness", "nightly", "build-test", "build-prod"],
   "welcomeSubflow": "maestro/subflows/open-welcome.yaml",
   "backends": { "test": "apiv3.medifinder.com", "prod": "api.medifinder.com" },

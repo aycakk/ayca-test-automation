@@ -165,3 +165,24 @@ test("7W's definition: its cases parse with their Linear numbers, its backend is
     assert.doesNotMatch(fs.readFileSync(path.join(root, 'projects', 'sevenwright', file), 'utf8'), /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/, file);
   }
 });
+
+test('MF ↔ DC: its cases parse, it uses MediFinder\'s accounts, the projects point to each other, its flow finds DC\'s subflow', async () => {
+  const { readCases } = await import('../lib/cases.mjs');
+  const { accountsProject, relatedProjects } = await import('../lib/projects.mjs');
+  const ent = projectById('integration');
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+  withEnv({ PROJECT: 'integration' }, null, () => {
+    const cases = readCases(root);
+    assert.equal(cases.length, 18);
+    assert.deepEqual(cases.map(item => item.id).sort(), Array.from({ length: 18 }, (_, n) => `TC-ENT-DC-${String(n).padStart(2, '0')}`));
+  });
+  assert.equal(accountsProject(ent).id, 'medifinder');
+  assert.equal(accountsProject(projectById('doctorcalendar')).id, 'doctorcalendar');
+  assert.deepEqual(roleKeys(ent), roleKeys(projectById('medifinder')), 'the shared accounts need the same roles');
+  assert.deepEqual(relatedProjects(ent).map(item => item.id), ['medifinder', 'doctorcalendar']);
+  for (const id of ['medifinder', 'doctorcalendar']) assert.deepEqual(relatedProjects(projectById(id)).map(item => item.id), ['integration']);
+  const flow = path.join(root, 'projects', 'integration', 'maestro', 'flows', 'setup', 'takvimim-opens-dc.yaml');
+  const ref = fs.readFileSync(flow, 'utf8').match(/runFlow: (\S+)/)[1];
+  assert.ok(fs.existsSync(path.resolve(path.dirname(flow), ref)), ref);
+  assert.throws(() => validateProject({ ...ent, accountsFrom: 'Bad Id' }, 'integration'), /accountsFrom/);
+});

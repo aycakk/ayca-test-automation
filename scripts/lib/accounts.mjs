@@ -18,7 +18,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { envValue } from './env.mjs';
-import { DEFAULT_PROJECT, projectById, projectOf, roleKeys, roleNames } from './projects.mjs';
+import { DEFAULT_PROJECT, accountsProject, projectById, projectOf, roleKeys, roleNames } from './projects.mjs';
 
 export const ACCOUNT_ENVS = ['test', 'prod'];
 const mediFinder = () => projectById(DEFAULT_PROJECT);
@@ -188,7 +188,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       console.error('Kullanım: node scripts/lib/accounts.mjs list|export test|prod');
       process.exit(1);
     }
-    const project = projectOf(root);
+    // The project in use's accounts (accountsFrom: another project's).
+    const project = accountsProject(projectOf(root));
     const picked = pickAccounts(readAccounts(accountsFile(root), project), env, parseChoice(process.env.ACCOUNTS, project), project);
     if (command === 'list') {
       for (const role of roleKeys(project)) console.log(`${role}: ${picked[role] ? 'var' : 'yok'}`);
