@@ -6,6 +6,10 @@ argument-hint: "<BUG-0xx> [BUG-0yy …]"
 
 # Bug report → Linear issue
 
+## Which project
+
+A report belongs to a project by its folder and prefix (`node scripts/lib/projects.mjs info <project>`: `paths.bugs`, `bugPrefix`, `linear`): MediFinder `docs/bug-reports/BUG-0xx` with the settings in `docs/linear.md`; Dr Calendar `BUG-DC-…` to the team with key `DOC`; 7W `BUG-SW-…` to `SER`; MF ↔ DC `BUG-ENT-…` to the team of the app the bug is in. A team key without settings yet (DOC, SER): find the team by its key, and ask the tester for the labels and the status before the first issue. The tester approves every issue before it is created.
+
 The reports in `docs/bug-reports/` stay the source of truth. Linear gets a copy for the developers, and each side links to the other. Settings (workspace, team, labels, priority mapping, where security reports go) are in `docs/linear.md`.
 
 ## Before sending

@@ -2,6 +2,9 @@
   "id": "sevenwright",
   "name": "7W",
   "shortName": "7W",
+  "casePrefix": "TC-SER-",
+  "bugPrefix": "BUG-SW-",
+  "linear": {"teamKey": "SER"},
   "repo": { "envKey": "SW_REPO", "default": "~/sw/7wright-mobile" },
   "paths": {
     "flows": "projects/sevenwright/maestro/flows",

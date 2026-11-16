@@ -34,9 +34,11 @@ import { flowLabel } from './lib/since.mjs';
 import { flowTexts, caseTexts, hasText } from './lib/texts.mjs';
 import { CASE_ID, readCases } from './lib/cases.mjs';
 import { inUsePackage, libraryPackages } from './lib/plans.mjs';
+import { projectDir, projectOf } from './lib/projects.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FLOWS_DIR = path.join(ROOT, 'maestro', 'flows');
+// The project in use's flows (PROJECT; MediFinder: maestro/flows).
+const FLOWS_DIR = projectDir(ROOT, projectOf(ROOT), 'flows');
 const [command, ...rest] = process.argv.slice(2);
 const fail = message => {
   console.error(message);

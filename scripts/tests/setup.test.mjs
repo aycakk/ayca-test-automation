@@ -30,7 +30,8 @@ const withBareMac = run => {
       ANDROID_HOME: path.join(tmp, 'sdk'),
       JAVA17_HOME: path.join(tmp, 'jdk'),
       ANDROID_AVD_HOME: path.join(tmp, 'avd'),
-      DASHBOARD_APP: path.join(tmp, 'MF Test Paneli.app'),
+      DASHBOARD_APP: path.join(tmp, 'Test Paneli.app'),
+      OLD_DASHBOARD_APP: path.join(tmp, 'MF Test Paneli.app'),
     };
     const script = (name, args = [], input = '') =>
       spawnSync('/bin/bash', [path.join(root, 'scripts', name), ...args], { env, input, encoding: 'utf8', timeout: 60000 });
@@ -49,7 +50,7 @@ test('doctor.sh lists what a bare Mac lacks and fails', () => {
     }
     // Optional parts are marked, not counted.
     assert.match(stdout, /– Emülatör MF_QA_Pixel henüz yok/);
-    assert.match(stdout, /– MF Test Paneli uygulaması kurulu değil/);
+    assert.match(stdout, /– Test Paneli uygulaması kurulu değil/);
     assert.match(stdout, /Sonuç: \d+ eksik var/);
   });
 });

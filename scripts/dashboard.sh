@@ -7,7 +7,8 @@
 #        scripts/dashboard.sh busy     exit 0 if a run it started is in progress
 #        scripts/dashboard.sh restart  load new server code: refuses during a run,
 #                                      opens no browser tab
-# The "MF Test Paneli" app (scripts/install-dashboard.sh) calls the same commands.
+# The "Test Paneli" app (scripts/install-dashboard.sh; "MF Test Paneli" before
+# 2026-11-16) calls the same commands.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -50,9 +51,14 @@ case "${1:-open}" in
     fi
     mkdir -p "$ROOT/build/panel"
     touch "$QUIET_FILE"
-    # The MF Test Paneli app holds the Desktop access, so it restarts the server when it is open.
-    if pgrep -f "MF Test Paneli.app/Contents/MacOS" >/dev/null; then
-      osascript -e 'quit app "MF Test Paneli"'
+    # The Test Paneli app holds the Desktop access, so it restarts the server
+    # when it is open (under its old name "MF Test Paneli" until reinstalled).
+    app=""
+    for name in "Test Paneli" "MF Test Paneli"; do
+      if pgrep -f "/$name.app/Contents/MacOS" >/dev/null; then app="$name"; break; fi
+    done
+    if [[ -n "$app" ]]; then
+      osascript -e "quit app \"$app\""
       for _ in $(seq 1 20); do
         answers || break
         sleep 0.5
@@ -60,10 +66,10 @@ case "${1:-open}" in
       # The app may still be quitting after its server stopped; opening it then
       # fails (LaunchServices error -600), so wait for it to be gone, and try twice.
       for _ in $(seq 1 20); do
-        pgrep -f "MF Test Paneli.app/Contents/MacOS" >/dev/null || break
+        pgrep -f "/$app.app/Contents/MacOS" >/dev/null || break
         sleep 0.5
       done
-      open -a "MF Test Paneli" || { sleep 2; open -a "MF Test Paneli"; }
+      open -a "$app" || { sleep 2; open -a "$app"; }
     else
       "$0" stop
       "$0" open

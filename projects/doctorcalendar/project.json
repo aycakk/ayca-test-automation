@@ -2,6 +2,9 @@
   "id": "doctorcalendar",
   "name": "Dr Calendar",
   "shortName": "DC",
+  "casePrefix": "TC-DC-",
+  "bugPrefix": "BUG-DC-",
+  "linear": {"teamKey": "DOC"},
   "repo": { "envKey": "DC_REPO", "default": "~/Desktop/lokalde/dc-mobile" },
   "paths": {
     "flows": "projects/doctorcalendar/maestro/flows",

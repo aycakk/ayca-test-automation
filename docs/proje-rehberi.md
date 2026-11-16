@@ -29,9 +29,25 @@ Rapor (reports/ klasörü)  ──►  Test Paneli: Geçmiş, Senaryolar, Test p
 4. **Koşu yapılır.** Cihaz hazırlanır, paket bir kez kurulur, testler koşar. Her testten önce yalnız uygulamanın verisi silinir, uygulama kurulu kalır; Android emülatöründe ve iOS simülatöründe aynı. Bu sırada panelin üstünde canlı ilerleme görünür.
 5. **Sonuç okunur.** Her koşunun raporu `reports/` klasörüne yazılır ve Geçmiş'te görünür. Kalan bir test için ekran görüntüleri, adımlar ve hazır bir hata kaydı taslağı vardır.
 
+## Projeler
+
+Panel dört projeyi test eder; kenar çubuğundaki **Proje** seçicisi hangisinin gösterileceğini seçer, seçim panel yeniden açılınca da korunur. Bir koşu, otomatikleştirme ya da plan taraması sürerken proje değiştirilemez. Her sayfa (Genel bakış, Paketler, Hesaplar, Test planı, Senaryolar, Geçmiş) seçili projeyi gösterir.
+
+| Proje | Ne | Nerede | Bilmen gereken |
+|---|---|---|---|
+| **MediFinder** | Hasta, hekim ve kurum uygulaması | `docs/test-cases/`, `maestro/flows/`, `reports/` | Panelin ilk projesi; bu rehberin geri kalanı onu anlatır. |
+| **Dr Calendar** | Hekimin takvim uygulaması | `projects/doctorcalendar/`, `reports/doctorcalendar/` | Oturum yalnız MediFinder'daki hekimin "Takvimim"iyle açılır; uygulamanın verisi akışlar arasında silinmez. Play paketleri korumalı olduğu için cihazda kurulu uygulamayla koşulur. Emülatörü SW_QA_Redesign. |
+| **7W** | Müşteri ve uzman uygulaması | `projects/sevenwright/`, `reports/sevenwright/` | Tek sunucusu `apiv3.sevenwright.com` uygulamanın canlı ortamıdır: gruplarda yalnız veri yazmayan (prod-safe) akışlar koşar. Senaryolar sayfasının altında geliştiricinin akışları salt okunur listelenir. |
+| **MF ↔ DC** | İki uygulama arasındaki randevu zinciri | `projects/integration/`, `reports/integration/` | MediFinder'ın hesaplarını kullanır. MediFinder ve Dr Calendar'ın Genel bakış sayfasındaki "Bağlı projeler" kartından geçilir. |
+
+- **Senaryo kimlikleri** projeyi söyler: `TC-DC-…` Dr Calendar, `TC-SER-…` 7W (Linear task numarasıyla), `TC-ENT-DC-…` MF ↔ DC, geri kalan `TC-…` MediFinder.
+- **Hesaplar** projeye göre ayrı tutulur (aynı dosyada, `~/.config/mf-qa/accounts.json`); MF ↔ DC MediFinder'ınkileri kullanır.
+- **Veri yazan akışlar** (`write` etiketi, ör. Dr Calendar'da hesabı dondurma) gruplarda ve alan koşularında koşmaz; tek başına koşulurken form uyarır.
+- **Terminal'den** başka bir projeyi koşmak için komutun başına `PROJECT=<proje>` yazılır, ör. `PROJECT=doctorcalendar scripts/run-ios-tests.sh installed smoke`.
+
 ## Test Paneli
 
-Panel, bu Mac'te çalışan küçük bir web sayfasıdır: http://localhost:4747. **MF Test Paneli** uygulaması (Uygulamalar klasöründe) onu açar. Soldaki menüde şu sayfalar var:
+Panel, bu Mac'te çalışan küçük bir web sayfasıdır: http://localhost:4747. **Test Paneli** uygulaması (Uygulamalar klasöründe) onu açar. Soldaki menüde şu sayfalar var:
 
 | Sayfa | Ne işe yarar |
 |---|---|
@@ -179,7 +195,7 @@ Panel her işi bu betiklerle yapar; aynılarını Terminal'den de çalıştırab
 | `doctor.sh` | Kurulum kontrolü: neyin kurulu (✓), neyin eksik (✗) olduğunu ve ne yapılacağını yazar; hiçbir şeyi değiştirmez |
 | **Panel** | |
 | `dashboard.sh` | Paneli başlatır, durdurur, yeniden başlatır |
-| `install-dashboard.sh` | "MF Test Paneli" uygulamasını kurar |
+| `install-dashboard.sh` | "Test Paneli" uygulamasını kurar |
 | `install-nightly.sh` | Gece turunu her gece 03:00'e kurar |
 | **Analiz** | |
 | `release-diff.sh` | İki commit arasında uygulamada neyin değiştiğini çıkarır |
@@ -307,7 +323,7 @@ Proje başka bir Mac'e birkaç adımda taşınır; kurulumu `Kurulum.command` ya
 | Ayarlar | `.env`'i oluşturur, mf-mobile'ın yerini sorar; hesap dosyası varsa iznini yalnız sana açık yapar |
 | Android SDK | Google'ın lisanslarını gösterir (sen kabul edersin); uygulamanın istediği SDK, NDK ve emülatör imajını indirir (birkaç GB) |
 | Emülatör | MF_QA_Pixel'i oluşturup hazırlar (Türkçe, konum İstanbul; elle ya da Studio'dan kalan sahte konum her koşuda silinir) |
-| Panel uygulaması | "MF Test Paneli"ni Uygulamalar'a kurar ve paneli açar |
+| Panel uygulaması | "Test Paneli"ni Uygulamalar'a kurar ve paneli açar |
 | iOS (isteğe bağlı) | Xcode varsa: lisansı, iOS simülatör sürümü, CocoaPods ve MF QA iPhone 17 |
 | Kontrol | Projenin kendi testlerini koşar ve son durumu listeler |
 
@@ -317,7 +333,7 @@ Proje başka bir Mac'e birkaç adımda taşınır; kurulumu `Kurulum.command` ya
 - **Test hesapları**: panelin Hesaplar sayfasından yeniden ekle. Ya da eski Mac'teki `~/.config/mf-qa/accounts.json` dosyasını yeni Mac'te aynı yere koy. Dosyada şifreler var: yalnız kendine, AirDrop ile gönder.
 - **Mağaza anahtarları** (isteğe bağlı): Google Play ve App Store Connect anahtar dosyaları; yollarını `.env`'e yaz.
 - **Claude**: masaüstü uygulamasını kur, bu klasörü aç. /linear-bug için Linear bağlayıcısını bağla.
-- **Panelin ilk açılışı**: macOS, "MF Test Paneli"nin Masaüstü klasörüne erişmesine izin ister; "İzin Ver" de.
+- **Panelin ilk açılışı**: macOS, "Test Paneli"nin Masaüstü klasörüne erişmesine izin ister; "İzin Ver" de.
 
 **Ne durumda olduğunu görmek için** Terminal'de `scripts/doctor.sh` yaz: kurulu olanı ✓, eksiği ✗ ve ne yapılacağıyla listeler, hiçbir şeyi değiştirmez.
 

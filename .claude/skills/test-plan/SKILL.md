@@ -6,6 +6,10 @@ argument-hint: "<base-commit> <target-commit>"
 
 # Test plan: Claude's scan of two packages
 
+## Which project
+
+A plan belongs to the project in use (`PROJECT`, the dashboard's sidebar; `node scripts/lib/projects.mjs info` prints its folders and source repo). It compares two packages built from commits of the project's source repo: today that is MediFinder (`APP_REPO`, `docs/areas.md` maps its code to areas). Dr Calendar and 7W have only store builds without a commit in their libraries and no area table (`affected-areas.mjs` says so), and MF ↔ DC plans are written by hand (`projects/integration/test-plans/README.md`). For those, say what is missing instead of scanning. Every command below runs with `PROJECT=<id>` when it is not MediFinder.
+
 The dashboard's Test planı page opens a request, `docs/test-plans/<base8>-<target8>/status.json` in state `requested`, and gives the tester the line `/test-plan <base8> <target8>` to paste here. While you work, the page shows the steps you report through `node scripts/test-plan.mjs`. When you finish, it shows plan.json as lists the tester works through, and report.md as the full report. The record stays in the repo: whoever asks for the same two packages later gets this plan instead of a new scan. The record's format is in `docs/test-plans/README.md`.
 
 ## Start

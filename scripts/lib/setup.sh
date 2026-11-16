@@ -15,7 +15,9 @@ SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
 AVD_NAME="MF_QA_Pixel"
 SIM_NAME="MF QA iPhone 17"
-DASHBOARD_APP="${DASHBOARD_APP:-/Applications/MF Test Paneli.app}"
+DASHBOARD_APP="${DASHBOARD_APP:-/Applications/Test Paneli.app}"
+# Its name until 2026-11-16: still opens the dashboard until reinstalled.
+OLD_DASHBOARD_APP="${OLD_DASHBOARD_APP:-/Applications/MF Test Paneli.app}"
 # The emulator's system image (scripts/android-emulator.sh) and the oldest Node
 # the dashboard and the unit tests run on (node --test with a glob).
 EMULATOR_IMAGE="system-images;android-36;google_apis;arm64-v8a"
@@ -74,7 +76,7 @@ sdk_missing() {
   done <<<"$(sdk_wanted)"
 }
 
-# The project folder the "MF Test Paneli" app opens; empty when not installed.
+# The project folder the "Test Paneli" app opens; empty when not installed.
 dashboard_app_root() {
   [[ -d "$DASHBOARD_APP" ]] || return 0
   osadecompile "$DASHBOARD_APP" 2>/dev/null | sed -nE 's#.*"(/[^"]*)/scripts/dashboard\.sh".*#\1#p' | sed -n 1p
@@ -119,12 +121,31 @@ doctor_report() {
   echo "Proje"
   if has_env; then line ✓ ".env (bu Mac'in ayarları)"; else line ✗ ".env yok" "Kurulum.command .env.example'dan oluşturur"; fi
   if has_app_repo; then line ✓ "Uygulamanın kodu: $(app_repo)"; else line ✗ "Uygulamanın kodu (mf-mobile) bulunamadı: $(app_repo)" "mf-mobile'ı GitHub'dan klonla, yerini Kurulum.command'a söyle"; fi
+  # The other projects (projects/<id>/project.json): their definitions and source repos, optional.
+  if has_node; then
+    local projects_out
+    if projects_out="$(node "$ROOT/scripts/lib/projects.mjs" list 2>&1)"; then
+      line ✓ "Projeler: $(printf '%s\n' "$projects_out" | cut -f2 | paste -sd ',' - | sed 's/,/, /g')"
+      local id repo
+      while IFS=$'\t' read -r id _; do
+        [[ "$id" != medifinder ]] || continue
+        repo="$(node "$ROOT/scripts/lib/projects.mjs" info "$id" 2>/dev/null | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{process.stdout.write(JSON.parse(d).repo.path??"")}catch{}})')"
+        if [[ -z "$repo" || -d "$repo" ]]; then line ✓ "$id kaynağı: ${repo:-yok (gerekmez)}"; else line – "$id kaynağı bulunamadı: $repo" "Yalnız o projenin senaryolarını koddan yazarken gerekir"; fi
+      done <<<"$projects_out"
+    else
+      line ✗ "Proje tanımları okunamadı" "$projects_out"
+    fi
+  fi
   if has_dashboard_app; then
-    line ✓ "MF Test Paneli uygulaması"
+    line ✓ "Test Paneli uygulaması"
   elif [[ -n "$(dashboard_app_root)" ]]; then
-    line – "MF Test Paneli uygulaması başka bir klasörü açıyor: $(dashboard_app_root)" "Bu klasör için: scripts/install-dashboard.sh"
+    line – "Test Paneli uygulaması başka bir klasörü açıyor: $(dashboard_app_root)" "Bu klasör için: scripts/install-dashboard.sh"
   else
-    line – "MF Test Paneli uygulaması kurulu değil" "Kurulum.command kurar; panel elle de açılır: scripts/dashboard.sh"
+    if [[ -d "$OLD_DASHBOARD_APP" ]]; then
+      line – "Panel uygulaması eski adıyla (MF Test Paneli) kurulu" "Yeni adıyla kurmak için: scripts/install-dashboard.sh (eskisini kaldırır)"
+    else
+      line – "Test Paneli uygulaması kurulu değil" "Kurulum.command kurar; panel elle de açılır: scripts/dashboard.sh"
+    fi
   fi
   if has_node; then
     local test prod

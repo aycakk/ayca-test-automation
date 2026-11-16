@@ -33,9 +33,9 @@ trap 'node "$ROOT/scripts/automation.mjs" end >/dev/null 2>&1 || true' EXIT
 echo "Claude otomatikleştiriyor: $*"
 
 HEADLESS="$(cat <<'EOF'
-You were started by the MediFinder test dashboard (scripts/automate.sh), not from a chat: nobody reads or answers you until you finish, and your final message is shown on the dashboard.
+You were started by the test dashboard (scripts/automate.sh), not from a chat, for the project in PROJECT (scripts/lib/projects.mjs info prints its folders): nobody reads or answers you until you finish, and your final message is shown on the dashboard.
 Follow the automate-case skill for the ids given. Wherever it says to ask the tester (an account to create, a yes before writing data other people can see, an e-mailed code, closing Maestro Studio or an MCP that holds the device), do not wait: record the question with node scripts/automation.mjs ask <TC-id> "<the question, in Turkish>" and go on with the next id.
-Never commit, push or rewrite git history, and never modify the app repository (APP_REPO): only read it with git show.
+Never commit, push or rewrite git history, and never modify the app's source repository (the project's repo: APP_REPO, DC_REPO, SW_REPO): only read it with git show.
 End with a short report in Turkish, one line per id: its flow and runs, or what it waits for.
 EOF
 )"

@@ -65,7 +65,7 @@ Terminal'den aynısı: `scripts/run-ios-tests.sh test|prod|installed <alan|etike
 
 ## Test paneli
 
-Uygulamalar klasöründeki **MF Test Paneli**'ni aç (Spotlight'ta "MF Test Paneli" yazmak yeterli). Panel tarayıcıda `http://localhost:4747` adresinde açılır. Terminal'den açmak için: `scripts/dashboard.sh`.
+Uygulamalar klasöründeki **Test Paneli**'ni aç (Spotlight'ta "Test Paneli" yazmak yeterli). Panel tarayıcıda `http://localhost:4747` adresinde açılır. Terminal'den açmak için: `scripts/dashboard.sh`.
 
 - **Güncelleme**: panelin kodu değişince açık sayfa birkaç saniye içinde kendini yeniler; bir pencere açıksa o kapanınca yenilenir. ⌘R gerekmez (bu özellik gelmeden önce açılmış bir sayfayı bir kez elle yenilemek gerekir).
 - **İpuçları**: bir düğmenin, etiketin, sayının ya da simgenin üstüne gelince ne olduğu ve ne yaptığı hemen yazar. Basılamayan bir düğmede nedenini söyler (ör. "Bir çalıştırma sürüyor; bitince sil").
@@ -106,7 +106,7 @@ Uygulamalar klasöründeki **MF Test Paneli**'ni aç (Spotlight'ta "MF Test Pane
 - **Test ayrıntısı** (bir çalıştırmanın içindeki teste ya da Senaryolar'da bir testin adına tıklayınca): testin adımları Türkçe, her adımın süresi ve durumu; ekran görüntüleri çekildikleri adımda, kaldığı adım hata anıyla. Uygulamanın ağ istekleri (başarısız olanlar saat, kod ve ait oldukları adımla; adres bulunabildiyse adresiyle), varsa çökme izi, okunur Maestro kaydı ve ham günlükler (simülatör günlüğü sıkıştırılmış iner). Kanıt olarak hepsi `reports/<çalıştırma>/artifacts/` altında durur; "Klasörü aç" o testin klasörünü açar.
 - **Sonuç penceresi**: önce kalan testler, hata anının ekran görüntüsüyle ve "Hata kaydını kopyala" düğmesiyle (şablonu o testin adımları, paketi ve kanıtıyla doldurur; önemi ve sıklığı sen seçersin); sonra geçenler. Bütün ekran görüntüleri ve tüm özet katlanmış durur. "Adım adım rapor" Maestro'nun ayrıntılı raporunu, "Klasörü aç" dosyaları (hata kaydına eklemek için) açar.
 - Aynı anda tek çalıştırma olur. Simülatör başka bir işteyse (ör. gece turu) panel sorar; onaylarsan yeni çalıştırma sıraya girer.
-- MF Test Paneli açık kaldıkça panel çalışır; Dock'taki simgesine tıklamak sayfayı yeniden açar. Uygulamayı kapatınca panel de kapanır; o sırada bir test çalışıyorsa önce sorar.
+- Test Paneli açık kaldıkça panel çalışır; Dock'taki simgesine tıklamak sayfayı yeniden açar. Uygulamayı kapatınca panel de kapanır; o sırada bir test çalışıyorsa önce sorar.
 - İlk açılışta macOS, uygulamanın Masaüstü klasörüne erişmesine izin isteyebilir; "İzin Ver" demek yeterli. Yeniden kurmak ya da kaldırmak için: `scripts/install-dashboard.sh` ya da `scripts/install-dashboard.sh remove`.
 
 Geliştiricilere iletilecek hatalar `docs/bug-reports/` klasöründe, her biri ayrı dosyada (dizin `README.md`; şablon `docs/templates/bug-report.md`). Otomasyonun henüz ulaşamadığı akışlar için yazılı manuel senaryolar `docs/test-cases/` klasöründe (nasıl okunacağı `README.md`'de); hangi ekranın nasıl test edildiği `docs/coverage.md` tablosunda.

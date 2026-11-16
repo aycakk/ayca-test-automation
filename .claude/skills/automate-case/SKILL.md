@@ -1,10 +1,19 @@
 ---
 name: automate-case
-description: Turn written manual test cases (TC-<AREA>-<n> in docs/test-cases/) into Maestro flows - read the case and the app's code, write the flow in the area's folder with the right tags, run it until it is stable, then mark the case automated and update the coverage docs. Use when the user pastes the dashboard's "/automate-case TC-…" line from the automation queue, or asks to automate specific written cases.
+description: Turn written manual test cases (TC-<AREA>-<n> in docs/test-cases/, or another project's TC-DC-…, TC-SER-…, TC-ENT-… in projects/<id>/test-cases/) into Maestro flows - read the case and the app's code, write the flow in the area's folder with the right tags, run it until it is stable, then mark the case automated and update the coverage docs. Use when the user pastes the dashboard's "/automate-case TC-…" line from the automation queue, or asks to automate specific written cases.
 argument-hint: "<TC-ID> [TC-ID …]"
 ---
 
 # Written case → Maestro flow
+
+## Which project
+
+The panel tests several apps (`projects/<id>/project.json`; AGENTS.md "Projects"). A case id names its project: `node scripts/lib/projects.mjs case <id>` (TC-DC-… Dr Calendar, TC-SER-… 7W, TC-ENT-… MF ↔ DC, other TC-… MediFinder), and `node scripts/lib/projects.mjs info <project>` prints its folders, source repo and account project. Everything below is written with MediFinder's folders; for another project read them from its definition:
+
+- cases `paths.cases` instead of `docs/test-cases/`, flows `paths.flows/<area>/` instead of `maestro/flows/<area>/`, subflows `paths.subflows`, bug reports `paths.bugs` with its `bugPrefix`;
+- the app's code: the repo in `info`'s `repo.path` (its variable `repo.env` in `.env`), read-only like mf-mobile; Dr Calendar's texts are in `src/i18n/locales/tr.json`;
+- every command runs with the project: `PROJECT=<id> node scripts/automation.mjs …`, `PROJECT=<id> AUTOMATION_CASE=<id> scripts/run-ios-tests.sh <env> <paths.flows>/<area>/<file>.yaml` (started from the dashboard, `PROJECT` is already set);
+- the project's rules: `keepAppData` projects (Dr Calendar, 7W, MF ↔ DC) keep the app's session between flows, so a flow starts from it (Dr Calendar: `subflows/ensure-session.yaml`) and leaves it signed in; 7W's only backend is its live one (the backend `prod`), so its flows must be `prod-safe` and anything that writes waits for the tester; a flow that writes data gets the tag `write` and runs only on its own.
 
 The tester queues writable cases on the dashboard (Test planı page, or a case's window) and pastes `/automate-case <ids>` here, or presses "Claude ile otomatikleştir" there, which runs this skill without a chat (`scripts/automate.sh`). Each id is one written case in `docs/test-cases/<file>.md`; its `**Otomasyon:**` line follows the vocabulary in `docs/test-cases/README.md` ("Otomasyon durumu"). Work through the ids one at a time.
 

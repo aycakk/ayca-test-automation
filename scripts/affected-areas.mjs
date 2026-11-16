@@ -11,9 +11,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { appRepoOf } from './lib/platform.mjs';
+import { projectOf } from './lib/projects.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const APP_REPO = appRepoOf(ROOT);
+// The project in use (PROJECT): its source repo, its area table (areasDoc) and
+// the folder its screen paths are relative to (codeRoot). MediFinder has both;
+// a project without an area table cannot be mapped yet.
+const PROJECT = projectOf(ROOT);
+if (!PROJECT.areasDoc) {
+  console.error(`${PROJECT.name} için alan-kod tablosu yok (project.json: areasDoc): değişiklikler alanlara çevrilemiyor, kod farkını doğrudan oku.`);
+  process.exit(1);
+}
+const CODE_ROOT = PROJECT.codeRoot ?? '';
+const APP_REPO = appRepoOf(ROOT, PROJECT);
 const git = (...args) => execFileSync('git', ['-C', APP_REPO, ...args], { encoding: 'utf8', maxBuffer: 256 << 20 }).trim();
 
 const args = process.argv.slice(2);
@@ -37,7 +47,7 @@ const newCommit = resolve(newRef);
 // The area table: | name | `folder` | `cases.md` | code paths |. A code path is
 // relative to src/app/screens/ unless it starts with src/.
 const readAreas = () => {
-  const md = fs.readFileSync(path.join(ROOT, 'docs', 'areas.md'), 'utf8');
+  const md = fs.readFileSync(path.join(ROOT, ...PROJECT.areasDoc.split('/')), 'utf8');
   const areas = [];
   for (const line of md.split('\n')) {
     const cells = line.split('|').slice(1, -1).map(cell => cell.trim());
@@ -47,7 +57,7 @@ const readAreas = () => {
       key,
       name: cells[0],
       cases: cells[2].match(/`([^`]+\.md)`/)?.[1] ?? null,
-      paths: [...cells[3].matchAll(/`([^`]+)`/g)].map(([, p]) => (p.startsWith('src/') ? p : `src/app/screens/${p}`)),
+      paths: [...cells[3].matchAll(/`([^`]+)`/g)].map(([, p]) => (p.startsWith('src/') ? p : `${CODE_ROOT}${p}`)),
     });
   }
   return areas;
@@ -95,7 +105,7 @@ const files = oldCommit === newCommit ? [] : git('diff', '--name-only', '-M', ol
 const added =
   oldCommit === newCommit
     ? []
-    : git('diff', '--name-only', '--diff-filter=A', oldCommit, newCommit, '--', 'src/app/screens')
+    : git('diff', '--name-only', '--diff-filter=A', oldCommit, newCommit, '--', CODE_ROOT.replace(/\/$/, '') || '.')
         .split('\n')
         .filter(file => /\.tsx$/.test(file) && !isNoise(file));
 

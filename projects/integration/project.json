@@ -2,6 +2,9 @@
   "id": "integration",
   "name": "MF ↔ DC",
   "shortName": "ENT",
+  "casePrefix": "TC-ENT-",
+  "bugPrefix": "BUG-ENT-",
+  "linear": {"note": "Hatanın olduğu uygulamanın takımı: MediFinder (docs/linear.md) ya da Dr Calendar (DOC)."},
   "repo": { "envKey": "APP_REPO", "default": "~/Desktop/Projects/mf-mobile" },
   "paths": {
     "flows": "projects/integration/maestro/flows",

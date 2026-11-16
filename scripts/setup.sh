@@ -187,7 +187,7 @@ else
   note "İlk test koşusu onu kendisi oluşturur."
 fi
 
-step "MF Test Paneli uygulaması"
+step "Test Paneli uygulaması"
 if has_dashboard_app; then
   ok "Kurulu"
 else

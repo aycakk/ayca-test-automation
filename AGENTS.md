@@ -1,8 +1,24 @@
-# MediFinder test automation
+# Test automation: MediFinder, Dr Calendar, 7W
 
 Black-box end-to-end (E2E) tests for the MediFinder mobile app, written in [Maestro](https://maestro.dev) and run on this Mac, either on the iOS Simulator or on an Android phone over USB: `PLATFORM` in `.env` picks one (`scripts/lib/platform.sh`). The project was built on iOS on its first Mac; on the current Mac it runs on Android (the emulator and a Samsung SM-A176U1) and on the iOS simulator, without the first Mac's flows, cases and bug reports (they are in the git history).
 
 Why it exists: the testers get no release notes and are held responsible for bugs that reach production. So the code diff between the commits of two builds stands in for the release notes: Claude turns it into a test plan (`/test-plan`), the automated part runs on the test device, and the manual cases, findings and bug reports live here. The tester works from the local dashboard, not the terminal. `docs/STATUS.md` says where the work stands and has a handover section.
+
+## Projects
+
+The panel tests several apps; each is a project with a definition in `projects/<id>/project.json` (`scripts/lib/projects.mjs`; `node scripts/lib/projects.mjs list | case <TC-id> | info [id]`). The definition names the app's ids per platform, its backends, roles, areas, source repo and where its flows, cases, bug reports, plans, reports and state live, plus the rules below. MediFinder's folders are the ones this file describes (`maestro/`, `docs/test-cases/`, `reports/`, `build/`); the others live under `projects/<id>/` and `reports/<id>/`.
+
+| Project | id | Cases | Notes |
+|---|---|---|---|
+| MediFinder | `medifinder` | `TC-<AREA>-<n>` | the default; `APP_REPO`, `docs/areas.md` |
+| Dr Calendar | `doctorcalendar` | `TC-DC-<AREA>-<n>` | `DC_REPO` (read-only clone); signs in only through MediFinder's "Takvimim" (`subflows/ensure-session.yaml`); Play builds are Play-protected, so it runs on the app installed on the device |
+| 7W | `sevenwright` | `TC-SER-<task>-<n>` | `SW_REPO` (read-only); its only backend is its live one, so only prod-safe flows run in groups; the developers' flows are listed read-only (`externalFlows`) |
+| MF ↔ DC | `integration` | `TC-ENT-DC-<n>` | end-to-end between the two apps; uses MediFinder's accounts (`accountsFrom`) |
+
+- The project in use: the dashboard's sidebar (kept in `build/panel/project.json`), else `PROJECT` in `.env`, else `medifinder`. The dashboard sets `PROJECT` for every script it starts; from the Terminal prefix a command with `PROJECT=<id>`.
+- Definition rules: `keepAppData` (no clearing between flows, the app installed over the old one), `platforms.android.serial`/`avd` (the project's own emulator) and `prepareEmulator: false` (a shared emulator keeps its language and location), `backendFrom: "bundle"` (an Expo build's backend read from its JS bundle), `actions` (the suites the overview offers), `related` (cards that switch to linked projects).
+- Flows tagged `write` change data on a backend: they never run in a group or an area run, only on their own, and the run form warns.
+- A new project: add its definition, then its cases and flows under `projects/<id>/`; `scripts/tests/projects.test.mjs` checks every definition.
 
 ## Layout
 
@@ -52,7 +68,7 @@ Why it exists: the testers get no release notes and are held responsible for bug
 - A new Mac: `Kurulum.command` installs all of the above; Docker cannot replace it (the iOS simulator and the Android emulator need the Mac itself, hardware acceleration included, and a USB phone cannot reach a container). When the toolchain changes (a tool, an SDK package, a device, a setting of `.env`), change `scripts/lib/setup.sh` (the check), `scripts/setup.sh` (the install) and the guide's "Yeni bir Mac'e kurulum ve taşıma" in the same commit; `scripts/tests/setup.test.mjs` runs them on a bare Mac (Homebrew, the SDK and Java pointed at empty folders).
 - Scripts run under macOS's bash 3.2: no `head` in pipelines under `pipefail` (SIGPIPE), guard empty arrays under `set -u`.
 - Builds and device runs take turns through lock directories in `build/` (`.build.lock`, and `.simulator.lock` for the test device on either platform), so a manual run and the nightly run never collide.
-- The dashboard app `/Applications/MF Test Paneli.app` (before 2026-10-29 in `~/Applications`) works the same way: a stay-open applet that runs `scripts/dashboard.sh`, holds the Desktop access for the dashboard and its runs, and stops them when it quits.
+- The dashboard app `/Applications/Test Paneli.app` ("MF Test Paneli" until 2026-11-16, and before 2026-10-29 in `~/Applications`) works the same way: a stay-open applet that runs `scripts/dashboard.sh`, holds the Desktop access for the dashboard and its runs, and stops them when it quits.
 - The nightly run is started at 03:00 by launchd through `~/Applications/MF Gece Testleri.app`: macOS blocks a bare launchd job from reading `~/Desktop`, and the app was granted Desktop access once. It is a stay-open applet that must stay open for the whole run (the script's Desktop access goes through it); rebuilding it re-triggers the permission prompt.
 
 ## Environments

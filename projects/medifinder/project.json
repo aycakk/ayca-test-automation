@@ -2,6 +2,11 @@
   "id": "medifinder",
   "name": "MediFinder",
   "shortName": "MF",
+  "casePrefix": "TC-",
+  "bugPrefix": "BUG-",
+  "areasDoc": "docs/areas.md",
+  "codeRoot": "src/app/screens/",
+  "linear": {"settings": "docs/linear.md"},
   "repo": { "envKey": "APP_REPO", "default": "~/Desktop/Projects/mf-mobile" },
   "paths": {
     "flows": "maestro/flows",

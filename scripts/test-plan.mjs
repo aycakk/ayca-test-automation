@@ -42,8 +42,11 @@ import { CASE_ID, readCases } from './lib/cases.mjs';
 import { appRepo, translations, isAncestor } from './lib/app.mjs';
 import { flowTexts, caseTexts, missingTexts } from './lib/texts.mjs';
 import { flowLabel, packageHas } from './lib/since.mjs';
+import { projectDir, projectOf } from './lib/projects.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// The project in use's flows (PROJECT; MediFinder: maestro/flows).
+const FLOWS_DIR = projectDir(ROOT, projectOf(ROOT), 'flows');
 const [command, ...args] = process.argv.slice(2);
 const fail = message => {
   console.error(message);
@@ -58,7 +61,7 @@ const planArg = () => {
 };
 
 // Everything plan.json may name: flow files and written case ids.
-const flowFiles = (dir = path.join(ROOT, 'maestro', 'flows'), prefix = '') =>
+const flowFiles = (dir = FLOWS_DIR, prefix = '') =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
     entry.isDirectory() ? flowFiles(path.join(dir, entry.name), `${prefix}${entry.name}/`) : entry.name.endsWith('.yaml') ? [`${prefix}${entry.name}`] : [],
   );
@@ -162,7 +165,7 @@ switch (command) {
     const cases = readCases(ROOT);
     const byId = new Map(cases.map(item => [item.id, item]));
     const used = new Map((plan ? planFlowEntries(plan, caseId => byId.get(caseId)?.automation) : []).map(entry => [entry.file, entry]));
-    const flowsDir = path.join(ROOT, 'maestro', 'flows');
+    const flowsDir = FLOWS_DIR;
     // A flow whose version label the package lacks is set aside by the plan page itself.
     const labelled = file => {
       const label = flowLabel(fs.readFileSync(path.join(flowsDir, file), 'utf8').split(/^---\s*$/m)[0]);

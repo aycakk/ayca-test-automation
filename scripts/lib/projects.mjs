@@ -113,4 +113,47 @@ export const accountsProject = project => (project.accountsFrom ? projectById(pr
 // The other projects a project points to (related), those that exist.
 export const relatedProjects = project => (project.related ?? []).flatMap(id => projects().filter(item => item.id === id));
 
+// The project a case id belongs to: the longest casePrefix it starts with
+// (TC-DC-… is Dr Calendar's, TC-SER-… 7W's, TC-ENT-… MF ↔ DC's, TC-… MediFinder's).
+export const caseProjectOf = id =>
+  projects()
+    .filter(project => project.casePrefix && String(id).startsWith(project.casePrefix))
+    .sort((a, b) => b.casePrefix.length - a.casePrefix.length)[0] ?? projectById(DEFAULT_PROJECT);
+
 export const areaNames = project => Object.fromEntries(project.areas.map(area => [area.key, area.name]));
+
+// CLI, for the skills and the Terminal:
+//   node scripts/lib/projects.mjs list          the projects: id, name
+//   node scripts/lib/projects.mjs case <TC-id>  the project a case belongs to
+//   node scripts/lib/projects.mjs info [id]     a project's folders, repo and prefixes (default: the one in use)
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [command, arg] = process.argv.slice(2);
+  try {
+    if (command === 'list') {
+      for (const project of projects()) console.log(`${project.id}\t${project.name}`);
+    } else if (command === 'case' && arg) {
+      console.log(caseProjectOf(arg).id);
+    } else if (command === 'info') {
+      const project = arg ? projectById(arg) : projectOf(CODE_ROOT);
+      const info = {
+        id: project.id,
+        name: project.name,
+        paths: { ...Object.fromEntries(PATH_KEYS.map(key => [key, project.paths[key]])), state: path.relative(CODE_ROOT, projectDir(CODE_ROOT, project, 'state')) },
+        repo: { env: project.repo?.envKey ?? null, path: repoOf(CODE_ROOT, project) },
+        casePrefix: project.casePrefix ?? null,
+        bugPrefix: project.bugPrefix ?? null,
+        accounts: accountsProject(project).id,
+        backends: project.backends ?? {},
+        linear: project.linear ?? null,
+        areas: project.areas.map(area => area.key),
+      };
+      console.log(JSON.stringify(info, null, 2));
+    } else {
+      console.error('Kullanım: node scripts/lib/projects.mjs list | case <TC-id> | info [proje]');
+      process.exit(1);
+    }
+  } catch (error) {
+    console.error(error instanceof ProjectError ? error.message : String(error));
+    process.exit(1);
+  }
+}
